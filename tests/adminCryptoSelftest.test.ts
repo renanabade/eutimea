@@ -1,4 +1,4 @@
-// tests/adminCryptoSelftest.test.ts — POST /admin/crypto/selftest (docs/CIFRA.md, passo 11
+// tests/adminCryptoSelftest.test.ts — POST /admin/crypto/selftest (docs/ENCRYPTION.md, passo 11
 // da sequência de cutover: "self-test criptográfico: encrypt → decrypt → compara", rodado DEPOIS
 // da KEK estar no ar (passo 10) e ANTES de ativar (passo 12, ponto de não retorno).
 //
@@ -181,7 +181,7 @@ describe("self-test criptográfico · KEK malformada (tamanho errado)", () => {
   let h: Harness;
   beforeAll(async () => {
     // 16 bytes em vez de 32 — base64 válido e uma chave AES-128-GCM tecnicamente importável, mas
-    // é o tamanho ERRADO pra CONTENT_KEK (docs/CIFRA.md pede 32 bytes). Prova que a
+    // é o tamanho ERRADO pra CONTENT_KEK (docs/ENCRYPTION.md pede 32 bytes). Prova que a
     // checagem de tamanho é estrita, não só "importKey não reclamou".
     const shortKek = randomBytes(16).toString("base64");
     h = await makeHarness({ CONTENT_KEK: shortKek, CRYPTO_ADMIN_SECRET: ADMIN_SECRET });

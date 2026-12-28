@@ -268,7 +268,7 @@ export interface EventRow {
   payload_json: string;
   // 0030: antecedência do lembrete por e-mail, em dias. NULL = sem lembrete (o normal).
   remind_days: number | null;
-  // 0022 (docs/CIFRA.md): título é Classe C. Sem `enc_mode` — a Agenda nunca teve caminho
+  // 0022 (docs/ENCRYPTION.md): título é Classe C. Sem `enc_mode` — a Agenda nunca teve caminho
   // e2e, então `enc=1` aqui SEMPRE significa "o Worker cifrou" (ver comentário da migration).
   title_enc: string | null;
   enc: number;

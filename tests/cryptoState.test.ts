@@ -1,5 +1,5 @@
 // tests/cryptoState.test.ts — Falha A (estado persistente da cifra, migrations/0024) e Falha B
-// (falha alta em vez de campo vazio) da revisão de segurança pré-produção (docs/CIFRA.md).
+// (falha alta em vez de campo vazio) da revisão de segurança pré-produção (docs/ENCRYPTION.md).
 //
 // Cobre exatamente o que o briefing desta rodada pede como teste obrigatório:
 //   • 'off' + KEK ausente: comportamento legado intacto (dev sem segredo continua funcionando).

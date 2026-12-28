@@ -5,10 +5,10 @@
 //
 // RASCUNHO JURÍDICO — descreve com honestidade o que o app faz hoje, mas PRECISA de revisão de um
 // advogado antes do lançamento. Nada aqui promete o que o código não cumpre: o conteúdo passa a
-// ser cifrado no SERVIDOR antes de gravar (docs/CIFRA.md, regime 'server') — isto NÃO é
+// ser cifrado no SERVIDOR antes de gravar (docs/ENCRYPTION.md, regime 'server') — isto NÃO é
 // criptografia ponta a ponta nem "zero-knowledge" (a chave mora no Worker, não só com quem
 // escreveu), e privacy.storage é deliberadamente honesto sobre esse limite, nunca promete mais.
-// ESTE TEXTO SÓ PODE IR AO AR DEPOIS do passo 12 do cutover (docs/CIFRA.md, "ponto de não
+// ESTE TEXTO SÓ PODE IR AO AR DEPOIS do passo 12 do cutover (docs/ENCRYPTION.md, "ponto de não
 // retorno") — antes disso a cifra existe no código mas ainda não está ligada, e a frase seria
 // falsa. Se mudar de novo, reconferir EFFECTIVE_DATE abaixo contra o dia real do deploy.
 

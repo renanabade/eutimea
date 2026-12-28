@@ -344,7 +344,7 @@ completionRoutes.get("/history", async (c) => {
   };
 
   // Resolve em JS: itemKey → título do item; source_id → título/cor da fonte.
-  // 0023: title/title_enc/enc são Classe C (docs/CIFRA.md) — sem decifrar aqui, o
+  // 0023: title/title_enc/enc são Classe C (docs/ENCRYPTION.md) — sem decifrar aqui, o
   // Histórico mostraria toda linha em branco assim que a cifra ligasse (decryptTitle aceita
   // qualquer linha no formato {id,user_id,title,title_enc,enc}, sirva de source_items ou sources).
   const items = await c.env.DB.prepare(`SELECT id, user_id, title, title_enc, enc FROM source_items WHERE user_id = ?1`)

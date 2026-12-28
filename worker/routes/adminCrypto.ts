@@ -1,4 +1,4 @@
-// worker/routes/adminCrypto.ts — ativação da cifra OBRIGATÓRIA (docs/CIFRA.md, item A da
+// worker/routes/adminCrypto.ts — ativação da cifra OBRIGATÓRIA (docs/ENCRYPTION.md, item A da
 // revisão de segurança pré-produção). Rota de OPERADOR, não de usuário: não vive atrás de sessão
 // de conta (nenhuma pessoa "ativa a cifra pelo app") — vive atrás de um segredo próprio
 // (`CRYPTO_ADMIN_SECRET`, Workers Secret, mesmo padrão de STRIPE_SECRET_KEY/TURNSTILE_SECRET_KEY),
@@ -44,7 +44,7 @@ adminCryptoRoutes.get("/state", async (c) => {
 });
 
 /** POST /admin/crypto/activate — liga 'active' (mão única, ver worker/lib/contentCrypto.ts). Passo
- *  10 do runbook de deploy (docs/CIFRA.md): só depois do backfill ter convertido o dado
+ *  10 do runbook de deploy (docs/ENCRYPTION.md): só depois do backfill ter convertido o dado
  *  legado, senão contas ainda não convertidas passariam a 503 na hora (Falha A é sobre proteger
  *  DEPOIS de pronto, não sobre travar a migração). */
 adminCryptoRoutes.post("/activate", async (c) => {
@@ -55,7 +55,7 @@ adminCryptoRoutes.post("/activate", async (c) => {
   return c.json({ state });
 });
 
-/** POST /admin/crypto/selftest — passo 11 do runbook (docs/CIFRA.md): prova, DEPOIS da
+/** POST /admin/crypto/selftest — passo 11 do runbook (docs/ENCRYPTION.md): prova, DEPOIS da
  *  KEK estar no ar (passo 10) e ANTES de virar o estado pra 'active' (passo 12, ponto de não
  *  retorno), que encrypt → decrypt → compara fecha corretamente. Roda inteiro com uma DEK
  *  EFÊMERA em memória (worker/lib/contentCrypto.ts runCryptoSelfTest) — nunca chama

@@ -1,297 +1,237 @@
-# eutimea — Arquitetura & Decisões
+# eutimea: architecture and decisions
 
-Decisões estruturais e o porquê de cada uma. Invariantes em `CONTRACTS.md`, mudança de schema em
-`BANCO.md`, cifra em `CIFRA.md`. O que é descrição de tela ou rota se lê no código.
+Structural decisions and the reason for each one. Invariants are in `CONTRACTS.md`, schema changes in
+`DATABASE.md`, encryption in `ENCRYPTION.md`. Descriptions of screens and routes are best read in the code.
 
-## 1. O que é
+## 1. What it is
 
-Organiza a rotina de maneira fácil e centralizada. O **Ritmo semanal** é a âncora da construção de
-hábitos e o **Hoje** espelha o dia: práticas, tarefas e compromissos. As demais ferramentas são
-opcionais e podem ser ocultadas.
+It organizes a routine in an easy, centralized way. The **Weekly rhythm** is the anchor for building habits, and
+**Today** mirrors the day: practices, tasks and events. The other tools are optional and can be hidden.
 
-## 2. Princípios
+## 2. Principles
 
-1. **Modular, com uma âncora.** Tudo é criável, renomeável, recolorível, reordenável e ocultável.
-   A única exigência é a primeira prática do Ritmo semanal, escolhida pela própria pessoa.
-2. **Dado do usuário ≠ UI.** O que a pessoa digita é locale-agnóstico; só a interface traduz
-   (`CONTRACTS.md §8`).
-3. **Espelho, não estado paralelo.** Hoje e Agora refletem as fontes reais; marcar em qualquer
-   lugar grava a mesma chave canônica (`CONTRACTS.md §1–2`).
-4. **Mutações estreitas.** Nunca gravar o estado inteiro; cada escrita é uma operação de domínio
-   pequena, compartilhada por interface, Assistente e sync, com invalidação alvo (`CONTRACTS.md §10`).
-5. **Constância recompensada, volta sempre possível.** Planejar e cumprir rende sequência, XP e
-   recompensas; perder a sequência dói, mas existe caminho de volta conquistável e nada conquistado
-   é retirado (§13).
+1. **Modular, with one anchor.** Everything can be created, renamed, recolored, reordered and hidden. The only
+   requirement is the first practice in the Weekly rhythm, chosen by the person.
+2. **User data ≠ UI.** What a person types is locale-agnostic; only the interface is translated (`CONTRACTS.md §8`).
+3. **A mirror, not parallel state.** Today and NOW reflect the real sources; checking anywhere writes the same
+   canonical key (`CONTRACTS.md §1–2`).
+4. **Narrow mutations.** Never save the whole state; each write is a small domain operation shared by the interface,
+   the Assistant and sync, with targeted invalidation (`CONTRACTS.md §10`).
+5. **Consistency is rewarded, and coming back is always possible.** Planning and following through earns a streak, XP
+   and rewards; losing the streak hurts, but there is a way back that can be earned, and nothing earned is taken away
+   (§13).
 
 ## 3. Stack
 
-| Camada | Escolha | Por quê |
+| Layer | Choice | Why |
 |---|---|---|
-| Host | **1 Cloudflare Worker** com Static Assets (SPA) + API `/api/*` | Um script só; o Worker controla fallback, status e metadados das páginas públicas |
-| Banco | **Cloudflare D1** (SQLite), SQL à mão, sem ORM | Fonte única da verdade; consultas explícitas e auditáveis por conta |
-| API | **Hono** + **Zod** | Router tipado e validação de todo corpo |
-| UI | **Vite + React 19 + TypeScript** (SPA) | App client-side |
-| Rotas | **TanStack Router** | Layouts aninhados; toda tela privada além do Hoje carrega sob demanda |
-| Estado servidor | **TanStack Query** | Otimista com reversão e invalidação por chave |
-| Estado UI | **Zustand** | Estado global pequeno (tema, idioma, painéis); nunca "feito" |
-| Offline | **Dexie** (IndexedDB) | Réplicas locais cifradas por ferramenta (§6) |
-| Estilo | **Tokens CSS + CSS Modules + Tailwind v4** | Tema = trocar valores de token. Telas novas usam CSS Module; as antigas ainda têm CSS global isolado por prefixo de classe |
-| i18n | **i18next** (pt/en/es/de/fr/it) | Uma interface, seis idiomas; convenções regionais via `Intl` |
-| Auth | Cookie de sessão HttpOnly (hash no D1), senha + Google | A sessão é a única autoridade de identidade no servidor; o cliente abre com a identidade lembrada e confirma em segundo plano |
-| Mobile | **Capacitor** sobre o mesmo build (§10) | Um código para web, Android e iOS |
+| Host | **1 Cloudflare Worker** with Static Assets (SPA) + API `/api/*` | A single script; the Worker controls fallback, status and metadata of public pages |
+| Database | **Cloudflare D1** (SQLite), handwritten SQL, no ORM | Single source of truth; explicit queries that can be audited per account |
+| API | **Hono** + **Zod** | Typed router and validation of every body |
+| UI | **Vite + React 19 + TypeScript** (SPA) | Client-side app |
+| Routes | **TanStack Router** | Nested layouts; every private screen other than Today loads on demand |
+| Server state | **TanStack Query** | Optimistic with rollback, and invalidation by key |
+| UI state | **Zustand** | Small global state (theme, language, panels); never "done" |
+| Offline | **Dexie** (IndexedDB) | Encrypted local replicas per tool (§6) |
+| Style | **CSS tokens + CSS Modules + Tailwind v4** | A theme = different token values. New screens use a CSS Module; older ones still have global CSS isolated by class prefix |
+| i18n | **i18next** (pt/en/es/de/fr/it) | One interface, six languages; regional conventions through `Intl` |
+| Auth | HttpOnly session cookie (hash in D1), password + Google | The session is the only identity authority on the server; the client opens with the remembered identity and confirms in the background |
+| Mobile | **Capacitor** over the same build (§10) | One codebase for web, Android and iOS |
 
-Código em três árvores: `src/` (cliente), `worker/` (servidor) e `shared/` (contratos, schemas e
-motores usados pelos dois; o Worker importa por caminho relativo).
+The code has three trees: `src/` (client), `worker/` (server) and `shared/` (contracts, schemas and engines used by both;
+the Worker imports them by relative path).
 
-## 4. Modelo de conteúdo
+## 4. Content model
 
 ```
-Categoria (Área) ──< source_categories (M:N) >── Fonte
+Category (Area) ──< source_categories (M:N) >── Source
 ```
 
-- **Área** agrupa fontes. O schema permite `parent_id`, mas a UI expõe **um nível só**; o dado não
-  tranca uma volta futura. O nome visível é Áreas; os identificadores `categories` ficam.
-- **Fonte** gera dado real e pode estar em várias Áreas; riscar num lugar risca em todos, porque a
-  marcação é por `source_key`, nunca pela Área em que foi vista.
-- **`hidden` em todo nível:** some do menu e do Hoje sem apagar dado.
-- **Criação essencialista:** poucas entradas com configuração interna (variação nunca vira entrada
-  nova). Ritmo, Agenda, Tarefas e Sorteio são **singleton**.
-- **Onboarding:** não bloqueia. No primeiro login a conta grava `users.onboarded_at` e cai no
-  Hoje; o Hoje vazio oferece a primeira prática do Ritmo (hábito e dias escolhidos pela pessoa,
-  sem semana pronta), uma tarefa ou um compromisso, em cards dispensáveis (o dispensar fica em
-  `users.hints_seen`). Nenhum preço aparece na entrada. A conclusão fica na conta, nunca deduzida
-  do conteúdo local, porque um navegador novo tem réplica vazia.
-- **Colaboração, cópia e propriedade são contratos diferentes** (`CONTRACTS.md §13`).
-- **Domínios fora de `sources`:** Caderno (`note_pages`), Leitura (`reading_*`, desde a `0088`) e
-  Financeiro (`finance_*`) têm tabelas próprias, mas usam as mesmas regras de acesso, cifra e sync.
+- An **Area** groups sources. The schema allows `parent_id`, but the UI exposes **a single level**; the data does not block a
+  future return. The visible name is Areas; the `categories` identifiers stay.
+- A **Source** generates real data and can be in several Areas; crossing something out in one place crosses it out everywhere,
+  because the check is by `source_key`, never by the Area where it was seen.
+- **`hidden` at every level:** disappears from the menu and from Today without deleting data.
+- **Essentialist creation:** few entries with internal configuration (a variation never becomes a new entry). Rhythm, Calendar,
+  Tasks and the Picker are **singletons**.
+- **Onboarding:** does not block. On the first login the account stores `users.onboarded_at` and lands on Today; an empty Today
+  offers the first practice in the Rhythm (habit and days chosen by the person, with no ready-made week), a task or an event, in
+  dismissible cards (dismissals are stored in `users.hints_seen`). No price appears at entry. Completion is stored in the account
+  and never inferred from local content, because a new browser has an empty replica.
+- **Collaboration, copying and ownership are different contracts** (`CONTRACTS.md §13`).
+- **Domains outside `sources`:** Notebook (`note_pages`), Reading (`reading_*`, since `0088`) and Finance (`finance_*`) have their
+  own tables but use the same access, encryption and sync rules.
 
-## 5. Tipos de fonte (`sources.type`)
+## 5. Source types (`sources.type`)
 
-| type | comportamento | granularidade (CONTRACTS §3) |
+| type | behavior | granularity (CONTRACTS §3) |
 |---|---|---|
-| `rhythm` | práticas por dia da semana, em momentos (manhã/tarde/noite) **sem horário** | `week` (reset segunda) |
-| `list` | itens do dia, marcáveis, reset diário | `date` |
-| `tasks` | quadro persistente: seções, prioridade, subtarefas, lixeira | `identity` |
-| `cycle` | tarefas por dias e intervalo de semanas, ou semanas explícitas de um ciclo (Casa) | `date` |
-| `planner` | plano de semanas/dias com datas concretas (Estudos) | `date` |
-| `timetable` | grade semanal; informação sem conclusão | n/a |
-| `workout` | treinos em rotação A/B/C… ou dias fixos | `date` |
-| `calendar` | agenda com recorrência e exceções (única que escreve linhas próprias) | n/a |
-| `shopping` | lista de compras com quantidade e preço | `identity` |
-| `picker` | pool de atividades; sorteia **uma** (Agora) | n/a |
-| `note` | Nota simples, corpo textual próprio (não é o Caderno) | n/a |
-| `reading_list` | legado; Leitura nova vive em `reading_*` (`CONTRACTS.md §6`) | `identity` |
+| `rhythm` | practices by day of the week, in moments (morning/afternoon/evening) **without times** | `week` (resets on Monday) |
+| `list` | items of the day, checkable, daily reset | `date` |
+| `tasks` | persistent board: sections, priority, subtasks, trash | `identity` |
+| `cycle` | tasks by day and week interval, or explicit weeks of a cycle (Home) | `date` |
+| `planner` | plan of weeks/days with concrete dates (Studies) | `date` |
+| `timetable` | weekly timetable; information without completion | n/a |
+| `workout` | workouts in A/B/C… rotation or fixed days | `date` |
+| `calendar` | calendar with recurrence and exceptions (the only one that writes its own rows) | n/a |
+| `shopping` | shopping list with quantity and price | `identity` |
+| `picker` | pool of activities; draws **one** (NOW) | n/a |
+| `note` | simple Note with its own text body (not the Notebook) | n/a |
+| `reading_list` | legacy; new Reading lives in `reading_*` (`CONTRACTS.md §6`) | `identity` |
 
-Estrutura de fonte fica em `sources.config_json`; texto pessoal dessa configuração fica em sidecar
-cifrado. Grade é informação da fonte, nunca Agenda paralela (`CONTRACTS.md §14`).
+A source's structure is stored in `sources.config_json`; personal text in that configuration goes to an encrypted sidecar. A
+timetable is information from the source, never a parallel calendar (`CONTRACTS.md §14`).
 
-## 6. Offline e sincronização
+## 6. Offline and sync
 
-- Cada ferramenta principal tem **réplica local cifrada** (Dexie) com fila de operações (outbox).
-  A escrita aparece na hora; o servidor continua sendo a fonte da verdade, mas a tela não o espera:
-  abre com a identidade e as réplicas do aparelho e o servidor reconcilia depois
-  (`CONTRACTS.md §17`).
-- A chave local é AES-GCM 256 **não exportável**, por conta e dispositivo. Excluir a conta apaga
-  todas as réplicas e chaves do aparelho (`src/features/local/purge.ts`). Sair só fecha as réplicas:
-  apagar a fila local perderia escritas offline ainda não sincronizadas.
-- Uma réplica que não abre responde "não é minha" (`src/lib/localSource.ts`) e a escrita segue pela
-  API, para que uma ferramenta quebrada não derrube as outras.
-- Protocolo em `shared/<ferramenta>/sync.ts`, validado nos dois lados: pull por cursor de versão
-  (com tombstones) e push com `operation_id` e `base_version`. O servidor aplica pela operação de
-  domínio comum e devolve `applied` ou `conflict`; o recibo torna o reenvio idempotente.
-- Triggers no D1 versionam também escritas vindas de rotas antigas, para nenhum cliente perder
-  mudança.
-- Conflito não se resolve sozinho: a pessoa escolhe entre a versão do servidor e a local.
-- O Worker usa Smart Placement: o D1 fica longe do Brasil (~115 ms por consulta), então a
-  requisição roda perto do banco e paga uma ida longa, não uma por consulta.
-- Conhecido: o padrão está implementado por ferramenta (cliente `src/features/*/local/`, servidor
-  `worker/<domínio>/sync.ts` e o trio de tabelas `<x>_sync_*`), não num motor comum. Correção no
-  protocolo precisa ser replicada em todas.
+- Each main tool has an **encrypted local replica** (Dexie) with a queue of operations (outbox). A write appears immediately; the
+  server is still the source of truth, but the screen does not wait for it: it opens with the device's identity and replicas, and
+  the server reconciles later (`CONTRACTS.md §17`).
+- The local key is a **non-exportable** AES-GCM 256 key, per account and device. Deleting the account erases every replica and key on
+  the device (`src/features/local/purge.ts`). Signing out only closes the replicas: erasing the local queue would lose offline
+  writes that have not synced yet.
+- A replica that does not open answers "not mine" (`src/lib/localSource.ts`) and the write goes through the API, so one broken tool
+  does not take the others down.
+- The protocol is in `shared/<tool>/sync.ts`, validated on both sides: pull by version cursor (with tombstones) and push with
+  `operation_id` and `base_version`. The server applies it through the common domain operation and returns `applied` or `conflict`;
+  the receipt makes resending idempotent.
+- Triggers in D1 also version writes that come from old routes, so no client misses a change.
+- A conflict does not resolve itself: the person chooses between the server version and the local one.
+- The Worker uses Smart Placement: D1 is far from Brazil (~115 ms per query), so the request runs near the database and pays for one
+  long trip instead of one per query.
+- Known issue: the pattern is implemented per tool (client `src/features/*/local/`, server `worker/<domain>/sync.ts` and the
+  `<x>_sync_*` table trio), not in a common engine. A protocol fix has to be replicated in all of them.
 
-## 7. Idioma, região e tempo
+## 7. Language, region and time
 
-- Seis idiomas; escolha salva em `users.locale`. Sem escolha salva, vale o idioma do navegador e,
-  se não for suportado, inglês. O inglês (`common` e features) vem embutido; os outros idiomas
-  carregam sob demanda como JSON estático, guardado pelo service worker. Arquivo pequeno que o Vite
-  embute como `data:` é decodificado direto, porque a CSP bloqueia `fetch` de `data:`.
-- Região, fuso, início da semana, ciclo de hora e formato de data vêm do dispositivo ativo. Só o
-  último contexto detectado é salvo, para jobs com o app fechado (lembretes, sincronização).
-- Trocar idioma **nunca** toca em dado do usuário. A virada do Hoje segue o fuso do aparelho.
-  Eventos temporizados novos guardam o fuso IANA e são projetados no fuso de quem lê; linhas
-  legadas continuam flutuantes (`CONTRACTS.md §7`).
-- Os seis `common.json` mantêm paridade de chaves. Não há produtos separados por país.
+- Six languages; the saved choice is in `users.locale`. Without one, the browser language applies and, if it is not supported,
+  English. English (`common` and features) is bundled; the other languages load on demand as static JSON, kept by the service
+  worker. A small file that Vite embeds as `data:` is decoded directly, because the CSP blocks `fetch` of `data:`.
+- Region, time zone, start of the week, hour cycle and date format come from the active device. Only the last detected context is
+  saved, for jobs that run while the app is closed (reminders, sync).
+- Changing the language **never** touches user data. Today turns over in the device's time zone. New timed events store the IANA time
+  zone and are projected into the reader's; legacy rows stay floating (`CONTRACTS.md §7`).
+- The six `common.json` files keep key parity. There are no separate products per country.
 
-## 8. Temas
+## 8. Themes
 
-- Tokens **primitivos** e **semânticos**; componentes só consomem os semânticos.
-- Tema por `[data-theme]` e modo claro/escuro/automático por `[data-mode]`. **tinta** é o padrão e o
-  único livre. Ids são nomes de tema, nunca vocabulário de UI; rótulos visíveis vêm do i18n. O
-  catálogo vive em `src/theme/applyTheme.ts` e `shared/themes.ts`; tema novo entra nos dois.
-- Tema com linguagem própria (não só cor) usa `src/theme/themeCharacter.css`. Tema removido cai no
-  padrão por `normalizeTheme`, sem migration.
-- **Quem autoriza é o servidor:** `PATCH /me` responde 422 para tema desconhecido e 402 para tema
-  pago sem direito; o seletor só desenha e abre a prévia (`CONTRACTS.md §15`).
-- **Claim × plano:** claim é direito permanente de quem usava o tema antes do paywall
-  (`theme_claims`); plano é acesso enquanto durar. Usar um tema pago durante a assinatura não vira
-  claim, senão um mês compraria o catálogo para sempre.
-- Script inline aplica tema e modo antes do CSS (`CONTRACTS.md §11`); seu hash está na CSP do
-  Worker e em `public/_headers`.
+- **Primitive** and **semantic** tokens; components use only the semantic ones.
+- Theme by `[data-theme]` and light/dark/automatic mode by `[data-mode]`. **tinta** is the default and the only free one. Ids are
+  theme names, never UI vocabulary; visible labels come from i18n. The catalog lives in `src/theme/applyTheme.ts` and
+  `shared/themes.ts`; a new theme goes into both.
+- A theme with its own language (not just color) uses `src/theme/themeCharacter.css`. A removed theme falls back to the default through
+  `normalizeTheme`, without a migration.
+- **The server authorizes:** `PATCH /me` answers 422 for an unknown theme and 402 for a paid theme without the right; the picker only draws
+  and opens the preview (`CONTRACTS.md §15`).
+- **Claim vs. plan:** a claim is a permanent right for people who used the theme before the paywall (`theme_claims`); a plan is access while
+  it lasts. Using a paid theme during a subscription does not become a claim, otherwise one month would buy the catalog forever.
+- An inline script applies theme and mode before the CSS (`CONTRACTS.md §11`); its hash is in the Worker's CSP and in `public/_headers`.
 
-## 9. Plano pago e Assistente
+## 9. Paid plan and Assistant
 
-- O núcleo é gratuito. O Premium libera as features de `PREMIUM_FEATURES`
-  (`worker/lib/entitlements.ts`). O Worker autoriza por `entitlements`, nunca pela UI; rota paga
-  responde `402 premium_required` com a feature, e dado nunca some por falta de plano.
-- Cobrança web pela Stripe (webhook assinado); lojas pela RevenueCat, com direitos separados.
-- Troca de conta no app (D6): sair da conta (ou apagá-la) chama `Purchases.logOut()`, e o SDK não
-  segue identificado como a conta anterior. Vale o padrão do RevenueCat "transfer to new App User
-  ID": se outra conta restaurar com a mesma conta da loja, a compra passa para ela e a anterior
-  perde o Premium. O webhook `TRANSFER` reconsulta no RevenueCat cada id de `transferred_from` e
-  `transferred_to` que seja conta nossa, sem esperar a reconciliação de 6 h. A opção fica no painel
-  do RevenueCat (Restore behavior); quem cuida do painel confere que segue nesse padrão.
-- **Assistente:** Workers AI, coordenado por Durable Object e Workflow, com orçamento reservado
-  antes de cada inferência. O modelo só escolhe tools pequenas e tipadas; `user_id`, autorização e
-  cifra ficam no servidor. Escrita exige verbo explícito na mensagem atual e usa as mesmas
-  operações de domínio; o recibo (`assistant_mutations`), não a resposta do modelo, prova a
-  alteração. Conversas ficam cifradas, só para a própria conta. Pesquisa web (Brave) só por
-  categorias fechadas e sem texto da rotina.
+- The core is free. Premium unlocks the features in `PREMIUM_FEATURES` (`worker/lib/entitlements.ts`). The Worker authorizes through
+  `entitlements`, never through the UI; a paid route answers `402 premium_required` with the feature, and data never disappears for lack of
+  a plan.
+- Web billing through Stripe (signed webhook); stores through RevenueCat, with separate rights.
+- Switching accounts in the app: signing out (or deleting the account) calls `Purchases.logOut()`, so the SDK does not stay identified as the
+  previous account. RevenueCat's "transfer to new App User ID" default applies: if another account restores with the same store account, the
+  purchase moves to it and the previous one loses Premium. The `TRANSFER` webhook asks RevenueCat again about each id in `transferred_from` and
+  `transferred_to` that is one of our accounts, without waiting for the 6-hour reconciliation. The option is in the RevenueCat dashboard
+  (Restore behavior).
+- **Assistant:** Workers AI, coordinated by a Durable Object and a Workflow, with a budget reserved before each inference. The model only chooses
+  small, typed tools; `user_id`, authorization and encryption stay on the server. Writing requires an explicit verb in the current message and
+  uses the same domain operations; the receipt (`assistant_mutations`), not the model's answer, proves the change. Conversations are encrypted
+  and visible only to the account. Web search (Brave) works only by closed categories and without routine text.
 
-## 10. Apps nativos
+## 10. Native apps
 
-- Capacitor empacota o mesmo `dist/`. Chamadas `/api` usam HTTP nativo para `https://eutimea.com`,
-  com cookies HttpOnly do backend.
-- Login no navegador do sistema; o app recebe um código curto e prova o segredo criado no aparelho.
-  Nenhum token de sessão aparece em JSON, URL ou armazenamento JavaScript.
-- Android desabilita backup automático e tráfego HTTP em claro.
+- Capacitor packages the same `dist/`. `/api` calls use native HTTP to `https://eutimea.com`, with the backend's HttpOnly cookies.
+- Login happens in the system browser; the app receives a short code and proves the secret created on the device. No session token appears in JSON,
+  URLs or JavaScript storage.
+- Android disables automatic backup and cleartext HTTP traffic.
 
-## 11. Integrações
+## 11. Integrations
 
-- **E-mail:** Cloudflare Email Service (binding `EMAIL`), só de `no-reply@eutimea.com`, sem SMTP nem
-  SDK externo. Falha não expõe destinatário, código ou conteúdo nos logs.
-- **Google Calendar:** sincronização autenticada em `/api/google-calendar/*`, com lotes pelo cron
-  de 10 minutos; refresh tokens cifrados. ICS segue como caminho separado de importação/exportação.
-- **Cifra de conteúdo:** pelo Worker, com DEK por conta, antes de entrar no D1; metadados funcionais
-  em claro; E2E é futuro e opcional (`CIFRA.md`).
+- **Email:** Cloudflare Email Service (`EMAIL` binding), sent only from the configured address, without SMTP or an external SDK. A failure does not
+  expose the recipient, code or content in the logs.
+- **Google Calendar:** authenticated sync in `/api/google-calendar/*`, in batches run by the 10-minute cron; refresh tokens are encrypted. ICS remains a
+  separate import/export path.
+- **Content encryption:** done by the Worker, with one DEK per account, before anything enters D1; functional metadata in plaintext; E2E is future and
+  optional (`ENCRYPTION.md`).
 
-## 12. Riscos a vigiar
+## 12. Risks to watch
 
-- **Granularidade da chave:** errar quebra o reset semanal ou vaza o check da semana passada.
-  Propriedade testada, nunca improviso.
-- **Escopo multiusuário:** D1 não tem RLS; toda query filtra pela conta da sessão ou por
-  `sourceAccess`. Código e teste.
-- **Estado paralelo:** fácil regredir com estado local no React. Hooks compartilhados e testes de
-  contrato.
-- **Recorrência** (DST, `count`, escopo "este dia" × "a série"): módulo único testado
-  (`shared/recurrence.ts`).
-- **Rate limit em camadas:** login, cadastro, código de cadastro, pedido de redefinição, ICS e
-  Assistente usam bindings de borda (`RL_*`); o resto usa o limitador em memória, que zera por
-  isolate. Contra abuso dirigido a uma conta, o limite é por conta no banco (palpites do código,
-  um e-mail de redefinição a cada 2 minutos). Mudança em superfície pública revisa
-  qual camada protege o endpoint.
+- **Key granularity:** a mistake breaks the weekly reset or leaks last week's check. A tested property, never improvised.
+- **Multi-user scope:** D1 has no RLS; every query filters by the session's account or by `sourceAccess`. Code and test.
+- **Parallel state:** easy to regress with local state in React. Shared hooks and contract tests.
+- **Recurrence** (DST, `count`, "this day" vs. "the series"): a single tested module (`shared/recurrence.ts`).
+- **Layered rate limiting:** login, sign-up, sign-up code, reset request, ICS and Assistant use edge bindings (`RL_*`); the rest uses the in-memory
+  limiter, which resets per isolate. Against abuse aimed at one account, the limit is per account in the database (code guesses, one reset email every
+  2 minutes). A change to a public surface reviews which layer protects the endpoint.
 
-## 13. Progressão
+## 13. Progression
 
-Decisão de 2026-11-02. O eutimea quer retenção e uso continuado, com conversão não agressiva para o
-Premium; as referências são o Duolingo (sequência, congelamento, recuperação, amigos) e o Microsoft
-Rewards (conjunto diário, cartões de várias etapas, níveis). A base já existe: sequência do Ritmo,
-dias completos (`rhythm_day_recognitions`), marcos (`rhythm_milestones`), widgets e notificações.
-Ela evolui; não ganha estrutura paralela.
+Decision of 2026-11-02. eutimea wants retention and continued use, with non-aggressive conversion to Premium; the references are Duolingo (streak,
+freeze, recovery, friends) and Microsoft Rewards (daily set, multi-step cards, levels). The base already existed: the Rhythm streak, complete days
+(`rhythm_day_recognitions`), milestones (`rhythm_milestones`), widgets and notifications. It evolves; it does not get a parallel structure.
 
-- **O que aparece (2026-12-27).** A interface mostra sequência, congelamentos (agem sozinhos), pausa,
-  marco no dia em que acontece e amigos sem placar. XP, níveis, troca de XP, missões, cartão da
-  semana, lista de marcos, placar semanal, desafio em dupla e cutucão saíram das telas; o cutucão de
-  um app antigo fica registrado, sem aviso. O servidor continua calculando e guardando tudo o que as
-  regras abaixo descrevem, para os apps já instalados e para nada conquistado se perder.
-- **Um ciclo central (2026-11-10).** Marcar um hábito → "Dia N de 7" na linha da sequência do Hoje
-  → oferta de lembrete depois do primeiro hábito → convite de amigo → celebração no marco de 7 dias.
-  No Hoje só um convite aparece por vez e sempre depois do que há para marcar. Enquanto a conta
-  nunca fechou 7 dias seguidos (`best < 7`), o Progresso mostra só a sequência, a primeira semana,
-  os congelamentos e os amigos; missões, cartão da semana, nível e marcos abrem depois. Se a
-  sequência cai antes do dia 7, a linha volta ao dia 1 sem comentar a queda.
-- **Sequência da conta.** Um dia conta com pelo menos um item **planejado** concluído: algo que já
-  existia antes do início do dia local e caía nele (prática do Ritmo, tarefa com data, treino,
-  entrega). Criado e concluído no mesmo dia vale pouco e não sustenta a sequência sozinho, exceto
-  prática do Ritmo e treino, que contam desde o dia em que nascem (a primeira prática marcada no
-  dia do cadastro é o dia 1). Dia sem nada programado no Ritmo é neutro. Hoje fica aberto até
-  virar no fuso da conta.
-- **Dia completo** (todo o Ritmo do dia) continua como está e passa a ser o "dia perfeito".
-- **O dia é o da marca, não o da chegada.** Uma marca offline sincronizada depois conta no dia em
-  que foi feita. A sequência é de quem marcou (`completion_log.user_id`), nunca da fonte
-  compartilhada. Perder sequência por sync é defeito grave.
-- **Gravada na marca, não recalculada na leitura.** O gancho é `setCompletion`
-  (`worker/sources/completion.ts`), por onde passam interface, sync e Assistente. Leitura, Caderno e
-  Financeiro não usam `completion_log` e entram com regra própria.
-- **XP e níveis** (`shared/xp.ts`) derivam dos créditos da sequência, recalculados a cada leitura:
-  prática do Ritmo 10, sessão de treino 15 (série 2), outro item planejado 5, criado e marcado no
-  mesmo dia 1 (até 5 por dia), dia com o Ritmo completo 20. Desmarcar retira só enquanto o dia está
-  aberto. Nível n começa em 50·(n−1)·n XP (100, 300, 600…); o maior nível fica gravado
-  (`account_streak_state.level`) e nunca cai. Leitura é hábito: um dia com leitura registrada
-  (`reading_days` ou `reading_daily_entries`) conta na sequência e soma 5 XP. Financeiro é
-  organização: um dia com lançamento soma 3 XP e não sustenta a sequência. Caderno: um dia em que
-  a pessoa escreveu no corpo de uma página (`writing_days`, migration `0114`, gravado depois da escrita
-  aceita, sem nunca impedi-la, para quem escreveu, inclusive em galho compartilhado) soma 3 XP e não sustenta a
-  sequência; renomear, mover e cifrar não contam. Conta pelo dia da chegada ao servidor e começa
-  sem passado, porque `note_pages` só guarda a última edição.
-- **Marcos da sequência** (`shared/accountMilestones.ts`, `account_milestones`, migration `0115`),
-  como os do Duolingo: 7, 14, 30, 50, 100, 200, 365, 500 e 1000 dias seguidos. Cada um se ganha
-  uma vez na vida da conta, fica gravado (a quebra não tira) e rende 50 XP. Alcançado pela
-  sequência atual, é anunciado na linha do Hoje no dia (respeita `rhythm_celebrations_hidden`); o
-  que a melhor sequência já tinha alcançado entra calado. O painel mostra o próximo e quanto falta.
-- **Missões diárias** (`shared/missions.ts`, `daily_missions`), como as do Duolingo: três por dia,
-  a primeira sempre "ganhe 30 XP", as outras duas sorteadas de forma fixa por conta e dia entre o
-  que a pessoa usa (práticas do Ritmo, Ritmo completo, tarefa, leitura, treino, algo planejado antes
-  do meio-dia). Gravadas na primeira leitura do dia; concluída não volta atrás. 10 XP cada, mais 20
-  com as três.
-- **Cartão da semana** (`shared/weeklyCard.ts`, `weekly_cards`), como os cartões do Microsoft
-  Rewards: 5 dias da semana (segunda a domingo) com 2+ missões completam o cartão uma vez por
-  semana; rende 1 congelamento a partir daquele dia (dentro do limite) e 50 XP.
-- **XP tem função: saldo que se troca por congelamento** (`xp_spends`, migration `0123`,
-  `FREEZE_PRICE_XP` em `shared/xp.ts`). O XP acumulado define o nível e nunca cai; o saldo é o
-  acumulado menos o que já foi trocado. Um congelamento custa 100 XP, só abaixo do limite de
-  guardados e no máximo uma troca por dia (`POST /completion/account-streak/freeze`). Faltar um dia
-  nunca tira XP. XP não se compra, não se converte em nada pago e não há aposta de XP.
-- **Congelamento e recuperação** se ganham, nunca se vendem. Toda conta começa com 2 congelamentos,
-  ganha 1 a cada 7 dias seguidos e pode trocar saldo de XP por mais; Free guarda até 2, Premium até 5. Um dia programado sem crédito
-  usa um sozinho. Sem congelamento, a quebra de uma sequência de 3+ dias pode ser recuperada com
-  3 dias seguidos de crédito, uma vez a cada 30 dias, para todos. Dia congelado ou recuperado fica
-  gravado (`streak_freezes`): perder o Premium não reabre nada. Só vale para dias depois da
-  primeira leitura da conta (`processed_through`), sem nada retroativo.
-- **Recompensas:** congelamentos e XP (missões e cartão da semana). A cada 4 cartões, no máximo uma
-  vez a cada 90 dias (`shared/premiumReward.ts`, `premium_rewards`): 2 congelamentos, para todos.
-  Os 7 dias de Premium no Free estão **desligados** desde 2026-11-10 (`PREMIUM_DAYS_REWARD_ENABLED`):
-  Premium que expira é sentido como perda e fica perto do teste reverso. A regra antiga (linha de
-  `entitlements` com `source='reward'` e validade) continua no código atrás da chave, quem já
-  ganhou mantém até a validade, e a decisão se reavalia com 30 dias de produção. Assinar durante o presente converte a linha para `billing`. Selos e variações de widget ainda não existem. Tema não é recompensa (`CONTRACTS.md §15`).
-- **Notificação** de sequência em risco substitui o check-in da noite; não soma uma nova. O retrato
-  do widget leva `accountStreak` e `accountCredited` (`src/lib/nativeWidgets.ts`); à noite, com
-  sequência de 1+ dia e o dia ainda sem crédito (nem marca feita depois do retrato), Android
-  (`Notifier.kt`) e iOS (`NoticePlan.swift`) mostram "Sua sequência de N dias termina hoje".
-- **Amigos** só por convite (`worker/routes/friends.ts`, migration `0111`): cada conta tem um link
-  próprio, guardado como hash e trocável (`/friend/:token`); quem aceita vira amigo de quem
-  convidou, e qualquer um desfaz. O amigo vê nome de exibição, número da sequência, nível e se o dia
-  já contou, lidos de um retrato gravado na própria leitura da sequência
-  (`account_streak_state.current_streak`/`last_credit_on`); nunca nome de item ou texto. Sem busca
-  por e-mail e sem perfil público. `users.friends_hidden` (Ajustes) esconde tudo dos amigos.
-- **Sequência juntos e cutucão** (`shared/friendStreak.ts`, `friend_nudges`, migration `0113`), como a
-  Friend Streak do Duolingo: dias seguidos em que os dois contaram o dia, estrita (descanso de um
-  encerra a dos dois). Cutucão: um por dia para um amigo que ainda não contou o dia; aparece para
-  quem recebe ao abrir o app (no painel e na linha do Hoje) e, nos aparelhos com web push ligado,
-  como aviso vazio (nos apps nativos não há push do servidor, então o botão de cutucar não aparece
-  neles): o service worker pergunta só o tipo (`GET /api/push/notice`) e mostra um texto
-  fixo, sem nome. Cada conta desliga esse aviso nos Ajustes (`users.nudge_push_off`, migration `0117`).
-  Nos apps nativos ainda não há push do servidor.
-- **Semana com amigos**: o XP que cada amigo fez de segunda a domingo, no fuso dele, é calculado
-  na leitura da lista a partir do que está gravado (marcas, dias completos, missões, cartão e
-  desafio em dupla; `worker/lib/friendWeek.ts`), então não depende de o amigo abrir o app. As
-  colunas `week_xp`/`week_xp_start` da `0120` guardam só o número da própria conta. O Progresso mostra um placar só entre amigos, com
-  a própria conta na lista, e o Hoje mostra até três amigos com o cutucão a um toque (ou um
-  convite, do segundo dia de sequência em diante, dispensável). É o que dá uso ao XP. Não há
-  placar entre estranhos nem prêmio por posição.
-- **Desafio em dupla** (`shared/duoWeek.ts`, `duo_weeks`, migration `0121`): 5 dias da semana em que a
-  conta e um mesmo amigo contaram o dia completam o desafio, uma vez por semana e por conta, e
-  rendem 30 XP. É gravado quando uma marca entra (`recordDuoWeeks`, chamado por `setCompletion`),
-  para os dois; `GET /friends/list` só lê. O XP entra na leitura da sequência. Aparece no cartão de amigos do Hoje e na semana com amigos do Progresso.
-- **Sem anúncios** (decisão de 2026-11-09): a receita é o Premium. Anúncio não paga a conta com a
-  base atual e custa a confiança de um app que guarda a rotina da pessoa.
-- **Contas existentes:** a sequência é reconstruída do histórico, ninguém começa do zero; quem
-  escondeu o progresso (`rhythm_progress_hidden`) continua com ele escondido.
+- **What is visible (2026-12-27).** The interface shows the streak, freezes (which act by themselves), pause, a milestone on the day it happens, and friends
+  without a scoreboard. XP, levels, XP exchange, missions, the weekly card, the list of milestones, the weekly scoreboard, the duo challenge and nudges
+  left the screens; a nudge from an old app is recorded without a notice. The server keeps computing and storing everything the rules below describe, for
+  apps already installed and so that nothing earned is lost.
+- **One central cycle (2026-11-10).** Check a habit → "Day N of 7" in Today's streak line → offer of a reminder after the first habit → friend invitation →
+  celebration at the 7-day milestone. Today shows only one invitation at a time, always after what there is to check. While the account has never completed
+  7 days in a row (`best < 7`), Progress shows only the streak, the first week, the freezes and the friends; the rest opens later. If the streak falls
+  before day 7, the line returns to day 1 without commenting on the fall.
+- **Account streak.** A day counts with at least one **planned** item completed: something that existed before the start of the local day and fell on it (a
+  Rhythm practice, a dated task, a workout, an assignment). Something created and completed on the same day is worth little and does not sustain the streak by
+  itself, except for a Rhythm practice and a workout, which count from the day they are created (the first practice checked on sign-up day is day 1). A day with
+  nothing scheduled in the Rhythm is neutral. Today stays open until it turns over in the account's time zone.
+- **A complete day** (the whole Rhythm for the day) stays as it is and becomes the "perfect day".
+- **The day is that of the check, not of its arrival.** An offline check synced later counts on the day it was made. The streak belongs to whoever checked
+  (`completion_log.user_id`), never to the shared source. Losing a streak because of sync is a serious defect.
+- **Recorded at the check, not recomputed on read.** The hook is `setCompletion` (`worker/sources/completion.ts`), used by the interface, sync and the
+  Assistant. Reading, Notebook and Finance do not use `completion_log` and come in with their own rule.
+- **XP and levels** (`shared/xp.ts`) derive from the streak credits, recomputed on each read: Rhythm practice 10, workout session 15 (set 2), another planned
+  item 5, created and checked on the same day 1 (up to 5 per day), a day with the complete Rhythm 20. Unchecking takes away only while the day is open. Level n
+  starts at 50·(n−1)·n XP (100, 300, 600…); the highest level is stored (`account_streak_state.level`) and never drops. Reading is a habit: a day with recorded
+  reading (`reading_days` or `reading_daily_entries`) counts for the streak and adds 5 XP. Finance is organization: a day with an entry adds 3 XP and does not
+  sustain the streak. Notebook: a day on which the person wrote in the body of a page (`writing_days`, migration `0114`, recorded after the write is accepted and
+  never blocking it, for whoever wrote, including on a shared branch) adds 3 XP and does not sustain the streak; renaming, moving and encrypting do not count. It
+  counts by the day of arrival at the server and starts without a past, because `note_pages` stores only the last edit.
+- **Streak milestones** (`shared/accountMilestones.ts`, `account_milestones`, migration `0115`): 7, 14, 30, 50, 100, 200, 365, 500 and 1000 days in a row. Each is
+  earned once in the life of the account, stays recorded (a break does not remove it) and is worth 50 XP. When reached by the current streak, it is announced in
+  Today's line on that day (respecting `rhythm_celebrations_hidden`); what the best streak had already reached comes in silently.
+- **Daily missions** (`shared/missions.ts`, `daily_missions`): three per day, the first always "earn 30 XP", the other two drawn deterministically by account and day
+  from what the person uses. Stored on the first read of the day; a completed one does not go back. 10 XP each, plus 20 with all three.
+- **Weekly card** (`shared/weeklyCard.ts`, `weekly_cards`): 5 days of the week (Monday to Sunday) with 2+ missions complete the card once a week; it is worth 1
+  freeze from that day on (within the limit) and 50 XP.
+- **XP has a function: a balance exchanged for freezes** (`xp_spends`, migration `0123`, `FREEZE_PRICE_XP` in `shared/xp.ts`). Accumulated XP defines the level and never
+  drops; the balance is the accumulated amount minus what was exchanged. A freeze costs 100 XP, only below the storage limit and at most one exchange per day
+  (`POST /completion/account-streak/freeze`). Missing a day never removes XP. XP cannot be bought or converted into anything paid, and there is no XP betting.
+- **Freezes and recovery** are earned, never sold. Every account starts with 2 freezes, earns 1 every 7 days in a row and can exchange XP balance for more; Free stores up
+  to 2, Premium up to 5. A scheduled day without credit uses one automatically. Without a freeze, breaking a streak of 3+ days can be recovered with 3 days in a row of
+  credit, once every 30 days, for everyone. A frozen or recovered day stays recorded (`streak_freezes`): losing Premium reopens nothing. It applies only to days after
+  the account's first read (`processed_through`), with nothing retroactive.
+- **Rewards:** freezes and XP. Every 4 cards, at most once every 90 days (`shared/premiumReward.ts`, `premium_rewards`): 2 freezes, for everyone. The 7 days of Premium for
+  Free accounts have been **off** since 2026-11-10 (`PREMIUM_DAYS_REWARD_ENABLED`): Premium that expires is felt as a loss. The old rule (an `entitlements` row with
+  `source='reward'` and an expiry) remains in the code behind the switch, and whoever already earned it keeps it until it expires. Subscribing during the gift converts
+  the row to `billing`. A theme is not a reward (`CONTRACTS.md §15`).
+- **The notification** of a streak at risk replaces the evening check-in; it does not add a new one. The widget snapshot carries `accountStreak` and `accountCredited`
+  (`src/lib/nativeWidgets.ts`); in the evening, with a streak of 1+ days and the day still without credit (nor a check made after the snapshot), Android (`Notifier.kt`)
+  and iOS (`NoticePlan.swift`) show that the streak ends today.
+- **Friends** only by invitation (`worker/routes/friends.ts`, migration `0111`): each account has its own link, stored as a hash and replaceable (`/friend/:token`); whoever
+  accepts becomes a friend of whoever invited, and either one can undo it. The friend sees the display name, the streak number, the level and whether the day already
+  counted, read from a snapshot stored when the streak itself is read (`account_streak_state.current_streak`/`last_credit_on`); never an item name or text. No search by
+  email and no public profile. `users.friends_hidden` (Settings) hides everything from friends.
+- **Shared streak and nudges** (`shared/friendStreak.ts`, `friend_nudges`, migration `0113`): days in a row on which both counted the day, strictly (one person's rest ends it
+  for both). Nudge: one per day for a friend who has not counted the day yet; it appears when the recipient opens the app and, on devices with web push on, as an empty
+  notice: the service worker asks only for the type (`GET /api/push/notice`) and shows a fixed text with no name. Each account can turn this notice off in Settings
+  (`users.nudge_push_off`, migration `0117`). There is no server push in the native apps yet.
+- **Week with friends:** the XP each friend earned from Monday to Sunday, in their time zone, is computed when the list is read from what is stored
+  (`worker/lib/friendWeek.ts`), so it does not depend on the friend opening the app. The `week_xp`/`week_xp_start` columns from `0120` store only the account's own number.
+  There is no scoreboard among strangers and no prize for position.
+- **Duo challenge** (`shared/duoWeek.ts`, `duo_weeks`, migration `0121`): 5 days of the week on which the account and the same friend counted the day complete the challenge, once
+  a week and per account, and earn 30 XP. It is recorded when a check comes in (`recordDuoWeeks`, called by `setCompletion`), for both; `GET /friends/list` only reads.
+- **No ads** (decision of 2026-11-09): the revenue is Premium. Ads do not pay the bills with the current base, and they cost the trust of an app that holds a person's routine.
+- **Existing accounts:** the streak is rebuilt from history, nobody starts from zero; whoever hid their progress (`rhythm_progress_hidden`) keeps it hidden.

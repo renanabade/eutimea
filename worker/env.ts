@@ -98,7 +98,7 @@ export interface Env {
   // verdade importa: cada chamada é uma ida à rede em nosso nome.
   RL_ICS_FETCH?: RateLimit;
   RL_ASSISTANT?: RateLimit;
-  // Cifra de CONTEÚDO no servidor (docs/CIFRA.md, regime 'server'): KEK raiz em base64 de
+  // Cifra de CONTEÚDO no servidor (docs/ENCRYPTION.md, regime 'server'): KEK raiz em base64 de
   // 32 bytes. Embrulha a DEK por (user_id, scope) — nunca cifra conteúdo direto. Em produção entra
   // por `wrangler secret put CONTENT_KEK` (nunca no wrangler.toml, nunca no D1). AUSENTE no dev
   // local sem segredo → a cifra fica DESLIGADA e tudo continua em claro (worker/lib/contentCrypto.ts),
@@ -120,7 +120,7 @@ export interface Env {
   // header comparado em tempo constante (worker/lib/safeEqual.ts). Ausente = a rota nunca autoriza
   // nada (fail-closed), mesmo padrão dos outros segredos opcionais acima.
   CRYPTO_ADMIN_SECRET?: string;
-  // Workflow de backfill da cifra (docs/CIFRA.md, item D) — dispara só via
+  // Workflow de backfill da cifra (docs/ENCRYPTION.md, item D) — dispara só via
   // `wrangler workflows trigger`, sem rota HTTP pública (worker/workflows/cryptoBackfill.ts).
   BACKFILL_WORKFLOW?: Workflow<unknown>;
   // Lote Fundador 2027 (worker/founder). Todos por `wrangler secret put`, nunca em [vars].

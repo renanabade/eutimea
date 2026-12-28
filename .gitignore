@@ -5,7 +5,7 @@ node_modules/
 dist/
 *.tsbuildinfo
 
-# artefatos de transferência (código entra como arquivos, não tarball)
+# transfer artifacts (code goes in as files, not tarballs)
 *.tar.gz
 *.tgz
 
@@ -22,7 +22,7 @@ dist/
 .env.*
 !.env.example
 
-# ferramentas locais
+# local tools
 .mcp.json
 mise.local.toml
 

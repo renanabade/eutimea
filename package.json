@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "App de rotina pessoal flexível e modulável (Cloudflare Workers + D1 + React 19).",
+  "description": "Your routine in one place: habits, studies, tasks and calendar (Cloudflare Workers + D1 + React 19).",
   "license": "AGPL-3.0-only",
   "repository": {
     "type": "git",

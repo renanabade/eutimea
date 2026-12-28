@@ -16,7 +16,7 @@ export default defineConfig({
       "@": fileURLToPath(new URL("./src", import.meta.url)),
       "@shared": fileURLToPath(new URL("./shared", import.meta.url)),
       // "cloudflare:workers" só existe de verdade dentro do workerd — o vitest roda em Node puro.
-      // worker/index.ts reexporta CryptoBackfillWorkflow (docs/CIFRA.md, item D), que importa
+      // worker/index.ts reexporta CryptoBackfillWorkflow (docs/ENCRYPTION.md, item D), que importa
       // WorkflowEntrypoint de lá; sem este alias, TODO teste que importa o Worker quebraria ao
       // resolver o módulo (ver tests/stubs/cloudflareWorkers.ts pro porquê e o que o stub cobre).
       "cloudflare:workers": fileURLToPath(new URL("./tests/stubs/cloudflareWorkers.ts", import.meta.url)),
@@ -27,7 +27,7 @@ export default defineConfig({
     include: ["tests/**/*.test.ts"],
     setupFiles: ["./tests/setup.ts"],
     // 20s em vez dos 5s padrão. Não é "esconder teste lento": depois da cifra de conteúdo
-    // (docs/CIFRA.md) os caminhos de CLONE fazem trabalho real a mais — clonar uma rotina ou
+    // (docs/ENCRYPTION.md) os caminhos de CLONE fazem trabalho real a mais — clonar uma rotina ou
     // adotar o Scott decifra cada linha na origem (DEK do dono de lá) e recifra no destino (DEK de
     // quem recebe, id novo), uma a uma; apagar conta varre todas as tabelas. Rodando a suíte
     // inteira em paralelo, esses três raspavam os 5s (5245/5065/5021ms) e falhavam por TIMEOUT,

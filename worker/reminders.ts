@@ -12,7 +12,7 @@
 //     agenda_reminders_sent. Rodar duas vezes na mesma hora não manda dois e-mails;
 //   • não avisa o que já passou: ocorrência anterior a hoje nunca vira e-mail atrasado.
 //
-// Cifra: o título é Classe C e vive cifrado (docs/CIFRA.md, regime 'server'). O cron
+// Cifra: o título é Classe C e vive cifrado (docs/ENCRYPTION.md, regime 'server'). O cron
 // consegue decifrar porque a KEK é do Worker — foi essa escolha (não-E2E, consciente) que tornou
 // este lembrete possível. Com E2E, ninguém além do navegador da pessoa poderia montar o e-mail.
 

@@ -260,7 +260,7 @@ export interface Harness {
   /** Igual a `request`, mas com um ENV DIFERENTE (mesclado por cima do env base do harness) —
    *  simula um deploy onde um segredo mudou ou sumiu (ex.: CONTENT_KEK removida) SEM precisar
    *  subir outro Miniflare/D1: o banco continua sendo o MESMO `db`, só o que o Worker "enxerga"
-   *  no `env` desta chamada é diferente. Usado pelos testes de docs/CIFRA.md, item A (a KEK
+   *  no `env` desta chamada é diferente. Usado pelos testes de docs/ENCRYPTION.md, item A (a KEK
    *  desaparece depois de já ter cifrado — cenário que só faz sentido contra o MESMO dado). */
   requestWithEnv<T = any>(
     envOverrides: Record<string, unknown>,
@@ -286,7 +286,7 @@ export interface Harness {
 }
 
 /** `envOverrides` liga opcionais do worker/env.ts que não têm valor no dev/test por padrão (ex.:
- *  CONTENT_KEK, docs/CIFRA.md) — sem isso, todo teste rodaria só no caminho degradado
+ *  CONTENT_KEK, docs/ENCRYPTION.md) — sem isso, todo teste rodaria só no caminho degradado
  *  (cifra desligada), que é só METADE do contrato que este harness precisa provar. */
 export async function makeHarness(
   envOverrides: Record<string, unknown> = {},

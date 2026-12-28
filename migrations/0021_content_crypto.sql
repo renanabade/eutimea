@@ -1,4 +1,4 @@
--- 0021 · content_crypto — cifra de conteúdo no WORKER (docs/CIFRA.md v2, Fatia 1+2).
+-- 0021 · content_crypto — cifra de conteúdo no WORKER (docs/ENCRYPTION.md v2, Fatia 1+2).
 -- Vira o rumo de 0019 (E2E, master key no cliente) pro regime 'server': o Worker cifra e decifra
 -- com uma DEK própria (envelope KEK/DEK, content_keys já existe desde 0019). Fase 2 usa
 -- `note_pages`; as demais tabelas da Classe C (agenda_events, sources, ...) vêm em migrations

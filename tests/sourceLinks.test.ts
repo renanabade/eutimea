@@ -120,7 +120,7 @@ describe("Caderno · pasta vinculada a uma FONTE (note_pages.source_id)", () => 
 });
 
 describe("Tarefas · seção vinculada a uma FONTE (config.section_source_links)", () => {
-  // 0025 (docs/CIFRA.md): sections passou de string[] (o NOME é o id) pra [{id,label}] — o
+  // 0025 (docs/ENCRYPTION.md): sections passou de string[] (o NOME é o id) pra [{id,label}] — o
   // rótulo vira Classe C, cifrado à parte; o PATCH aqui manda o formato LEGADO (string solta) de
   // propósito, pra provar que uma chamada direta à API (sem passar pelo cliente atualizado) ainda
   // funciona: o servidor converte na hora (mint de id + mapa irmão remapeado pra chave nova).

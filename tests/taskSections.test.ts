@@ -1,5 +1,5 @@
 // tests/taskSections.test.ts — CONTRATO da conversão nome→id das seções de Tarefas
-// (migrations/0025_tasks_section_id.sql, docs/CIFRA.md). A última tabela com texto claro:
+// (migrations/0025_tasks_section_id.sql, docs/ENCRYPTION.md). A última tabela com texto claro:
 // `sources.config_json.sections`/`section_links` e `source_items.payload_json.section` guardavam
 // o NOME da seção como identificador — worker/lib/sourceCrypto.ts explica o porquê disso ter
 // ficado de fora de 0023. Este arquivo prova a REGRA DURA do produto: a conversão não muda NADA

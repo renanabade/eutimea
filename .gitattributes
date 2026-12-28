@@ -1,7 +1,7 @@
-# Script de shell nasce e morre com LF: com o CRLF do Windows o bash do Ubuntu quebra
-# na primeira linha, reclamando de um carriage return invisível.
+# Shell scripts always use LF: with Windows CRLF, bash on Ubuntu breaks on the first line, complaining about an
+# invisible carriage return.
 *.sh text eol=lf
 
-# O mesmo vale para os scripts Node com shebang: com CRLF o "#!/usr/bin/env node" vira um
-# caractere inválido para quem importa o arquivo (o vitest recusa scripts/backup-sealed.mjs).
+# The same goes for Node scripts with a shebang: with CRLF, "#!/usr/bin/env node" becomes an invalid character for
+# whoever imports the file (vitest rejects scripts/backup-sealed.mjs).
 *.mjs text eol=lf

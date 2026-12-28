@@ -1369,7 +1369,7 @@ authRoutes.get("/export", async (c) => {
     q("SELECT * FROM reading_daily_entries WHERE user_id = ?1 ORDER BY track_id,local_date"),
   ]);
 
-  // Classe C (docs/CIFRA.md): decifra título/corpo ANTES de o JSON sair do banco — sem
+  // Classe C (docs/ENCRYPTION.md): decifra título/corpo ANTES de o JSON sair do banco — sem
   // isto, a promessa "seus dados saem em JSON legível" (landing + /privacy) quebraria em
   // silêncio no instante em que a cifra ligasse (CONTENT_KEK). worker/lib/exportCrypto.ts é o
   // único lugar que sabe quais tabelas/colunas são Classe C; cobrir uma tabela nova nas próximas

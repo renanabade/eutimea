@@ -1,39 +1,41 @@
-# Contribuir
+# Contributing
 
-Para mudanças grandes, abra uma issue antes: assim a gente combina o caminho.
+For large changes, open an issue first so we can agree on the approach.
 
-## Preparar
+## Set up
 
-`npm run setup:local` e `npm run dev:all`. Detalhes no [README](README.md).
+`npm run setup:local` and `npm run dev:all`. Details in the [README](README.md).
 
-## Antes de enviar
+## Before you submit
 
-- `npm run format` formata o código (Prettier).
-- `npm run verify` precisa passar; ele também confere a formatação.
-- Mexeu em persistência, sincronização ou migration: rode também
-  `npm run test:d1 -- tests/arquivo.test.ts`, que usa o D1 real.
-- Mudou uma tela: confira em 320px de largura, no modo escuro, num idioma longo (alemão ou francês)
-  e com toque. Nada pode depender só de hover.
+- `npm run format` formats the code (Prettier).
+- `npm run verify` must pass; it also checks formatting.
+- If you touched persistence, sync or a migration, also run
+  `npm run test:d1 -- tests/file.test.ts`, which uses the real D1.
+- If you changed a screen, check it at 320px wide, in dark mode, in a long language (German or French)
+  and with touch. Nothing may depend on hover alone.
+- Write code comments, tests, commits and documentation in English.
 
-## Dados
+## Data
 
-- O D1 não tem RLS. A identidade vem da sessão e toda query filtra por dono ou por acesso
-  compartilhado explícito. Nunca confie em `user_id` vindo do cliente.
-- Mudança de schema é aditiva e compatível com clientes offline antigos. Não edite migration já
-  publicada; crie outra.
-- Preserve IDs e o contexto criptográfico de tabela, linha e campo ([docs/CIFRA.md](docs/CIFRA.md)).
-- Conclusão usa `source_key` e `src/lib/completion.ts`, não estado local do componente.
-- Dado real e segredo não entram em log, teste nem commit. Use contas `@example.test`.
+- D1 has no RLS. Identity comes from the session, and every query filters by owner or by explicit
+  shared access. Never trust a `user_id` sent by the client.
+- Schema changes are additive and compatible with old offline clients. Do not edit a published
+  migration; create another one.
+- Preserve IDs and the cryptographic context of table, row and field
+  ([docs/ENCRYPTION.md](docs/ENCRYPTION.md)).
+- Completion uses `source_key` and `src/lib/completion.ts`, not local component state.
+- Real data and secrets never go into logs, tests or commits. Use `@example.test` accounts.
 
 ## Interface
 
-- Texto visível passa por `t()` e muda nos seis idiomas juntos. O que a pessoa escreve, não.
-- O estilo de uma tela fica no CSS Module dela; controles comuns ficam em `src/components`.
-- Apagar algo pede confirmação na própria interface, nunca com `confirm()` do navegador.
+- Visible text goes through `t()` and changes in all six languages together. What a person writes does not.
+- A screen's styles live in its CSS Module; shared controls live in `src/components`.
+- Deleting something asks for confirmation in the interface itself, never with the browser's `confirm()`.
 
-## Testes
+## Tests
 
-A suíte guarda contratos: rotas, acesso entre contas, cifra, migrations, sincronização e regras de
-datas. Escreva teste para regra desse tipo ou para um defeito reproduzido.
+The suite guards contracts: routes, access between accounts, encryption, migrations, sync and date
+rules. Write a test for a rule of that kind or for a defect you reproduced.
 
-Ao contribuir, você concorda em licenciar sua mudança sob a [AGPL-3.0](LICENSE).
+By contributing, you agree to license your change under [AGPL-3.0](LICENSE).

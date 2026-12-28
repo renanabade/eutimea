@@ -17,7 +17,7 @@
 // Cloudflare.
 //
 // POR QUE ISTO NÃO ENFRAQUECE A CIFRA
-// O modelo de ameaça declarado em docs/CIFRA.md é "quem tem acesso ao banco não pode ler
+// O modelo de ameaça declarado em docs/ENCRYPTION.md é "quem tem acesso ao banco não pode ler
 // conteúdo" — a queixa que abriu tudo foi abrir o console do D1 e ler compromissos reais. A chave
 // privada não está no D1 nem no Worker. Quem dumpar o banco continua sem ler nada.
 //
@@ -96,7 +96,7 @@ ${linha}
 
    Uma chave de resgate que ninguém sabe se ainda abre é um arquivo, não um resgate.
    O teste de round-trip completo vive em tests/, e o procedimento de uso em
-   docs/CIFRA.md — leia antes de precisar.
+   docs/ENCRYPTION.md — leia antes de precisar.
 
 ${linha}
 `);

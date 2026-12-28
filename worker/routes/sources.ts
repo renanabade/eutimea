@@ -76,7 +76,7 @@ interface SourceRow {
   position: number;
   hidden: number;
   scenario_id: string | null;
-  // 0023 (docs/CIFRA.md): título é Classe C.
+  // 0023 (docs/ENCRYPTION.md): título é Classe C.
   title_enc: string | null;
   enc: number;
   // 0025: seções de Tarefas por ID — ver "TAREFAS: seções por ID" em worker/lib/sourceCrypto.ts.

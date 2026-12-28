@@ -1,4 +1,4 @@
-// tests/writingCrypto.test.ts — CONTRATO do regime 'server' ponta a ponta (docs/CIFRA.md,
+// tests/writingCrypto.test.ts — CONTRATO do regime 'server' ponta a ponta (docs/ENCRYPTION.md,
 // Fatia 2) nas rotas de worker/routes/writing.ts. HTTP de verdade contra o Worker sobre um D1
 // efêmero (mesmo harness dos outros testes de rota). Cobre exatamente o que o plano pede:
 //   • round-trip com CONTENT_KEK (unicode/emoji/texto longo/vazio) — banco guarda ciphertext,

@@ -126,7 +126,7 @@ app.use("*", (c, next) => (CSRF_EXEMPT.has(c.req.path) ? next() : csrfGuard(c, n
 // Erro não tratado → log detalhado no servidor, resposta OPACA ao cliente (não vaza stack
 // nem estrutura). HTTPException (validação, csrf) mantém seu próprio status/corpo.
 //
-// ContentCryptoUnavailableError (docs/CIFRA.md, item A/B): a cifra é obrigatória (ou esta
+// ContentCryptoUnavailableError (docs/ENCRYPTION.md, item A/B): a cifra é obrigatória (ou esta
 // conta já tem conteúdo cifrado) e a chave não está disponível AGORA. Vira 503 com um erro
 // ESTÁVEL — nunca 500 genérico, nunca 200 com campo vazio (o furo que esta rodada fecha). O
 // cliente mostra "os dados não foram apagados", nunca deixa a pessoa achar que perdeu conteúdo.
@@ -305,12 +305,12 @@ api.route("/scenarios", scenarioRoutes);
 
 api.route("/writing", writingRoutes);
 
-// Backfill CONSOLIDADO de cifra (docs/CIFRA.md, worker/routes/encBackfill.ts): converte,
+// Backfill CONSOLIDADO de cifra (docs/ENCRYPTION.md, worker/routes/encBackfill.ts): converte,
 // numa chamada só, TODAS as tabelas de Classe C ainda em claro (enc=0) da conta autenticada.
 api.use("/enc/*", requireAuth);
 api.route("/enc", encBackfillRoutes);
 
-// Ativação da cifra obrigatória (docs/CIFRA.md, item A) — rota de OPERADOR, protegida por
+// Ativação da cifra obrigatória (docs/ENCRYPTION.md, item A) — rota de OPERADOR, protegida por
 // segredo próprio (CRYPTO_ADMIN_SECRET), NUNCA por sessão de conta (worker/routes/adminCrypto.ts).
 // Rate limit: mesma família de risco de /auth/reset (sem sessão, tateável por força bruta).
 api.use("/admin/crypto/*", rateLimit("admin_crypto", 10, 300_000));

@@ -10,7 +10,7 @@
 -- leitura fica trancado no papel `mod` (worker/routes/mod.ts) e a escrita é só INSERT.
 --
 -- O e-mail fica em claro, no mesmo regime de `auth_identities.provider_uid` (a cifra de conteúdo,
--- docs/CIFRA.md, é Classe C — texto que a pessoa escreve dentro do app — e depende de uma
+-- docs/ENCRYPTION.md, é Classe C — texto que a pessoa escreve dentro do app — e depende de uma
 -- DEK POR CONTA, que aqui não existe). É contato, não conteúdo, e serve a um propósito único:
 -- avisar quando o app sair. A promessa da página é essa e só essa.
 CREATE TABLE IF NOT EXISTS app_waitlist (

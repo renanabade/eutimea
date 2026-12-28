@@ -1,246 +1,235 @@
-# eutimea — Contratos invioláveis
+# eutimea: contracts that must not break
 
-> Invariantes do eutimea. Não são preferências de estilo; são regras que, se quebradas,
-> corrompem dado ou a experiência. Cada uma deve ter **teste de contrato**. Quem
-> editar o app sem honrar isto introduz bug.
+> The invariants of eutimea. These are not style preferences; breaking them corrupts data or the
+> experience. Each one should have a **contract test**. Editing the app without honoring them introduces
+> bugs.
 
-## 1. Espelho, não estado paralelo
+## 1. A mirror, not parallel state
 
-O **Today** e o **NOW** **não inventam estado próprio**. Eles consomem as fontes e mostram o que
-importa hoje. Toda fonte expõe um seletor `getItemsForDate(date)`; o Today agrega essas fatias e
-renderiza as **mesmas chaves de conclusão** das páginas-fonte. Nunca cachear "done" em estado local
-de componente — é o erro mais fácil de cometer no React e o mais destrutivo aqui.
+**Today** and **NOW** **do not invent state of their own**. They consume the sources and show what matters
+today. Every source exposes a `getItemsForDate(date)` selector; Today aggregates those slices and renders the
+**same completion keys** as the source pages. Never cache "done" in local component state: it is the easiest
+mistake to make in React and the most destructive one here.
 
-## 2. Uma fonte da verdade para "feito"
+## 2. One source of truth for "done"
 
-Marcar a partir do Today, do calendário ou da página-fonte escreve **a mesma** `source_key` em
-`completion_log`. Existe **uma** linha por (fonte, ocorrência, item). Desmarcar atualiza/remove essa
-linha. Não há "done" duplicado em lugar nenhum.
+Checking something from Today, from the calendar or from the source page writes **the same** `source_key` to
+`completion_log`. There is **one** row per (source, occurrence, item). Unchecking updates or removes that row.
+There is no duplicate "done" anywhere.
 
-## 3. Granularidade da chave de ocorrência (a decisão mais carga-pesada)
+## 3. Granularity of the occurrence key (the most load-bearing decision)
 
-`source_key = ` `${sourceId}|${occurrenceKey}|${itemKey}`. O `occurrenceKey` depende da granularidade
-da fonte, guardada em `sources.config_json.occurrence_granularity`:
+`source_key = ` `${sourceId}|${occurrenceKey}|${itemKey}`. The `occurrenceKey` depends on the granularity of
+the source, stored in `sources.config_json.occurrence_granularity`:
 
-| granularidade | occurrenceKey | uso | efeito |
+| granularity | occurrenceKey | use | effect |
 |---|---|---|---|
-| `date` | `'YYYY-MM-DD'` | dia (`list`), ciclo (`cycle`), plano (`planner`), treino (`workout`) | marca o dia específico |
-| `week` | `'week-<segunda>-dow-N'` | ritmo semanal | **reset automático toda segunda** |
-| `identity` | `'fixo'` / `'mod-NN'` / `itemId` | livro, item permanente | marca por item, para sempre |
+| `date` | `'YYYY-MM-DD'` | day (`list`), cycle (`cycle`), plan (`planner`), workout (`workout`) | checks that specific day |
+| `week` | `'week-<monday>-dow-N'` | weekly rhythm | **resets automatically every Monday** |
+| `identity` | `'fixo'` / `'mod-NN'` / `itemId` | book, permanent item | checks the item, forever |
 
-Errar a granularidade quebra o reset semanal, deixa o check da semana passada vazar para a atual, ou
-faz um livro "resetar" sozinho. É propriedade **testada** de cada tipo de fonte, nunca improviso.
+Getting the granularity wrong breaks the weekly reset, lets last week's check leak into this one, or makes a
+book "reset" by itself. It is a **tested** property of each source type, never improvised.
 
-No `cycle`, cadência automática e posição no ciclo são eixos diferentes: "a cada 2/4 semanas" conta
-semanas contínuas desde a época da fonte e **não reinicia** quando o ciclo volta à semana 1. A seleção
-manual pode conter várias semanas do ciclo; o número único legado continua válido.
+In `cycle`, automatic cadence and position in the cycle are different axes: "every 2/4 weeks" counts continuous
+weeks since the source's epoch and **does not restart** when the cycle returns to week 1. A manual selection can
+contain several weeks of the cycle; the legacy single number is still valid.
 
-## 4. Reset é derivado da chave — nunca destrutivo
+## 4. The reset is derived from the key, never destructive
 
-O reset semanal acontece porque a **nova segunda gera uma chave nova** que ainda não tem linha →
-renderiza desmarcado. **Nunca apagar histórico para resetar.** O histórico fica; o que muda é a chave
-consultada.
+The weekly reset happens because the **new Monday generates a new key** that has no row yet, so it renders
+unchecked. **Never delete history to reset.** The history stays; what changes is the key being looked up.
 
-## 5. Sem auto-reorganização
+## 5. No automatic rearranging
 
-A renderização **recomputa a fonte** e depois consulta o estado "feito" por chave. Um item **nunca
-muda de lugar** por ter sido marcado. Marcar controla a ocorrência real daquele ciclo; não reorganiza
-o calendário. Vale para cycle (Casa), planner (Estudos), workout (Academia) e ritmo.
+Rendering **recomputes the source** and then looks up "done" by key. An item **never moves** because it was
+checked. Checking controls the real occurrence of that cycle; it does not rearrange the calendar. This applies to
+cycle (Home), planner (Studies), workout (Gym) and rhythm.
 
-## 6. Leitura independente e compatibilidade legada
+## 6. Independent reading and legacy compatibility
 
-Leitura tem nome fixo e livros próprios, sem fonte de apoio. Categorias são tags múltiplas no
-livro; estantes são agrupamentos opcionais com vínculos em zero ou várias Áreas. Excluir estante
-não exclui livros. Acompanhamento pessoal, sessões de releitura, presença diária e finalização
-são independentes: “Li hoje” não termina o livro. Hoje e Assistente usam as mesmas operações
-do domínio que o acervo e a réplica offline. A sincronização mantém recibos idempotentes e
-conflitos explícitos, sem segurar uma edição local enquanto espera a rede.
+Reading has a fixed name and its own books, with no supporting source. Categories are multiple tags on the book;
+shelves are optional groupings linked to zero or more Areas. Deleting a shelf does not delete books. Personal
+tracking, rereading sessions, daily presence and finishing are independent: "I read today" does not finish the
+book. Today and the Assistant use the same domain operations as the library and the offline replica. Sync keeps
+idempotent receipts and explicit conflicts, without holding back a local edit while it waits for the network.
 
-A `reading_list` legada mantém **duas camadas independentes** como fallback quando não existe
-acompanhamento pessoal:
-- **lido/feito** → `completion_log` (granularidade `identity`).
-- **destaque/relendo** → `item_flags` (flag `highlight`).
+The legacy `reading_list` keeps **two independent layers** as a fallback when there is no personal tracking:
+- **read/done** → `completion_log` (`identity` granularity).
+- **highlight/rereading** → `item_flags` (`highlight` flag).
 
-Isso preserva a máquina de 3 estados das leituras: marcar lendo = destaque; riscar = limpa o
-destaque; marcar de novo sobre o riscado = releitura. Nunca colapsar as duas camadas numa coluna só.
+This preserves the three-state machine for readings: marking as reading = highlight; crossing out = clears the
+highlight; marking again over a crossed-out one = rereading. Never collapse the two layers into one column.
 
-## 7. O calendário é a única fonte que escreve as próprias linhas
+## 7. The calendar is the only source that writes its own rows
 
-Só a fonte `calendar` cria/edita linhas próprias (`agenda_events` / `agenda_exceptions`). Recorrência é
-**materializada em memória** a partir de `recurrence_json` (freq/interval/byDays/until/count); **nunca**
-pré-gravar N ocorrências como N linhas. Exceções por ocorrência (`agenda_exceptions`) decidem
-**"este dia" vs "a série inteira"** com diálogo explícito de escopo. Todas as outras fontes são espelho.
+Only the `calendar` source creates/edits its own rows (`agenda_events` / `agenda_exceptions`). Recurrence is
+**materialized in memory** from `recurrence_json` (freq/interval/byDays/until/count); **never** pre-store N
+occurrences as N rows. Per-occurrence exceptions (`agenda_exceptions`) decide **"this day" vs. "the whole
+series"** with an explicit scope dialog. Every other source is a mirror.
 
-Datas e horas da Agenda continuam guardadas como **tempo de parede local** (`YYYY-MM-DD` + `HH:MM`).
-Eventos legados sem `agenda_events.time_zone` permanecem flutuantes e nunca são reinterpretados.
-Um evento temporizado novo carrega explicitamente o fuso IANA em que a hora foi escrita; nesse caso,
-a leitura projeta o mesmo instante no fuso de cada participante, mas preserva data/hora originais para
-recorrência, edição e `source_key`. Eventos de dia inteiro seguem flutuantes. A data do **Hoje**
-vem do fuso IANA do dispositivo ativo; `users.time_zone` guarda apenas o último contexto detectado
-para jobs com o app fechado. Nunca inferir um instante para uma linha legada.
+Calendar dates and times remain stored as **local wall time** (`YYYY-MM-DD` + `HH:MM`). Legacy events without
+`agenda_events.time_zone` stay floating and are never reinterpreted. A new timed event explicitly carries the
+IANA time zone in which the time was written; in that case, reading projects the same instant into each
+participant's time zone but preserves the original date/time for recurrence, editing and `source_key`. All-day
+events stay floating. **Today**'s date comes from the active device's IANA time zone; `users.time_zone` stores
+only the last detected context, for jobs that run while the app is closed. Never infer an instant for a legacy
+row.
 
-O retorno web de OAuth do Google Calendar aceita apenas destinos internos conhecidos: Calendário
-(padrão), onboarding (legado: o app leva ao Calendário) e Ajustes. O destino fica vinculado ao estado de uso único no D1 e à conta
-autenticada; query params do callback nunca escolhem uma URL livre. Cancelamento e falha também
-retornam ao destino validado. Ajustes não cria calendários ao abrir: criar exige ação explícita.
-Os recibos nativos mantêm o contrato existente; o destino Ajustes desta reforma é somente web.
+The web return from Google Calendar OAuth accepts only known internal destinations: Calendar (default),
+onboarding (legacy: the app takes you to Calendar) and Settings. The destination is bound to the single-use state
+in D1 and to the authenticated account; the callback's query params never choose a free URL. Cancelling and
+failing also return to the validated destination. Settings does not create calendars when it opens: creating
+requires an explicit action. Native receipts keep the existing contract; the Settings destination is web only.
 
-## 8. Dado do usuário nunca passa por i18n
+## 8. User data never goes through i18n
 
-`categories.name`, `sources.title`, `source_items.title`, `agenda_events.title`, payloads — tudo que a
-pessoa digitou é **locale-agnóstico** e renderizado verbatim. Só a chrome da UI traduz. Trocar idioma
-**nunca** altera dado salvo. Regra de revisão: se você escreveu `t(valorDoUsuario)`, está errado.
+`categories.name`, `sources.title`, `source_items.title`, `agenda_events.title`, payloads: everything a person
+typed is **locale-agnostic** and rendered verbatim. Only the UI chrome is translated. Changing the language
+**never** alters saved data. Review rule: if you wrote `t(userValue)`, it is wrong.
 
-## 9. Multiusuário: escopo em todo query
+## 9. Multi-user: scope in every query
 
-Toda tabela de dado tem `user_id` ou chega ao dono por uma tabela-mãe (fonte, página, convite).
-D1 **não tem row-level security** → o escopo é responsabilidade do código: **todo**
-SELECT/UPDATE/DELETE filtra pela conta da sessão, como dona ou com acesso compartilhado explícito
-(`sourceAccess` em `worker/lib/access.ts`). O `user_id` nunca vem do cliente nem do modelo.
-Esquecer num endpoint vaza dado entre contas. Cobrir com teste.
+Every data table has a `user_id` or reaches the owner through a parent table (source, page, invitation). D1
+**has no row-level security**, so scope is the code's responsibility: **every** SELECT/UPDATE/DELETE filters by
+the session's account, as owner or with explicit shared access (`sourceAccess` in `worker/lib/access.ts`). The
+`user_id` never comes from the client or from the model. Forgetting it in one endpoint leaks data between
+accounts. Cover it with a test.
 
-## 10. Sem PUT de estado inteiro
+## 10. No whole-state PUT
 
-Proibido "retornar/gravar o estado inteiro a cada escrita" (padrão que historicamente quase causou
-perda de dados). Mutações são **estreitas** (uma linha/uma chave) e o cliente faz **invalidação alvo**
-(TanStack Query), não re-sync global.
+It is forbidden to "return/save the whole state on every write" (a pattern that once nearly caused data loss).
+Mutations are **narrow** (one row/one key) and the client does **targeted invalidation** (TanStack Query), not a
+global re-sync.
 
-## 11. Boot anti-flash
+## 11. Anti-flash boot
 
-Um script inline aplica **tema + color-scheme** lidos do localStorage **antes** do CSS externo carregar,
-com um escudo padrão-escuro liberado após o primeiro render. Evita tanto flash claro quanto flash de
-tema errado. O mesmo vale para o marcador cosmético de auth (evita o "flash" do gate).
+An inline script applies the **theme + color-scheme** read from localStorage **before** the external CSS loads, with
+a dark-by-default shield released after the first render. It prevents both a light flash and a wrong-theme flash.
+The same goes for the cosmetic auth marker (which prevents the gate from flashing).
 
-## 12. NOW: sortear de verdade
+## 12. NOW: really draw at random
 
-O `picker` (NOW/Agora) sorteia **uma** atividade aleatória do pool do usuário e, no "de novo",
-**re-sorteia excluindo a recém-mostrada** — nunca incrementar em sequência. É um botão de
-indecisão — mostra **uma** coisa, não várias abertas.
+The `picker` (NOW) draws **one** random activity from the user's pool and, on "again", **draws again excluding the
+one just shown**; it never steps through in sequence. It is an indecision button: it shows **one** thing, not
+several at once.
 
-## 13. Colaboração, cópia e propriedade não se misturam
+## 13. Collaboration, copying and ownership do not mix
 
-- **Compartilhar** mantém uma fonte única e viva. O acesso sempre passa por `sourceAccess`.
-- **Convidar um amigo** (`worker/routes/shareRequests.ts`, migration `0129`) cria um pedido, nunca
-  acesso: amizade sozinha não abre fonte. Até o aceite o amigo vê só o nome da fonte e de quem
-  convidou. O pedido vale 7 dias e só enquanto os dois são amigos e quem convidou é o dono; o amigo é
-  indicado pelo id da amizade, nunca por `user_id`. Desfazer a amizade apaga os pedidos abertos e
-  mantém o que já foi aceito; remover alguém da fonte apaga também o pedido dele.
-- **Copiar** cria novos IDs e cifra para a conta de destino; nunca leva conclusão, histórico,
-  membros ou convites. Fontes singleton continuam únicas na rotina de destino.
-- **Enviar cópia** é um convite de uso único. O aceite e todos os inserts acontecem no mesmo
-  `DB.batch`; falha significa zero escrita. Inserts grandes são agrupados e cargas fora da margem
-  operacional falham antes de gravar.
-- **Transferir propriedade** exige que o destino já seja participante e aceite. Título, itens e
-  Agenda são recifrados para a nova conta; vínculos privados da conta anterior saem; o dono anterior
-  vira participante e a troca fica auditada.
-- **Responsável por tarefa** é uma relação opcional, nunca um placar. Só dono/participante pode ser
-  escolhido; ao sair da fonte, suas atribuições somem.
+- **Sharing** keeps a single, living source. Access always goes through `sourceAccess`.
+- **Inviting a friend** (`worker/routes/shareRequests.ts`, migration `0129`) creates a request, never access:
+  friendship alone does not open a source. Until acceptance, the friend sees only the name of the source and of who
+  invited them. The request is valid for 7 days and only while the two are friends and the inviter is the owner;
+  the friend is identified by the friendship id, never by `user_id`. Ending the friendship deletes open requests and
+  keeps what was already accepted; removing someone from the source also deletes their request.
+- **Copying** creates new IDs and encrypts for the destination account; it never carries completion, history,
+  members or invitations. Singleton sources remain unique in the destination routine.
+- **Sending a copy** is a single-use invitation. The acceptance and all the inserts happen in the same `DB.batch`;
+  failure means zero writes. Large inserts are grouped, and loads outside the operational margin fail before writing.
+- **Transferring ownership** requires the recipient to already be a participant and to accept. Title, items and
+  Calendar are re-encrypted for the new account; the previous account's private links are removed; the previous owner
+  becomes a participant, and the change is audited.
+- **Task assignee** is an optional relation, never a scoreboard. Only the owner or a participant can be chosen; when
+  they leave the source, their assignments disappear.
 
-Testes: `sourceCopy.test.ts`, `copyInvite.test.ts`, `sourceTransfer.test.ts` e
-`itemAssignee.test.ts`.
+Tests: `sourceCopy.test.ts`, `copyInvite.test.ts`, `sourceTransfer.test.ts` and `itemAssignee.test.ts`.
 
-## 14. Grade é informação da fonte, nunca Agenda paralela
+## 14. A timetable is information from the source, never a parallel calendar
 
-- O formato canônico é `sources.config.timetable`: horários semanais pertencem à fonte que os
-  explica. Uma Rotina pode ter grade; uma grade livre é uma fonte `timetable`; Estudos legado é
-  adaptado de `config.classes` na leitura, sem duplicar dados.
-- Só `PATCH /sources/:id/timetable-config` altera a grade genérica. Salvar o restante da Rotina
-  preserva a versão atual da grade lida do D1, inclusive diante de um cliente desatualizado.
-- Calendário e Hoje apenas espelham `readTimetable`. Nunca materializam horário em
-  `agenda_events`, `source_items` ou `completion_log`; grade não cria presença, caixa de marcar ou
-  falha.
-- `label` e `detail` são texto pessoal e usam o sidecar cifrado da fonte. Estrutura (`weekday`,
-  `start`, `end`, `id`, `cycle_day`) fica em `config_json`; `timetable_cycle_days` aceita 7, 14, 21 ou
-  28 dias e `timetable_cycle_anchor` fixa a segunda-feira do ciclo, sem misturar semanas. Cópia e
-  transferência recifram para a nova linha ou conta.
+- The canonical format is `sources.config.timetable`: weekly times belong to the source that explains them. A Routine
+  can have a timetable; a free-standing timetable is a `timetable` source; legacy Studies is adapted from
+  `config.classes` on read, without duplicating data.
+- Only `PATCH /sources/:id/timetable-config` changes the generic timetable. Saving the rest of the Routine preserves
+  the current version of the timetable read from D1, even with an outdated client.
+- Calendar and Today only mirror `readTimetable`. They never materialize a class in `agenda_events`, `source_items` or
+  `completion_log`; a timetable does not create attendance, checkboxes or misses.
+- `label` and `detail` are personal text and use the source's encrypted sidecar. Structure (`weekday`, `start`, `end`,
+  `id`, `cycle_day`) stays in `config_json`; `timetable_cycle_days` accepts 7, 14, 21 or 28 days, and
+  `timetable_cycle_anchor` fixes the Monday of the cycle without mixing weeks. Copying and transferring re-encrypt for
+  the new row or account.
 
-Teste: `timetableSource.test.ts`.
+Test: `timetableSource.test.ts`.
 
-## 15. Tema Premium: quem autoriza é o servidor, e o direito não se ganha por uso
+## 15. Premium themes: the server authorizes, and use does not earn a right
 
-Até 2026-09-03 `PATCH /me { theme }` aceitava **qualquer string** — inclusive nomes de tema que
-nunca existiram. Com temas pagos isso deixa de ser desleixo e vira o buraco inteiro: o paywall
-seria só CSS, contornável por um `fetch` de uma linha.
+Until 2026-09-03, `PATCH /me { theme }` accepted **any string**, including names of themes that never existed. With
+paid themes that stops being sloppiness and becomes the whole hole: the paywall would be just CSS, bypassed by a
+one-line `fetch`.
 
-- `PATCH /me { theme }` valida: tema desconhecido → **422**; tema Premium sem direito → **402**.
-  O cliente desenha o cadeado; quem barra é o worker.
-- Um tema em `FREE_THEMES` é aberto; para um tema Premium, as duas portas são ter linha em
-  `theme_claims` ou ter a feature `themes` (`worker/lib/entitlements.ts`). A lista dos temas
-  livres/pagos vive em `shared/themes.ts` — uma só, importada pelos dois lados.
-- **Hidratar o usuário não concede direito.** `claimAndListThemes` semeia claim apenas de tema
-  livre. Se voltar a cravar claim do tema atual, "assinei um mês e escolhi Safira" vira
-  propriedade permanente — que é exatamente o que as migrations `0049` e `0076` congelaram de
-  propósito, uma vez, para quem já usava Jade/Ametista ou Linho **antes** do respectivo paywall.
-- Perder o plano **não apaga nada**: o boot cai para `tinta`, Ajustes explica em uma linha, e a
-  escolha volta sozinha quando o direito volta.
+- `PATCH /me { theme }` validates: unknown theme → **422**; Premium theme without the right → **402**. The client draws
+  the padlock; the worker is what stops you.
+- A theme in `FREE_THEMES` is open; for a Premium theme, the two doors are having a row in `theme_claims` or having the
+  `themes` feature (`worker/lib/entitlements.ts`). The list of free/paid themes lives in `shared/themes.ts`, a single
+  one imported by both sides.
+- **Hydrating the user does not grant a right.** `claimAndListThemes` seeds a claim only for free themes. If it goes back
+  to claiming the current theme, "I subscribed for a month and chose Sapphire" becomes permanent ownership. That is
+  exactly what migrations `0049` and `0076` froze on purpose, once, for people who already used Jade/Amethyst or Linen
+  **before** the corresponding paywall.
+- Losing the plan **deletes nothing**: boot falls back to `tinta`, Settings explains it in one line, and the choice comes
+  back by itself when the right does.
 
-Testes: `temasPremium.test.ts`, `themeClaims.test.ts`, `entitlements.test.ts`.
+Tests: `temasPremium.test.ts`, `themeClaims.test.ts`, `entitlements.test.ts`.
 
-## 16. Entrada, repetição segura e cobrança
+## 16. Sign-up, safe retries and billing
 
-- Cadastro retorna apenas `{ verification_required: true }`, com status 201, para endereços
-  novos ou existentes. Identidade só aparece após autenticação. O CAPTCHA precede a consulta
-  pública; `/auth/verify/signup/resend` exige a senha e responde uniformemente.
-- Criação de fonte, modelo e item aceita `request_id` UUID opcional. A identidade derivada é
-  escopada por conta e operação; repetir a mesma tentativa retorna o recurso já criado.
-- `/auth/native/authorize` exige sessão confirmada no navegador e gera código de cinco minutos
-  com challenge SHA-256 do segredo da tentativa. `/exchange` consome o código atomicamente,
-  verifica o segredo e estabelece a sessão HttpOnly. A URL de retorno é fixa. Nenhum token de
-  sessão aparece em JSON, URL ou armazenamento JavaScript.
-- Retorno de checkout por URL não concede acesso; só a confirmação do servidor concede. Prévia de
-  tema não concede direito nem salva tema.
-- Checkout e exclusão de conta compartilham uma trava por conta. A exclusão só remove os dados
-  locais após confirmação da remoção do cliente Stripe, que encerra as assinaturas. Uma resposta
-  perdida do checkout reaproveita a mesma tentativa; mudar de plano expira o checkout anterior.
-- Métricas de produto e onboarding aceitam apenas nomes enumerados, deduplicados por conta, sem
-  conteúdo pessoal. A preferência de coleta vale também no servidor, e desligá-la apaga os
-  eventos. Eventos offline são descartados. São sinais emitidos pelo cliente, não prova de
-  retenção, pagamento ou conversão.
+- Sign-up returns only `{ verification_required: true }`, with status 201, for new and existing addresses. Identity
+  appears only after authentication. The CAPTCHA comes before the public lookup; `/auth/verify/signup/resend` requires the
+  password and answers uniformly.
+- Creating a source, template or item accepts an optional `request_id` UUID. The derived identity is scoped by account and
+  operation; repeating the same attempt returns the resource already created.
+- `/auth/native/authorize` requires a confirmed browser session and generates a five-minute code with a SHA-256 challenge of
+  the attempt's secret. `/exchange` consumes the code atomically, verifies the secret and establishes the HttpOnly session.
+  The return URL is fixed. No session token appears in JSON, URLs or JavaScript storage.
+- Returning from checkout by URL grants no access; only the server's confirmation does. A theme preview neither grants a right
+  nor saves the theme.
+- Checkout and account deletion share a lock per account. Deletion only removes local data after confirming the removal of the
+  Stripe customer, which ends the subscriptions. A lost checkout response reuses the same attempt; changing plans expires the
+  previous checkout.
+- Product and onboarding metrics accept only enumerated names, deduplicated per account, with no personal content. The
+  collection preference also applies on the server, and turning it off deletes the events. Offline events are discarded. They are
+  signals emitted by the client, not proof of retention, payment or conversion.
 
-## 17. A tela não espera a rede para mostrar o que o aparelho já tem
+## 17. The screen does not wait for the network to show what the device already has
 
-- A interface lê primeiro do aparelho: identidade lembrada pela réplica cifrada e réplicas locais.
-  O `/auth/me` e o sync confirmam e corrigem em segundo plano. Um 401 fecha a sessão como antes.
-- O servidor continua autorizando toda escrita, plano e acesso (§9, §15). Ler do aparelho não
-  concede direito nenhum.
-- Aceito: o que mudou em outro aparelho pode aparecer desatualizado por um instante, até o sync
-  responder. Proibido: "Carregando…" esperando rede quando há dado local, e dado pessoal guardado
-  em claro no aparelho para acelerar a abertura (cache local é cifrado como as réplicas).
-- As réplicas compartilham uma única checagem de dono da sessão (`src/lib/sessionOwner.ts`), que
-  um login ou logout invalida pelo `sessionEpoch`.
+- The interface reads from the device first: the identity remembered by the encrypted replica, and the local replicas.
+  `/auth/me` and sync confirm and correct in the background. A 401 closes the session as before.
+- The server still authorizes every write, plan and access (§9, §15). Reading from the device grants no rights.
+- Accepted: what changed on another device may look outdated for a moment, until sync answers. Forbidden: a "Loading…" that waits
+  for the network when there is local data, and personal data stored in plaintext on the device to speed up opening (the local cache
+  is encrypted like the replicas).
+- The replicas share a single check of who owns the session (`src/lib/sessionOwner.ts`), which a login or logout invalidates through
+  `sessionEpoch`.
 
-## 18. Prioridades do dia são pessoais, poucas e não concluem nada
+## 18. Priorities of the day are personal, few and complete nothing
 
-- Até 3 por conta e dia local (`shared/todayPriorities.ts`, `today_priorities`, migration `0116`),
-  escolhidas entre o que o Hoje já mostra. Guardam só a `source_key`, nunca texto.
-- Escolher não conclui. Marcar a linha de uma prioridade conclui pela operação comum
-  (`src/lib/completion.ts`), igual ao resto do Hoje.
-- São de quem escolheu: num quadro compartilhado, a prioridade de uma conta não aparece para a outra.
-  O Worker aceita só chaves de fontes que a sessão acessa (`sourceAccess`).
-- Offline: a escolha vale na hora pela cópia local da conta e sobe quando houver rede. Entre aparelhos
-  vence a mais nova (`client_updated_at`); uma escolha antiga que chega depois não desfaz a nova.
-- Item apagado ou que saiu do Hoje some das prioridades sem erro; no dia seguinte a lista começa vazia.
+- Up to 3 per account and local day (`shared/todayPriorities.ts`, `today_priorities`, migration `0116`), chosen from what Today already
+  shows. They store only the `source_key`, never text.
+- Choosing does not complete. Checking a priority's row completes it through the common operation (`src/lib/completion.ts`), like the
+  rest of Today.
+- They belong to whoever chose them: on a shared board, one account's priority does not appear for the other. The Worker accepts only keys
+  of sources the session can access (`sourceAccess`).
+- Offline: the choice applies immediately through the account's local copy and goes up when there is a network. Between devices, the newest
+  wins (`client_updated_at`); an old choice that arrives late does not undo the new one.
+- An item that was deleted or left Today disappears from the priorities without an error; the next day the list starts empty.
 
-## 19. O treino feito não muda quando a ficha muda
+## 19. A finished workout does not change when the plan changes
 
-- Concluir a sessão (em qualquer tela) passa por `src/features/workout/useConcludeSession.ts`: a marca
-  vai pela operação comum de conclusão e, na primeira conclusão do dia, cada exercício da ficha
-  ganha a flag `sheet` na sua chave do dia (`loadKey`), com nome, séries e repetições.
-- O resumo daquele dia lê essa foto (`executedSheet`). Editar, reordenar ou apagar exercícios depois
-  não reescreve o que foi feito. Desmarcar não apaga a foto.
-- Dias concluídos antes desta regra não têm foto e seguem lidos da ficha atual. Nada é reescrito.
+- Finishing the session (on any screen) goes through `src/features/workout/useConcludeSession.ts`: the check goes through the common completion
+  operation and, on the first completion of the day, each exercise in the plan gets the `sheet` flag on its key for the day (`loadKey`), with
+  name, sets and reps.
+- That day's summary reads this snapshot (`executedSheet`). Editing, reordering or deleting exercises later does not rewrite what was done.
+  Unchecking does not delete the snapshot.
+- Days completed before this rule have no snapshot and are still read from the current plan. Nothing is rewritten.
 
-## 20. Imagem do Caderno é privada, fora do documento e cifrada
+## 20. A Notebook image is private, outside the document and encrypted
 
-- O corpo da página guarda só `[[image:ID]]` (`src/features/writing/richtext.ts`). Nenhum blob, data
-  URL ou endereço externo vira imagem do Caderno; colar `![](https://…)` continua sendo texto.
-- A imagem mora em `note_images` + `note_image_chunks` (migration `0118`), em pedaços de até 48 KB de
-  base64, cada um cifrado com a DEK da conta dona da página (contexto
-  `note_image_chunks/<id>/chunk:<n>`). Sem R2.
-- Subir e ver exigem acesso à página (`noteAccess`, dono ou membro do galho); a identidade vem da
-  sessão. A resposta sai com `Cache-Control: private`, `nosniff` e CSP `sandbox`.
-- O aparelho reduz antes de subir (1600 px, WebP/JPEG, sem EXIF), até 1,2 MB por imagem; teto de
-  100 MB por conta dona. Apagar a página apaga as imagens; a exclusão da conta também.
-- A exportação lista cada imagem com o endereço de download, sem os bytes no JSON.
-- Imagem removida do texto continua guardada até a página ser apagada (limpeza de órfãs: pendente).
-
+- The page body stores only `[[image:ID]]` (`src/features/writing/richtext.ts`). No blob, data URL or external address becomes a Notebook image;
+  pasting `![](https://…)` is still text.
+- The image lives in `note_images` + `note_image_chunks` (migration `0118`), in chunks of up to 48 KB of base64, each encrypted with the DEK of the
+  account that owns the page (context `note_image_chunks/<id>/chunk:<n>`). No R2.
+- Uploading and viewing require access to the page (`noteAccess`, owner or member of the branch); identity comes from the session. The response goes
+  out with `Cache-Control: private`, `nosniff` and CSP `sandbox`.
+- The device shrinks the image before uploading (1600 px, WebP/JPEG, no EXIF), up to 1.2 MB per image, with a ceiling of 100 MB per owner account.
+  Deleting the page deletes the images; so does deleting the account.
+- The export lists each image with its download address, without the bytes in the JSON.
+- An image removed from the text stays stored until the page is deleted (cleaning up orphans is pending).

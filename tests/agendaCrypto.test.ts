@@ -1,4 +1,4 @@
-// tests/agendaCrypto.test.ts — CONTRATO do regime 'server' ponta a ponta (docs/CIFRA.md,
+// tests/agendaCrypto.test.ts — CONTRATO do regime 'server' ponta a ponta (docs/ENCRYPTION.md,
 // migration 0022) nas rotas de worker/routes/agenda.ts. HTTP de verdade contra o Worker sobre um
 // D1 efêmero (mesmo harness dos outros testes de rota — ver tests/writingCrypto.test.ts, que
 // cobre o mesmo contrato pra note_pages). Cobre:

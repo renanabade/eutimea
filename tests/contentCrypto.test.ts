@@ -109,7 +109,7 @@ describe("payload de campo (regime server) · AAD por linha e campo", () => {
   });
 });
 
-describe("AAD v2 · a AAD agora inclui a TABELA (docs/CIFRA.md, item C)", () => {
+describe("AAD v2 · a AAD agora inclui a TABELA (docs/ENCRYPTION.md, item C)", () => {
   it("emite eutc2. e transplantar ciphertext entre TABELAS falha (mesmo id, mesma DEK)", async () => {
     const user = await h.createUser("AadV2");
     const dek = await getOrCreateDek(h.db, envWith(KEK), user.id);

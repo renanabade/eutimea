@@ -7,7 +7,7 @@
 //   • PERDER O PLANO NÃO APAGA NADA. É a promessa mais fácil de quebrar sem querer, porque o
 //     caminho preguiçoso seria limpar a tabela no cancelamento. Reativar devolve tudo intacto;
 //   • os três textos (nome, apelido do cartão, observação) são conteúdo do usuário e nascem
-//     cifrados — o dump não pode ter o nome do serviço em claro (docs/CIFRA.md);
+//     cifrados — o dump não pode ter o nome do serviço em claro (docs/ENCRYPTION.md);
 //   • escopo por conta (CONTRACTS §9);
 //   • o dinheiro é INTEIRO em centavos. Ponto flutuante soma errado, e soma de dinheiro é
 //     justamente o número que a pessoa confere.
@@ -191,7 +191,7 @@ describe("Financeiro · o acesso é por feature, e o dado sobrevive a ele", () =
   });
 });
 
-describe("Financeiro · cifra em repouso (docs/CIFRA.md)", () => {
+describe("Financeiro · cifra em repouso (docs/ENCRYPTION.md)", () => {
   it("nome, apelido do cartão e observação NÃO ficam em claro no banco", async () => {
     const u = await comPlano("Cifrada");
     const marca = `SEGREDO-${randomUUID()}`;
@@ -259,7 +259,7 @@ describe("Financeiro · autenticação antes de autorização", () => {
 //     em silêncio, e num número que a pessoa confere.
 //   • O SALDO É DERIVADO, nunca um campo que alguém atualiza. Saldo gravado é saldo que diverge.
 //   • Escopo por conta (CONTRACTS §9) nas três tabelas novas.
-//   • Cifra em repouso nas três (docs/CIFRA.md) e export legível (LGPD).
+//   • Cifra em repouso nas três (docs/ENCRYPTION.md) e export legível (LGPD).
 //   • O livro é um universo FECHADO: conta de um livro não entra em movimentação de outro.
 
 const LIVRO_PADRAO = undefined as unknown as string; // "sem book" = o padrão, criado sob demanda
@@ -634,7 +634,7 @@ describe("Financeiro V3 · escopo por conta (CONTRACTS §9)", () => {
   });
 });
 
-describe("Financeiro V3 · cifra em repouso e export (docs/CIFRA.md, LGPD)", () => {
+describe("Financeiro V3 · cifra em repouso e export (docs/ENCRYPTION.md, LGPD)", () => {
   it("nome do livro, nome/instituição da conta e contraparte/observação da movimentação não ficam em claro", async () => {
     const u = await comPlano("Dono cifrado");
     const marca = randomUUID().slice(0, 8);

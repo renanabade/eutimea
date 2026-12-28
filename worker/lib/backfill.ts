@@ -1,5 +1,5 @@
 // worker/lib/backfill.ts — backfillUser: converte pra cifrado TODA a Classe C ainda em claro
-// (enc=0) de UMA conta (docs/CIFRA.md, item D da revisão de segurança pré-produção).
+// (enc=0) de UMA conta (docs/ENCRYPTION.md, item D da revisão de segurança pré-produção).
 //
 // Função PURA (só recebe db/env/userId, sem depender de Hono/Context) — testável como unidade
 // (tests/backfillUser.test.ts) e reusável por DOIS chamadores sem duplicar a lógica:

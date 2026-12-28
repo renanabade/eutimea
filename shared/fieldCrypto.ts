@@ -1,7 +1,7 @@
 // shared/fieldCrypto.ts — payload de CAMPO cifrado, AES-256-GCM. Dois formatos convivem:
 //   • "eutc2.<ivB64u>.<ctB64u>" (ATUAL — toda escrita nova usa este): AAD =
 //     "eutimea:<tabela>:<rowId>:<campo>:v2" — a AAD agora amarra o ciphertext à TABELA, não só à
-//     linha+campo. Motivo (revisão de segurança pré-produção, docs/CIFRA.md, item C): sob a
+//     linha+campo. Motivo (revisão de segurança pré-produção, docs/ENCRYPTION.md, item C): sob a
 //     MESMA DEK de um usuário, uma linha de `agenda_events` e uma de `note_pages` com o MESMO id
 //     tinham AAD idêntica no formato v1 — e quem escreve no D1 escolhe os ids, então dava pra
 //     transplantar ciphertext de uma tabela pra outra (o GCM aceitaria, porque a AAD batia). Incluir
@@ -10,7 +10,7 @@
 //     sem tabela. O leitor continua decifrando esse formato (custa pouco, evita quebrar qualquer
 //     coisa que já exista em teste/dev/produção com este formato antigo).
 //
-// Usado nos DOIS regimes de cifra (docs/CIFRA.md):
+// Usado nos DOIS regimes de cifra (docs/ENCRYPTION.md):
 //   • e2e    (src/lib/crypto/envelope.ts)   — o CLIENTE cifra com a própria master key (sempre
 //     table="note_pages", único uso do regime e2e).
 //   • server (worker/lib/contentCrypto.ts) — o WORKER cifra com a DEK por (user_id, scope); table é

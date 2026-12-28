@@ -1,79 +1,74 @@
 # eutimea
 
-Sua rotina num lugar só: o **Hoje** reúne hábitos, tarefas, compromissos e aulas do dia, e o
-**Ritmo semanal** ajuda a manter o que você quer repetir.
+Your routine in one place: **Today** brings together the day's habits, tasks, events and classes, and
+the **Weekly rhythm** helps you keep up what you want to repeat.
 
-*eutimea is a routine and habits app: one Today screen for habits, tasks, events and classes, with
-offline support and server-side content encryption. The code and docs are in Portuguese; the
-interface speaks Portuguese, English, Spanish, German, French and Italian.*
+Hosted version: [eutimea.com](https://eutimea.com)
 
-Versão hospedada: [eutimea.com](https://eutimea.com)
+## What it has
 
-## O que tem
+- **Today:** what there is to do now, gathered from the other screens.
+- **Weekly rhythm:** habits by day of the week, with a streak.
+- **Tasks, Calendar, Shopping and Studies** (class timetable, exams and reviews).
+- **Sharing** a list with friends, by invitation and acceptance.
+- Works offline and syncs later, with server-side content encryption.
+- Interface in English, Portuguese, Spanish, German, French and Italian, in light and dark.
 
-- **Hoje:** o que há para fazer agora, vindo das outras telas.
-- **Ritmo semanal:** hábitos por dia da semana, com sequência.
-- **Tarefas, Calendário, Compras e Estudos** (grade de aulas, provas e revisões).
-- **Compartilhar** uma lista com amigos, com convite e aceite.
-- Funciona sem internet e sincroniza depois.
-- Seis idiomas, tema claro e escuro.
+## Technology
 
-## Tecnologia
+React 19, TypeScript and TanStack on the client; Hono on Cloudflare Workers; D1 (SQLite) on the
+server; Dexie for the encrypted offline replicas; Capacitor on Android and iOS.
 
-React 19, TypeScript e TanStack no cliente; Hono em Cloudflare Workers; D1 (SQLite) no servidor;
-Dexie para as réplicas offline cifradas; Capacitor no Android e no iOS.
+## Run it on your computer
 
-## Rodar no seu computador
-
-Precisa do Node 22 ou mais novo. No Windows, também do Visual C++ Redistributable. Não precisa de
-conta na Cloudflare nem de nenhuma chave.
+You need Node 22 or newer. On Windows, also the Visual C++ Redistributable. No Cloudflare account and
+no keys are required.
 
 ```bash
 npm run setup:local
 npm run dev:all
 ```
 
-Abra <http://localhost:5173>. O banco é local. Sem serviço de e-mail, os códigos de confirmação
-aparecem no terminal. Para uma conta com dados de exemplo, rode `npm run prototype:seed` com o app
-no ar.
+Open <http://localhost:5173>. The database is local. Without an email service, confirmation codes are
+printed in the terminal. For an account with sample data, run `npm run prototype:seed` while the app
+is running.
 
-## Testar
+## Test
 
 ```bash
 npm run verify
 ```
 
-Roda a checagem de tipos, os testes e um build de desenvolvimento.
+Checks formatting and types, runs the tests and makes a development build.
 
-## Hospedar o seu
+## Host your own
 
-1. `npx wrangler d1 create eutimea` e cole o id no `wrangler.toml`.
-2. Preencha o `wrangler.toml` (domínio, remetente de e-mail) e copie `.env.example` para
-   `.env.production`.
-3. Defina os segredos com `npx wrangler secret put`. A lista comentada está em `.dev.vars.example`.
-   Defina `CONTENT_KEK` antes de receber contas: sem ela o conteúdo fica gravado sem cifra. Leia
-   [docs/CIFRA.md](docs/CIFRA.md).
-4. `npm run db:apply:remote` e depois `npm run deploy`.
+1. Run `npx wrangler d1 create eutimea` and paste the id into `wrangler.toml`.
+2. Fill in `wrangler.toml` (domain, email sender) and copy `.env.example` to `.env.production`.
+3. Set the secrets with `npx wrangler secret put`. The annotated list is in `.dev.vars.example`.
+   Set `CONTENT_KEK` before you accept accounts: without it, content is stored unencrypted. Read
+   [docs/ENCRYPTION.md](docs/ENCRYPTION.md).
+4. Run `npm run db:apply:remote`, then `npm run deploy`.
 
-O código ainda cita `eutimea.com` em links, política de privacidade, termos e nos apps nativos.
-Troque pelo seu endereço e pelos seus dados antes de abrir para outras pessoas: a política publicada
-identifica quem opera a versão oficial, não a sua.
+The code still mentions `eutimea.com` in links, the privacy policy, the terms and the native apps.
+Replace it with your own address and details before opening your version to other people: the published
+policy identifies who runs the official version, not yours.
 
-## Documentação
+## Documentation
 
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): decisões estruturais.
-- [docs/CONTRACTS.md](docs/CONTRACTS.md): regras que não podem quebrar.
-- [docs/BANCO.md](docs/BANCO.md): migrations e dados.
-- [docs/CIFRA.md](docs/CIFRA.md): cifra de conteúdo e resgate de chave.
-- [CONTRIBUTING.md](CONTRIBUTING.md): como contribuir.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): structural decisions.
+- [docs/CONTRACTS.md](docs/CONTRACTS.md): rules that must not break.
+- [docs/DATABASE.md](docs/DATABASE.md): migrations and data.
+- [docs/ENCRYPTION.md](docs/ENCRYPTION.md): content encryption and key rescue.
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to contribute.
 
-## Segurança
+## Security
 
-Achou uma falha? Escreva para support@eutimea.com em vez de abrir uma issue pública.
+Found a vulnerability? Write to support@eutimea.com instead of opening a public issue.
 
-## Licença
+## License
 
-Código sob [AGPL-3.0](LICENSE): quem modificar e oferecer o app pela rede precisa publicar as
-próprias mudanças. O nome eutimea e o logotipo identificam o projeto oficial e não fazem parte da
-licença; use outro nome e outra marca na sua versão. Fontes e temas de terceiros mantêm as licenças
-deles, em [public/licenses](public/licenses).
+The code is under [AGPL-3.0](LICENSE): anyone who modifies the app and offers it over a network must
+publish their changes. The eutimea name and logo identify the official project and are not covered by
+the license; use another name and brand for your version. Third-party fonts and themes keep their own
+licenses, in [public/licenses](public/licenses).

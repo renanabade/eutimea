@@ -1,5 +1,5 @@
 // tests/exportCrypto.test.ts — GET /auth/export decifra Classe C antes de sair do banco
-// (docs/CIFRA.md, worker/lib/exportCrypto.ts). A promessa "seus dados saem em JSON
+// (docs/ENCRYPTION.md, worker/lib/exportCrypto.ts). A promessa "seus dados saem em JSON
 // legível" (landing + /privacy) não pode quebrar quando a cifra liga.
 //   • note_pages e agenda_events cifrados (regime 'server') exportam título/corpo LEGÍVEIS.
 //   • agenda_exceptions: o título de "só este dia" volta MESCLADO no payload_json, como sempre

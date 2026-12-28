@@ -1,5 +1,5 @@
 // worker/lib/sourceCrypto.ts — cifra de Classe C em sources/source_items/categories/scenarios
-// (docs/CIFRA.md v2, fatia 4). Mesmo regime 'server' de worker/lib/contentCrypto.ts
+// (docs/ENCRYPTION.md v2, fatia 4). Mesmo regime 'server' de worker/lib/contentCrypto.ts
 // (agenda_events.title já segue este padrão) — só que aqui tem DUAS formas:
 //
 //  1. Campo simples (sources.title, categories.name, scenarios.name): uma coluna de texto vira
@@ -67,7 +67,7 @@ interface EncTitleRow {
 /** Decifra um campo `title` simples (sources.title, e por composição categories.name/
  *  scenarios.name via decryptName abaixo) — a DEK é do DONO da linha (`row.user_id`), nunca de
  *  quem pede: essencial pro compartilhamento de fontes (CONTRACTS §9). `table` é o nome REAL da
- *  tabela onde a linha mora (AAD v2, docs/CIFRA.md item C) — tem que bater com o `table`
+ *  tabela onde a linha mora (AAD v2, docs/ENCRYPTION.md item C) — tem que bater com o `table`
  *  usado em `encryptTitle` na hora de cifrar, senão o GCM rejeita. */
 export async function decryptTitle(db: D1Database, env: Env, table: string, row: EncTitleRow): Promise<string> {
   if (row.enc !== 1 || !row.title_enc) return row.title;
@@ -128,7 +128,7 @@ export async function decryptItemFieldsWithDek(
   if (row.enc !== 1) return { title: row.title, payload: clearPayload };
   if (!dek) return { title: row.title, payload: clearPayload }; // CONTENT_KEK removido — não derruba
 
-  // table fixa: esta função SÓ cifra source_items (AAD v2, docs/CIFRA.md item C).
+  // table fixa: esta função SÓ cifra source_items (AAD v2, docs/ENCRYPTION.md item C).
   const title = row.title_enc ? await decryptField(row.title_enc, dek, "source_items", row.id, "title") : row.title;
   let payload = clearPayload;
   if (row.payload_enc) {

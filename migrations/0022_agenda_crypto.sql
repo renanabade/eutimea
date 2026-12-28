@@ -1,4 +1,4 @@
--- 0022 · agenda_crypto — Classe C na Agenda (docs/CIFRA.md v2): título de evento e título
+-- 0022 · agenda_crypto — Classe C na Agenda (docs/ENCRYPTION.md v2): título de evento e título
 -- de exceção ("só este dia") cifrados pelo Worker, regime 'server'. É a tabela que mais importa
 -- nesta rodada: título de compromisso diz muito sobre a pessoa.
 --

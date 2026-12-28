@@ -1,6 +1,6 @@
 // worker/lib/exportCrypto.ts — decifra Classe C antes do export (GET /auth/export, LGPD).
 //
-// docs/CIFRA.md promete "seus dados saem em JSON legível" na landing E na /privacy — com a
+// docs/ENCRYPTION.md promete "seus dados saem em JSON legível" na landing E na /privacy — com a
 // cifra de conteúdo ligada (CONTENT_KEK), um `SELECT *` cru devolveria ciphertext ali dentro,
 // quebrando essa promessa em silêncio (só apareceria no dia em que alguém abrisse o próprio
 // export). Este módulo centraliza QUAIS tabelas/colunas são Classe C numa tabela de configuração
@@ -60,7 +60,7 @@ export interface ContentTableConfig {
   /** coluna 0/1 que diz se a linha tem ALGUMA cifra (vale pra fields, jsonMerge e jsonMergeBlob). */
   flagCol: string;
   /** coluna que diz o REGIME ('e2e' | 'server') por linha; ausente = a tabela só conhece o
-   *  regime 'server' (nunca teve caminho e2e — caso da Agenda, docs/CIFRA.md 0022). */
+   *  regime 'server' (nunca teve caminho e2e — caso da Agenda, docs/ENCRYPTION.md 0022). */
   modeCol?: string;
 }
 
@@ -117,7 +117,7 @@ export const EXPORT_CONTENT_TABLES: Record<string, ContentTableConfig> = {
     ],
     flagCol: "enc",
   },
-  // 0023 (docs/CIFRA.md, fatia 4): sources.title, categories.name e scenarios.name são o
+  // 0023 (docs/ENCRYPTION.md, fatia 4): sources.title, categories.name e scenarios.name são o
   // MESMO formato de campo simples (coluna clara + `<coluna>_enc` + flag `enc`). source_items é o
   // caso composto — title simples + payload com VÁRIAS chaves de texto num blob só.
   sources: {
@@ -194,7 +194,7 @@ function safeJsonParse(value: unknown): Record<string, unknown> {
  *    da Classe C — ex.: categories antes de a fatia dela chegar).
  *  - Linha com `flagCol = 0`: nunca foi cifrada, sai igual ao SELECT *.
  *  - Linha `flagCol = 1` e regime 'e2e' (só note_pages tem esse caminho): o Worker NÃO TEM a
- *    chave — é o pacto do regime e2e, docs/CIFRA.md — então o ciphertext sai como está, e
+ *    chave — é o pacto do regime e2e, docs/ENCRYPTION.md — então o ciphertext sai como está, e
  *    a linha ganha `e2e_encrypted: true` pra isso ficar EXPLÍCITO no JSON (sem essa marca a
  *    pessoa abriria o export, veria title="" e não entenderia por quê).
  *  - Linha `flagCol = 1` e regime 'server': decifra com a DEK do PRÓPRIO usuário exportando (ele

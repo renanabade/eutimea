@@ -1,43 +1,49 @@
-# Finanças no web
+# Finance on the web
 
-O Financeiro é organizado pelo mês: quanto sai, quanto já foi pago e quanto falta. Não exige conta
-bancária nem saldo. `shared/finance/month.ts` monta o mês; `shared/finance/operations.ts` decide o
-que gravar ao lançar gasto, marcar cobrança paga e mexer na fatura. Tela, Hoje e Assistente usam os
-dois; não copiar essas regras para um componente ou adaptador.
+Finance is organized by month: how much goes out, how much is already paid and how much is left. It requires no bank
+account or balance. `shared/finance/month.ts` builds the month; `shared/finance/operations.ts` decides what to save when
+you add an expense, mark a charge as paid or change a card statement. The screen, Today and the Assistant use both; do not
+copy these rules into a component or adapter.
 
-- Recorrentes (semana, mês, ano) aparecem em todo mês desde o primeiro, com ou sem dia, até
-  `ends_on`. A lista mostra todas as ativas; as que não cobram no mês ficam em "Em outros meses".
-  Pagar registra `paid_charges` do mês com o valor que veio (conta variável); a data não anda.
-- Cobrança: `account_id` de cartão entra na fatura; de conta que não é cartão é débito automático,
-  paga sozinha na data; `null` a pessoa marca. Outra moeda aparece, mas fica fora das somas.
-- Fatura pertence ao mês em que vence. Sem dia de fechamento, estima uma semana antes do
-  vencimento; nenhuma compra cai numa fatura depois do vencimento dela. `statements` do cartão
-  guarda valor informado e data do pagamento; pagar não diminui a fatura.
-- Parcelado no cartão vira cobrança mensal no cartão com `ends_on` na última parcela.
-- Gasto ou entrada sem cartão vai para a conta implícita (`cashAccountCreate`), criada uma vez,
-  porque `finance_transactions.account_id` é obrigatório. Contas, saldos e transferências antigos
-  continuam guardados e exportáveis, mas não aparecem na tela.
-- Mês passado sem registro fica neutro ("não marcado"), fora de "falta pagar".
+- Recurring charges (week, month, year) appear in every month from the first one, with or without a day, until `ends_on`.
+  The list shows all active ones; those that do not charge in the month are under "In other months". Paying records the
+  month's `paid_charges` with the amount that came (variable bill); the date does not move.
+- Charge: a card `account_id` goes into the statement; one from an account that is not a card is direct debit, paid by itself on
+  the date; `null` is marked by the person. Another currency appears but stays out of the totals.
+- A statement belongs to the month in which it is due. Without a closing day, it is estimated as one week before the due date;
+  no purchase falls into a statement after its due date. The card's `statements` stores the informed amount and the payment
+  date; paying does not reduce the statement.
+- Installments on a card become a monthly charge on the card with `ends_on` at the last installment.
+- An expense or income without a card goes to the implicit account (`cashAccountCreate`), created once, because
+  `finance_transactions.account_id` is mandatory. Old accounts, balances and transfers remain stored and exportable but do not
+  appear on the screen.
+- A past month without records is neutral ("not marked"), outside "left to pay".
 
-`FinancePage.tsx` coordena livro, mês e diálogos; lê o mês aberto e os dois anteriores, porque o
-período de uma fatura pode começar antes. `FinanceLists` desenha cartões, recorrentes e gastos.
-Editores: `TransactionEditor` (gasto, parcelas e entrada), `SubscriptionEditor` (recorrente ou conta
-a vencer, com o registro do mês aberto), `AccountEditor` (cartão e fatura) e `BookEditor`. O seletor
-de livros só aparece com mais de um. `FinanceTodayPanel` mostra no Hoje o que vence hoje ou atrasou,
-carregado sob demanda e só para quem tem o recurso. `FinanceForm` mantém a casca de diálogo
-acessível, em portal acima da navegação. Formatação e cores de categoria ficam em `presentation.ts`.
+`FinancePage.tsx` coordinates book, month and dialogs; it reads the open month and the two before it, because a statement period
+can start earlier. `FinanceLists` draws cards, recurring charges and expenses. Editors: `TransactionEditor` (expense, installments
+and income), `SubscriptionEditor` (recurring charge or bill due, with the open month's record), `AccountEditor` (card and statement)
+and `BookEditor`. The book picker appears only when there is more than one. `FinanceTodayPanel` shows in Today what is due today or
+late, loaded on demand and only for people who have the feature. `FinanceForm` holds the accessible dialog shell, in a portal above the
+navigation. Formatting and category colors are in `presentation.ts`.
 
-`finance.module.css` é privado desta pasta; o painel do Hoje tem `financeToday.module.css`. Use `styles.nome` em vez de classes globais. Tema e materiais vêm dos tokens do app; `eut-type-page-title` é o contrato público de tipografia usado no título. A rota carrega a feature sob demanda.
+`finance.module.css` is private to this folder; the Today panel has `financeToday.module.css`. Use `styles.name` instead of global
+classes. Theme and materials come from the app's tokens; `eut-type-page-title` is the public typography contract used in the title. The
+route loads the feature on demand.
 
-Dados: `src/lib/finance.ts` liga React Query à base local. Salvar confirma a fila durável; `FinanceSyncStatus` informa o envio ao servidor separadamente. Operações do servidor e da assistente estão em `worker/finance`.
+Data: `src/lib/finance.ts` connects React Query to the local database. Saving confirms the durable queue; `FinanceSyncStatus` reports
+the upload to the server separately. Server and assistant operations are in `worker/finance`.
 
-`local/` guarda documentos/fila cifrados e projeta as consultas. `runtime.ts` coordena abertura, sincronização e eventos entre abas/assistente; `session.ts` cuida da identidade, saída e reabertura offline. `FinanceRecovery` revisa diferenças e exporta recuperação; decisões preservam a intenção anterior. O saldo/fatura legado usa a mesma função do servidor. Não resetar o banco/fila ao encontrar cursor antigo ou chave ausente.
+`local/` stores encrypted documents and queue and projects the queries. `runtime.ts` coordinates opening, sync and events between tabs
+and the assistant; `session.ts` takes care of identity, sign-out and offline reopening. `FinanceRecovery` reviews differences and exports a
+recovery file; decisions preserve the earlier intent. The legacy balance/statement uses the same function as the server. Do not reset the
+database or the queue when you find an old cursor or a missing key.
 
-Cursor antigo aciona snapshot/recibos automaticamente: `pages.ts` valida a leitura e `store.ts` instala documentos, fila reconciliada e cursor numa transação. Operação sem recibo mantém seu ID/base. Não podar os recibos; são necessários para reconhecer um efeito cuja resposta se perdeu.
+An old cursor triggers a snapshot and receipts automatically: `pages.ts` validates the read, and `store.ts` installs documents, the
+reconciled queue and the cursor in one transaction. An operation without a receipt keeps its ID and base. Do not prune receipts; they are
+needed to recognize an effect whose response was lost.
 
-Prévia gratuita (#90 A7): sem Premium, o servidor aceita e entrega só lançamentos do mês corrente
-no fuso da conta, num livro só (`preview_limit`, 422, para a fila revisar). Pull e snapshot trazem
-`scope` ("full" ou "month:YYYY-MM"); o checkpoint guarda o escopo e, quando ele muda, `store.ts`
-refaz a réplica pelo snapshot. A tela usa `state.scope` para mostrar o limite ao sair do mês.
+Free preview: without Premium, the server accepts and returns only entries of the current month in the account's time zone, in a single book
+(`preview_limit`, 422, for the queue to review). Pull and snapshot carry `scope` ("full" or "month:YYYY-MM"); the checkpoint stores the scope and,
+when it changes, `store.ts` rebuilds the replica from the snapshot. The screen uses `state.scope` to show the limit when leaving the month.
 
-Verificação: `npm exec -- vitest run tests/financeMonth.test.ts tests/assistantFinance.test.ts tests/financeSync.test.ts`.
+To check: `npm exec -- vitest run tests/financeMonth.test.ts tests/assistantFinance.test.ts tests/financeSync.test.ts`.

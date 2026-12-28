@@ -1,5 +1,5 @@
 // worker/workflows/cryptoBackfill.ts — CryptoBackfillWorkflow: converte pra cifrado TODA a Classe
-// C ainda em claro, de TODAS as contas (docs/CIFRA.md, item D da revisão de segurança
+// C ainda em claro, de TODAS as contas (docs/ENCRYPTION.md, item D da revisão de segurança
 // pré-produção).
 //
 // Por que um Workflow e não uma rota administrativa: `POST /api/enc/backfill` (worker/routes/
@@ -20,7 +20,7 @@
 // resta só limitar quantas CONTAS entram por página de listagem (não o volume de linhas).
 //
 // COMO DISPARAR (produção, depois do passo "backup" + "KEK configurada" do runbook,
-// docs/CIFRA.md):
+// docs/ENCRYPTION.md):
 //   wrangler workflows trigger eutimea-crypto-backfill
 // COMO ACOMPANHAR:
 //   wrangler workflows instances list eutimea-crypto-backfill

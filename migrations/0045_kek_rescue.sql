@@ -17,10 +17,10 @@
 -- POR QUE ASSIMÉTRICO: uma segunda chave simétrica teria que estar no env do Worker para embrulhar
 -- DEK nova — mesmo lugar, mesmo acidente. Com um par, o Worker só precisa da metade pública.
 --
--- POR QUE NÃO ENFRAQUECE NADA: o modelo de ameaça de docs/CIFRA.md é "quem tem acesso ao banco
+-- POR QUE NÃO ENFRAQUECE NADA: o modelo de ameaça de docs/ENCRYPTION.md é "quem tem acesso ao banco
 -- não pode ler conteúdo". A privada não está no banco nem no Worker. Quem dumpar o D1 não ganha nada.
 --
--- kek_version: o mesmo mecanismo que docs/CIFRA.md:155-157 já projetou para ROTAÇÃO e que
+-- kek_version: o mesmo mecanismo que docs/ENCRYPTION.md:155-157 já projetou para ROTAÇÃO e que
 -- nunca foi construído — "manter as duas em paralelo, re-embrulhar, auditar, promover, e só então
 -- remover V1". Resgate é um segundo embrulho permanente; rotação é um segundo embrulho temporário.
 -- Mesma coluna, mesma lógica: construir uma vez serve às duas.

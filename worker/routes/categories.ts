@@ -20,7 +20,7 @@ export interface CategoryRow {
   color: string | null;
   position: number;
   hidden: number;
-  // 0023 (docs/CIFRA.md): nome é Classe C — mesmo formato de campo simples de sources.title.
+  // 0023 (docs/ENCRYPTION.md): nome é Classe C — mesmo formato de campo simples de sources.title.
   name_enc: string | null;
   enc: number;
 }

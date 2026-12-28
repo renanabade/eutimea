@@ -8,7 +8,7 @@
 -- apareceria na galeria, disputaria lugar no Hoje e herdaria o motor de ocorrência, que não tem
 -- nada a ver com "cobra dia 12 todo mês". O Financeiro é uma seção, não uma fonte.
 --
--- CIFRA (docs/CIFRA.md): `name`, `card_label` e `note` são conteúdo do usuário — Classe C. Cada um
+-- CIFRA (docs/ENCRYPTION.md): `name`, `card_label` e `note` são conteúdo do usuário — Classe C. Cada um
 -- tem sua coluna cifrada e o mesmo `enc` que o resto do app usa, com AAD (tabela, id, campo). O
 -- que NÃO é cifrado é o que precisa somar e ordenar no SQL: valor, moeda, periodicidade, data.
 --

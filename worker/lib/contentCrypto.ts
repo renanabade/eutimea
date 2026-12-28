@@ -1,4 +1,4 @@
-// worker/lib/contentCrypto.ts — cifra de CONTEÚDO no Worker, regime 'server' (docs/CIFRA.md).
+// worker/lib/contentCrypto.ts — cifra de CONTEÚDO no Worker, regime 'server' (docs/ENCRYPTION.md).
 //
 // Envelope KEK/DEK: uma KEK raiz (env.CONTENT_KEK, Workers Secret — NUNCA no D1) embrulha uma DEK
 // por (user_id, scope='server') guardada em `content_keys` (tabela de 0019, reaproveitada — o
@@ -266,7 +266,7 @@ async function loadDek(db: D1Database, env: Env, userId: string): Promise<Crypto
   return crypto.subtle.importKey("raw", dekBytes as BufferSource, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
 }
 
-// ── SELF-TEST (passo 11 do runbook, docs/CIFRA.md) ─────────────────────────────────
+// ── SELF-TEST (passo 11 do runbook, docs/ENCRYPTION.md) ─────────────────────────────────
 // Prova que a CONTENT_KEK no ar está íntegra e que o formato de campo (AAD v2) funciona, SEM
 // tocar em conta de usuário nenhuma: gera uma DEK EFÊMERA (nunca gravada em `content_keys`,
 // nunca cacheada em `dekCache`) e faz todo o round-trip só com ela. Chamado por
@@ -327,7 +327,7 @@ export async function runCryptoSelfTest(db: D1Database, env: Env): Promise<Crypt
 
   // 1) a KEK está presente e é válida (tamanho/base64 corretos). Exige EXATAMENTE 32 bytes —
   // não basta ser "um tamanho que o AES-GCM aceita" (128/192/256 bits todos importariam sem
-  // erro): docs/CIFRA.md pede 32 bytes de CSPRNG, e uma KEK de outro tamanho por engano de
+  // erro): docs/ENCRYPTION.md pede 32 bytes de CSPRNG, e uma KEK de outro tamanho por engano de
   // geração (ex.: copiou hex em vez de base64, ou truncou) deve falhar aqui, não em produção.
   let kek: CryptoKey;
   try {
@@ -511,7 +511,7 @@ export async function backfillRescueWraps(db: D1Database, env: Env, limit = 200)
 }
 
 /** SOMENTE PARA TESTES: reseta os caches por-isolate (KEK importada + DEKs desembrulhadas) —
- *  simula "nova isolate / novo deploy" (o cenário real de docs/CIFRA.md item A: a KEK some
+ *  simula "nova isolate / novo deploy" (o cenário real de docs/ENCRYPTION.md item A: a KEK some
  *  de um deploy pra outro) sem precisar derrubar o Miniflare inteiro. Nunca chamado em código de
  *  produção; nenhuma rota importa isto. */
 export function __resetCryptoCachesForTests(): void {

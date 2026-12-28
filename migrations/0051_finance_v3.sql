@@ -28,7 +28,7 @@
 -- aconteceu. Uma linha com `account_id` e `dest_account_id` torna esse erro impossível de
 -- cometer por descuido: o somatório de gastos filtra `kind='expense'` e pronto.
 --
--- CIFRA (docs/CIFRA.md): tudo que é texto que a pessoa escreveu é Classe C — nome do livro, nome
+-- CIFRA (docs/ENCRYPTION.md): tudo que é texto que a pessoa escreveu é Classe C — nome do livro, nome
 -- e instituição da conta, contraparte e observação da movimentação. O que fica em claro é o que
 -- precisa somar, agrupar e ordenar no SQL: valor, moeda, data, tipo, categoria. É a mesma
 -- fronteira de 0050, pelo mesmo motivo — soma de dinheiro é o número que a pessoa confere.

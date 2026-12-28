@@ -5,7 +5,7 @@
 //   "eutimea:note_pages:<pageId>:<campo>:v2" — transplantar ciphertext entre linhas/campos (ou
 //   entre TABELAS) falha no GCM. O regime e2e só cifra note_pages, então a tabela é sempre fixa
 //   aqui — quem chama esta função continua passando só pageId/campo, como sempre.
-//   Formato MOVIDO para shared/fieldCrypto.ts (docs/CIFRA.md): o Worker cifra em regime
+//   Formato MOVIDO para shared/fieldCrypto.ts (docs/ENCRYPTION.md): o Worker cifra em regime
 //   'server' com o MESMO payload, então as duas pontas usam uma implementação só. Aqui só
 //   traduzimos o erro pro tipo que este módulo já expõe (EutCryptoError), pra ninguém que
 //   consome `decryptField` daqui precisar saber que por baixo mudou.
@@ -121,7 +121,7 @@ export async function unwrapScopeKey(wrapped: string, mk: CryptoKey): Promise<Ui
 
 // ── payload de campo (implementação em shared/fieldCrypto.ts) ──────────────────────────────
 
-// tabela fixa: o regime e2e só existe pra note_pages (docs/CIFRA.md) — não há outra tabela
+// tabela fixa: o regime e2e só existe pra note_pages (docs/ENCRYPTION.md) — não há outra tabela
 // pra este módulo cifrar, então não vale pedir esse parâmetro a quem chama daqui.
 const NOTES_TABLE = "note_pages";
 

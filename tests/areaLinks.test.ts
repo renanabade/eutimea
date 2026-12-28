@@ -150,7 +150,7 @@ describe("Tarefas · seção vinculada a uma Área (sources.config.section_links
     return (r.json.sources as any[]).find((s) => s.id === id);
   }
 
-  // 0025 (docs/CIFRA.md): sections passou de string[] (nome = id) pra [{id,label}] — o
+  // 0025 (docs/ENCRYPTION.md): sections passou de string[] (nome = id) pra [{id,label}] — o
   // PATCH manda o formato LEGADO (string solta) de propósito: prova que a conversão nome→id
   // acontece na hora e que section_links é remapeado JUNTO, pra chave nova (o id), sem quebrar o
   // vínculo por Área.

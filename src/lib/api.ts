@@ -76,7 +76,7 @@ async function requestText(path: string, init?: RequestInit): Promise<string> {
   return res.text();
 }
 
-/** true quando o erro é a falha fechada da cifra (docs/CIFRA.md, item B): a cifra é
+/** true quando o erro é a falha fechada da cifra (docs/ENCRYPTION.md, item B): a cifra é
  *  obrigatória (ou esta conta já tem conteúdo cifrado) e a chave não está disponível AGORA — o
  *  Worker devolve 503 em vez de campo vazio, exatamente pra impedir "achei que perdi tudo".
  *  Mensagem pronta em `common.err.encrypted_content_unavailable` (i18n, paridade nos 6 idiomas) —

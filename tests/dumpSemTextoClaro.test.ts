@@ -1,4 +1,4 @@
-// tests/dumpSemTextoClaro.test.ts — TESTE DE ACEITE (docs/CIFRA.md): a tradução literal da
+// tests/dumpSemTextoClaro.test.ts — TESTE DE ACEITE (docs/ENCRYPTION.md): a tradução literal da
 // queixa que abriu tudo isto — o dono abriu o console do D1 e leu compromissos reais de usuários
 // reais. Aqui:
 //   1. povoa TODAS as tabelas de Classe C com marcadores únicos e reconhecíveis (via API — já
@@ -9,7 +9,7 @@
 //      lista as colunas de cada uma — nunca uma lista fixa que envelhece — e afirma que NENHUM
 //      marcador aparece em texto claro em coluna nenhuma. A mensagem de falha nomeia tabela+coluna;
 //   4. confirma que a API continua devolvendo TODOS os textos originais (cifrar sem quebrar o
-//      produto é tão importante quanto não vazar — CIFRA.md).
+//      produto é tão importante quanto não vazar — ENCRYPTION.md).
 //
 // As exceções históricas dentro de `sources.config_json` também entram na varredura: rótulos de
 // seções de Tarefas (0025) e textos da grade de Estudos (0041) são separados da estrutura antes
@@ -52,7 +52,7 @@ async function scanForPlaintext(h: Harness, marks: string[]): Promise<string[]> 
   return leaks;
 }
 
-describe("Teste de aceite · nenhum texto claro sobrevive no banco (docs/CIFRA.md)", () => {
+describe("Teste de aceite · nenhum texto claro sobrevive no banco (docs/ENCRYPTION.md)", () => {
   let h: Harness;
   beforeAll(async () => {
     h = await makeHarness({ CONTENT_KEK: KEK });

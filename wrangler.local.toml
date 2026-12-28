@@ -1,4 +1,4 @@
-# Ambiente local sem bindings remotos ou credenciais Cloudflare.
+# Local environment without remote bindings or Cloudflare credentials.
 name = "eutimea-local"
 main = "worker/entry.ts"
 compatibility_date = "2024-09-23"

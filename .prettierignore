@@ -1,4 +1,4 @@
-# Gerado ou de terceiros
+# Generated or third-party
 dist
 .wrangler
 node_modules
@@ -7,13 +7,10 @@ android
 ios
 public
 
-# O script embutido tem hash fixo na CSP (worker/index.ts e public/_headers)
+# The inline script has a fixed hash in the CSP (worker/index.ts and public/_headers)
 index.html
 
-# Migration publicada não muda; textos e documentos seguem a quebra de quem escreveu
+# Published migrations do not change; texts and documents keep the line breaks of whoever wrote them
 migrations
 *.md
 src/i18n/locales
-
-# Arquivo de design exportado
-Logo do Eutimea

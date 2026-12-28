@@ -1,5 +1,5 @@
 -- 0023 · source_crypto — Classe C em source_items, sources.title, categories.name e
--- scenarios.name (docs/CIFRA.md v2, fatia 4). Mesmo padrão de 0021/0022: colunas `*_enc`
+-- scenarios.name (docs/ENCRYPTION.md v2, fatia 4). Mesmo padrão de 0021/0022: colunas `*_enc`
 -- paralelas + flag `enc` por linha; a leitura decide pelo flag, a escrita cifra sempre que há
 -- DEK (CONTENT_KEK configurado).
 --

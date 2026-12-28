@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // scripts/verifica-dump.mjs — verificação PÓS-BACKFILL contra um dump SQL real, pra rodar DEPOIS
-// de ligar CONTENT_KEK e rodar o backfill em produção (docs/CIFRA.md, Tarefa C).
+// de ligar CONTENT_KEK e rodar o backfill em produção (docs/ENCRYPTION.md, Tarefa C).
 //
 //   Uso:  node scripts/verifica-dump.mjs caminho/para/export.sql
 //
 // O QUE ESTE SCRIPT FAZ
 //   Recebe o caminho de um .sql JÁ EXPORTADO (ex.: `wrangler d1 export ... --output export.sql`,
 //   rodado à MÃO por quem opera) e varre esse arquivo em busca de texto legível nas colunas que
-//   deveriam estar cifradas (Classe C, docs/CIFRA.md): `title`, `body`, `name` das tabelas
+//   deveriam estar cifradas (Classe C, docs/ENCRYPTION.md): `title`, `body`, `name` das tabelas
 //   note_pages, agenda_events, sources, categories, scenarios. Heurística: qualquer valor NÃO
 //   vazio nessas colunas que não começa com o prefixo do formato de campo cifrado (`eutc1.`,
 //   shared/fieldCrypto.ts) é reportado como suspeito — na prática, qualquer texto legível ali é
@@ -316,5 +316,5 @@ if (findings.length === 0) {
 console.log(`ENCONTRADO ${findings.length} valor(es) suspeito(s) em "${file}":\n`);
 for (const f of findings) console.log(`  - ${f}`);
 console.log("\nCada linha acima é texto que NÃO está no formato de campo cifrado (eutc1.*) numa coluna");
-console.log("que deveria estar. Confira se a conta correspondente já passou pelo backfill (docs/CIFRA.md).");
+console.log("que deveria estar. Confira se a conta correspondente já passou pelo backfill (docs/ENCRYPTION.md).");
 process.exit(1);

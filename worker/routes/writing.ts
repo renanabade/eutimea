@@ -61,7 +61,7 @@ export interface NotePageRow {
   // Só difere de user_id quando um convidado cria dentro de um galho compartilhado.
   created_by: string | null;
   // 0021: qual REGIME cifrou esta linha — 'e2e' (o cliente, com a própria chave; o Worker nunca
-  // decifra) ou 'server' (o Worker, com a DEK da conta — docs/CIFRA.md). Só importa quando
+  // decifra) ou 'server' (o Worker, com a DEK da conta — docs/ENCRYPTION.md). Só importa quando
   // enc=1; nas linhas em claro (enc=0) é o valor-padrão da coluna e não significa nada.
   enc_mode: "e2e" | "server";
 }
@@ -452,7 +452,7 @@ writingRoutes.post("/enc/commit", zValidator("json", encCommitSchema), async (c)
 });
 
 // POST /enc/backfill — converte em lote as páginas AINDA em claro (enc=0) pro regime 'server'
-// (docs/CIFRA.md, Fatia 2). Diferente do /enc/commit acima (regime e2e: o CLIENTE cifra e
+// (docs/ENCRYPTION.md, Fatia 2). Diferente do /enc/commit acima (regime e2e: o CLIENTE cifra e
 // só pede pro Worker apagar o claro), aqui é o WORKER quem lê o claro, cifra e grava — não precisa
 // de CAS por hash porque ele é o ÚNICO escritor de conteúdo (toda escrita nova já passa por
 // POST/PATCH acima, que já cifram na hora); uma linha tocada por outra requisição ENTRE o SELECT
@@ -521,7 +521,7 @@ writingRoutes.patch("/:id", zValidator("json", updateNotePageSchema), async (c) 
   // 0021 · regime 'server': o PATCH comum (autosave manda title/body em CLARO, sem saber que
   // existe cifra) fica transparente — se a cifra está ligada, cifra aqui e nunca deixa o claro
   // tocar o disco. Fica de FORA quando o payload já traz title_enc/body_enc explícito: isso é o
-  // caminho E2E antigo (guardado pra fase futura, docs/CIFRA.md) e não se mistura com este.
+  // caminho E2E antigo (guardado pra fase futura, docs/ENCRYPTION.md) e não se mistura com este.
   const plainContentTouched =
     (body.title !== undefined || body.body !== undefined) &&
     body.title_enc === undefined &&

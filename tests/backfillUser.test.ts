@@ -1,5 +1,5 @@
 // tests/backfillUser.test.ts — backfillUser (worker/lib/backfill.ts) como UNIDADE, sem HTTP e sem
-// infraestrutura de Workflow (docs/CIFRA.md, item D da revisão de segurança pré-produção).
+// infraestrutura de Workflow (docs/ENCRYPTION.md, item D da revisão de segurança pré-produção).
 // Prova exatamente o que o Workflow (worker/workflows/cryptoBackfill.ts) precisa que a função
 // PURA garanta, já que o Workflow em si só dá pra provar contra a Cloudflare real:
 //   • converte todas as tabelas de Classe C legadas de uma conta;

@@ -1,7 +1,7 @@
 // tests/stubs/cloudflareWorkers.ts — stub mínimo do módulo virtual "cloudflare:workers" (só existe
 // de verdade dentro do workerd/Cloudflare; wrangler resolve nativamente na hora de empacotar pro
 // deploy real). O vitest roda em Node puro, e worker/index.ts reexporta CryptoBackfillWorkflow
-// (docs/CIFRA.md, item D) — sem este stub, TODO teste que importa o Worker (praticamente a
+// (docs/ENCRYPTION.md, item D) — sem este stub, TODO teste que importa o Worker (praticamente a
 // suíte inteira, via tests/helpers/worker.ts) quebraria com "Cannot find module
 // 'cloudflare:workers'" ao tentar resolver `import { WorkflowEntrypoint } from "cloudflare:workers"`.
 //

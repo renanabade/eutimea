@@ -1,12 +1,11 @@
-# CI do eutimea: typecheck, testes e build de desenvolvimento, sem nenhum segredo.
-# O cron semanal existe porque tests/securityTxt.test.ts avisa 30 dias antes do security.txt vencer,
-# e é também quando a suíte roda inteira no D1 real (lenta demais para cada push).
+# eutimea CI: formatting, typecheck, tests and a development build, without any secrets.
+# The weekly cron exists because tests/securityTxt.test.ts warns 30 days before security.txt expires.
 name: CI
 
 on:
   push:
     branches: [main]
-    # Só documentação não roda CI.
+    # Documentation alone does not run CI.
     paths-ignore: ["**/*.md", "docs/**"]
   pull_request:
     paths-ignore: ["**/*.md", "docs/**"]
@@ -26,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      # Actions fixadas por commit (tag v5 resolvida em 2026-10-04): uma tag pode ser movida.
+      # Actions pinned by commit (tag v5 resolved on 2026-10-04): a tag can be moved.
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:

@@ -26,7 +26,7 @@ import { useActionDraft } from "@/features/onboarding/useActionDraft";
 // folha — ver ./composer.ts. NADA de dado muda de lugar: completion = source_key (CONTRACTS §1–2);
 // estado em payload {section, tone, note, date, state}; seções em source.config.sections[].
 //
-// 0025 (docs/CIFRA.md): seção passa a ser {id,label} — mesmo modelo de shelves/disciplines
+// 0025 (docs/ENCRYPTION.md): seção passa a ser {id,label} — mesmo modelo de shelves/disciplines
 // (Livros/Estudos). `id` é o que trafega em `payload.section` e nas chaves de `section_links`
 // (referência estrutural, nunca texto); `label` é o que a pessoa digitou — o servidor cifra o
 // rótulo, o cliente só enxerga o par já resolvido (não sabe nem precisa saber da cifra).

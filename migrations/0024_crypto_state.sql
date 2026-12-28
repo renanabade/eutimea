@@ -1,4 +1,4 @@
--- 0024 · crypto_state — ESTADO PERSISTENTE da cifra obrigatória (docs/CIFRA.md, item A da
+-- 0024 · crypto_state — ESTADO PERSISTENTE da cifra obrigatória (docs/ENCRYPTION.md, item A da
 -- revisão de segurança pré-produção).
 --
 -- Por que no D1 e não só "CONTENT_KEK existe ou não": o `CONTENT_KEK` é um Workers Secret — pode

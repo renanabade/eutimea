@@ -1,4 +1,4 @@
-// worker/routes/encBackfill.ts — POST /enc/backfill CONSOLIDADO (docs/CIFRA.md, Tarefa B).
+// worker/routes/encBackfill.ts — POST /enc/backfill CONSOLIDADO (docs/ENCRYPTION.md, Tarefa B).
 //
 // Por que UMA rota pra todas as tabelas em vez de uma por tabela (como note_pages/agenda já
 // tinham): quem opera isto é o dono, contra CADA conta, depois de ligar CONTENT_KEK em produção.
