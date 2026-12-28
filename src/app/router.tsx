@@ -234,14 +234,23 @@ const historyRoute = createRoute({
     throw redirect({ to: "/statistics", hash: "progress-history", replace: true });
   },
 });
+// The Notebook came back on 2026-12-28. The text editor loads only on its route.
+const writingRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/writing",
+  validateSearch: (search: Record<string, unknown>): { folder?: string; page?: string } => ({
+    ...(typeof search.folder === "string" ? { folder: search.folder } : {}),
+    ...(typeof search.page === "string" ? { page: search.page } : {}),
+  }),
+  component: lazyRouteComponent(() => importWithRetry(() => import("@/features/writing/WritingPage")), "WritingPage"),
+});
 // Tools removed in the 2026-11 redesign (shared/retiredTools.ts): the paths stay registered for old links and
 // bookmarks, and fall back to Today. The data stays in the database.
-const retiredRoute = (path: "/finance" | "/writing" | "/reading") =>
+const retiredRoute = (path: "/finance" | "/reading") =>
   createRoute({
     getParentRoute: () => rootRoute,
     path,
-    validateSearch: (search: Record<string, unknown>): { folder?: string; shelf?: string } => ({
-      ...(typeof search.folder === "string" ? { folder: search.folder } : {}),
+    validateSearch: (search: Record<string, unknown>): { shelf?: string } => ({
       ...(typeof search.shelf === "string" ? { shelf: search.shelf } : {}),
     }),
     beforeLoad: () => {
@@ -249,7 +258,6 @@ const retiredRoute = (path: "/finance" | "/writing" | "/reading") =>
     },
   });
 const financeRoute = retiredRoute("/finance");
-const writingRoute = retiredRoute("/writing");
 const readingRoute = retiredRoute("/reading");
 // /scott was the sample routine of the mascot account (removed on 2026-09-19). An old link falls back to Today.
 const scottRoute = createRoute({
@@ -295,8 +303,8 @@ const agendaAliasRoute = createRoute({
 const escreverAliasRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/escrever",
-  beforeLoad: () => {
-    throw redirect({ to: "/", replace: true });
+  beforeLoad: ({ search }) => {
+    throw redirect({ to: "/writing", search, replace: true });
   },
 });
 const historicoAliasRoute = createRoute({

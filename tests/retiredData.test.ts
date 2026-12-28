@@ -16,7 +16,8 @@ it("says yes only for someone with data in a retired tool", async () => {
   const bia = await h.createUser("Bia sintética");
   expect((await h.request(null, "GET", "/api/auth/retired-data")).status).toBe(401);
   expect((await h.request(ana.token, "GET", "/api/auth/retired-data")).json).toEqual({ has: false });
-  // A Rhythm (a tool that stayed) does not count; a Workout (retired) does.
+  // A Rhythm and a Notebook page (tools in the interface) do not count; a Workout (retired) does.
+  expect((await h.request(ana.token, "POST", "/api/writing", { kind: "page", title: "Página" })).status).toBe(201);
   expect(
     (
       await h.request(ana.token, "POST", "/api/sources", {

@@ -12,7 +12,7 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         // Play needs a code that only grows: yyMMddHH of the build, e.g. 26100521.
         versionCode((new Date().format("yyMMddHH")) as Integer)
-        versionName "1.3.0"
+        versionName "2.0.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

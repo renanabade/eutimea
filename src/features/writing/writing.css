@@ -933,14 +933,16 @@
   font-size: 1.125rem;
   line-height: 1;
 }
-/* "Nova página" and "Nova pasta" side by side. */
+/* "Nova página" and "Nova pasta" side by side; when both do not fit on one line, one goes under the other. */
 .wr-tree-new {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-1);
   margin: 0 0 var(--space-1);
 }
 .wr-tree-new > .wr-tree-new-page {
-  flex: 1 1 0;
+  flex: 1 1 auto;
+  white-space: nowrap;
   width: auto;
   margin: 0;
 }

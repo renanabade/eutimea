@@ -1296,8 +1296,7 @@ authRoutes.get("/retired-data", async (c) => {
   const userId = await resolveUserId(c);
   if (!userId) return c.json({ error: "unauthorized" }, 401);
   const row = await c.env.DB.prepare(
-    `SELECT EXISTS(SELECT 1 FROM note_pages WHERE user_id = ?1)
-         OR EXISTS(SELECT 1 FROM finance_transactions WHERE user_id = ?1)
+    `SELECT EXISTS(SELECT 1 FROM finance_transactions WHERE user_id = ?1)
          OR EXISTS(SELECT 1 FROM finance_subscriptions WHERE user_id = ?1)
          OR EXISTS(SELECT 1 FROM reading_books WHERE user_id = ?1 AND deleted = 0)
          OR EXISTS(SELECT 1 FROM assistant_conversations WHERE user_id = ?1)

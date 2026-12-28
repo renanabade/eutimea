@@ -1,6 +1,6 @@
 // Mobile navigation: five destinations with icon and name (2026-11 redesign; before it was just the icon, and
 // newcomers did not know what each one opened). Progress is in the bar because that is where the streak leads;
-// Areas, Search and Settings are in the top row (TopNav).
+// Notebook, Areas, Search and Settings are in the top row (TopNav).
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";

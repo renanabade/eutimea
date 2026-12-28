@@ -8,6 +8,7 @@ import {
   AreasNavIcon,
   CalendarNavIcon,
   FriendsNavIcon,
+  NotebookNavIcon,
   ProgressNavIcon,
   RhythmNavIcon,
   SettingsNavIcon,
@@ -22,6 +23,7 @@ import { BrandMark } from "./BrandMark";
 import { SourceIcon } from "./SourceIcon";
 import { SearchGlyph } from "./GlobalSearch";
 import { useRhythmNavActive } from "./useRhythmNavActive";
+import { notifyWritingHome } from "@/features/writing/writingEntry";
 import "./nav.css";
 
 const COLLAPSED_KEY = "eut:sidenav_collapsed";
@@ -110,6 +112,16 @@ export function SideNav() {
         <Link to="/calendar" className={item} title={t("nav.calendar")} activeProps={active}>
           <CalendarNavIcon size={20} />
           <Label>{t("nav.calendar")}</Label>
+        </Link>
+        <Link
+          to="/writing"
+          className={item}
+          title={t("writing.title")}
+          activeProps={active}
+          onClick={notifyWritingHome}
+        >
+          <NotebookNavIcon size={20} />
+          <Label>{t("writing.title")}</Label>
         </Link>
         <Link to="/areas" className={item} title={t("nav.areas")} activeProps={active}>
           <AreasNavIcon size={20} />

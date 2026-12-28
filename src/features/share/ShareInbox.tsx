@@ -1,6 +1,6 @@
 // src/features/share/ShareInbox.tsx: what arrives via Android's "Share" (MainActivity turns the SEND into
 // com.eutimea.app://share?text=…). The text comes from another app: nothing is saved on its own. The sheet shows
-// the text, lets you edit and saves it as a task (the Notebook was removed in the redesign).
+// the text, lets you edit it and saves it as a task or as a Notebook page.
 
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,12 +9,14 @@ import { Capacitor } from "@capacitor/core";
 import { Sheet } from "@/components/Sheet";
 import { useAddItem, useCreateSource, useSources } from "@/lib/sources";
 import { useActiveScenario } from "@/lib/scenarios";
+import { useCreateNotePage } from "@/lib/writing";
 import { primaryTaskSource } from "@/features/tasks/primary";
 import { PRINCIPAL_TASK_SECTION_ID } from "@/features/tasks/principalSection";
 import styles from "./shareInbox.module.css";
 
 const MAX_TEXT = 5000;
 const TASK_TITLE_MAX = 200;
+const PAGE_TITLE_MAX = 160;
 
 /** Only the share link, with text; any other format is ignored. */
 export function readSharedText(raw: string): string | null {
@@ -28,7 +30,7 @@ export function readSharedText(raw: string): string | null {
   }
 }
 
-/** First line becomes the title; the rest, when present, becomes a note. */
+/** First line becomes the title; the rest, when present, becomes a note or the body. */
 function split(text: string, max: number): { title: string; rest: string } {
   const [first = "", ...lines] = text.trim().split(/\r?\n/);
   const title = first.trim().slice(0, max);
@@ -73,9 +75,10 @@ function ShareSheet({ initial, onClose }: { initial: string; onClose: () => void
   const taskSource = primaryTaskSource(sources.data, scenario);
   const addTask = useAddItem("");
   const createBoard = useCreateSource();
+  const createPage = useCreateNotePage();
   const [text, setText] = useState(initial);
   const [failed, setFailed] = useState(false);
-  const busy = addTask.isPending || createBoard.isPending;
+  const busy = addTask.isPending || createBoard.isPending || createPage.isPending;
   const empty = !text.trim();
 
   const saveTask = async () => {
@@ -106,6 +109,18 @@ function ShareSheet({ initial, onClose }: { initial: string; onClose: () => void
       setFailed(true);
     }
   };
+  const savePage = async () => {
+    if (empty || busy) return;
+    setFailed(false);
+    const { title, rest } = split(text, PAGE_TITLE_MAX);
+    try {
+      const res = await createPage.mutateAsync({ kind: "page", parent_id: null, title, body: rest });
+      onClose();
+      void navigate({ to: "/writing", search: { page: res.page.id } });
+    } catch {
+      setFailed(true);
+    }
+  };
   return (
     <Sheet label={t("share.inbox.title")} onClose={onClose} className={styles.sheet}>
       <h2 className={styles.title}>{t("share.inbox.title")}</h2>
@@ -127,6 +142,9 @@ function ShareSheet({ initial, onClose }: { initial: string; onClose: () => void
       <div className={styles.actions}>
         <button type="button" className="eut-btn-solid" disabled={empty || busy} onClick={() => void saveTask()}>
           {t("share.inbox.asTask")}
+        </button>
+        <button type="button" className="eut-btn-outline" disabled={empty || busy} onClick={() => void savePage()}>
+          {t("share.inbox.asPage")}
         </button>
         <button type="button" className={styles.cancel} disabled={busy} onClick={onClose}>
           {t("common.cancel")}

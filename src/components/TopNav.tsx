@@ -1,4 +1,4 @@
-// Mobile top row: Search on the left, Areas and Settings on the right, above the screen's large title (the iPhone
+// Mobile top row: Search on the left; Notebook, Areas and Settings on the right, above the screen's large title (the iPhone
 // large title pattern). No brand and no border: the screen title already says where the person is. On desktop
 // navigation is the SideNav. The row stays pinned at the top while scrolling (otherwise Search and Settings left
 // with the page); at rest at the top it is transparent, and only gets the bottom bar's glass when there is content
@@ -9,9 +9,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { AreasNavIcon, SettingsNavIcon } from "./NavIcons";
+import { AreasNavIcon, NotebookNavIcon, SettingsNavIcon } from "./NavIcons";
 import { useUIStore } from "@/lib/store";
 import { SearchGlyph } from "./GlobalSearch";
+import { notifyWritingHome } from "@/features/writing/writingEntry";
 import "./nav.css";
 
 export function TopNav() {
@@ -73,6 +74,16 @@ export function TopNav() {
       >
         <SearchGlyph size={21} />
       </button>
+      <Link
+        to="/writing"
+        className="eut-nav-tool eut-nav-writing"
+        aria-label={t("writing.title")}
+        title={t("writing.title")}
+        activeProps={{ className: "active" }}
+        onClick={notifyWritingHome}
+      >
+        <NotebookNavIcon size={21} />
+      </Link>
       <Link
         to="/areas"
         className="eut-nav-tool eut-nav-areas"

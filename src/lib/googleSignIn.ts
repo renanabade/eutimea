@@ -39,7 +39,9 @@ function socialLogin() {
 /** Opens the account picker and returns the Google ID token. */
 export async function nativeGoogleCredential(): Promise<string> {
   const plugin = await socialLogin();
-  const response = await plugin.login({ provider: "google", options: { scopes: ["email", "profile"] } });
+  // No `scopes`: the plugin already asks for email, profile and openid. On Android it refuses the sign-in when the
+  // option is present and MainActivity does not implement its interface.
+  const response = await plugin.login({ provider: "google", options: {} });
   const result = response.result;
   if (result.responseType !== "online" || !result.idToken) throw new Error("google_no_id_token");
   return result.idToken;

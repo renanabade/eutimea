@@ -79,9 +79,8 @@ export function SourceLinks({ source }: { source: LinkableSource }) {
   // a branch from another account is not mine to link (the link would point outside)
   if (source.shared_role === "member") return null;
   // linking a source to itself means nothing: the board does not link Tasks, the text notebook does not link
-  // Notebook. The button disappears instead of showing inert. The Notebook was removed in the redesign
-  // (shared/retiredTools.ts): only the Tasks link remains.
-  const showCaderno = false;
+  // Notebook. The button disappears instead of showing inert.
+  const showCaderno = source.type !== "note";
   const showTarefas = source.type !== "tasks";
   if (!showCaderno && !showTarefas) return null;
 

@@ -31,12 +31,14 @@ const ENTRADAS: Entrada[] = [
   {
     data: "2026-12-28",
     pt: [
+      "O Caderno voltou, com suas páginas e pastas como estavam.",
       "Estudos voltou: aulas, provas, entregas e revisões, com o que é de hoje no Hoje.",
       "O Hoje mostra os próximos dias, com provas, entregas e tarefas com prazo.",
       "Dá para convidar um amigo direto para uma lista ou para as tarefas.",
       "XP, missões e placar saíram da tela; sua sequência continua.",
     ],
     en: [
+      "Notebook is back, with your pages and folders as you left them.",
       "Studies is back: classes, exams, assignments and reviews, with what's due today in Today.",
       "Today shows the coming days, with exams, assignments and tasks that have a deadline.",
       "You can invite a friend directly to a list or to your tasks.",
