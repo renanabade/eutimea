@@ -1,6 +1,6 @@
-// src/features/today/MilestoneOffer.tsx — o convite do premium, uma vez só, depois da primeira
-// semana de sequência. Aparece numa conquista (dia já contado), nunca numa perda, e some ao tocar em
-// qualquer botão. O plano abre ali mesmo, sem sair do Hoje.
+// src/features/today/MilestoneOffer.tsx: the premium invitation, only once, after the first streak week. Appears on
+// an achievement (day already counted), never on a loss, and disappears on tapping any button. The plan opens right
+// there, without leaving Today.
 import { useTranslation } from "react-i18next";
 import { usePremiumModal } from "@/features/premium/PremiumModal";
 import { useAccountStreak } from "@/lib/completion";

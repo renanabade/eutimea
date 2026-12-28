@@ -1,9 +1,9 @@
-// tests/todayPrefs.test.ts — CONTRATO do toggle "aparece no Hoje" (0013 · user_source_prefs).
+// tests/todayPrefs.test.ts: CONTRACT of the "shows on Today" toggle (0013 · user_source_prefs).
 //
-// A preferência é POR PESSOA: o membro esconder uma fonte compartilhada do Hoje DELE não pode
-// mexer no Hoje do dono (nem o contrário). E §9 de sempre: quem não tem acesso à fonte recebe
-// not_found — o toggle não confirma nem nega que a fonte exista. owner_name (quem compartilhou)
-// só aparece pro MEMBRO, e é display_name — nunca e-mail.
+// The preference is PER PERSON: a member hiding a shared source from THEIR Today cannot touch the owner's Today
+// (nor the reverse). And §9 as always: whoever has no access to the source gets not_found, the toggle neither
+// confirms nor denies that the source exists. owner_name (who shared it) appears only to the MEMBER, and it is
+// display_name, never the email.
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { makeHarness, type Harness, type TestUser } from "./helpers/worker";
@@ -39,8 +39,8 @@ async function sharedFixture() {
   return { owner, member, sid };
 }
 
-describe("toggle 'no Hoje' (user_source_prefs)", () => {
-  it("dono esconde e volta a mostrar a própria fonte; a flag aparece só quando escondida", async () => {
+describe("'on Today' toggle (user_source_prefs)", () => {
+  it("the owner hides and shows their own source again; the flag appears only when hidden", async () => {
     const owner = await h.createUser("Solo");
     const sid = await newList(owner, "Recados");
 
@@ -56,13 +56,13 @@ describe("toggle 'no Hoje' (user_source_prefs)", () => {
     expect(find(await getSources(owner.token), sid).hide_today).toBeUndefined();
   });
 
-  it("a escolha do MEMBRO não vaza pro dono (e vice-versa) — preferência por pessoa", async () => {
+  it("the MEMBER's choice does not leak to the owner (and vice versa): per-person preference", async () => {
     const { owner, member, sid } = await sharedFixture();
 
-    // membro esconde do Hoje dele
+    // member hides it from their Today
     expect((await h.request(member.token, "POST", `/api/sources/${sid}/today`, { show: false })).status).toBe(200);
     expect(find(await getSources(member.token), sid).hide_today).toBe(true);
-    // o dono segue vendo a fonte no Hoje dele (sem a flag)
+    // the owner still sees the source on their Today (without the flag)
     expect(find(await getSources(owner.token), sid).hide_today).toBeUndefined();
 
     // dono esconde a dele; membro volta a mostrar a dele — independentes
@@ -72,7 +72,7 @@ describe("toggle 'no Hoje' (user_source_prefs)", () => {
     expect(find(await getSources(member.token), sid).hide_today).toBeUndefined();
   });
 
-  it("§9 · estranho recebe not_found (não confirma que a fonte existe); body inválido é 422", async () => {
+  it("§9 · a stranger gets not_found (does not confirm the source exists); invalid body is 422", async () => {
     const { sid } = await sharedFixture();
     const stranger = await h.createUser("Estranho");
     expect((await h.request(stranger.token, "POST", `/api/sources/${sid}/today`, { show: false })).status).toBe(404);
@@ -82,11 +82,11 @@ describe("toggle 'no Hoje' (user_source_prefs)", () => {
     expect((await h.request(owner2.token, "POST", `/api/sources/${sid2}/today`, {})).status).toBe(422);
   });
 
-  it("owner_name: o membro vê QUEM compartilhou (display_name); o dono não carrega o campo", async () => {
+  it("owner_name: the member sees WHO shared (display_name); the owner does not carry the field", async () => {
     const { owner, member, sid } = await sharedFixture();
     expect(find(await getSources(member.token), sid).owner_name).toBe("Dona");
     expect(find(await getSources(owner.token), sid).owner_name).toBeUndefined();
-    // e nunca o e-mail
+    // and never the email
     expect(JSON.stringify(find(await getSources(member.token), sid))).not.toContain("@");
   });
 });

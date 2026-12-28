@@ -64,7 +64,7 @@ export function pomodoroPhases(
   return phases;
 }
 
-/** Agenda os blocos como um conjunto: cada bloco consome uma janela e a pausa também. */
+/** Schedules the blocks as a set: each block consumes a window, and so does the break. */
 export function scheduleStudyBlocks(
   days: readonly { date: string; free_windows: AvailabilityWindow[] }[],
   blocks: readonly StudyBlockRequest[],
@@ -275,27 +275,28 @@ export function calculateAvailabilityDay(input: AvailabilityDayInput, request: A
   return { ...input, free_windows: freeWindows, candidates };
 }
 
-// ── Onde um HÁBITO cabe ──────────────────────────────────────────────────────────────────────
-// Um hábito não é um compromisso: ele se repete por DIA DA SEMANA e PERÍODO, sem hora marcada
-// (é o contrato do Ritmo). Perguntar "onde encaixo corrida?" e receber "sexta, 07:00–08:00" é
-// responder com a forma errada — a hora foi inventada, e a pessoa vai gravar isso na Agenda em
-// vez do Ritmo. Por isso a agregação abaixo existe separada dos candidatos de melhor horário:
-// mesma ocupação, mesma aritmética, outra pergunta.
+// --- Where a HABIT fits ---
+// A habit is not an appointment: it repeats by WEEKDAY and PERIOD, with no set time (that is the Rhythm contract).
+// Asking "where do I fit running?" and getting "Friday, 07:00–08:00" is answering in the wrong shape: the time was
+// made up, and the person will write it into Calendar instead of Rhythm. That is why the aggregation below exists
+// separately from the best-time candidates: same occupancy, same arithmetic, different question.
 
-/** O mínimo que a agregação usa. Pedir `AvailabilityDay` inteiro obrigaria quem chama a carregar
- *  `bounds` e `candidates` só para satisfazer o tipo — e nenhum dos dois entra nesta conta. */
+/**
+ * The minimum the aggregation uses. Asking for a whole `AvailabilityDay` would force the caller to load `bounds`
+ * and `candidates` just to satisfy the type, and neither goes into this count.
+ */
 export type HabitPlacementDay = Pick<AvailabilityDay, "date" | "hard_busy" | "soft_load" | "free_windows">;
 
 export type HabitPeriodLoad = {
   weekday: number;
   period: Moment;
-  /** Quantas ocorrências daquele dia da semana entraram na conta (o horizonte pode trazer duas). */
+  /** How many occurrences of that weekday went into the count (the horizon may bring two). */
   days_sampled: number;
-  /** PIOR caso das ocorrências amostradas: um dia da semana só é livre se for livre sempre. */
+  /** WORST case of the sampled occurrences: a weekday is only free if it is always free. */
   free_minutes: number;
-  /** Aula fixa e evento de agenda que caem no período — o que realmente impede. */
+  /** Fixed classes and calendar events falling in the period: what actually prevents. */
   fixed: string[];
-  /** O que a pessoa já se comprometeu a fazer naquele período (Ritmo). Não impede: pesa. */
+  /** What the person has already committed to doing in that period (Rhythm). It does not prevent: it weighs. */
   rhythm: string[];
 };
 
@@ -315,8 +316,10 @@ function intervalTouchesPeriod(entry: { start: string; end: string }, period: Mo
 
 const PERIODS: Moment[] = ["manha", "tarde", "noite"];
 
-/** Ocupação da semana em 21 células (7 dias × 3 períodos). Determinístico: o modelo recebe isto
- *  pronto e só escolhe entre as células que já vêm ordenadas. */
+/**
+ * Week occupancy in 21 cells (7 days × 3 periods). Deterministic: the model receives this ready and only chooses
+ * among the cells, which already come sorted.
+ */
 export function summarizeHabitPlacement(days: readonly HabitPlacementDay[]): HabitPeriodLoad[] {
   const cells = new Map<string, HabitPeriodLoad>();
   for (const day of days) {
@@ -340,17 +343,18 @@ export function summarizeHabitPlacement(days: readonly HabitPlacementDay[]): Hab
   return [...cells.values()];
 }
 
-/** As melhores células — e a régua é explícita, porque escolher por conta própria é o trabalho.
+/**
+ * The best cells, with an explicit bar, because choosing on one's own is the job.
  *
- *  1. o que NADA bloqueia primeiro (aula, evento);
- *  2. depois o período que ela ainda não prometeu a outra coisa;
- *  3. depois o DIA que ela ainda não carregou — correr na tarde de segunda quando a Academia é na
- *     noite de segunda é empilhar duas coisas no mesmo dia, e é assim que um hábito novo morre;
- *  4. só então o tamanho da janela.
+ *  1. what NOTHING blocks first (class, event);
+ *  2. then the period they have not yet promised to something else;
+ *  3. then the DAY they have not yet loaded: running Monday afternoon when the gym is Monday evening is stacking
+ *     two things on the same day, and that is how a new habit dies;
+ *  4. only then the window size.
  *
- *  E os dias escolhidos são ESPAÇADOS. Um hábito precisa de dias, não de três sugestões grudadas:
- *  domingo/segunda/terça é uma recomendação só, repetida três vezes. Quando não houver como
- *  espaçar, a segunda passada aceita o que sobrou — melhor um dia colado que uma sugestão a menos.
+ *  And the chosen days are SPACED OUT. A habit needs days, not three suggestions glued together:
+ *  Sunday/Monday/Tuesday is a single recommendation repeated three times. When spacing is impossible, the second
+ *  pass accepts what is left: better an adjacent day than one suggestion fewer.
  */
 export function rankHabitPlacement(cells: HabitPeriodLoad[], limit = 3): HabitPeriodLoad[] {
   const dayLoad = new Map<number, number>();

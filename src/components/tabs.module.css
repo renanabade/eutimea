@@ -1,6 +1,6 @@
-/* tabs.module.css — o alternador de visões do app (Progresso, Ritmo, Tarefas, Estudos). Mesmo desenho
-   das visões do Calendário: um trilho e a escolha preenchida. Vale para role="tab" e aria-pressed.
-   O contrato é só este: a tela posiciona o trilho por fora, sem redesenhar os botões. */
+/* tabs.module.css: the app's view switcher (Progress, Rhythm, Tasks, Studies). Same design as the Calendar
+   views: a track and the filled choice. Applies to role="tab" and aria-pressed. The contract is only this: the
+   screen positions the track from outside, without redrawing the buttons. */
 .tabs {
   display: inline-flex;
   align-items: stretch;
@@ -49,7 +49,7 @@
     min-height: var(--touch-min);
   }
 }
-/* No celular o trilho ocupa a linha e divide o espaço por igual. */
+/* On mobile the track takes the row and divides the space equally. */
 @media (max-width: 460px) {
   .fill {
     display: flex;

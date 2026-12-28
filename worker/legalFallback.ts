@@ -1,9 +1,9 @@
-// worker/legalFallback.ts — texto de /privacy e /terms em pt no HTML cru (#71 D9).
+// worker/legalFallback.ts: pt text of /privacy and /terms in the raw HTML (#71 D9).
 //
-// O revisor do Play, buscadores e quem abre sem JavaScript recebiam só o casco da SPA: título
-// certo e nenhum texto. Aqui o mesmo esboço da página React (shared/legal.ts) vira HTML a partir
-// das chaves do pt/common.json, sem texto copiado à mão. Com JavaScript ele some antes do primeiro
-// paint e o React desenha a página no idioma da pessoa.
+// The Play reviewer, search engines and anyone opening without JavaScript only got the SPA shell: the right title
+// and no text. Here the same outline as the React page (shared/legal.ts) becomes HTML from the keys of
+// pt/common.json, with no hand-copied text. With JavaScript it disappears before the first paint and React draws
+// the page in the person's language.
 
 import pt from "../src/i18n/locales/pt/common.json";
 import {
@@ -44,7 +44,9 @@ const PAGES = {
   "/terms": { prefix: "terms", date: TERMS_EFFECTIVE_DATE, sections: TERMS_SECTIONS },
 } as const;
 
-/** Páginas públicas sem data efetiva (/support, /delete-account): seções por prefixo, com e-mail opcional. */
+/**
+ * Public pages without an effective date (/support, /delete-account): sections by prefix, with an optional email.
+ */
 const PLAIN_PAGES = {
   "/support": {
     prefix: "support",
@@ -70,7 +72,7 @@ function plainFallback(path: string): string | null {
   );
 }
 
-/** O HTML do documento legal em pt, ou null para outras rotas. */
+/** The pt HTML of the legal document, or null for other routes. */
 export function legalFallback(path: string): string | null {
   const page = PAGES[path as keyof typeof PAGES];
   if (!page) return plainFallback(path);

@@ -5,33 +5,31 @@ import tailwindcss from "@tailwindcss/vite";
 import { offlineAssetsPlugin } from "./scripts/offlineAssetsPlugin";
 import { staticHomePlugin } from "./scripts/staticHomePlugin";
 
-// Chaves PÚBLICAS (aparecem no bundle de propósito) que o Vite injeta em tempo de build.
-// Faltando, o front não renderiza o captcha nem o "entrar com Google" — e como o worker
-// EXIGE o token do Turnstile no /register (worker/routes/auth.ts), o cadastro passa a
-// devolver 422 pra todo mundo, sem alternativa. Foi o que aconteceu: o deploy de
-// 2026-08-12 saiu de uma máquina onde o .env.production ainda não existia, e
-// o build não disse uma palavra. Agora ele para em vez de publicar um app sem entrada.
-const CHAVES_DE_BUILD = ["VITE_TURNSTILE_SITE_KEY", "VITE_GOOGLE_CLIENT_ID"] as const;
+// PUBLIC keys (they appear in the bundle on purpose) that Vite injects at build time. Without them the
+// front end renders neither the captcha nor Google sign-in, and since the worker REQUIRES the Turnstile
+// token in /register (worker/routes/auth.ts), sign-up would return 422 to everyone. The build stops
+// instead of publishing an app nobody can enter.
+const BUILD_KEYS = ["VITE_TURNSTILE_SITE_KEY", "VITE_GOOGLE_CLIENT_ID"] as const;
 
-// SPA-only build. O Worker (worker/index.ts) serve a API e os assets em produção;
-// em dev, Vite serve o front e faz proxy de /api/* para o `wrangler dev`.
+// SPA-only build. The Worker (worker/index.ts) serves the API and the assets in production; in development,
+// Vite serves the front end and proxies /api/* to `wrangler dev`.
 export default defineConfig(({ command, mode }) => {
   if (command === "build" && mode === "production") {
     const env = loadEnv(mode, process.cwd(), "");
-    const faltando = CHAVES_DE_BUILD.filter((chave) => !env[chave]);
-    if (faltando.length > 0) {
+    const missing = BUILD_KEYS.filter((key) => !env[key]);
+    if (missing.length > 0) {
       throw new Error(
-        `Build de produção sem ${faltando.join(" e ")}.\n` +
-          `Sem essas chaves o bundle sai sem captcha e sem "entrar com Google", e o cadastro ` +
-          `devolve 422 em produção.\n` +
-          `Crie o .env.production na raiz do projeto (os nomes estão em .env.example) e rode de novo.`,
+        `Production build without ${missing.join(" and ")}.\n` +
+          `Without these keys the bundle has no captcha and no Google sign-in, and sign-up ` +
+          `returns 422 in production.\n` +
+          `Create .env.production at the project root (the names are in .env.example) and run again.`,
       );
     }
   }
   return {
-    // Staging (`npm run build:staging`): o .env.production não é lido, então o bundle sai sem a
-    // sitekey de produção (travada em eutimea.com) e sem o "entrar com Google". No lugar entra a
-    // sitekey PÚBLICA de teste do Cloudflare, que sempre passa; o Worker de staging tem a secret de teste.
+    // Staging (`npm run build:staging`): .env.production is not read, so the bundle comes out without the
+    // production sitekey and without Google sign-in. Cloudflare's PUBLIC test sitekey, which always passes,
+    // goes in its place; the staging Worker has the test secret.
     define:
       mode === "staging"
         ? { "import.meta.env.VITE_TURNSTILE_SITE_KEY": JSON.stringify("1x00000000000000000000AA") }
@@ -45,13 +43,12 @@ export default defineConfig(({ command, mode }) => {
     },
     build: {
       outDir: "dist",
-      // B4 (análise 2026-07-18): sourcemap em produção expunha a fonte inteira (2.7MB de .map
-      // público — ruim pra postura de privacidade). Dev/preview não dependem disto.
+      // A production sourcemap would expose the whole source publicly. Dev/preview do not depend on this.
       sourcemap: false,
       rollupOptions: {
         output: {
-          // separa as libs do código do app: o vendor quase nunca muda → cache do navegador
-          // sobrevive aos deploys; o chunk do app cai pra menos da metade
+          // Separates libraries from app code: the vendor chunk rarely changes, so the browser cache survives
+          // deploys and the app chunk drops to less than half.
           manualChunks: {
             vendor: [
               "react",

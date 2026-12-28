@@ -1,4 +1,4 @@
-// worker/routes/todayPriorities.ts — GET/PUT das prioridades do dia (CONTRACTS.md §18).
+// worker/routes/todayPriorities.ts: GET/PUT of the day's priorities (CONTRACTS.md §18).
 import { Hono } from "hono";
 import { z } from "zod";
 import { zValidator } from "../lib/validator";

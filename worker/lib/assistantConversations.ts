@@ -141,7 +141,7 @@ assistantConversationRoutes.post("/", async (c) => {
   const id = crypto.randomUUID();
   const date = now();
   const value = await fields(c.env, userId, conversations, id, { title: "" });
-  // No Free a conversa nova já entra na cota do mês, na mesma escrita.
+  // On Free, a new conversation already counts against the month's quota, in the same write.
   await c.env.DB.batch([
     c.env.DB.prepare(
       "INSERT INTO assistant_conversations(id,user_id,title,title_enc,enc,created_at,updated_at) VALUES (?1,?2,?3,?4,?5,?6,?6)",
@@ -149,7 +149,7 @@ assistantConversationRoutes.post("/", async (c) => {
     ...(access.entitlement ? [] : [prepareAssistantFreeConversation(c.env.DB, userId, id, limit)]),
   ]);
   if (!access.entitlement && !(await assistantConversationAccess(c.env, userId, id)).allowed) {
-    // Outro pedido levou a última vaga entre a consulta e a escrita.
+    // Another request took the last slot between the query and the write.
     await c.env.DB.prepare("DELETE FROM assistant_conversations WHERE user_id=?1 AND id=?2").bind(userId, id).run();
     return c.json(assistantQuotaExceeded(access.quota!.reset_at), 402);
   }
@@ -167,7 +167,7 @@ assistantConversationRoutes.get(
   async (c) => {
     const row = await owned(c.env, c.var.userId, c.req.param("id"));
     if (!row) return c.json({ error: "not_found" }, 404);
-    // Uma instância perdida nunca deixa uma conversa presa para sempre. Não repete ferramentas.
+    // A lost instance never leaves a conversation stuck forever. Does not repeat tools.
     await expireAbandoned(c.env, c.var.userId, c.req.param("id"));
     const { before, limit } = c.req.valid("query");
     const result = await c.env.DB.prepare(
@@ -272,7 +272,7 @@ export async function persistentAssistantChat(
   if (existing.length) return replay(existing);
   const access = await assistantConversationAccess(c.env, userId, conversationId);
   if (!access.allowed) return c.json(assistantQuotaExceeded(access.reset_at), 402);
-  // AAD autentica as falas do usuário; respostas também precisam da assinatura existente.
+  // AAD authenticates the user's messages; replies also need the existing signature.
   const prior = await c.env.DB.prepare(
     "SELECT * FROM assistant_messages WHERE user_id=?1 AND conversation_id=?2 AND state='completed' ORDER BY position DESC LIMIT 16",
   )
@@ -423,7 +423,7 @@ export async function persistentAssistantChat(
         };
         const heartbeat = setInterval(() => send("heartbeat", {}), 10_000);
         const work = execute(send);
-        // Ao cair a conexão, o Worker ainda precisa concluir a gravação do estado interrompido.
+        // When the connection drops, the Worker still needs to finish writing the interrupted state.
         c.executionCtx.waitUntil(work);
         try {
           await work;

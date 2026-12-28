@@ -50,7 +50,7 @@ function deferred() {
   return { promise, resolve, reject };
 }
 
-describe("HOJE-001: quick capture preserves unsaved input", () => {
+describe("quick capture preserves unsaved input", () => {
   it.each([281, 350])("keeps all %i characters editable and explains the limit", async (length) => {
     const saved: string[] = [];
     await open(async (title) => {

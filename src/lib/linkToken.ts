@@ -1,6 +1,8 @@
-/** Token de um link enviado por e-mail (redefinir senha, confirmar e-mail). Vem no fragmento
- *  (`#token=`), que o navegador não envia ao servidor nem no Referer: não aparece em log de
- *  requisição. Links antigos com `?token=` continuam valendo até expirar. */
+/**
+ * Token of a link sent by email (reset password, confirm email). It comes in the fragment (`#token=`), which the
+ * browser sends neither to the server nor in the Referer: it does not show up in request logs. Old links with
+ * `?token=` remain valid until they expire.
+ */
 export function readLinkToken(): string {
   return (
     new URLSearchParams(window.location.hash.slice(1)).get("token") ??

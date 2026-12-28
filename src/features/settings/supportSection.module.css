@@ -1,4 +1,4 @@
-/* supportSection.module.css — central de suporte e fila de chamados nos Ajustes. */
+/* supportSection.module.css: support center and ticket queue in Settings. */
 .wrap {
   display: grid;
   gap: 0.9rem;

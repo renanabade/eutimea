@@ -1,6 +1,6 @@
-// worker/lib/internalAccounts.ts — contas da equipe fora das métricas de produto (#74).
-// Regra por domínio (INTERNAL_EMAIL_DOMAINS, com subdomínios); nunca e-mails pessoais no código.
-// Só liga a flag: desligar é decisão do mod, e a regra de domínio volta a valer na próxima conferência.
+// worker/lib/internalAccounts.ts: team accounts kept out of product metrics (#74). Domain-based rule
+// (INTERNAL_EMAIL_DOMAINS, including subdomains); never personal emails in the code. It only turns the flag on:
+// turning it off is the mod's decision, and the domain rule applies again on the next check.
 import type { Env } from "../env";
 
 export function internalDomains(env: Pick<Env, "INTERNAL_EMAIL_DOMAINS">): string[] {

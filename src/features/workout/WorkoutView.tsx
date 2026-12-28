@@ -1,8 +1,8 @@
-// src/features/workout/WorkoutView.tsx — fonte `workout` (Academia / treinos).
+// src/features/workout/WorkoutView.tsx: `workout` source (gym / workouts).
 //
-// Dois modos (config.mode): "sequence" (rotação A→B→C… que avança a cada sessão concluída — o app
-// mostra o PRÓXIMO, e faltar um dia não bagunça a ordem) e "fixed" (treino preso a dias da semana).
-// Marcar é por DATA (espelho via source_key) — bate na mesma chave do card do Hoje (CONTRACTS §1–2).
+// Two modes (config.mode): "sequence" (A→B→C… rotation that advances with each completed session; the app shows the
+// NEXT one, and missing a day does not mess up the order) and "fixed" (workout tied to weekdays). Checking is by
+// DATE (mirror via source_key) and hits the same key as the Today card (CONTRACTS §1–2).
 
 import { useEffect, useMemo, useRef, useState, type FormEvent, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
@@ -50,7 +50,7 @@ import "./workout.css";
 import styles from "./workout.module.css";
 import { PenGlyph } from "@/components/PenGlyph";
 
-const DOWS = [1, 2, 3, 4, 5, 6, 0]; // segunda → domingo
+const DOWS = [1, 2, 3, 4, 5, 6, 0]; // Monday → Sunday
 
 export function WorkoutView({ source }: { source: SourceWithItems }) {
   const { t, i18n } = useTranslation();
@@ -65,13 +65,13 @@ export function WorkoutView({ source }: { source: SourceWithItems }) {
   const rotation = useMemo(() => workoutRotation(source.items), [source.items]);
   const n = rotation.length;
 
-  // o(s) treino(s) de hoje, já com chave + estado — MESMA fonte que o card do Hoje usa.
+  // today's workout(s), already with key + state: the SAME source the Today card uses.
   const todayLines = workoutForDate(source, source.items, keys, today);
   const nextIndex = n > 0 ? workoutSequenceIndex(source, source.items, keys, today) : 0;
 
-  // FLAGSHIP (Fase B): a sessão ABERTA (a que você está fazendo). Padrão = a próxima da rotação
-  // (sequência) ou a de hoje (fixo). As abas trocam qual sessão você vê/registra; marcar séries e
-  // registrar carga acontece SEMPRE no dia de HOJE (occ).
+  // FLAGSHIP (Phase B): the OPEN session (the one you are doing). Default = the next in the rotation (sequence) or
+  // today's (fixed). The tabs switch which session you view/log; checking sets and logging load ALWAYS happens on
+  // TODAY (occ).
   const occ = isoDay(today);
   const defaultId =
     mode === "sequence" ? rotation[nextIndex]?.item.id : (todayLines[0]?.item.id ?? rotation[0]?.item.id);
@@ -80,9 +80,9 @@ export function WorkoutView({ source }: { source: SourceWithItems }) {
   const activeLine = rotation.find((r) => r.item.id === activeId);
   const activeEntries = useMemo(() => (activeLine ? sessionEntries(activeLine.item) : []), [activeLine]);
 
-  // 2b — "3 headers → 1": um bloco de cabeçalho no lugar de strip + abas + nome da sessão.
+  // 2b, "3 headers → 1": one header block instead of strip + tabs + session name.
   const hasExercises = rotation.some((r) => sessionEntries(r.item).length > 0);
-  const revez = useLearned("workout-revez", 3, hasExercises); // a nota do revezamento se aposenta e volta pelo "?"
+  const revez = useLearned("workout-revez", 3, hasExercises); // the rotation note retires and comes back via "?"
   const activeIdx = activeLine?.index ?? 0;
   const isTodayActive = mode === "sequence" ? activeIdx === nextIndex : todayLines.some((l) => l.item.id === activeId);
   const activeFocus =
@@ -115,8 +115,8 @@ export function WorkoutView({ source }: { source: SourceWithItems }) {
     );
   };
 
-  // "Treinar outra ficha hoje" (#90 C2): com a sessão da vez concluída, a seguinte vira a atual
-  // hoje; a âncora guarda as feitas no dia e a volta passa a contar por sessão.
+  // "Train another plan today" (#90 C2): with the current session done, the next one becomes today's current; the
+  // anchor stores the ones done that day and the loop starts counting per session.
   const currentDone =
     mode === "sequence" && n > 1 && keys.has(sourceKey(source.id, isoDay(today), rotation[nextIndex]?.item.id ?? ""));
   const anotherSession = () => {
@@ -130,7 +130,7 @@ export function WorkoutView({ source }: { source: SourceWithItems }) {
       { onSuccess: () => setActiveId(next.item.id) },
     );
   };
-  // Dias de treino da rotação (#90 C1). Nenhum ou todos = todo dia.
+  // Training days of the rotation (#90 C1). None or all = every day.
   const trainingDays = workoutTrainingDays(source);
   const toggleTrainingDay = (day: number) => {
     const current = trainingDays ?? [];
@@ -141,20 +141,20 @@ export function WorkoutView({ source }: { source: SourceWithItems }) {
     updateSource.mutate({ id: source.id, config });
   };
 
-  // "Ver dias anteriores": histórico READ-ONLY das sessões já concluídas (datas < hoje), derivado
-  // do completion_log (espelho — CONTRACTS §1/§4), sem estado paralelo. Factual, nunca placar
-  // (CRITERIOS §3): é "o que você já treinou", sem contagem, streak ou comparação. Fica escondido
-  // atrás de um toque calmo pra não competir com o que vem pela frente.
+  // "See previous days": READ-ONLY history of already completed sessions (dates < today), derived from
+  // completion_log (mirror, CONTRACTS §1/§4), with no parallel state. Factual, never a scoreboard (CRITERIOS §3):
+  // it is "what you have already trained", with no count, streak or comparison. Hidden behind a calm tap so it does
+  // not compete with what is ahead.
   const [showPast, setShowPast] = useState(false);
 
-  // Retro-marcação: marcar uma sessão ESQUECIDA de um dia passado (auditoria §6 #29). A rotação
-  // depende disso — o "próximo" deriva de completedSessionsBefore, então marcar ontem faz a volta
-  // AVANÇAR (destrava o "próximo treino"). Janela dos últimos 7 dias (fora hoje), recente primeiro;
-  // cada dia mostra a sessão que estava "na vez" (via workoutForDate) e marca na chave daquela data.
+  // Retro-checking: check a FORGOTTEN session from a past day (audit §6 #29). The rotation depends on it: "next"
+  // derives from completedSessionsBefore, so checking yesterday ADVANCES the loop (unblocks the "next workout").
+  // Window of the last 7 days (excluding today), most recent first; each day shows the session that was "up" (via
+  // workoutForDate) and checks on that date's key.
   const [showRetro, setShowRetro] = useState(false);
-  // fase 2 do fim do Editar (2026-07-25): gerenciar sessões/divisão/modo é DISCLOSURE quieta
+  // phase 2 of the end of Editar (2026-07-25): managing sessions/split/mode is a quiet DISCLOSURE
   const [manage, setManage] = useState(false);
-  // O Editar fecha ao trocar de sessão e com Esc: ele falava da sessão anterior (#90 C4).
+  // Editar closes on session change and on Esc: it was about the previous session (#90 C4).
   useEffect(() => {
     setManage(false);
     setChangingCurrent(false);
@@ -162,7 +162,7 @@ export function WorkoutView({ source }: { source: SourceWithItems }) {
   useEffect(() => {
     if (!manage) return;
     const onKey = (event: KeyboardEvent) => {
-      // Esc num campo cancela só a edição do campo.
+      // Esc in a field cancels only the field edit.
       if (
         event.key === "Escape" &&
         !(event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement)
@@ -180,8 +180,8 @@ export function WorkoutView({ source }: { source: SourceWithItems }) {
     return m;
   }, [rotation]);
   const pastSessions = useMemo(() => {
-    // Os últimos 7 dias ficam no strip retro-marcável logo abaixo; a lista read-only mostra só o
-    // histórico MAIS ANTIGO que isso (sem sobrepor — a mesma sessão não aparece em dois lugares).
+    // The last 7 days stay in the retro-checkable strip right below; the read-only list shows only history OLDER
+    // than that (no overlap, the same session does not appear in two places).
     const retroFloorIso = isoDay(addDays(today, -7));
     const out: { date: string; letter: string; title: string }[] = [];
     for (const k of keys) {
@@ -193,12 +193,12 @@ export function WorkoutView({ source }: { source: SourceWithItems }) {
       }
       if (parsed.sourceId !== source.id) continue;
       if (!/^\d{4}-\d{2}-\d{2}$/.test(parsed.occurrenceKey)) continue;
-      if (parsed.occurrenceKey >= retroFloorIso) continue; // recentes (7 dias) e hoje: no strip/destaque
+      if (parsed.occurrenceKey >= retroFloorIso) continue; // recent (7 days) and today: in the strip/highlight
       const info = letterById.get(parsed.itemKey);
-      if (!info) continue; // treino removido/oculto some do histórico (como no Histórico global)
+      if (!info) continue; // removed/hidden workout disappears from history (as in the global History)
       out.push({ date: parsed.occurrenceKey, ...info });
     }
-    return out.sort((a, b) => b.date.localeCompare(a.date)); // recente primeiro
+    return out.sort((a, b) => b.date.localeCompare(a.date)); // most recent first
   }, [keys, source.id, letterById, today]);
   const fmtSessionDay = (iso: string) =>
     new Intl.DateTimeFormat(i18n.language, { weekday: "short", day: "numeric", month: "short" }).format(
@@ -209,19 +209,18 @@ export function WorkoutView({ source }: { source: SourceWithItems }) {
     if (next === mode) return;
     updateSource.mutate({ id: source.id, config: { ...source.config, mode: next } });
   };
-  // cronômetro de descanso — `config.rest_timer` existia sem UI nenhuma (só dava pra desligar
-  // editando a config). Aqui vira escolha, na disclosure de ajustes da fonte.
+  // rest timer: `config.rest_timer` existed with no UI (it could only be turned off by editing the config). Here it
+  // becomes a choice, in the source settings disclosure.
   const restOn = restTimerEnabled(source);
   const setRestTimer = (next: boolean) => {
     if (next === restOn) return;
     updateSource.mutate({ id: source.id, config: { ...source.config, rest_timer: next } });
   };
 
-  // Treino recém-nascido (vazio, sem modo configurado): em vez do editor cru, o setup guiado
-  // "como você treina?" (modalidade → divisão) recebe a pessoa. `setup:"pending"` (semeado na
-  // criação) segura o setup montado ATÉ a config final chegar — sem flash de modo errado. A 2ª
-  // cláusula cobre o caminho "do zero" (fonte vazia e ainda sem modo), sem reaparecer num treino
-  // já configurado que ficou sem sessões.
+  // Newborn workout (empty, no mode configured): instead of the raw editor, the guided setup "how do you train?"
+  // (modality → split) greets the person. `setup:"pending"` (seeded on creation) keeps the setup mounted UNTIL the
+  // final config arrives, with no flash of a wrong mode. The 2nd clause covers the "from scratch" path (empty
+  // source still with no mode), without reappearing on an already configured workout left without sessions.
   const needsSetup = source.config.setup === "pending" || (!source.config.mode && rotation.length === 0);
   if (needsSetup) {
     return (
@@ -231,8 +230,8 @@ export function WorkoutView({ source }: { source: SourceWithItems }) {
     );
   }
 
-  // REGISTRO ADAPTADO por modalidade (D7). Só a Academia (gym) é séries/carga; corrida, natação,
-  // ciclismo, coletivo e outro registram por sessão (distância/tempo/ritmo, duração/nota…).
+  // LOG ADAPTED to the modality. Only the gym uses sets/load; running, swimming, cycling, team sports and other log
+  // per session (distance/time/pace, duration/note…).
   const modality = sourceModality(source);
   if (modality !== "gym") {
     return (
@@ -251,7 +250,7 @@ export function WorkoutView({ source }: { source: SourceWithItems }) {
   return (
     <div className={`wkt wkt-flag ${styles.page}`} style={{ "--wkt-color": color } as CSSProperties}>
       <div className="wkt-tools">
-        {/* No celular a escolha da sessão divide a linha com o Editar; no largo a lista ao lado basta. */}
+        {/* On mobile the session picker shares the line with Editar; on wide screens the side list is enough. */}
         {n > 1 && (
           <div className="wkt-session-select">
             <Select
@@ -271,8 +270,8 @@ export function WorkoutView({ source }: { source: SourceWithItems }) {
           {t("workout.editSession")}
         </button>
       </div>
-      {/* Trocar qual treino é o da vez é ajuste raro: mora no Editar, com a divisão e o modo. No
-          celular, ao lado do seletor e do Editar, a moldura não cabia e empurrava a página para o lado. */}
+      {/* Switching which workout is up is a rare adjustment: it lives in Editar, with the split and mode. On
+         mobile, next to the selector and Editar, the frame did not fit and pushed the page sideways. */}
       {manage && canChangeCurrent && (
         <div className="wkt-current-control">
           {!changingCurrent ? (
@@ -303,11 +302,11 @@ export function WorkoutView({ source }: { source: SourceWithItems }) {
         </div>
       )}
       {manage && <WorkoutManager source={source} mode={mode} />}
-      {/* Mudar divisão (N28): trocar Corpo inteiro↔AB↔…↔Livre SEM recriar a fonte, dentro do Editar.
-          Merge não-destrutivo — aumentar semeia só o que falta, diminuir recolhe as extras (voltam),
-          carga/histórico intactos. Escolha ESTRUTURAL → vive no Editar (CRITERIOS §2.5). */}
+      {/* Change split (N28): switch Full body↔AB↔…↔Free WITHOUT recreating the source, inside Editar.
+         Non-destructive merge: increasing seeds only what is missing, decreasing hides the extras (they come
+         back), load/history intact. STRUCTURAL choice → lives in Editar (CRITERIOS §2.5). */}
       {manage && <WorkoutDivisionChange source={source} mode={mode} visibleCount={n} />}
-      {/* trocar sequência↔fixo é escolha ESTRUTURAL → vive na disclosure */}
+      {/* switching sequence↔fixed is a STRUCTURAL choice → lives in the disclosure */}
       {manage && n > 0 && (
         <div className="wkt-modes" role="radiogroup" aria-label={t("workout.modeLabel")}>
           <button
@@ -354,9 +353,9 @@ export function WorkoutView({ source }: { source: SourceWithItems }) {
           </span>
         </div>
       )}
-      {/* Cronômetro de descanso: `config.rest_timer` já existia no modelo e SÓ dava pra desligar
-          editando a config na mão. Vira escolha visível — mas atrás da disclosure, porque é ajuste
-          da fonte, não uso comum. */}
+      {/* Rest timer: `config.rest_timer` already existed in the model and could ONLY be turned off by editing the
+         config by hand. It becomes a visible choice, but behind the disclosure, because it is a source setting,
+         not common use. */}
       {manage && (
         <div className="wkt-setting">
           <span className="wkt-setting-label">{t("workout.restTimerLabel")}</span>
@@ -386,8 +385,8 @@ export function WorkoutView({ source }: { source: SourceWithItems }) {
       )}
 
       {n === 0 ? (
-        // "Livre" (e todo treino sem sessão) deixa de ser beco (auditoria: "Adicione no editar"):
-        // empty-state que ENSINA e abre o gerenciador com o form de adicionar sessão ali mesmo.
+        // "Free" (and every workout with no session) stops being a dead end (audit: "Add it in edit"): an empty
+        // state that TEACHES and opens the manager with the add session form right there.
         manage ? (
           <p className="wkt-empty">{t("workout.empty")}</p>
         ) : (
@@ -487,15 +486,15 @@ export function WorkoutView({ source }: { source: SourceWithItems }) {
             </div>
           </div>
 
-          {/* semana (modo fixo) — visão geral abaixo */}
+          {/* week (fixed mode): overview below */}
           {mode === "fixed" && (
             <WeekGrid source={source} color={color} doneKeys={keys} today={today} conclude={concludeSession.conclude} />
           )}
         </>
       )}
 
-      {/* Retro-marcação — "esqueci de marcar um dia". Marca uma sessão de um dia passado (a rotação
-          usa isso pra AVANÇAR o próximo). Fica atrás de um toque calmo, sem competir com o que vem. */}
+      {/* Retro-checking: "I forgot to check a day". Checks a session from a past day (the rotation uses it to
+         ADVANCE the next one). Behind a calm tap, without competing with what is ahead. */}
       {n > 0 && (
         <section className="wkt-retro">
           {showRetro ? (
@@ -543,7 +542,7 @@ export function WorkoutView({ source }: { source: SourceWithItems }) {
         </section>
       )}
 
-      {/* Sessões anteriores (read-only) — "ver dias anteriores" no treino. Só aparece se houver. */}
+      {/* Previous sessions (read-only): "see previous days" in the workout. Only shows if there are any. */}
       {pastSessions.length > 0 && (
         <section className="wkt-past">
           {showPast ? (
@@ -572,17 +571,15 @@ export function WorkoutView({ source }: { source: SourceWithItems }) {
   );
 }
 
-// ---------------------------------------------------------------------------
-// Setup guiado "como você treina?" — recebe o treino recém-nascido no lugar do editor cru.
-// Passo 1: MODALIDADE (academia / corrida / outra). Passo 2 (só academia): DIVISÃO. A escolha
-// SEMEIA as sessões nomeadas (dado no idioma, CONTRACTS §8) e fecha a config (modo + granularidade).
-// Corrida e Outra são caminho curto: um toque semeia um começo sensato, editável depois.
-// ---------------------------------------------------------------------------
-// Escada ÚNICA por nº de sessões (sem duplicação): a escolha é "quantas sessões" (as letras).
-// Corpo inteiro (1) → AB (2) → ABC (3) → ABCD (4) → ABCDE (5) → Livre (0).
+// --- Guided setup "how do you train?": greets the newborn workout in place of the raw editor. Step 1: MODALITY
+// (gym / running / other). Step 2 (gym only): SPLIT. The choice SEEDS the named sessions (data in the person's
+// language, CONTRACTS §8) and closes the config (mode + granularity). Running and Other are a short path: one tap
+// seeds a sensible start, editable later. ---
+// SINGLE ladder by number of sessions (no duplication): the choice is "how many sessions" (the letters). Full body
+// (1) → AB (2) → ABC (3) → ABCD (4) → ABCDE (5) → Free (0).
 const DIVISIONS: WorkoutDivision[] = ["fullbody", "ab", "abc", "abcd", "abcde", "free"];
 
-/** Nome padrão de uma ficha nova pela posição (0 → "Treino A"). */
+/** Default name of a new plan by position (0 → "Treino A"). */
 function defaultSessionTitle(t: (key: string, options?: Record<string, unknown>) => string, index: number): string {
   return t("workout.sessionFallback", { letter: workoutLetter(undefined, index) });
 }
@@ -594,16 +591,16 @@ function WorkoutSetup({ source, color }: { source: SourceWithItems; color: strin
   const [busy, setBusy] = useState(false);
   const style = { "--wkt-color": color } as React.CSSProperties;
 
-  // Semeadura ATÔMICA + IDEMPOTENTE numa chamada só (worker): sessões + config final numa
-  // transação. Repetir (retry de rede / duplo-clique) NÃO duplica — a guarda é setup:"pending".
-  // Enquanto a config final não chega, o setup fica montado ("montando…"); só quando o
-  // setup:"pending" sai é que a página troca pro treino pronto (sem estado intermediário).
+  // ATOMIC + IDEMPOTENT seeding in a single call (worker): sessions + final config in one transaction. Repeating
+  // (network retry / double click) does NOT duplicate: the guard is setup:"pending". Until the final config arrives
+  // the setup stays mounted ("montando…"); only when setup:"pending" is removed does the page switch to the ready
+  // workout (no intermediate state).
   const seed = async (kind: WorkoutSetupKind) => {
     if (busy) return;
     setBusy(true);
     const s = workoutSeed(kind, i18n.language);
-    // Cada ficha nasce com um nome padrão editável ("Treino A", "Treino B"…), gravado no idioma
-    // de quem cria: depois é dado da pessoa (CONTRACTS §8).
+    // Each plan is born with an editable default name ("Treino A", "Treino B"…), saved in the language of whoever
+    // creates it: afterwards it is the person's data (CONTRACTS §8).
     const sessions = s.sessions.map((session, index) => ({
       ...session,
       title: session.title || defaultSessionTitle(t, index),
@@ -611,7 +608,7 @@ function WorkoutSetup({ source, color }: { source: SourceWithItems; color: strin
     try {
       await seedWorkout.mutateAsync({ mode: s.mode, modality: s.modality, sessions });
     } catch {
-      setBusy(false); // deixa tentar de novo — o retry é idempotente (não duplica)
+      setBusy(false); // allow trying again: the retry is idempotent (does not duplicate)
     }
   };
 
@@ -671,15 +668,13 @@ function WorkoutSetup({ source, color }: { source: SourceWithItems; color: strin
   );
 }
 
-// ---------------------------------------------------------------------------
-// Mudar divisão (N28) — trocar Corpo inteiro↔AB↔ABC↔ABCD↔ABCDE↔Livre SEM recriar a fonte. Reabre a
-// MESMA escada do setup, com a divisão atual marcada "· atual" e o aviso calmo de que nada é apagado.
-// O merge é NÃO-DESTRUTIVO (planDivisionChange): aumentar reabre as recolhidas / semeia só o que
-// falta; diminuir recolhe (hidden) as extras — nunca deleta, então carga e histórico ficam intactos
-// e voltam se trocar de novo. Aplica com as mutações estreitas que já existem (revelar/recolher item
-// + trocar o modo da fonte); as sessões novas nascem como "Treino <letra>", editável. Vive
-// atrás de um toque calmo pra não pesar o Editar. Fica recolhido por padrão (padrão do "?"/retro).
-// ---------------------------------------------------------------------------
+// --- Change split (N28): switch Full body↔AB↔ABC↔ABCD↔ABCDE↔Free WITHOUT recreating the source. Reopens the SAME
+// setup ladder, with the current split marked "· atual" and the calm notice that nothing is deleted. The merge is
+// NON-DESTRUCTIVE (planDivisionChange): increasing reopens the hidden ones / seeds only what is missing; decreasing
+// hides the extras, never deletes, so load and history stay intact and come back if you switch again. Applies with
+// the existing narrow mutations (reveal/hide item + change the source mode); new sessions are born as "Treino
+// <letter>", editable. Lives behind a calm tap so it does not weigh down Editar. Collapsed by default (the
+// "?"/retro pattern). ---
 function WorkoutDivisionChange({
   source,
   mode,
@@ -704,14 +699,15 @@ function WorkoutDivisionChange({
     if (kind === current) {
       setOpen(false);
       return;
-    } // já é a atual → nada a trocar
+    } // already the current one → nothing to switch
     setBusy(true);
     const plan = planDivisionChange(kind, source.items);
     try {
-      // 1) reabre as sessões recolhidas (paralelo — não computa posição)
+      // 1) reopens the hidden sessions (parallel, does not compute position)
       if (plan.unhide.length)
         await Promise.all(plan.unhide.map((id) => updateItem.mutateAsync({ itemId: id, hidden: false })));
-      // 2) cria as que faltam, EM SÉRIE (posição = max+1; paralelo colidiria a posição → letra ambígua)
+      // 2) creates the missing ones, IN SERIES (position = max+1; in parallel the position would collide →
+      //    ambiguous letter)
       for (const [i, sess] of plan.add.entries()) {
         const payload: Record<string, unknown> = {};
         if (sess.focus) payload.focus = sess.focus;
@@ -722,16 +718,16 @@ function WorkoutDivisionChange({
           payload,
         });
       }
-      // 3) recolhe as extras (nunca apaga — voltam iguais se trocar de novo)
+      // 3) hides the extras (never deletes; they come back the same if you switch again)
       if (plan.hide.length)
         await Promise.all(plan.hide.map((id) => updateItem.mutateAsync({ itemId: id, hidden: true })));
-      // 4) alvo fixo (corpo inteiro): dá dias a uma sessão herdada da sequência que não tinha nenhum
-      //    — senão ela sumiria da semana fixa. Merge no payload (preserva carga/foco/exercícios).
+      // 4) fixed target (full body): gives days to a session inherited from the sequence that had none, otherwise
+      //    it would disappear from the fixed week. Merge into the payload (preserves load/focus/exercises).
       for (const { id, dow } of plan.setDow) {
         const it = source.items.find((i) => i.id === id);
         await updateItem.mutateAsync({ itemId: id, payload: { ...(it?.payload ?? {}), dow } });
       }
-      // 5) o modo da nova divisão (fixo no corpo inteiro; sequência no resto)
+      // 5) the mode of the new split (fixed for full body; sequence for the rest)
       if (plan.mode !== mode)
         await updateSource.mutateAsync({ id: source.id, config: { ...source.config, mode: plan.mode } });
       setOpen(false);
@@ -787,9 +783,7 @@ function WorkoutDivisionChange({
   );
 }
 
-// ---------------------------------------------------------------------------
-// Semana fixa (modo "fixed"): Seg..Dom, hoje destacado e marcável (espelho).
-// ---------------------------------------------------------------------------
+// --- Fixed week ("fixed" mode): Mon..Sun, today highlighted and checkable (mirror). ---
 function WeekGrid({
   source,
   color,
@@ -806,9 +800,9 @@ function WeekGrid({
   const { t } = useTranslation();
   const baseMon = mondayOf(today);
 
-  // Sessões ainda SEM dia — ao trocar de "sequência" pra "dias fixos", nenhuma pode sumir da tela
-  // (auditoria §6 #29: "trocar de modo some com os treinos"). Trocar o modo NUNCA apaga sessão; as
-  // que não têm dia ficam aqui, visíveis e rotuladas, com o caminho pra escolher os dias no editar.
+  // Sessions still WITHOUT a day: when switching from "sequence" to "fixed days", none may disappear from the
+  // screen (audit §6 #29: "switching mode makes the workouts vanish"). Switching mode NEVER deletes a session;
+  // those without days stay here, visible and labeled, with the way to pick days in edit.
   const dayless = workoutRotation(source.items).filter((r) => workoutDows(r.item).length === 0);
 
   return (
@@ -844,7 +838,8 @@ function WeekGrid({
             >
               <div className="wkt-week-day">{t(`calendar.weekdayShort.${cell.getDay()}`)}</div>
               <div className="wkt-week-body">
-                {/* dia sem treino = DESCANSO declarado (parte do plano), nunca vazio-que-parece-buraco */}
+                {/* a day with no workout = declared REST (part of the plan), never an empty slot that looks like
+                   a hole */}
                 {lines.length === 0 && <span className="wkt-week-rest">{t("workout.restShort")}</span>}
                 {lines.map((ln) =>
                   isToday ? (
@@ -874,9 +869,7 @@ function WeekGrid({
   );
 }
 
-// ---------------------------------------------------------------------------
-// Gerenciador (modo edição): adicionar/remover treinos; no modo fixo, escolher os dias.
-// ---------------------------------------------------------------------------
+// --- Manager (edit mode): add/remove workouts; in fixed mode, pick the days. ---
 function WorkoutManager({ source, mode }: { source: SourceWithItems; mode: WorkoutMode }) {
   const { t } = useTranslation();
   const addItem = useAddItem(source.id);
@@ -904,8 +897,8 @@ function WorkoutManager({ source, mode }: { source: SourceWithItems; mode: Worko
 
   const toggleDay = (d: number) => setDays((prev) => (prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d]));
 
-  // Reordena as sessões (a rotação/letra A→B→C deriva da posição): troca a position de dois
-  // vizinhos. Reusa a mesma mecânica de mover da lista de compras (mutação estreita, CONTRACTS §10).
+  // Reorders the sessions (the rotation/letter A→B→C derives from position): swaps the position of two neighbors.
+  // Reuses the same move mechanics as the shopping list (narrow mutation, CONTRACTS §10).
   const move = (idx: number, dir: -1 | 1) => {
     const j = idx + dir;
     if (j < 0 || j >= rotation.length) return;
@@ -915,8 +908,8 @@ function WorkoutManager({ source, mode }: { source: SourceWithItems; mode: Worko
     updateItem.mutate({ itemId: b.id, position: a.position });
   };
 
-  // Salva a edição de uma sessão: renomeia + foco; no modo fixo também os dias. Preserva o resto
-  // do payload (ex.: label). No modo sequência os dias são irrelevantes → não mexe em payload.dow.
+  // Saves a session edit: rename + focus; in fixed mode also the days. Preserves the rest of the payload (e.g.
+  // label). In sequence mode the days are irrelevant → payload.dow is not touched.
   const saveSession = (item: SourceItem, title: string, focusVal: string, dowsVal: number[]) => {
     const payload: Record<string, unknown> = { ...item.payload };
     if (focusVal.trim()) payload.focus = focusVal.trim();
@@ -985,9 +978,9 @@ function WorkoutManager({ source, mode }: { source: SourceWithItems; mode: Worko
   );
 }
 
-// Uma sessão do treino, editável inline (T5): RENOMEIA (o setup prometia "é só renomear" e não
-// entregava), edita foco e — no modo fixo — os dias; reordena (↑/↓) mudando a letra A→B→C. REUSA
-// os mesmos campos/chips do form de adicionar.
+// One workout session, editable inline (T5): RENAMES (the setup promised "just rename it" and did not deliver),
+// edits focus and, in fixed mode, the days; reorders (↑/↓), changing the letter A→B→C. REUSES the same fields/chips
+// as the add form.
 function WorkoutSessionRow({
   item,
   letter,
@@ -1014,10 +1007,9 @@ function WorkoutSessionRow({
   const [days, setDays] = useState<number[]>(workoutDows(item));
   const editRowRef = useRef<HTMLLIElement | null>(null);
 
-  // No celular, abrir a edição a partir de uma lista longa costumava deixar o primeiro campo
-  // colado no rodapé da viewport (o autofocus fazia o navegador rolar só o suficiente para
-  // enxergá-lo). Reposicionamos a linha inteira depois da montagem, deixando o formulário e
-  // seus botões como uma unidade legível e alcançável.
+  // On mobile, opening the edit from a long list used to leave the first field glued to the bottom of the viewport
+  // (autofocus made the browser scroll just enough to see it). We reposition the whole row after mount, leaving the
+  // form and its buttons as a readable, reachable unit.
   useEffect(() => {
     if (!editing || !window.matchMedia("(max-width: 40rem)").matches) return;
     const frame = window.requestAnimationFrame(() => {

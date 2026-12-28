@@ -150,7 +150,7 @@ ASSISTANT_QUICK_ACK = "1"
 # second envelope of each DEK. The matching private key never touches Cloudflare: keep it in two independent places. It
 # is versioned on purpose: you can see which rescue key is in force by reading the repository, and changing it becomes a
 # visible commit instead of a silent adjustment.
-# Generate the pair with scripts/gerar-chave-resgate.mjs. Check it with the selftest:
+# Generate the pair with scripts/generate-rescue-key.mjs. Check it with the selftest:
 #   curl -X POST https://example.com/api/admin/crypto/selftest -H "x-crypto-admin-secret: ..."
 # `checks.rescue_ok` must be true AND `rescue_fingerprint` must equal CONTENT_KEK_RESCUE_FP below.
 CONTENT_KEK_RESCUE_PUB = ""

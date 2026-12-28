@@ -1,15 +1,15 @@
-// shared/workout.ts — motor da fonte `workout` (Academia / treinos).
+// shared/workout.ts: engine of the `workout` source (Gym / workouts).
 //
-// Dois MODOS, escolha do usuário em config.mode (ARCHITECTURE §5):
-//   • "sequence" — rotação A→B→C→…→A que avança A CADA SESSÃO CONCLUÍDA, NÃO pela data.
-//     Faltar um dia não bagunça a ordem: o "próximo" é sempre o que segue na volta. O índice do
-//     próximo = (nº de sessões concluídas ANTES da data) mod N — DERIVADO do completion_log
-//     (espelho, CONTRACTS §1/§4), sem cursor mutável paralelo.
-//   • "fixed" — cada treino fixado a dias da semana (payload.dow 0=dom..6=sáb). O dia mostra o(s)
-//     treino(s) daquele dia-da-semana; nenhum casa = descanso.
+// Two MODES, the user's choice in config.mode (ARCHITECTURE §5):
+//   • "sequence": A→B→C→…→A rotation that advances ON EACH COMPLETED SESSION, NOT by date. Missing a day does not
+//     disrupt the order: the "next" is always the one following in the cycle. Index of the next = (number of
+//     sessions completed BEFORE the date) mod N, DERIVED from completion_log (mirror, CONTRACTS §1/§4), with no
+//     parallel mutable cursor.
+//   • "fixed": each workout pinned to weekdays (payload.dow 0=Sun..6=Sat). The day shows the workout(s) of that
+//     weekday; none match = rest.
 //
-// Ambos marcam por chave de DATA (granularidade `date`): uma "sessão" é "treinei tal dia".
-// Letras (A, B, C…) derivam da POSIÇÃO do item — o nº de treinos é livre (AB, ABC, ABCDE…).
+// Both check by DATE key (`date` granularity): a "session" is "I trained on such a day". Letters (A, B, C…) derive
+// from the item's POSITION: the number of workouts is free (AB, ABC, ABCDE…).
 
 import type { Source, SourceItem } from "./types";
 import { isoDate } from "./occurrence";
@@ -17,20 +17,21 @@ import { sourceKey, parseKey } from "./keys";
 
 export type WorkoutMode = "fixed" | "sequence";
 
-/** Modo da fonte; sequência é o padrão (rotação por conclusão). */
+/** Source mode; sequence is the default (rotation by completion). */
 export function workoutMode(source: Source): WorkoutMode {
   return source.config.mode === "fixed" ? "fixed" : "sequence";
 }
 
-/** Cronômetro de descanso ligado? Opt-out SIMPLES pela config da FONTE: `config.rest_timer === false`
- *  desliga o contador regressivo que aparece ao marcar uma série. Ausente (ou qualquer outro valor)
- *  = ligado (o padrão). Leitura pura — não há UI de config nova; o dono edita a config quando/se
- *  quiser desligar. */
+/**
+ * Rest timer on? SIMPLE opt-out through the SOURCE config: `config.rest_timer === false` turns off the countdown
+ * that appears when checking a set. Absent (or any other value) = on (the default). Pure read: there is no new
+ * config UI; the owner edits the config if/when they want to turn it off.
+ */
 export function restTimerEnabled(source: Source): boolean {
   return source.config.rest_timer !== false;
 }
 
-/** Segundos → "m:ss" (contador de descanso; mesmo estilo m:ss do pacePerKm). Clampa negativo em 0. */
+/** Seconds → "m:ss" (rest counter; same m:ss style as pacePerKm). Clamps negatives to 0. */
 export function mmss(totalSec: number): string {
   const s = Math.max(0, Math.round(totalSec));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -38,25 +39,27 @@ export function mmss(totalSec: number): string {
 
 const visibleWorkouts = (items: SourceItem[]) => items.filter((i) => !i.hidden).sort((a, b) => a.position - b.position);
 
-/** Letra do treino pela posição (0→A, 1→B…). payload.label sobrescreve. Acima de Z, número. */
+/** Workout letter by position (0→A, 1→B…). payload.label overrides. Above Z, a number. */
 export function workoutLetter(item: SourceItem | undefined, index: number): string {
   const custom = item?.payload?.label;
   if (typeof custom === "string" && custom.trim()) return custom.trim();
   return index < 26 ? String.fromCharCode(65 + index) : String(index + 1);
 }
 
-/** Dias-da-semana (0=dom..6=sáb) de um treino no modo fixo. */
+/** Weekdays (0=Sun..6=Sat) of a workout in fixed mode. */
 export function workoutDows(item: SourceItem): number[] {
   const raw = item.payload?.dow;
   const arr = Array.isArray(raw) ? raw : typeof raw === "number" ? [raw] : [];
   return arr.map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n <= 6);
 }
 
-/** Datas (ISO) em que esta fonte teve a SESSÃO concluída — derivadas do conjunto de done-keys.
- * CONTA SÓ chaves de sessão: itemKey = id da sessão, SEM `:`. As chaves de série individual
- * (itemKey composto `sessionId:exId:sN`, introduzidas com os exercícios) NÃO contam — senão marcar
- * uma única série injetaria a data no contador e a rotação `sequence` avançaria sem a sessão ter
- * sido terminada. As chaves de sessão que já existem nunca têm `:`, então o filtro é retrocompatível. */
+/**
+ * Dates (ISO) on which this source had the SESSION completed, derived from the set of done-keys. COUNTS ONLY
+ * session keys: itemKey = session id, WITHOUT `:`. Individual set keys (composite itemKey `sessionId:exId:sN`,
+ * introduced with exercises) do NOT count, otherwise checking a single set would inject the date into the counter
+ * and the `sequence` rotation would advance without the session being finished. Existing session keys never have
+ * `:`, so the filter is backward compatible.
+ */
 function completedDates(sourceId: string, doneKeys: Set<string>): Set<string> {
   const dates = new Set<string>();
   for (const k of doneKeys) {
@@ -64,16 +67,16 @@ function completedDates(sourceId: string, doneKeys: Set<string>): Set<string> {
     try {
       parsed = parseKey(k);
     } catch {
-      continue; // chave de formato inesperado — ignora
+      continue; // key in an unexpected format: ignore
     }
     if (parsed.sourceId !== sourceId) continue;
-    if (parsed.itemKey.includes(":")) continue; // chave de série, não de sessão — não avança a volta
+    if (parsed.itemKey.includes(":")) continue; // set key, not session key: does not advance the cycle
     if (/^\d{4}-\d{2}-\d{2}$/.test(parsed.occurrenceKey)) dates.add(parsed.occurrenceKey);
   }
   return dates;
 }
 
-/** Chave de UMA série (`sessionId:exId:sN`), não da sessão. Série marcada não é treino concluído. */
+/** Key of ONE set (`sessionId:exId:sN`), not of the session. A checked set is not a completed workout. */
 export function isWorkoutSetKey(key: string): boolean {
   try {
     return parseKey(key).itemKey.includes(":");
@@ -82,7 +85,7 @@ export function isWorkoutSetKey(key: string): boolean {
   }
 }
 
-/** Sessões concluídas (data + sessão), sem as chaves de série. */
+/** Completed sessions (date + session), without the set keys. */
 function completedSessions(sourceId: string, doneKeys: Set<string>): { date: string; item: string }[] {
   const out: { date: string; item: string }[] = [];
   for (const k of doneKeys) {
@@ -99,8 +102,10 @@ function completedSessions(sourceId: string, doneKeys: Set<string>): { date: str
   return out;
 }
 
-/** Dias de treino da rotação (0=dom..6=sáb), `null` = todo dia (#90 C1). Só vale no modo sequência:
- *  a ordem A→B→C continua avançando por sessão concluída; nos outros dias o Hoje não cobra treino. */
+/**
+ * Rotation training days (0=Sun..6=Sat), `null` = every day (#90 C1). Only applies in sequence mode: the A→B→C
+ * order still advances per completed session; on other days Today does not ask for a workout.
+ */
 export function workoutTrainingDays(source: Source): number[] | null {
   const raw = source.config.training_days;
   if (!Array.isArray(raw)) return null;
@@ -108,7 +113,7 @@ export function workoutTrainingDays(source: Source): number[] | null {
   return days.length > 0 && days.length < 7 ? days : null;
 }
 
-/** Nº de sessões (datas concluídas) ANTES de `date` — o ponteiro da rotação no modo sequência. */
+/** Number of sessions (completed dates) BEFORE `date`: the rotation pointer in sequence mode. */
 export function completedSessionsBefore(sourceId: string, doneKeys: Set<string>, date: Date): number {
   const today = isoDate(date);
   let n = 0;
@@ -119,12 +124,16 @@ export function completedSessionsBefore(sourceId: string, doneKeys: Set<string>,
 export interface WorkoutRotationAnchor {
   date: string;
   item_id: string;
-  /** Se o dia já tinha uma sessão concluída quando a pessoa redefiniu a volta, ela pertence ao
-   * estado anterior e não deve avançar imediatamente o novo ponto de partida. */
+  /**
+   * If the day already had a completed session when the person redefined the cycle, it belongs to the previous
+   * state and must not immediately advance the new starting point.
+   */
   completed_on_date: boolean;
-  /** Presente nas âncoras de "mais um treino hoje" (#90 C2): as sessões já feitas no dia. A partir
-   *  dessa âncora a volta avança por SESSÃO concluída, não por dia, e duas no mesmo dia contam duas.
-   *  Âncoras sem o campo seguem a regra por dia, então o histórico existente não se desloca. */
+  /**
+   * Present on the "one more workout today" anchors (#90 C2): the sessions already done that day. From this anchor
+   * on, the cycle advances per completed SESSION, not per day, and two on the same day count as two. Anchors
+   * without the field follow the per-day rule, so existing history does not shift.
+   */
   done_items?: string[];
 }
 
@@ -145,7 +154,7 @@ function rotationAnchor(source: Source): WorkoutRotationAnchor | null {
   };
 }
 
-/** Snapshot estreito usado pelo botão “tornar atual”. Não cria conclusão nem reescreve histórico. */
+/** Narrow snapshot used by the "make current" button. Creates no completion and rewrites no history. */
 export function makeWorkoutRotationAnchor(
   sourceId: string,
   doneKeys: Set<string>,
@@ -156,8 +165,10 @@ export function makeWorkoutRotationAnchor(
   return { date: iso, item_id: itemId, completed_on_date: completedDates(sourceId, doneKeys).has(iso) };
 }
 
-/** "Mais um treino hoje" (#90 C2): a próxima sessão vira a atual hoje, e as já feitas no dia ficam
- *  registradas na âncora para que a seguinte conte por sessão. Não cria conclusão. */
+/**
+ * "One more workout today" (#90 C2): the next session becomes the current one today, and those already done that
+ * day are recorded on the anchor so the following one counts per session. Creates no completion.
+ */
 export function makeSameDaySessionAnchor(
   sourceId: string,
   doneKeys: Set<string>,
@@ -171,9 +182,11 @@ export function makeSameDaySessionAnchor(
   return { date: iso, item_id: itemId, completed_on_date: doneToday.length > 0, done_items: [...new Set(doneToday)] };
 }
 
-/** Índice atual da volta em sequência. Sem âncora, preserva exatamente a regra histórica. Uma
- * âncora válida faz a sessão escolhida ser a atual naquele dia e conta apenas conclusões novas a
- * partir dali; retro-marcar dias mais antigos não desloca novamente a volta redefinida. */
+/**
+ * Current index of the cycle in sequence mode. Without an anchor, it preserves exactly the historical rule. A valid
+ * anchor makes the chosen session the current one on that day and counts only new completions from there on;
+ * retroactively checking older days does not shift the redefined cycle again.
+ */
 export function workoutSequenceIndex(source: Source, items: SourceItem[], doneKeys: Set<string>, date: Date): number {
   const vis = visibleWorkouts(items);
   if (vis.length === 0) return 0;
@@ -185,8 +198,8 @@ export function workoutSequenceIndex(source: Source, items: SourceItem[], doneKe
   if (anchorIndex < 0) return legacy;
 
   if (anchor.done_items) {
-    // Por sessão: no dia da âncora, só as que não estavam feitas; depois dele, todas. As do próprio
-    // dia consultado não avançam (o dia mostra a sessão da vez, feita ou não).
+    // Per session: on the anchor day, only those not already done; after it, all. Those of the queried day itself
+    // do not advance (the day shows the current session, done or not).
     let advances = 0;
     for (const session of completedSessions(source.id, doneKeys)) {
       if (session.date >= target) continue;
@@ -203,16 +216,16 @@ export function workoutSequenceIndex(source: Source, items: SourceItem[], doneKe
 
 export interface WorkoutLine {
   item: SourceItem;
-  index: number; // posição na rotação (0-based) → letra
+  index: number; // position in the rotation (0-based) → letter
   letter: string; // "A", "B"…
-  source_key: string; // chave de conclusão (granularidade date)
+  source_key: string; // completion key (date granularity)
   done: boolean;
 }
 
 /**
- * Treino(s) de UMA fonte workout para `date`, já com chave + estado:
- *   • sequence → SEMPRE 1 (o próximo da rotação); marcar avança a volta no dia seguinte.
- *   • fixed    → os treinos cujo dow casa com o dia; vazio = descanso.
+ * Workout(s) of ONE workout source for `date`, already with key + state:
+ *   • sequence → ALWAYS 1 (the next in the rotation); checking advances the cycle the next day.
+ *   • fixed → the workouts whose dow matches the day; empty = rest.
  */
 export function workoutForDate(source: Source, items: SourceItem[], doneKeys: Set<string>, date: Date): WorkoutLine[] {
   if (source.hidden) return [];
@@ -230,7 +243,7 @@ export function workoutForDate(source: Source, items: SourceItem[], doneKeys: Se
     return vis.filter((it) => workoutDows(it).includes(dow)).map((it) => lineFor(it, vis.indexOf(it)));
   }
 
-  // sequência: o próximo da rotação; fora dos dias de treino, só aparece se já foi feito (#90 C1)
+  // sequence: the next in the rotation; outside training days, it only appears if already done (#90 C1)
   const index = workoutSequenceIndex(source, items, doneKeys, date);
   const line = lineFor(vis[index]!, index);
   const days = workoutTrainingDays(source);
@@ -238,14 +251,12 @@ export function workoutForDate(source: Source, items: SourceItem[], doneKeys: Se
   return [line];
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// EXERCÍCIOS DENTRO DE UMA SESSÃO (Fase B, nível especialista). Moram no payload da sessão
-// (`payload.entries[]`, aditivo — nenhuma tabela/coluna nova). Cada série marcada é uma chave de
-// conclusão PRÓPRIA com itemKey composto `sessionId:exId:sN` (não conta como "sessão do dia" — ver
-// completedDates). A carga vai pra item_flags (valor, não conclusão). Progresso é DERIVADO.
-// ─────────────────────────────────────────────────────────────────────────────
+// EXERCISES INSIDE A SESSION (Phase B, expert level). They live in the session payload (`payload.entries[]`,
+// additive: no new table/column). Each checked set is its OWN completion key with composite itemKey
+// `sessionId:exId:sN` (does not count as the "session of the day": see completedDates). The load goes to item_flags
+// (a value, not a completion). Progress is DERIVED.
 
-/** Um exercício de uma sessão (dado do usuário — verbatim, §8). `id` é ESTÁVEL (base do itemKey). */
+/** An exercise of a session (user data, verbatim, §8). `id` is STABLE (base of the itemKey). */
 export interface WorkoutEntry {
   id: string;
   order?: number;
@@ -262,7 +273,7 @@ export interface WorkoutEntry {
   alt?: string;
 }
 
-/** Lê os exercícios de uma sessão (payload.entries), ordenados e saneados. Tolerante a lixo. */
+/** Reads a session's exercises (payload.entries), sorted and sanitized. Tolerant of garbage. */
 export function sessionEntries(item: SourceItem): WorkoutEntry[] {
   const raw = (item.payload as { entries?: unknown }).entries;
   if (!Array.isArray(raw)) return [];
@@ -282,17 +293,17 @@ export function sessionEntries(item: SourceItem): WorkoutEntry[] {
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 }
 
-/** Chave de conclusão de UMA série. itemKey composto `sessionId:exId:sN` (usa `:`, nunca `|`). */
+/** Completion key of ONE set. Composite itemKey `sessionId:exId:sN` (uses `:`, never `|`). */
 export function setKey(sourceId: string, occ: string, sessionId: string, exId: string, setIndex: number): string {
   return sourceKey(sourceId, occ, `${sessionId}:${exId}:s${setIndex}`);
 }
 
-/** source_key da CARGA de um exercício num dia (usada com item_flags, flag "load"). Sem `:sN`. */
+/** source_key of the LOAD of an exercise on a day (used with item_flags, "load" flag). No `:sN`. */
 export function loadKey(sourceId: string, occ: string, sessionId: string, exId: string): string {
   return sourceKey(sourceId, occ, `${sessionId}:${exId}`);
 }
 
-/** Séries marcadas de UM exercício no dia (pra saber se o card está "completo"). */
+/** Checked sets of ONE exercise on the day (to know whether the card is "complete"). */
 export function entryDoneCount(
   sourceId: string,
   occ: string,
@@ -305,7 +316,7 @@ export function entryDoneCount(
   return n;
 }
 
-/** Progresso DERIVADO X/Y de uma sessão num dia: Y = Σ séries; X = séries marcadas. Nunca placar. */
+/** DERIVED X/Y progress of a session on a day: Y = Σ sets; X = checked sets. Never a score. */
 export function sessionProgress(
   sourceId: string,
   occ: string,
@@ -322,12 +333,14 @@ export function sessionProgress(
   return { done, total };
 }
 
-/** "Da última vez": a ocorrência ANTERIOR (data < occToday) em que ESTE exercício teve CARGA
- *  registrada — a carga (item_flags, flag "load", a MESMA que a sessão grava via loadKey) e quantas
- *  séries foram feitas naquele dia (derivado do completion_log — espelho, §1). É INFORMAÇÃO, nunca
- *  meta: sem seta, sem "supere-se", sem cor de progresso. `null` quando nunca houve carga (aí o card
- *  não sussurra nada). `reps` fica OPCIONAL, pronto pra quando/se as repetições por série passarem a
- *  ser gravadas (hoje o app não grava reps por ocorrência → o whisper mostra só a carga). */
+/**
+ * "Last time": the PREVIOUS occurrence (date < occToday) in which THIS exercise had a LOAD recorded: the load
+ * (item_flags, "load" flag, the SAME one the session writes via loadKey) and how many sets were done that day
+ * (derived from completion_log, mirror, §1). It is INFORMATION, never a target: no arrow, no "beat yourself", no
+ * progress color. `null` when there never was a load (then the card whispers nothing). `reps` stays OPTIONAL, ready
+ * for when/if reps per set start being recorded (today the app does not record reps per occurrence → the whisper
+ * shows only the load).
+ */
 export interface LastEntryLog {
   occ: string;
   load: string;
@@ -343,7 +356,7 @@ export function lastEntryLog(
   doneKeys: Set<string>,
 ): LastEntryLog | null {
   if (!flags) return null;
-  const wantItem = `${sessionId}:${entry.id}`; // itemKey da CARGA (loadKey, sem `:sN`)
+  const wantItem = `${sessionId}:${entry.id}`; // itemKey of the LOAD (loadKey, without `:sN`)
   let best: { occ: string; load: string; reps?: string } | null = null;
   for (const [key, inner] of flags) {
     let parsed;
@@ -355,7 +368,7 @@ export function lastEntryLog(
     if (parsed.sourceId !== sourceId) continue;
     if (parsed.itemKey !== wantItem) continue;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(parsed.occurrenceKey)) continue;
-    if (parsed.occurrenceKey >= occToday) continue; // só o passado (hoje não é "da última vez")
+    if (parsed.occurrenceKey >= occToday) continue; // past only (today is not "last time")
     const load = inner.get("load");
     if (load == null || !load.trim()) continue;
     if (!best || parsed.occurrenceKey > best.occ) {
@@ -367,9 +380,9 @@ export function lastEntryLog(
   return { occ: best.occ, load: best.load, sets, reps: best.reps };
 }
 
-// SUGESTÕES-FANTASMA pra sessão de academia VAZIA (padrão autocomplete: aceita por cima ou ignora,
-// nada pra apagar — [[eutimea-empty-ghost]]). Escolhe uma família de exercícios pelas palavras da
-// sessão (título+foco). NUNCA semeadas — só aparecem cinza no vazio, viram entry real ao tocar.
+// GHOST SUGGESTIONS for an EMPTY gym session (autocomplete pattern: accept on top or ignore, nothing to delete,
+// [[eutimea-empty-ghost]]). Picks an exercise family from the session words (title+focus). NEVER seeded: they only
+// appear gray in the empty state and become a real entry on tap.
 const EX_SUGGESTIONS: Record<string, Record<string, string[]>> = {
   pt: {
     push: ["Supino reto", "Desenvolvimento", "Elevação lateral", "Tríceps na polia"],
@@ -394,17 +407,19 @@ const EX_SUGGESTIONS: Record<string, Record<string, string[]>> = {
   },
 };
 
-/** Sugestões-fantasma pra uma sessão de academia — só quando o NOME/FOCO que a PESSOA deu casa com
- * uma família conhecida (empurrar/puxar/pernas/superior). Sessão sem nome, ou nome que não casa,
- * NÃO recebe recomendação: o app nunca chuta exercício num vazio (a pessoa monta o dela). Isso é o
- * fantasma-autocomplete respondendo ao que o usuário escreveu — nunca prescrição não-solicitada. */
+/**
+ * Ghost suggestions for a gym session, only when the NAME/FOCUS the PERSON gave matches a known family
+ * (push/pull/legs/upper). A session without a name, or with a name that does not match, gets NO recommendation: the
+ * app never guesses an exercise into a blank (the person builds their own). This is the ghost autocomplete
+ * answering what the user wrote, never an unsolicited prescription.
+ */
 export function suggestedExercises(
   item: { title: string; payload: Record<string, unknown> },
   locale: string | null | undefined,
 ): string[] {
   const focus = typeof item.payload.focus === "string" ? item.payload.focus : "";
   const hay = `${item.title} ${focus}`.trim().toLowerCase();
-  if (!hay) return []; // sessão sem nome/foco → nenhuma recomendação
+  if (!hay) return []; // session without name/focus → no recommendation
   const base = (locale ?? "en").slice(0, 2).toLowerCase();
   const pack = EX_SUGGESTIONS[base] ?? EX_SUGGESTIONS.en;
   const has = (...ws: string[]) => ws.some((w) => hay.includes(w));
@@ -413,10 +428,10 @@ export function suggestedExercises(
   if (has("puxar", "pull", "costas", "back", "espalda", "bíceps", "biceps", "dorsal")) return pack.pull;
   if (has("perna", "leg", "pierna", "quadr", "quad", "glúteo", "gluteo", "inferior", "lower")) return pack.legs;
   if (has("superior", "upper")) return pack.upper;
-  return []; // nome dado mas sem família reconhecida → também nada (nunca o "default" chutado)
+  return []; // name given but no recognized family → nothing either (never a guessed "default")
 }
 
-/** Prescrição legível "4 × 6–8" (ou "4 × 8" no fixo). Dado, não localizado. */
+/** Readable prescription "4 × 6–8" (or "4 × 8" when fixed). Data, not localized. */
 export function prescription(e: WorkoutEntry): string {
   const reps =
     e.repMin != null && e.repMax != null && e.repMin !== e.repMax
@@ -425,7 +440,7 @@ export function prescription(e: WorkoutEntry): string {
   return reps ? `${e.sets} × ${reps}` : String(e.sets);
 }
 
-/** A rotação inteira (ordem A,B,C…) — para a página da fonte exibir a volta e marcar o próximo. */
+/** The whole rotation (order A,B,C…), for the source page to show the cycle and mark the next. */
 export function workoutRotation(items: SourceItem[]): WorkoutLine[] {
   return visibleWorkouts(items).map((it, index) => ({
     item: it,
@@ -436,38 +451,34 @@ export function workoutRotation(items: SourceItem[]): WorkoutLine[] {
   }));
 }
 
-/** True se a fonte workout contribui com algum card pro Today na data dada. */
+/** True if the workout source contributes any card to Today on the given date. */
 export function workoutAppearsToday(source: Source, items: SourceItem[], doneKeys: Set<string>, date: Date): boolean {
   return workoutForDate(source, items, doneKeys, date).length > 0;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// SETUP GUIADO — "como você treina?" (modalidade → divisão).
+// GUIDED SETUP: "how do you train?" (modality → split).
 //
-// O usuário escolhe a MODALIDADE (academia / corrida / outra). Na academia escolhe a
-// DIVISÃO. Cada escolha SEMEIA as sessões (itens do workout) com nomes sensatos e seta a
-// config (sequence com N sessões, ou dias fixos). Tudo vira DADO editável depois.
+// The user picks the MODALITY (gym / running / other). At the gym they pick the SPLIT. Each choice SEEDS the
+// sessions (workout items) with sensible names and sets the config (sequence with N sessions, or fixed days). It
+// all becomes editable DATA afterwards.
 //
-// Os RÓTULOS do setup (as opções) são CHROME → i18n no client. Os NOMES SEMEADOS das
-// sessões são DADO no idioma do usuário (CONTRACTS §8): escolhidos aqui pelo locale no
-// momento do setup e gravados VERBATIM — nunca re-traduzidos depois. Mesmo pacto do
-// STARTER_POOL / DEFAULT_AREAS (shared/templates.ts).
-// ─────────────────────────────────────────────────────────────────────────────
+// The setup LABELS (the options) are CHROME → i18n on the client. The SEEDED NAMES of the sessions are DATA in the
+// user's language (CONTRACTS §8): chosen here by locale at setup time and stored VERBATIM, never re-translated
+// afterwards. Same pact as STARTER_POOL / DEFAULT_AREAS (shared/templates.ts).
 
-/** Modalidade da primeira tela do setup. */
+/** Modality of the first setup screen. */
 export type WorkoutModality = "gym" | "running" | "swimming" | "cycling" | "team" | "other";
 /**
- * Divisão da academia (2ª tela) — uma ESCADA ÚNICA por número de sessões, sem duplicação: a
- * escolha é "quantas sessões" (as letras). O FOCO de cada sessão (superior/empurrar/pernas…) é
- * um NOME sugerido e EDITÁVEL, não uma segunda família de escolha. "free" = a pessoa monta do
- * zero. (Antes havia "upperlower" ≡ AB e "ppl" ≡ ABC como famílias à parte — redundância que
- * paralisava o iniciante; viraram os degraus AB e ABC.)
+ * Gym split (2nd screen): a SINGLE LADDER by number of sessions, without duplication: the choice is "how many
+ * sessions" (the letters). The FOCUS of each session (upper/push/legs…) is a suggested and EDITABLE NAME, not a
+ * second family of choice. "free" = the person builds from scratch. (Before there were "upperlower" ≡ AB and "ppl"
+ * ≡ ABC as separate families, a redundancy that paralyzed beginners; they became the AB and ABC rungs.)
  */
 export type WorkoutDivision = "fullbody" | "ab" | "abc" | "abcd" | "abcde" | "free";
-/** O que o setup pode semear: um degrau da escada de academia OU uma modalidade simples. */
+/** What the setup can seed: a rung of the gym ladder OR a simple modality. */
 export type WorkoutSetupKind = WorkoutDivision | "running" | "swimming" | "cycling" | "team" | "other";
 
-/** Uma sessão semeada (dado no idioma do usuário). `dow` só é usado no modo fixo. */
+/** A seeded session (data in the user's language). `dow` is only used in fixed mode. */
 export interface WorkoutSeedSession {
   title: string;
   focus?: string;
@@ -479,62 +490,70 @@ export interface WorkoutSeed {
   sessions: WorkoutSeedSession[];
 }
 
-/** Modalidade (config.modality) por escolha do setup — decide o REGISTRO (gym=séries/carga,
- * running=distância/tempo/ritmo…). Os degraus de academia são todos "gym". */
+/**
+ * Modality (config.modality) per setup choice: decides the RECORD (gym=sets/load, running=distance/time/pace…). The
+ * gym rungs are all "gym".
+ */
 const GYM_DIVISIONS = new Set<string>(["fullbody", "ab", "abc", "abcd", "abcde", "free"]);
 export function setupModality(kind: WorkoutSetupKind): string {
-  return GYM_DIVISIONS.has(kind) ? "gym" : kind; // corrida/natação/ciclismo/coletivo/outro = a própria
+  return GYM_DIVISIONS.has(kind) ? "gym" : kind; // running/swimming/cycling/team/other = itself
 }
 
-/** Modalidade de uma fonte já existente (config.modality); "gym" é o padrão retrocompatível. */
+/** Modality of an existing source (config.modality); "gym" is the backward compatible default. */
 export function sourceModality(source: Source): string {
   const m = source.config.modality;
   return typeof m === "string" && m ? m : "gym";
 }
 
-/** Ritmo min/km a partir de distância (km) e tempo (min) — derivado, "m:ss /km". Só corrida: ver
- * speedKmH (ciclismo) e pacePer100m (natação) — cada modalidade lê o esforço na unidade certa. */
+/**
+ * Pace in min/km from distance (km) and time (min), derived, "m:ss /km". Running only: see speedKmH (cycling) and
+ * pacePer100m (swimming): each modality reads effort in the right unit.
+ */
 export function pacePerKm(distKm: number, timeMin: number): string {
   if (!(distKm > 0) || !(timeMin > 0)) return "";
   const secPerKm = Math.round((timeMin * 60) / distKm);
   return `${Math.floor(secPerKm / 60)}:${String(secPerKm % 60).padStart(2, "0")}`;
 }
 
-/** Velocidade km/h a partir de distância (km) e tempo (min) — derivada, 1 casa decimal formatada no
- * locale do usuário (Intl/toLocaleString, ex. "30.0" en / "30,0" pt-BR). Ciclismo mostra ISTO, nunca
- * min/km — nenhum ciclista lê o esforço do pedal em ritmo (achado do painel de treinadores, TR1). */
+/**
+ * Speed in km/h from distance (km) and time (min), derived, 1 decimal formatted in the user's locale
+ * (Intl/toLocaleString, e.g. "30.0" en / "30,0" pt-BR). Cycling shows THIS, never min/km: no cyclist reads pedaling
+ * effort as pace (TR1).
+ */
 export function speedKmH(distKm: number, timeMin: number, locale?: string | null): string {
   if (!(distKm > 0) || !(timeMin > 0)) return "";
   const kmh = distKm / (timeMin / 60);
   return kmh.toLocaleString(locale ?? undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 
-/** Ritmo por 100m a partir de distância (m) e tempo (min) — derivado, "m:ss /100m". Natação se mede
- * em metros e o ritmo de referência da piscina é por 100m, não por km (TR2). */
+/**
+ * Pace per 100m from distance (m) and time (min), derived, "m:ss /100m". Swimming is measured in meters and the
+ * pool reference pace is per 100m, not per km (TR2).
+ */
 export function pacePer100m(distM: number, timeMin: number): string {
   if (!(distM > 0) || !(timeMin > 0)) return "";
   const secPer100 = Math.round((timeMin * 60) / (distM / 100));
   return `${Math.floor(secPer100 / 60)}:${String(secPer100 % 60).padStart(2, "0")}`;
 }
 
-// STRUCTURE-ONLY — o setup semeia o ESQUELETO, nunca o conteúdo. A alma do app: ele não prescreve
-// treino ([[eutimea-empty-ghost]] — nunca semear valores reais). Cada escolha define só quantas
-// sessões (as letras A, B, C…), o modo (rotação vs. dias fixos) e um dia-da-semana padrão no modo
-// fixo (editável). As sessões nascem SEM NOME e SEM FOCO: quem treina nomeia cada uma — o "push
-// pull A / leg day" é dele, não do app (que antes chutava "Peito/Costas/Pernas" e ainda se
-// contradizia: tríceps no peito E nos braços). Sem conteúdo pra localizar, o catálogo é único.
+// STRUCTURE-ONLY: setup seeds the SKELETON, never the content. The soul of the app: it does not prescribe workouts
+// ([[eutimea-empty-ghost]], never seed real values). Each choice defines only how many sessions (letters A, B, C…),
+// the mode (rotation vs. fixed days) and a default weekday in fixed mode (editable). Sessions are born WITHOUT NAME
+// and WITHOUT FOCUS: whoever trains names each one; "push pull A / leg day" is theirs, not the app's (which used to
+// guess "Chest/Back/Legs" and even contradicted itself: triceps in chest AND in arms). With no content to localize,
+// there is a single catalog.
 const emptySessions = (n: number): WorkoutSeedSession[] => Array.from({ length: n }, () => ({ title: "" }));
 const fixedDays = (...dows: number[]): WorkoutSeedSession[] => dows.map((d) => ({ title: "", dow: [d] }));
 
 const SEEDS: Record<WorkoutSetupKind, WorkoutSeed> = {
-  // academia: a escada é PURA CONTAGEM de sessões (as letras). Nenhum músculo prescrito.
+  // gym: the ladder is PURE session COUNT (the letters). No muscle prescribed.
   fullbody: { mode: "fixed", sessions: [{ title: "", dow: [1, 3, 5] }] },
   ab: { mode: "sequence", sessions: emptySessions(2) },
   abc: { mode: "sequence", sessions: emptySessions(3) },
   abcd: { mode: "sequence", sessions: emptySessions(4) },
   abcde: { mode: "sequence", sessions: emptySessions(5) },
   free: { mode: "sequence", sessions: [] },
-  // fora da academia: dias fixos padrão (ter/qui/dom), editáveis; sessões sem nome, você nomeia.
+  // outside the gym: default fixed days (Tue/Thu/Sun), editable; sessions without a name, you name them.
   running: { mode: "fixed", sessions: fixedDays(2, 4, 0) },
   swimming: { mode: "fixed", sessions: fixedDays(2, 4, 0) },
   cycling: { mode: "fixed", sessions: fixedDays(2, 4, 0) },
@@ -543,32 +562,32 @@ const SEEDS: Record<WorkoutSetupKind, WorkoutSeed> = {
 };
 
 /**
- * O esqueleto de uma escolha do setup: só estrutura (nº de sessões + modo + dias). As sessões
- * nascem sem nome — quem treina nomeia cada uma. Locale não importa mais (não há conteúdo a
- * traduzir); o parâmetro fica pra não quebrar a chamada, mas é ignorado.
+ * The skeleton of a setup choice: structure only (number of sessions + mode + days). Sessions are born unnamed;
+ * whoever trains names each one. Locale no longer matters (there is no content to translate); the parameter stays
+ * so as not to break the call, but it is ignored.
  */
 export function workoutSeed(kind: WorkoutSetupKind, _locale?: string | null): WorkoutSeed {
   return { ...SEEDS[kind], modality: setupModality(kind) };
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// MUDAR DIVISÃO — trocar Corpo inteiro↔AB↔ABC↔ABCD↔ABCDE↔Livre SEM recriar a fonte (N28). O autor
-// pediu: hoje a divisão só se escolhe no setup do treino recém-nascido; depois, trocar de AB pra
-// ABC obrigava a recriar a fonte e APAGAR a antiga (perdendo carga e histórico). Aqui a troca vira
-// escolha DENTRO da fonte, e é NÃO-DESTRUTIVA — reusa o mesmo `workoutSeed` por merge, nunca replace:
-//   • AUMENTAR → revela de volta as sessões que estavam recolhidas; só cria sessões NOVAS e vazias
-//     se ainda faltarem. Ids, carga (item_flags) e histórico (completion_log) das que voltam ficam
-//     INTACTOS — o app não prescreve nada de novo, só reabre o que já existia.
-//   • DIMINUIR → recolhe (hidden=1) as sessões extras além do alvo. NUNCA deleta (completion_log
-//     nunca se apaga, CONTRACTS §1) — voltam iguais se trocar de novo. A rotação `sequence` e as
-//     letras derivam da POSIÇÃO das VISÍVEIS (visibleWorkouts filtra hidden), então A→B→C vira A→B
-//     sozinho ao recolher C — sem cursor mutável a consertar.
-//   • LIVRE → não mexe nas sessões; só solta o modo pra sequência (sem contagem prescrita).
-// A ordem por `position` decide quem sobrevive: as PRIMEIRAS N ficam visíveis, o resto recolhe.
-// ─────────────────────────────────────────────────────────────────────────────
+// CHANGE SPLIT: switch Full body↔AB↔ABC↔ABCD↔ABCDE↔Free WITHOUT recreating the source (N28). Requested: the split
+// could only be chosen in the setup of a newly created workout; later, going from AB to ABC forced recreating the
+// source and DELETING the old one (losing loads and history). Here the switch becomes a choice INSIDE the source
+// and is NON-DESTRUCTIVE: it reuses the same `workoutSeed` by merge, never replace:
+//   • INCREASE → brings back the sessions that were collapsed; creates NEW empty sessions only if still missing.
+//     Ids, load (item_flags) and history (completion_log) of the returning ones stay INTACT: the app prescribes
+//     nothing new, it only reopens what existed.
+//   • DECREASE → collapses (hidden=1) the extra sessions beyond the target. NEVER deletes (completion_log is never
+//     erased, CONTRACTS §1): they return the same if switched back. The `sequence` rotation and the letters derive
+//     from the POSITION of the VISIBLE ones (visibleWorkouts filters hidden), so A→B→C becomes A→B by itself when C
+//     is collapsed: no mutable cursor to fix.
+//   • FREE → does not touch the sessions; only releases the mode to sequence (no prescribed count).
+// The order by `position` decides who survives: the FIRST N stay visible, the rest collapse.
 
-/** Nº de sessões que uma divisão prescreve (Corpo inteiro=1 … ABCDE=5). "Livre" não prende
- *  contagem → null: as sessões ficam como estão (Livre só solta o modo pra sequência). */
+/**
+ * Number of sessions a split prescribes (Full body=1 … ABCDE=5). "Free" holds no count → null: the sessions stay as
+ * they are (Free only releases the mode to sequence).
+ */
 export function divisionCount(kind: WorkoutDivision): number | null {
   switch (kind) {
     case "fullbody":
@@ -586,9 +605,11 @@ export function divisionCount(kind: WorkoutDivision): number | null {
   }
 }
 
-/** Qual degrau da escada casa com o estado ATUAL (pra marcar "· atual" ao reabrir a escada). Fixo +
- *  1 sessão = corpo inteiro; sequência + 2..5 = AB..ABCDE; qualquer outro arranjo = Livre (sem
- *  degrau prescrito — ex.: fixo com vários dias, ou sequência com 1/6+ sessões). */
+/**
+ * Which rung of the ladder matches the CURRENT state (to mark "· atual" when reopening the ladder). Fixed + 1
+ * session = full body; sequence + 2..5 = AB..ABCDE; any other arrangement = Free (no prescribed rung, e.g. fixed
+ * with several days, or sequence with 1/6+ sessions).
+ */
 export function currentDivision(mode: WorkoutMode, visibleCount: number): WorkoutDivision {
   if (mode === "fixed") return visibleCount === 1 ? "fullbody" : "free";
   switch (visibleCount) {
@@ -605,30 +626,34 @@ export function currentDivision(mode: WorkoutMode, visibleCount: number): Workou
   }
 }
 
-/** O plano NÃO-DESTRUTIVO de uma troca de divisão — listas estreitas que o cliente aplica com as
- *  mutações que já existem (revelar/recolher item + trocar o modo da fonte). */
+/**
+ * The NON-DESTRUCTIVE plan of a split switch: narrow lists that the client applies with the existing mutations
+ * (reveal/collapse item + switch the source mode).
+ */
 export interface DivisionChangePlan {
-  /** modo da divisão-alvo (fixo no corpo inteiro; sequência no resto). */
+  /** mode of the target split (fixed for full body; sequence for the rest). */
   mode: WorkoutMode;
-  /** ids de sessões RECOLHIDAS a revelar de volta (restore), na ordem de posição. */
+  /** ids of COLLAPSED sessions to bring back (restore), in position order. */
   unhide: string[];
-  /** ids de sessões VISÍVEIS a recolher (as extras além do alvo). NUNCA apagadas. */
+  /** ids of VISIBLE sessions to collapse (the extras beyond the target). NEVER deleted. */
   hide: string[];
-  /** sessões NOVAS e vazias a criar (só quando não há sessão recolhida o bastante pra revelar). */
+  /** NEW empty sessions to create (only when there are not enough collapsed sessions to reveal). */
   add: WorkoutSeedSession[];
-  /** posição (0 = A) da primeira sessão de `add`, para o nome padrão "Treino <letra>". */
+  /** position (0 = A) of the first session in `add`, for the default name "Treino <letra>". */
   firstAddIndex: number;
-  /** dias-da-semana a dar a uma sessão que SOBREVIVE mas ainda não tem dia, quando a divisão-alvo é
-   *  FIXA (só corpo inteiro): sem isso a sessão herdada de um modo em sequência ficaria sem `dow` e
-   *  NUNCA apareceria na semana fixa (a fonte viraria "descanso" todo dia). Preserva o resto do
-   *  payload (carga/foco/exercícios) — o cliente faz merge. Vazio quando o alvo é sequência. */
+  /**
+   * weekdays to give to a SURVIVING session that still has no day, when the target split is FIXED (full body only):
+   * without this, a session inherited from a sequence mode would have no `dow` and would NEVER show in the fixed
+   * week (the source would become "rest" every day). Preserves the rest of the payload (load/focus/exercises): the
+   * client merges. Empty when the target is sequence.
+   */
   setDow: { id: string; dow: number[] }[];
 }
 
 /**
- * Calcula o merge pra trocar a divisão de um treino (Corpo inteiro↔AB↔…↔Livre) sem recriar a fonte.
- * PURO e derivado de `items` (todas as sessões, incluindo as ocultas — o GET /sources devolve os
- * hidden justamente pra isso). Ver o bloco acima pra a semântica; prova em tests/workout.test.ts.
+ * Computes the merge to switch a workout split (Full body↔AB↔…↔Free) without recreating the source. PURE and
+ * derived from `items` (all sessions, including hidden ones: GET /sources returns the hidden ones precisely for
+ * this). See the block above for semantics; proof in tests/workout.test.ts.
  */
 export function planDivisionChange(kind: WorkoutDivision, items: SourceItem[]): DivisionChangePlan {
   const seed = workoutSeed(kind);
@@ -636,23 +661,23 @@ export function planDivisionChange(kind: WorkoutDivision, items: SourceItem[]): 
   const sorted = [...items].sort((a, b) => a.position - b.position);
 
   if (target == null) {
-    // Livre: as sessões ficam como estão — só solta o modo pra sequência.
+    // Free: the sessions stay as they are; only releases the mode to sequence.
     return { mode: seed.mode, unhide: [], hide: [], add: [], setDow: [], firstAddIndex: sorted.length };
   }
 
-  const survivors = sorted.slice(0, target); // as PRIMEIRAS N (por posição) → visíveis
-  const extras = sorted.slice(target); //       além de N → recolhidas
-  const unhide = survivors.filter((i) => i.hidden).map((i) => i.id); // reabre as que estavam ocultas
-  const hide = extras.filter((i) => !i.hidden).map((i) => i.id); //      recolhe as visíveis extras
-  // Só cria sessão nova pra o que ainda faltar depois de reabrir as recolhidas. Herda a FORMA do
-  // seed (ex.: o dow do corpo inteiro); nasce vazia — quem treina nomeia (nunca o app, §empty-ghost).
+  const survivors = sorted.slice(0, target); // the FIRST N (by position) → visible
+  const extras = sorted.slice(target); // beyond N → collapsed
+  const unhide = survivors.filter((i) => i.hidden).map((i) => i.id); // reopens the ones that were hidden
+  const hide = extras.filter((i) => !i.hidden).map((i) => i.id); // collapses the extra visible ones
+  // Creates a new session only for what is still missing after reopening the collapsed ones. Inherits the SHAPE of
+  // the seed (e.g. the full body dow); born empty: whoever trains names it (never the app, §empty-ghost).
   const missing = Math.max(0, target - sorted.length);
   const add: WorkoutSeedSession[] = [];
   for (let i = 0; i < missing; i++) add.push(seed.sessions[sorted.length + i] ?? { title: "" });
   const firstAddIndex = sorted.length;
-  // Alvo FIXO (corpo inteiro): uma sessão que sobrevive vinda de um modo em sequência não tem `dow`
-  // e sumiria da semana fixa. Dá a ela os dias do seed (editáveis) SEM tocar em nada mais do payload.
-  // Quem já tem dia (ex.: voltou de um corpo-inteiro anterior) fica com o SEU dia — não sobrescreve.
+  // FIXED target (full body): a session surviving from a sequence mode has no `dow` and would vanish from the fixed
+  // week. Gives it the seed days (editable) WITHOUT touching anything else in the payload. One that already has a
+  // day (e.g. came back from a previous full body) keeps ITS day: no overwrite.
   const setDow: { id: string; dow: number[] }[] = [];
   if (seed.mode === "fixed") {
     survivors.forEach((it, i) => {
@@ -665,12 +690,12 @@ export function planDivisionChange(kind: WorkoutDivision, items: SourceItem[]): 
   return { mode: seed.mode, unhide, hide, add, setDow, firstAddIndex };
 }
 
-// ── FICHA EXECUTADA (histórico imutável) ───────────────────────────────────────────────────────
-// Concluir a sessão grava, uma vez por dia, o que estava na ficha naquele dia: uma flag `sheet` por
-// exercício, na chave do exercício no dia (`loadKey`). O resumo e o histórico daquele dia passam a
-// ler essa foto; editar ou apagar exercícios depois não reescreve o passado. Mesmo nível de
-// cifra da ficha (payload.entries) e mesma sincronização offline das cargas (flags do treino).
-// Dias concluídos antes desta regra não têm foto: continuam lidos da ficha atual.
+// ── EXECUTED PLAN (immutable history) ──
+// Completing the session records, once per day, what was in the workout plan that day: a `sheet` flag per exercise,
+// on the exercise key of the day (`loadKey`). The summary and history of that day then read this snapshot; editing
+// or deleting exercises afterwards does not rewrite the past. Same encryption level as the plan (payload.entries)
+// and same offline sync as the loads (workout flags). Days completed before this rule have no snapshot: they are
+// still read from the current plan.
 export const SHEET_FLAG = "sheet";
 const FLAG_VALUE_MAX = 256;
 
@@ -684,7 +709,7 @@ export interface ExecutedEntry {
   unit?: string;
 }
 
-/** O valor da flag `sheet` de um exercício (cabe nos 256 do schema: o nome encolhe se preciso). */
+/** The value of an exercise's `sheet` flag (fits in the schema's 256: the name shrinks if needed). */
 export function encodeExecutedEntry(entry: WorkoutEntry, order: number): string {
   const base = {
     o: order,
@@ -702,7 +727,7 @@ export function encodeExecutedEntry(entry: WorkoutEntry, order: number): string 
   return value;
 }
 
-/** A ficha executada de uma sessão num dia, lida das flags; null quando o dia não tem foto. */
+/** The executed plan of a session on a day, read from the flags; null when the day has no snapshot. */
 export function executedSheet(
   sourceId: string,
   occ: string,
@@ -715,7 +740,7 @@ export function executedSheet(
   for (const [key, inner] of flags) {
     if (!key.startsWith(prefix)) continue;
     const exId = key.slice(prefix.length);
-    if (!exId || exId.includes(":")) continue; // chave de série, não de exercício
+    if (!exId || exId.includes(":")) continue; // set key, not exercise key
     const raw = inner.get(SHEET_FLAG);
     if (!raw) continue;
     try {
@@ -731,7 +756,7 @@ export function executedSheet(
         ...(typeof v.u === "string" ? { unit: v.u } : {}),
       });
     } catch {
-      /* valor corrompido: ignora só este exercício */
+      /* corrupted value: ignores only this exercise */
     }
   }
   return out.length ? out.sort((x, y) => x.order - y.order) : null;

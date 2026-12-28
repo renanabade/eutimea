@@ -1,10 +1,10 @@
 import { firstActionWritten } from "./firstAction";
 import type { User } from "@shared/types";
-// src/lib/completion.ts — hook ÚNICO de conclusão (CONTRACTS §1–2).
-// Today, calendário e página-fonte usam ESTE hook → marcar em qualquer lugar bate na mesma
-// source_key. Nada de "done" em estado local de componente (o erro mais destrutivo no React).
+// src/lib/completion.ts: the SINGLE completion hook (CONTRACTS §1–2). Today, calendar and source page use THIS hook
+// → checking anywhere hits the same source_key. No "done" in local component state (the most destructive mistake in
+// React).
 //
-// Otimista com reversão + invalidação ALVO (CONTRACTS §10), de graça via TanStack Query.
+// Optimistic with rollback + TARGETED invalidation (CONTRACTS §10), free via TanStack Query.
 
 import { useMutation, useQuery, useQueryClient, type Query, type QueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
@@ -81,22 +81,26 @@ import { overlayAcademicCompletions } from "@/features/academic/local/model";
 
 export const ACCOUNT_STREAK_KEY = ["account-streak"] as const;
 
-/** O que uma marca muda fora da própria lista: sequência da conta (XP, missões, chama) e o placar
- *  semanal dos amigos. Vale para a marca direta e para a da réplica do aparelho; na réplica, a
- *  marca vira operação de sync e o servidor a aplica pela mesma setCompletion. */
+/**
+ * What a check changes outside its own list: the account streak (XP, missions, flame) and the friends' weekly
+ * leaderboard. Applies to the direct check and to the device replica one; in the replica, the check becomes a sync
+ * operation and the server applies it through the same setCompletion.
+ */
 export function invalidateAfterMark(qc: Pick<QueryClient, "invalidateQueries">) {
   void qc.invalidateQueries({ queryKey: ACCOUNT_STREAK_KEY });
   void qc.invalidateQueries({ queryKey: FRIENDS_KEY });
 }
 
-/** A réplica que só se conhece pelo estado de envio (as oito do aparelho têm este formato). */
+/** The replica that is only known by its send state (the eight on the device have this shape). */
 export interface ReplicaSync {
   snapshot: () => { pending: number; syncing: boolean };
   subscribe: (listener: () => void) => () => void;
 }
 
-/** Chama `done` quando a réplica termina de enviar o que tinha (a marca chegou ao servidor), ou
- *  depois de `timeoutMs` se ela não consegue (sem rede, o que vale é o que está em cache). */
+/**
+ * Calls `done` when the replica finishes sending what it had (the check reached the server), or after `timeoutMs`
+ * if it cannot (without network, what counts is what is in cache).
+ */
 export function whenReplicaSettles(replica: ReplicaSync | null | undefined, done: () => void, timeoutMs = 15_000) {
   if (!replica) return;
   let finished = false,
@@ -115,21 +119,23 @@ export function whenReplicaSettles(replica: ReplicaSync | null | undefined, done
   };
   stop = replica.subscribe(check);
   timer = setTimeout(() => finish(false), timeoutMs);
-  // A gravação já disparou o envio; se a fila ainda não esvaziou, espera o próximo aviso.
+  // The write already fired the send; if the queue has not emptied yet, wait for the next notice.
   queueMicrotask(check);
 }
 
 interface CompletionResponse {
   done_keys: string[];
-  /** source_key → user_id de QUEM marcou por último (só em fonte compartilhada; vazio na
-   *  pessoal). A UI resolve o id → apelido do membro. Nunca é contagem/placar (CRITERIOS §3). */
+  /**
+   * source_key → user_id of WHO checked last (only in a shared source; empty in a personal one). The UI resolves
+   * the id → member's nickname. Never a count/leaderboard (CRITERIOS §3).
+   */
   authors: Record<string, string>;
 }
 
-// Os `select` moram AQUI, no módulo — nunca inline no hook. O TanStack v5 só reaproveita o
-// resultado do select enquanto a REFERÊNCIA da função for estável; inline, cada render devolve um
-// `new Set`/`new Map` com identidade nova e todo `useMemo` que dependa disso recomputa pra sempre
-// (o índice de histórico do treino, por exemplo). Hoistar é o que torna a memoização possível.
+// The `select`s live HERE, in the module, never inline in the hook. TanStack v5 only reuses the select result while
+// the function REFERENCE is stable; inline, each render returns a `new Set`/`new Map` with a new identity and every
+// `useMemo` that depends on it recomputes forever (the workout history index, for example). Hoisting is what makes
+// memoization possible.
 const toDoneSet = (data: CompletionResponse) => new Set(data.done_keys);
 const toAuthors = (data: CompletionResponse) => data.authors ?? {};
 
@@ -146,7 +152,7 @@ const toFlagMap = (d: { flags: ItemFlag[] }): Map<string, Map<string, string | n
 const completionFetcher = (scopePrefix: string) => () =>
   api.get<CompletionResponse>(`/completion?scope_prefix=${encodeURIComponent(scopePrefix)}`);
 
-/** Conjunto de chaves marcadas de um escopo (ex: prefixo de data da semana). */
+/** Set of checked keys of a scope (e.g. week date prefix). */
 export function useDoneKeys(scopePrefix: string) {
   const local = useLocalTaskDoneKeys(scopePrefix);
   const taskSources = useLocalTaskSources();
@@ -168,7 +174,7 @@ export function useDoneKeys(scopePrefix: string) {
     queryKey: ["completion", scopePrefix],
     queryFn: completionFetcher(scopePrefix),
     select: toDoneSet,
-    staleTime: 10_000, // quem marcou o quê numa fonte compartilhada
+    staleTime: 10_000, // who checked what in a shared source
   });
   let overlaid = new Map([...(remote.data ?? [])].map((key) => [key, true]));
   let changed = false;
@@ -240,8 +246,10 @@ export function useDoneKeys(scopePrefix: string) {
   return { ...remote, data: new Set(overlaid.keys()), isLoading: false, isPending: false, status: "success" as const };
 }
 
-/** "Quem marcou" por chave (mesmo cache de useDoneKeys — queryKey igual, só o select muda,
- *  então NÃO dispara request extra). Mapa source_key → user_id de quem marcou por último. */
+/**
+ * "Who checked" by key (same cache as useDoneKeys: same queryKey, only the select changes, so it does NOT fire an
+ * extra request). Map source_key → user_id of who checked last.
+ */
 export function useAuthors(scopePrefix: string) {
   const local = useLocalTaskAuthors(scopePrefix);
   const taskSources = useLocalTaskSources();
@@ -263,7 +271,7 @@ export function useAuthors(scopePrefix: string) {
     queryKey: ["completion", scopePrefix],
     queryFn: completionFetcher(scopePrefix),
     select: toAuthors,
-    staleTime: 10_000, // mesma query do useDoneKeys: o staleTime tem que bater, senão brigam
+    staleTime: 10_000, // same query as useDoneKeys: the staleTime has to match, otherwise they fight
   });
   let overlaid = new Map(Object.entries(remote.data ?? {}));
   let changed = false;
@@ -343,7 +351,7 @@ export interface ItemFlag {
   value: string | null;
 }
 
-/** Flags de itens de uma fonte — p/ reading_list 3-estados (lido, relendo). */
+/** Flags of a source's items, for the 3-state reading_list (read, rereading). */
 export function useItemFlags(sourceId: string) {
   const qc = useQueryClient();
   const local = useLocalReadingFlags(sourceId);
@@ -402,8 +410,8 @@ export function useSetFlag(sourceId: string) {
     },
     onMutate: async (body: SetFlag) => {
       const value = body.value ?? null;
-      // Mesma reversão otimista do toggle (CONTRACTS §10). O treino grava carga E reps por
-      // série no blur — sem isto, cada campo preenchido refazia o fetch de TODAS as flags da fonte.
+      // Same optimistic rollback as the toggle (CONTRACTS §10). Workout saves load AND reps per set on blur:
+      // without this, each filled field refetched ALL the source's flags.
       const key = ["flags", sourceId] as const;
       await qc.cancelQueries({ queryKey: key });
       const prev = qc.getQueryData<{ flags: ItemFlag[] }>(key);
@@ -415,7 +423,7 @@ export function useSetFlag(sourceId: string) {
       return { prev };
     },
     onError: (_err, _body, ctx) => {
-      if (ctx?.prev) qc.setQueryData(["flags", sourceId], ctx.prev); // reversão
+      if (ctx?.prev) qc.setQueryData(["flags", sourceId], ctx.prev); // rollback
     },
     onSettled: (data) => {
       if (data && "local" in data && data.local) return;
@@ -424,9 +432,11 @@ export function useSetFlag(sourceId: string) {
   });
 }
 
-/** Toggle compartilhado. O `scopePrefix` direciona qual cache invalidar (alvo, não global). */
-/** Espelhos locais de "feito" (`<tipo>-local`, …, "done", prefixo) da réplica que guarda a fonte
- *  desta chave, achada pela lista de fontes da própria réplica. */
+/** Shared toggle. The `scopePrefix` directs which cache to invalidate (targeted, not global). */
+/**
+ * Local "done" mirrors (`<type>-local`, …, "done", prefix) of the replica that holds this key's source, found
+ * through the replica's own source list.
+ */
 function localDoneQueries(qc: QueryClient, sourceKey: string) {
   let sourceId: string;
   try {
@@ -567,9 +577,9 @@ export function useToggleCompletion(scopePrefix: string) {
 
     onMutate: async ({ source_key, done }) => {
       await qc.cancelQueries({ queryKey: key });
-      // Nas fontes com réplica no aparelho, o espelho local cobre o remoto no useDoneKeys: o
-      // otimista precisa entrar nele também. Cancelar a releitura em voo impede que ela, lida antes
-      // desta gravação, apague a marca (o toque "perdido" ao marcar séries seguidas no treino).
+      // In sources with a replica on the device, the local mirror overrides the remote one in useDoneKeys: the
+      // optimistic value must go into it too. Canceling the in-flight reread prevents it, having been read before
+      // this write, from erasing the check (the "lost" tap when checking sets in a row in workout).
       const localDone = localDoneQueries(qc, source_key);
       await Promise.all(localDone.map((query) => qc.cancelQueries({ queryKey: query.queryKey, exact: true })));
       const prevLocal = localDone.map(
@@ -581,30 +591,30 @@ export function useToggleCompletion(scopePrefix: string) {
         const set = new Set(old?.done_keys ?? []);
         if (done) set.add(source_key);
         else set.delete(source_key);
-        // preserva `authors` (quem marcou) — o refetch do onSettled traz o autor real da marca
+        // preserves `authors` (who checked): the onSettled refetch brings the real author of the check
         return { done_keys: [...set], authors: old?.authors ?? {} };
       });
       return { prev, prevLocal };
     },
 
     onError: (_err, _vars, ctx) => {
-      if (ctx?.prev) qc.setQueryData(key, ctx.prev); // reversão
+      if (ctx?.prev) qc.setQueryData(key, ctx.prev); // rollback
       for (const [queryKey, data] of ctx?.prevLocal ?? []) qc.setQueryData(queryKey, data);
     },
 
     onSuccess: (data, vars) => {
       if (vars.done) firstActionWritten(qc.getQueryData<User>(["auth", "me"]), "task", false);
       if (!data.local) return;
-      // A projeção local é a fonte de verdade para áreas offline. Atualize o espelho que já está
-      // em tela assim que a gravação durável termina; esperar o próximo ciclo de invalidação fazia
-      // a marca otimista desaparecer por um quadro antes de voltar (o “piscar” percebido no Hoje).
+      // The local projection is the source of truth for offline areas. Update the mirror already on screen as soon
+      // as the durable write finishes; waiting for the next invalidation cycle made the optimistic check disappear
+      // for a frame before returning (the "blink" noticed on Today).
       setLocalDone(qc, localDoneQueries(qc, vars.source_key), vars.source_key, vars.done);
     },
 
     onSettled: (data, _error, vars) => {
       invalidateAfterMark(qc);
       if (data?.local) {
-        // Na réplica, o servidor só aplica a marca quando o envio termina: relê de novo nessa hora.
+        // On the replica, the server only applies the check when the send finishes: reread again then.
         const replicas = {
           task: runtime,
           list: listRuntime,
@@ -619,23 +629,23 @@ export function useToggleCompletion(scopePrefix: string) {
         whenReplicaSettles(kind ? replicas[kind] : null, () => invalidateAfterMark(qc));
         return;
       }
-      // Invalida a FAMÍLIA inteira ["completion", *]: o Today usa o escopo "" e as páginas de fonte
-      // usam escopos próprios (week-…, data). Invalidar só o escopo local deixava a outra tela com o
-      // espelho velho por até staleTime (CONTRACTS §1 na camada de cache).
+      // Invalidates the whole FAMILY ["completion", *]: Today uses the scope "" and source pages use their own
+      // scopes (week-…, date). Invalidating only the local scope left the other screen with the old mirror for up
+      // to staleTime (CONTRACTS §1 at the cache layer).
       void qc.invalidateQueries({ queryKey: ["completion"] });
-      // A sequência do Ritmo é derivada das marcas: marcar o último item do dia fecha o dia e
-      // muda o número. Invalida a FAMÍLIA ["rhythm-streak", *] — remontar a chave com o sourceId
-      // aqui seria invalidar uma chave que pode não existir, que é exatamente como o cache do app
-      // já ficou velho uma vez (a invalidação não reclama de chave inexistente).
+      // The Rhythm streak is derived from the checks: checking the last item of the day closes the day and changes
+      // the number. Invalidate the FAMILY ["rhythm-streak", *]: rebuilding the key with the sourceId here would
+      // invalidate a key that may not exist, which is exactly how the app's cache already went stale once
+      // (invalidation does not complain about a nonexistent key).
       void qc.invalidateQueries({ queryKey: ["rhythm-streak"] });
-      // FL1: marcar "lido" pode ter limpado o destaque no servidor (reading_list — CONTRACTS §6,
-      // worker/routes/completion.ts). O cliente não precisa saber a regra, só espelhar (CONTRACTS
-      // §1): invalida as flags DESSA fonte pra "Continuar" (Today) e a estante/lista não ficarem
-      // com o livro riscado E destacado ao mesmo tempo.
+      // FL1: checking "read" may have cleared the highlight on the server (reading_list: CONTRACTS §6,
+      // worker/routes/completion.ts). The client does not need to know the rule, only mirror it (CONTRACTS §1):
+      // invalidates THIS source's flags so "Continuar" (Today) and the shelf/list do not end up with the book
+      // crossed out AND highlighted at the same time.
       try {
         void qc.invalidateQueries({ queryKey: ["flags", parseKey(vars.source_key).sourceId] });
       } catch {
-        /* chave malformada: nada a invalidar (o POST já teria voltado 422) */
+        /* malformed key: nothing to invalidate (the POST would already have returned 422) */
       }
     },
   });
@@ -659,14 +669,15 @@ export interface RhythmStreakResponse {
   celebrations_hidden: boolean;
 }
 
-/** O PROGRESSO DO RITMO (2026-09-03): semana, dias completos reconhecidos e marcos. Read-only,
- *  calculado no servidor — o cliente não sabe a regra, só espelha (CONTRACTS §1). */
+/**
+ * THE RHYTHM PROGRESS (2026-09-03): week, recognized complete days and milestones. Read-only, computed on the
+ * server: the client does not know the rule, only mirrors it (CONTRACTS §1).
+ */
 export function useRhythmStreak(sourceId: string | null | undefined) {
   const { state } = useRhythmConnection();
   const qc = useQueryClient();
-  // Recalcula quando as marcas feitas offline/na réplica chegam ao servidor (fila de >0 para 0).
-  // O primeiro sync da carga não muda nada no servidor: refazer a consulta ali era a chamada
-  // duplicada por carga (#90 B6).
+  // Recalculates when checks made offline/on the replica reach the server (queue from >0 to 0). The load's first
+  // sync changes nothing on the server: redoing the query there was the duplicate call per load (#90 B6).
   const hadPending = useRef(false);
   useEffect(() => {
     if (state.pending > 0) {
@@ -688,7 +699,7 @@ export function useRhythmStreak(sourceId: string | null | undefined) {
 export interface AccountStreakResponse {
   current: number;
   best: number;
-  /** Dia do crédito no fuso da conta. Servidores anteriores não enviavam esta data. */
+  /** Credit day in the account time zone. Older servers did not send this date. */
   today?: string;
   today_credited: boolean;
   week: Array<{ date: string; state: "credited" | "missed" | "frozen" | "repaired" | "rest" | "open" | "future" }>;
@@ -697,15 +708,15 @@ export interface AccountStreakResponse {
   yesterday: "credited" | "missed" | "frozen" | "repaired" | "rest" | "open" | "future";
   freezes: { available: number; cap: number };
   recovery: { missed: string; done: number; needed: number; streak: number } | null;
-  /** Créditos planejados de hoje por tipo de fonte (rhythm, tasks, list, cycle, planner, workout…). */
+  /** Planned credits of today by source type (rhythm, tasks, list, cycle, planner, workout…). */
   today_counts: Record<string, number>;
   complete_days: number;
   level: { level: number; xp: number; into: number; span: number; up_today: boolean };
   card: { days: number; target: number; complete: boolean };
-  /** XP ganho na semana corrente (segunda a domingo): o placar entre amigos. */
+  /** XP earned in the current week (Monday to Sunday): the leaderboard among friends. */
   week_xp: number;
   nudged_by: (string | null)[];
-  /** Marcos da sequência: ganhos (para sempre), o anunciado hoje e o próximo. */
+  /** Streak milestones: earned (forever), the one announced today and the next one. */
   milestones: { achieved: number[]; today: number | null; next: number | null };
   reward: {
     cards_to_next: number;
@@ -720,16 +731,16 @@ export interface AccountStreakResponse {
     progress: number;
     done: boolean;
   }[];
-  /** Dias em que a conta contou o dia, seguidos ou não; ausente em servidor antigo. */
+  /** Days on which the account counted the day, consecutive or not; absent on an old server. */
   credited_days?: number;
-  /** Saldo de XP (o acumulado menos o já trocado) e a troca por congelamento; ausentes em servidor antigo. */
+  /** XP balance (accumulated minus already spent) and the freeze exchange; absent on an old server. */
   xp_balance?: number;
   freeze?: { price: number; bought_today: boolean };
-  /** Pausa planejada (Premium); ausente em servidor antigo. */
+  /** Planned pause (Premium); absent on an old server. */
   pause?: { days: string[]; used: number; limit: number; allowed: boolean };
 }
 
-/** Pausa planejada: começa ou encerra; a resposta é a sequência já atualizada. */
+/** Planned pause: starts or ends; the response is the already updated streak. */
 export function usePauseStreak() {
   const qc = useQueryClient();
   return useMutation({
@@ -743,11 +754,13 @@ export function usePauseStreak() {
   });
 }
 
-/** A SEQUÊNCIA DA CONTA (ARCHITECTURE §13), calculada no servidor a partir dos créditos gravados
- *  com cada marca. Marcas do Ritmo passam pela réplica: recalcula quando a fila esvazia. */
-// Chama na hora (2026-11-28): a marca de uma prática programada para hoje chega ao servidor alguns
-// segundos depois (fila do Ritmo). Até lá, as leituras da sequência já mostram o dia como contado
-// (ou descontado, se a última prática de hoje foi desmarcada); passado o prazo, vale o servidor.
+/**
+ * THE ACCOUNT STREAK (ARCHITECTURE §13), computed on the server from the credits recorded with each check. Rhythm
+ * checks go through the replica: recalculates when the queue empties.
+ */
+// Flame right away (2026-11-28): the check of a practice scheduled for today reaches the server a few seconds later
+// (Rhythm queue). Until then, streak reads already show the day as counted (or discounted, if today's last practice
+// was unchecked); past the deadline, the server prevails.
 const OPTIMISTIC_CREDIT_MS = 15_000;
 let optimisticCredit: { day: string; credited: boolean; until: number } | null = null;
 
@@ -765,7 +778,7 @@ function withTodayCredit(data: AccountStreakResponse, credited: boolean): Accoun
   };
 }
 
-/** Marca (ou desmarca a última) prática do Ritmo programada para `day`: a sequência muda já. */
+/** Checks (or unchecks the last) Rhythm practice scheduled for `day`: the streak changes immediately. */
 export function setTodayCreditOptimistically(qc: QueryClient, day: string, credited: boolean) {
   optimisticCredit = { day, credited, until: Date.now() + OPTIMISTIC_CREDIT_MS };
   qc.setQueryData<AccountStreakResponse>(ACCOUNT_STREAK_KEY, (data) =>
@@ -789,8 +802,9 @@ export function useAccountStreak(enabled = true) {
   const hadPending = useRef(false);
   const lastPending = useRef(0);
   useEffect(() => {
-    // Um envio chegou ao servidor mas a fila ainda tem coisa (a pessoa marcou e logo ativou o
-    // lembrete): relê já, sem esperar a fila esvaziar, senão a sequência fica uns segundos em 0.
+    // A send reached the server but the queue still has something (the person checked and then enabled the
+    // reminder): reread now, without waiting for the queue to empty, otherwise the streak stays at 0 for a few
+    // seconds.
     const sent = state.pending > 0 && state.pending < lastPending.current;
     lastPending.current = state.pending;
     if (sent) void qc.invalidateQueries({ queryKey: ACCOUNT_STREAK_KEY });
@@ -801,8 +815,8 @@ export function useAccountStreak(enabled = true) {
     if (hadPending.current && state.ready && !state.syncing) {
       hadPending.current = false;
       void qc.invalidateQueries({ queryKey: ACCOUNT_STREAK_KEY });
-      // A leitura logo depois do envio pode chegar antes de a marca aparecer para ela e devolver a
-      // sequência antiga, que ficava na tela até recarregar. Uma segunda leitura, pouco depois, acerta.
+      // The read right after the send may arrive before the check appears to it and return the old streak, which
+      // stayed on screen until reload. A second read, a little later, gets it right.
       window.setTimeout(() => {
         void qc.invalidateQueries({ queryKey: ACCOUNT_STREAK_KEY });
       }, 2500);
@@ -819,12 +833,12 @@ export interface HistoryEntry {
   completed_at: string;
   title: string;
   source_title: string | null;
-  /** Tipo da fonte; ausente em resposta de servidor antigo. */
+  /** Source type; absent in the response of an old server. */
   source_type?: string | null;
   color: string | null;
 }
 
-/** Histórico do concluído (read-only): itens marcados nos últimos `days` dias, recentes primeiro. */
+/** History of what was completed (read-only): items checked in the last `days` days, newest first. */
 export function useHistory(days = 30, enabled = true) {
   return useQuery({
     queryKey: ["history", days],

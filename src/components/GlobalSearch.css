@@ -1,4 +1,5 @@
-/* Busca global: camada no alto da tela no desktop; no celular ocupa a largura e cresce até o fim. */
+/* Global search: a layer at the top of the screen on desktop; on mobile it takes the full width and grows to the
+   bottom. */
 .eut-search-backdrop {
   position: fixed;
   inset: 0;

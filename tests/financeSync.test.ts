@@ -56,7 +56,7 @@ afterAll(async () => {
   await h?.dispose();
 });
 
-describe("sincronização financeira por operações reais", () => {
+describe("financial sync through real operations", () => {
   it("reports a caught-up window only with matching document and clock reads, preserving legacy responses", async () => {
     const legacy = await pull();
     expect(legacy.status).toBe(200);
@@ -83,7 +83,7 @@ describe("sincronização financeira por operações reais", () => {
     }
   });
 
-  it("entrega documentos canônicos com versões, sem copiar saldo derivado", async () => {
+  it("delivers canonical documents with versions, without copying the derived balance", async () => {
     const result = await pull();
     expect(result.status).toBe(200);
     const bank = result.json.documents.find((d: any) => d.id === account);
@@ -98,7 +98,7 @@ describe("sincronização financeira por operações reais", () => {
     expect(result.json.has_more).toBe(false);
     expect(result.json.after).toBe(result.json.until);
   });
-  it("grava uma vez com o ID do dispositivo e recupera o recibo após reenvio", async () => {
+  it("writes once with the device ID and recovers the receipt after a resend", async () => {
     const op = create();
     const first = await push(op);
     expect(first.status).toBe(200);
@@ -124,7 +124,7 @@ describe("sincronização financeira por operações reais", () => {
       data: { id: op.id, party: "Almoço sintético", amount_cents: 3500 },
     });
   });
-  it("envios concorrentes confirmam um único efeito e o mesmo recibo", async () => {
+  it("concurrent sends confirm a single effect and the same receipt", async () => {
     const op = create(2190),
       before = await h.db.prepare("SELECT COUNT(*) AS n FROM finance_transactions").first<{ n: number }>();
     const results = await Promise.all([push(op), push(op), push(op)]);
@@ -135,7 +135,7 @@ describe("sincronização financeira por operações reais", () => {
       before!.n + 1,
     );
   });
-  it("ordem do JSON não altera a intenção, mas reutilizar o envio com outro valor é recusado", async () => {
+  it("JSON order does not change the intent, but reusing the send with another value is rejected", async () => {
     const op = create();
     const first = await push(op);
     expect(first.status).toBe(200);
@@ -147,7 +147,7 @@ describe("sincronização financeira por operações reais", () => {
     expect(changed.json.error).toBe("idempotency_conflict");
     expect((await current(op.id)).data.amount_cents).toBe(3500);
   });
-  it("compara a versão no commit: uma de duas edições vence, a outra recebe o conflito", async () => {
+  it("compares the version on commit: one of two edits wins, the other gets the conflict", async () => {
     const op = create();
     const first = await push(op);
     const results = await Promise.all(
@@ -166,7 +166,7 @@ describe("sincronização financeira por operações reais", () => {
     expect([4400, 5500]).toContain(latest.data.amount_cents);
     expect(results.find((r) => r.json.status === "conflict")!.json.current).toEqual(latest);
   });
-  it("interface e assistente atualizam o feed; recibo antigo conserva sua versão original", async () => {
+  it("interface and assistant update the feed; an old receipt keeps its original version", async () => {
     const op = create();
     const first = await push(op);
     expect(
@@ -194,7 +194,7 @@ describe("sincronização financeira por operações reais", () => {
     expect(latest.data.amount_cents).toBe(6100);
     expect((await push(op)).json).toEqual({ ...first.json, duplicate: true });
   });
-  it("erro ao finalizar recibo reverte efeito, versão, relógio e reserva", async () => {
+  it("an error finalizing the receipt rolls back effect, version, clock and reservation", async () => {
     const before = await counts(),
       op = create();
     await h.db
@@ -211,7 +211,7 @@ describe("sincronização financeira por operações reais", () => {
     expect(await current(op.id)).toBeUndefined();
     expect((await push(op)).json.status).toBe("applied");
   });
-  it("zero linhas no comando principal reverte inclusive uma alteração anterior do mesmo recurso", async () => {
+  it("zero rows in the main command also rolls back an earlier change of the same resource", async () => {
     const op = create();
     const first = await push(op),
       before = await counts();
@@ -240,7 +240,7 @@ describe("sincronização financeira por operações reais", () => {
     expect(await counts()).toEqual(before);
     expect((await current(op.id)).data.amount_cents).toBe(3500);
   });
-  it("exclusão produz tombstone e não permite recriar silenciosamente o mesmo ID", async () => {
+  it("deletion produces a tombstone and does not allow silently recreating the same ID", async () => {
     const op = create();
     const first = await push(op);
     const deletion = {
@@ -265,7 +265,7 @@ describe("sincronização financeira por operações reais", () => {
       current: tombstone,
     });
   });
-  it("pagina com limite fixo, captura alterações na próxima janela e avança conta sem mudanças", async () => {
+  it("pages with a fixed limit, captures changes in the next window and advances an account without changes", async () => {
     const op = create();
     await push(op);
     const first = (await pull({ limit: 1 })).json;
@@ -300,12 +300,12 @@ describe("sincronização financeira por operações reais", () => {
       scope: "full",
     });
   });
-  it("sessão, plano, dono, campos e cursores são verificados antes de expor ou alterar dados", async () => {
+  it("session, plan, owner, fields and cursors are checked before exposing or changing data", async () => {
     const op = create();
     const saved = await push(op);
     expect((await h.request(null, "POST", "/api/finance/sync/pull", {})).status).toBe(401);
     const other = await h.createUser("Outro dono");
-    expect((await pull({}, other.token)).json.scope).toMatch(/^month:/); // sem plano: a prévia do mês
+    expect((await pull({}, other.token)).json.scope).toMatch(/^month:/); // without a plan: the month preview
     await h.db
       .prepare("INSERT INTO entitlements(id,user_id,key,source) VALUES(?1,?2,?3,'test')")
       .bind(randomUUID(), other.id, PLAN_KEY)
@@ -337,7 +337,7 @@ describe("sincronização financeira por operações reais", () => {
     }
     expect(await counts()).toEqual(before);
     await h.db.prepare("DELETE FROM entitlements WHERE user_id=?1 AND key=?2").bind(other.id, PLAN_KEY).run();
-    // Sem plano, um lançamento fora do mês corrente é o limite da prévia: 422, para a fila revisar.
+    // Without a plan, an entry outside the current month is the preview limit: 422, for the queue to review.
     const limited = await push(op, other.token);
     expect(limited.status).toBe(422);
     expect(limited.json.error).toBe("preview_limit");

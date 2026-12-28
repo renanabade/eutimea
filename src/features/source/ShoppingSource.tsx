@@ -1,5 +1,5 @@
 import "@/components/DoneItem.css";
-// ShoppingSource: apresentação da fonte; operações continuam nos hooks compartilhados.
+// ShoppingSource: source presentation; operations stay in the shared hooks.
 import type { SourceItem } from "@shared/types";
 import { useTranslation } from "react-i18next";
 import { useState, useRef, useEffect } from "react";
@@ -216,8 +216,8 @@ function ShoppingCompose({ source }: { source: SourceWithItems }) {
   const [title, setTitle] = useState("");
   const [price, setPrice] = useState("");
   const [qty, setQty] = useState("1");
-  // quantidade e preço começam abertos: a linha não inventa R$ 0,00, e dá para recolher
-  // enquanto a composição está aberta. A escolha persiste de um item para o próximo.
+  // quantity and price start open: the row does not invent R$ 0,00, and they can be collapsed while composing is
+  // open. The choice persists from one item to the next.
   const [showDetail, setShowDetail] = useState(true);
   const nameRef = useRef<HTMLInputElement>(null);
 
@@ -231,14 +231,14 @@ function ShoppingCompose({ source }: { source: SourceWithItems }) {
         payload: { preco: parsePrice(price), qtde: parseQty(qty) },
       });
     } catch {
-      // O runtime já expõe a falha de sincronização. O compositor permanece aberto e intacto.
+      // The runtime already exposes the sync failure. The composer stays open and intact.
       return;
     }
-    // só o NOME se esvazia: quem está orçando costuma repetir a quantidade item a item, e
-    // zerá-la a cada adição faria a pessoa redigitar "2" doze vezes seguidas
+    // only the NAME is cleared: someone budgeting tends to repeat the quantity item by item, and resetting it on
+    // each addition would make them retype "2" twelve times in a row
     setTitle("");
     setPrice("");
-    setTimeout(() => nameRef.current?.focus(), 30); // encadeia: adicionar vários itens em sequência
+    setTimeout(() => nameRef.current?.focus(), 30); // chains: add several items in sequence
   };
 
   if (!open) {
@@ -258,11 +258,11 @@ function ShoppingCompose({ source }: { source: SourceWithItems }) {
 
   return (
     <div className="src-shop-compose">
-      {/* Uma lista de compras é escrita EM PÉ, no corredor do mercado, com pressa — e antes disso,
-          em casa, no impulso de "acabou o café". Pedir nome + quantidade + preço de uma vez cobra
-          três decisões por item; AnyList e Bring! pedem só o nome, e é por isso que são rápidos.
-          Aqui o nome basta: Enter adiciona e já deixa pronto pro próximo. Quantidade e preço
-          continuam existindo, atrás de um toggle, pra quem está fazendo orçamento. */}
+      {/* A shopping list is written STANDING, in the supermarket aisle, in a hurry, and before that, at home, on
+         the "we're out of coffee" impulse. Asking name + quantity + price at once charges three decisions per
+         item; AnyList and Bring! ask only for the name, which is why they are fast. Here the name is enough:
+         Enter adds and leaves it ready for the next one. Quantity and price still exist, behind a toggle, for
+         those making a budget. */}
       <div className="src-shop-compose-row">
         <input
           ref={nameRef}
@@ -342,11 +342,11 @@ function ShoppingCompose({ source }: { source: SourceWithItems }) {
 }
 
 export function ShoppingSource({ source }: { source: SourceWithItems }) {
-  // fase 2 do fim do Editar: edita-se UMA linha por vez (✎ na própria linha), sem modo global
+  // phase 2 of removing Edit: ONE row is edited at a time (✎ on the row itself), no global mode
   const [editingRowId, setEditingRowId] = useState<string | null>(null);
   const { t, i18n } = useTranslation();
   const { data: user } = useAuth();
-  const doneKeys = useDoneKeys(""); // identity: chaves estáveis por item
+  const doneKeys = useDoneKeys(""); // identity: stable keys per item
   const toggle = useToggleCompletion("");
   const updateItem = useUpdateItem(source.id);
   const deleteItem = useDeleteItem(source.id);
@@ -373,10 +373,10 @@ export function ShoppingSource({ source }: { source: SourceWithItems }) {
     updateItem.mutate({ itemId: b.id, position: a.position });
   };
 
-  // NÃO-destrutivo: "desmarcar" tira todos do carrinho reusando a MESMA lista (zera o in-cart via
-  // completion_log — nada é apagado). Antes, "Tirar do carrinho" APAGAVA os itens (auditoria #3).
+  // NON-destructive: "uncheck" takes everything out of the cart reusing the SAME list (resets the in-cart state via
+  // completion_log, nothing is deleted). Before, "Take out of cart" DELETED the items (#3).
   const uncheckCart = () => cartItems.forEach((it) => toggle.mutate({ source_key: keyOf(it), done: false }));
-  // Destrutivo e EXPLÍCITO (atrás de confirmação em 2 toques + classe .danger): apaga de vez.
+  // Destructive and EXPLICIT (behind a 2-tap confirmation + .danger class): deletes for good.
   const deleteAll = () => {
     deleteItems.mutate(items.map((i) => i.id));
     setConfirmDelete(false);
@@ -436,7 +436,7 @@ export function ShoppingSource({ source }: { source: SourceWithItems }) {
                 </span>
               </span>
               {shoppingPreco(it) > 0 && <span className="src-shop-line">{money(shoppingLineTotal(it))}</span>}
-              {/* ✎ da linha: edita ESTA linha ali mesmo (nome, qtde, preço, ordem) — sem modo */}
+              {/* row ✎: edit THIS row right there (name, qty, price, order), no mode */}
               <button
                 type="button"
                 className="src-item-edit src-shop-rowedit"
@@ -488,14 +488,14 @@ export function ShoppingSource({ source }: { source: SourceWithItems }) {
           )}
 
           <div className="src-shop-actions">
-            {/* Não-destrutivo, primário: desmarca todos e reusa a lista (nada some). */}
+            {/* Non-destructive, primary: unchecks all and reuses the list (nothing disappears). */}
             {cartItems.length > 0 && (
               <button type="button" className="src-shop-uncheck" onClick={uncheckCart}>
                 {t("source.shopping.uncheckCart", { count: cartItems.length })}
               </button>
             )}
 
-            {/* Apagar de vez: EXPLÍCITO, vermelho de perigo, confirmação inline (2 toques). */}
+            {/* Delete for good: EXPLICIT, danger red, inline confirmation (2 taps). */}
             {confirmDelete ? (
               <div className="src-shop-clear-confirm">
                 <span className="src-shop-clear-q">{t("source.shopping.deleteWhich")}</span>

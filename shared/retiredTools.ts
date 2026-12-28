@@ -1,12 +1,11 @@
-// shared/retiredTools.ts — ferramentas que saíram da interface na reforma de 2026-11.
+// shared/retiredTools.ts: tools removed from the interface in the 2026-11 redesign.
 //
-// O produto ficou com Hoje, Ritmo, Tarefas, Calendário, progressão, Áreas, Listas, Compras e Agora.
-// Listas ficam porque as avulsas do dia vivem numa fonte `list`. A Grade (`timetable`) voltou em
-// 2026-11-11, como camada do Calendário: repete toda semana sem depender de evento. A Nota
-// (`note`) voltou no mesmo dia como cartão do Hoje: um lembrete fixo, não o Caderno. Estudos
-// (`planner`) voltou em 2026-12-27, para organizar a faculdade no Hoje. Os tipos abaixo
-// continuam no banco, no sync e nas migrations (schema aditivo, clientes offline antigos), mas
-// nenhuma tela, widget ou notificação os mostra. Esta lista é a única fonte dessa regra.
+// The product kept Today, Rhythm, Tasks, Calendar, progression, Areas, Lists, Shopping and NOW. Lists stay because
+// the day's loose items live in a `list` source. The Timetable (`timetable`) came back on 2026-11-11 as a Calendar
+// layer: it repeats every week without depending on events. The Note (`note`) came back the same day as a Today
+// card: a pinned reminder, not the Notebook. Studies (`planner`) came back on 2026-12-27, to organize college on
+// Today. The types below remain in the database, sync and migrations (additive schema, old offline clients), but no
+// screen, widget or notification shows them. This list is the single source of that rule.
 
 import type { SourceType } from "./types";
 
@@ -16,7 +15,9 @@ export function isRetiredSource(source: { type: SourceType | string }): boolean 
   return RETIRED_SOURCE_TYPES.has(source.type as SourceType);
 }
 
-/** Último dia para baixar o que ficou guardado no Assistente, no Financeiro e na Leitura. Treino, Casa
- *  e Caderno vão voltar (decisão de 2026-12-27): os dados deles não têm prazo e não se apagam. O aviso da reforma
- *  mostra esta data; apagar os dados depois dela é um passo separado, que só o dono decide rodar. */
+/**
+ * Last day to download what was stored in the Assistant, Finance and Reading. Workout, Home and Notebook will come
+ * back (decision of 2026-12-27): their data has no deadline and is not deleted. The redesign notice shows this
+ * date; deleting data after it is a separate step that only the owner decides to run.
+ */
 export const RETIRED_DATA_EXPORT_UNTIL = "2027-02-28";

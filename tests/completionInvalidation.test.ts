@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-// Marcar ou desmarcar muda a sequência da conta e o placar semanal dos amigos, tanto pela rota
-// direta quanto pela réplica do aparelho (R2-07, R2-08).
+// Checking or unchecking changes the account streak and the friends' weekly scoreboard, both through the direct
+// route and the device replica (R2-07, R2-08).
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
@@ -8,7 +8,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const unmounts: (() => void)[] = [];
-/** O mínimo de renderHook: monta o hook e devolve o último valor. */
+/** The minimum of renderHook: mounts the hook and returns the last value. */
 function renderHook<T>(hook: () => T, { wrapper }: { wrapper: (props: { children: unknown }) => unknown }) {
   const result = { current: undefined as T };
   const Probe = () => {
@@ -124,8 +124,8 @@ afterEach(() => {
   rhythmReplica.set({ pending: 0, syncing: false });
 });
 
-describe("marcar invalida sequência e placar dos amigos", () => {
-  it.each([true, false])("pela rota direta (done=%s)", async (done) => {
+describe("checking invalidates the streak and friends' scoreboard", () => {
+  it.each([true, false])("through the direct route (done=%s)", async (done) => {
     const { result, stale } = setup();
     await act(async () => {
       await result.current.mutateAsync({ source_key: key, done });
@@ -133,7 +133,7 @@ describe("marcar invalida sequência e placar dos amigos", () => {
     await waitFor(() => expect(stale()).toEqual([true, true]));
   });
 
-  it.each([true, false])("pela réplica do Ritmo, de novo quando o envio termina (done=%s)", async (done) => {
+  it.each([true, false])("through the Rhythm replica, again when the send finishes (done=%s)", async (done) => {
     local.rhythm = true;
     rhythmReplica.set({ pending: 1, syncing: true });
     const { result, stale, reset } = setup();

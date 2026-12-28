@@ -7,9 +7,9 @@ import de from "../src/i18n/locales/de/common.json";
 import fr from "../src/i18n/locales/fr/common.json";
 import it_ from "../src/i18n/locales/it/common.json";
 
-// #89 E1/D4: o título da aba segue o idioma ativo nas páginas públicas.
-describe("título da aba por idioma", () => {
-  it("cada página pública tem a própria chave, e o resto do app usa a da home", () => {
+// #89 E1/D4: the tab title follows the active language on public pages.
+describe("tab title by language", () => {
+  it("each public page has its own key, and the rest of the app uses the home one", () => {
     expect(documentTitleKey("/privacy")).toBe("meta.title.privacy");
     expect(documentTitleKey("/terms/")).toBe("meta.title.terms");
     expect(documentTitleKey("/login")).toBe("meta.title.login");
@@ -17,7 +17,7 @@ describe("título da aba por idioma", () => {
     expect(documentTitleKey("/settings")).toBe("meta.title.home");
   });
 
-  it("as chaves existem nos 6 idiomas", () => {
+  it("the keys exist in all 6 languages", () => {
     const paths = ["/", "/privacy", "/terms", "/changelog", "/support", "/app", "/login", "/signup"];
     for (const locale of [pt, en, es, de, fr, it_] as Record<string, string>[]) {
       for (const path of paths) expect(locale[documentTitleKey(path)], path).toMatch(/eutimea/);

@@ -1,5 +1,5 @@
-// tests/recurrenceOrdinal.test.ts — regras de .ics e do Google que antes não cabiam (#75):
-// "2ª terça do mês", "última sexta", "dia 15", "último dia do mês" e "4ª quinta de novembro".
+// tests/recurrenceOrdinal.test.ts: .ics and Google rules that did not fit before (#75): "2nd Tuesday of the month",
+// "last Friday", "day 15", "last day of the month" and "4th Thursday of November".
 import { describe, expect, it } from "vitest";
 import { expandSeries, formatRrule, parseRrule } from "../shared/recurrence";
 import { parseIcs, serializeIcs } from "../shared/ics";
@@ -7,8 +7,8 @@ import { parseIcs, serializeIcs } from "../shared/ics";
 const dates = (start: string, value: string, from: string, to: string) =>
   expandSeries(start, parseRrule(value).rule, from, to).map((o) => o.date);
 
-describe("RRULE com ordinal, dia do mês e mês", () => {
-  it("2ª terça do mês", () => {
+describe("RRULE with ordinal, day of month and month", () => {
+  it("2nd Tuesday of the month", () => {
     expect(dates("2026-11-10", "FREQ=MONTHLY;BYDAY=2TU", "2026-11-01", "2027-02-28")).toEqual([
       "2026-11-10",
       "2026-12-08",
@@ -17,7 +17,7 @@ describe("RRULE com ordinal, dia do mês e mês", () => {
     ]);
   });
 
-  it("última sexta do mês, a cada 2 meses", () => {
+  it("last Friday of the month, every 2 months", () => {
     expect(dates("2026-11-27", "FREQ=MONTHLY;INTERVAL=2;BYDAY=-1FR", "2026-11-01", "2027-03-31")).toEqual([
       "2026-11-27",
       "2027-01-29",
@@ -25,7 +25,7 @@ describe("RRULE com ordinal, dia do mês e mês", () => {
     ]);
   });
 
-  it("dia 15 e último dia do mês", () => {
+  it("day 15 and last day of the month", () => {
     expect(dates("2026-11-15", "FREQ=MONTHLY;BYMONTHDAY=15,-1", "2026-11-01", "2027-02-28")).toEqual([
       "2026-11-15",
       "2026-11-30",
@@ -38,7 +38,7 @@ describe("RRULE com ordinal, dia do mês e mês", () => {
     ]);
   });
 
-  it("4ª quinta de novembro, todo ano", () => {
+  it("4th Thursday of November, every year", () => {
     expect(dates("2026-11-26", "FREQ=YEARLY;BYMONTH=11;BYDAY=4TH", "2026-01-01", "2028-12-31")).toEqual([
       "2026-11-26",
       "2027-11-25",
@@ -46,7 +46,7 @@ describe("RRULE com ordinal, dia do mês e mês", () => {
     ]);
   });
 
-  it("ida e volta pelo texto da regra, como o Google e o .ics gravam", () => {
+  it("round trip through the rule text, as Google and .ics write it", () => {
     for (const value of [
       "FREQ=MONTHLY;BYDAY=2TU",
       "FREQ=MONTHLY;INTERVAL=2;BYDAY=-1FR;COUNT=6",
@@ -62,13 +62,13 @@ describe("RRULE com ordinal, dia do mês e mês", () => {
     );
   });
 
-  it("o que ainda não cabe continua marcado como não suportado", () => {
+  it("what still does not fit stays marked as unsupported", () => {
     expect(parseRrule("FREQ=MONTHLY;BYSETPOS=-1;BYDAY=MO,TU,WE,TH,FR").supported).toBe(false);
     expect(parseRrule("FREQ=WEEKLY;BYDAY=2TU").supported).toBe(false);
     expect(parseRrule("FREQ=HOURLY").supported).toBe(false);
   });
 
-  it(".ics com ordinal entra com a regra e sai igual", () => {
+  it(".ics with ordinal imports with the rule and exports the same", () => {
     const ics = [
       "BEGIN:VCALENDAR",
       "BEGIN:VEVENT",
@@ -86,8 +86,8 @@ describe("RRULE com ordinal, dia do mês e mês", () => {
   });
 });
 
-describe("fuso com nome do Windows (Outlook)", () => {
-  it("E. South America Standard Time é São Paulo", () => {
+describe("time zone with a Windows name (Outlook)", () => {
+  it("E. South America Standard Time is São Paulo", () => {
     const ics = [
       "BEGIN:VCALENDAR",
       "BEGIN:VEVENT",

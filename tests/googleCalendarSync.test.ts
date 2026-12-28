@@ -10,10 +10,10 @@ afterEach(() => vi.unstubAllGlobals());
 const TOKEN_KEK = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=";
 
 describe("Google Calendar two-way sync", () => {
-  // Sem este caminho, uma falha transitória do Google saía como 502 no sync automático global.
-  // Toda abertura de tela voltava a disparar a mesma tentativa e enchia o console, embora os
-  // eventos já importados continuassem intactos no eutimea.
-  it("mantém os eventos locais disponíveis e adia novas tentativas automáticas depois de um patch inválido", async () => {
+  // Without this path, a transient Google failure came out as 502 in the global automatic sync. Every screen open
+  // fired the same attempt again and filled the console, although the already imported events remained intact in
+  // eutimea.
+  it("keeps local events available and delays new automatic attempts after an invalid patch", async () => {
     const env = {
       GOOGLE_CLIENT_ID: "google-client-test",
       GOOGLE_CLIENT_SECRET: "google-secret-test",
@@ -92,11 +92,11 @@ describe("Google Calendar two-way sync", () => {
     }
   });
 
-  // O sync só encosta em /calendars/primary/events — o calendar_id nasce 'primary' na migration
-  // 0036 e nada no código jamais escreve outro valor. Então pedir `calendar.events` (que alcança
-  // TODO calendário visível, inclusive os que outra pessoa compartilhou com quem conectou) é pedir
-  // mais do que se usa. `.owned` cobre o uso inteiro e é o que a tela de consentimento mostra.
-  it("pede só o calendário da própria pessoa, não todos os que ela enxerga", () => {
+  // Sync only touches /calendars/primary/events: calendar_id is born 'primary' in migration 0036 and nothing in the
+  // code ever writes another value. So asking for `calendar.events` (which reaches EVERY visible calendar,
+  // including those another person shared with whoever connected) is asking for more than is used. `.owned` covers
+  // the whole use and is what the consent screen shows.
+  it("asks only for the person's own calendar, not every one they can see", () => {
     const env = {
       GOOGLE_CLIENT_ID: "google-client-test",
       GOOGLE_CLIENT_SECRET: "google-secret-test",
@@ -114,14 +114,13 @@ describe("Google Calendar two-way sync", () => {
     ]);
   });
 
-  // O BUG QUE ISTO TRAVA (achado em 2026-08-11): `agenda_events.updated_at` convive em dois
-  // formatos — o DEFAULT do SQLite grava "2026-08-11 22:47:24" (espaço, sem fuso, mas UTC) e o
-  // PATCH da rota grava ISO com Z. `Date.parse` lê o primeiro como hora LOCAL, então em fuso
-  // NEGATIVO o carimbo do banco "acontece" horas mais tarde do que de fato aconteceu. Resultado:
-  // uma edição feita pouco depois do último sync parecia mais VELHA que ele e nunca subia pro
-  // Google — sem erro, sem aviso, a alteração só não chegava. Um teste que rode em UTC não vê
-  // nada disso, por isso este aqui força o fuso na comparação.
-  it("edição local sobe pro Google mesmo com os dois formatos de carimbo (fuso negativo)", async () => {
+  // THE BUG THIS LOCKS DOWN (found on 2026-08-11): `agenda_events.updated_at` lives in two formats: the SQLite
+  // DEFAULT writes "2026-08-11 22:47:24" (space, no time zone, but UTC) and the route's PATCH writes ISO with Z.
+  // `Date.parse` reads the first as LOCAL time, so in a NEGATIVE time zone the database timestamp "happens" hours
+  // later than it actually did. Result: an edit made shortly after the last sync looked OLDER than it and never
+  // went up to Google, with no error or warning, the change just did not arrive. A test running in UTC sees none of
+  // this, which is why this one forces the time zone in the comparison.
+  it("a local edit goes up to Google even with both timestamp formats (negative time zone)", async () => {
     const env = {
       GOOGLE_CLIENT_ID: "google-client-test",
       GOOGLE_CLIENT_SECRET: "google-secret-test",
@@ -162,17 +161,17 @@ describe("Google Calendar two-way sync", () => {
         }),
       );
 
-      // 1ª rodada: cria lá e grava o link com local_synced_at = updated_at do banco, que nasce no
-      // formato SEM fuso ("2026-08-11 22:47:24") — a metade "traiçoeira" da comparação.
+      // 1st round: creates there and writes the link with local_synced_at = the database updated_at, which is born
+      // in the format WITHOUT time zone ("2026-08-11 22:47:24"), the "treacherous" half of the comparison.
       const primeira = await h.request(user.token, "POST", "/api/google-calendar/sync", {});
       expect(primeira.json.pushed).toBe(1);
       const link = await h.db
         .prepare("SELECT local_synced_at FROM google_calendar_event_links WHERE user_id = ?1")
         .bind(user.id)
         .first<{ local_synced_at: string }>();
-      expect(link!.local_synced_at).not.toMatch(/[Zz]$/); // é mesmo o formato sem fuso
+      expect(link!.local_synced_at).not.toMatch(/[Zz]$/); // it really is the format without time zone
 
-      // a pessoa edita: a rota grava ISO com Z, MINUTOS depois — mais novo, sem sombra de dúvida.
+      // the person edits: the route writes ISO with Z, MINUTES later: newer, beyond any doubt.
       const carimboDoLink = link!.local_synced_at.replace(" ", "T");
       const depois = new Date(Date.parse(`${carimboDoLink}Z`) + 60_000).toISOString();
       await h.request(user.token, "PATCH", `/api/agenda/events/${localId}`, { title: "Editado no eutimea" });
@@ -180,7 +179,7 @@ describe("Google Calendar two-way sync", () => {
 
       const segunda = await h.request(user.token, "POST", "/api/google-calendar/sync", {});
       expect(segunda.status).toBe(200);
-      expect(segunda.json.pushed).toBe(1); // antes: 0 em qualquer fuso negativo
+      expect(segunda.json.pushed).toBe(1); // before: 0 in any negative time zone
       expect(patched[0]).toMatchObject({ summary: "Editado no eutimea" });
     } finally {
       await h.dispose();
@@ -291,10 +290,10 @@ describe("Google Calendar two-way sync", () => {
         title: "Editado no eutimea",
       });
       expect(edited.status).toBe(200);
-      // O carimbo sai do PRÓPRIO link, um minuto adiante. Antes era a literal
-      // '2026-08-12T00:00:00.000Z': o relógio alcançou a data e o "mais novo que o sync" virou
-      // "mais velho" — o teste passou a falhar sozinho, sem ninguém tocar no código. Data
-      // absoluta em teste tem prazo de validade.
+      // The timestamp comes from the link ITSELF, one minute ahead. Previously it was the literal
+      // '2026-08-12T00:00:00.000Z': the clock reached the date and "newer than the sync" became "older", so the
+      // test started failing on its own, without anyone touching the code. An absolute date in a test has an expiry
+      // date.
       const sincronizadoEm = link!.local_synced_at.replace(" ", "T");
       const depoisDoSync = new Date(Date.parse(`${sincronizadoEm}Z`) + 60_000).toISOString();
       await h.db.prepare("UPDATE agenda_events SET updated_at = ?1 WHERE id = ?2").bind(depoisDoSync, localId).run();
@@ -302,9 +301,9 @@ describe("Google Calendar two-way sync", () => {
       const updated = await h.request(user.token, "POST", "/api/google-calendar/sync", {});
       expect(updated.status).toBe(200);
       expect(updated.json.pushed).toBe(1);
-      // Evento sem lembrete NOSSO não manda o do Google calar a boca: `useDefault: true` deixa
-      // valer o alarme que a pessoa configurou lá. Impor `overrides: []` silenciaria, na conta
-      // dela, avisos que ela nunca nos pediu para desligar.
+      // An event without OUR reminder does not tell Google's to shut up: `useDefault: true` lets the alarm the
+      // person configured there apply. Imposing `overrides: []` would silence, in their account, notices they never
+      // asked us to turn off.
       expect(patchedBodies[0]).toMatchObject({
         summary: "Editado no eutimea",
         reminders: { useDefault: true },
@@ -530,12 +529,12 @@ describe("Google Calendar two-way sync", () => {
     }
   });
 
-  // Conta sem fuso salvo (legado, ou cadastro que não mandou): antes daqui o código caía em "UTC"
-  // e seguia em frente. Isso escrevia recorrência errada no calendário DA PESSOA — a API do Google
-  // expande a série no `timeZone` que a gente manda — e ainda persistia "UTC" em
-  // `agenda_events.time_zone`, que o CONTRACTS §7 proíbe reinterpretar depois. Recusar é a
-  // resposta: falhar aqui é visível, escrever errado num sistema de terceiro não é.
-  it("recusa sincronizar quando a conta não tem fuso — em vez de fingir que é UTC", async () => {
+  // Account without a saved time zone (legacy, or a sign-up that did not send one): before this the code fell back
+  // to "UTC" and carried on. That wrote wrong recurrence into the PERSON'S calendar (the Google API expands the
+  // series in the `timeZone` we send) and also persisted "UTC" in `agenda_events.time_zone`, which CONTRACTS §7
+  // forbids reinterpreting later. Refusing is the answer: failing here is visible, writing wrong in a third-party
+  // system is not.
+  it("refuses to sync when the account has no time zone, instead of pretending it is UTC", async () => {
     const env = {
       GOOGLE_CLIENT_ID: "google-client-test",
       GOOGLE_CLIENT_SECRET: "google-secret-test",
@@ -560,16 +559,16 @@ describe("Google Calendar two-way sync", () => {
       expect((await h.request(user.token, "POST", "/api/google-calendar/sync", {})).status).toBe(502);
       const status = await h.request(user.token, "GET", "/api/google-calendar/status");
       expect(status.json.error).toBe("google_time_zone_unknown");
-      // não é caso de reconectar: a autorização está boa, falta o fuso
+      // not a case for reconnecting: the authorization is fine, the time zone is missing
       expect(status.json.needs_reconnect).toBe(false);
     } finally {
       await h.dispose();
     }
   });
 
-  // O mesmo vale pro fuso CORROMPIDO: salvo, mas não é um nome IANA. Ausente e inválido não
-  // compartilham caminho por acaso — o segundo é dado estragado e merece o mesmo freio.
-  it("recusa sincronizar quando o fuso salvo é lixo", async () => {
+  // The same goes for a CORRUPTED time zone: saved, but not an IANA name. Missing and invalid do not share a path
+  // by accident: the second is damaged data and deserves the same brake.
+  it("refuses to sync when the saved time zone is garbage", async () => {
     const env = {
       GOOGLE_CLIENT_ID: "google-client-test",
       GOOGLE_CLIENT_SECRET: "google-secret-test",
@@ -595,19 +594,19 @@ describe("Google Calendar two-way sync", () => {
     }
   });
 
-  // SENTINELA (2026-08-26) — a recusa da cifra não é falha da conexão com o Google.
+  // SENTINEL (2026-08-26): a refusal from encryption is not a failure of the Google connection.
   //
-  // O catch de POST /sync excetuava só `google_not_connected` e mandava todo o resto pro 502
-  // `google_sync_failed`. ContentCryptoUnavailableError é um Error com essa mensagem, então caía
-  // ali — e o app.onError, que existe pra virar 503 com erro ESTÁVEL e copy nos 6 idiomas ("nada
-  // foi apagado, é temporário"), nunca via o erro. A pessoa era mandada reconectar uma conta que
-  // está perfeitamente conectada.
+  // The POST /sync catch only excepted `google_not_connected` and sent everything else to the 502
+  // `google_sync_failed`. ContentCryptoUnavailableError is an Error with that message, so it fell there, and
+  // app.onError, which exists to turn it into a 503 with a STABLE error and copy in the 6 languages ("nothing was
+  // deleted, it is temporary"), never saw the error. The person was told to reconnect an account that is perfectly
+  // connected.
   //
-  // O caso é montado de propósito com fonte válida E fuso válido: são as duas guardas que rodam
-  // ANTES do getOrCreateDek (lib/googleCalendar.ts:419 e :431), e as duas também terminam em 502.
-  // Asserir só o status faria o teste passar provando o vizinho — é por isso que a asserção é
-  // sobre o CÓDIGO do erro, e o teste irmão logo acima prova que o 502 do fuso continua de pé.
-  it("KEK ausente no sync: 503 encrypted_content_unavailable, não 502 de conexão", async () => {
+  // The case is set up on purpose with a valid source AND a valid time zone: they are the two guards that run
+  // BEFORE getOrCreateDek (lib/googleCalendar.ts:419 and :431), and both also end in 502. Asserting only the status
+  // would make the test pass by proving the neighbor, which is why the assertion is on the error CODE, and the
+  // sibling test right above proves the time zone 502 still stands.
+  it("KEK missing on sync: 503 encrypted_content_unavailable, not a connection 502", async () => {
     const KEK = randomBytes(32).toString("base64");
     const ADMIN_SECRET = `segredo-sync-${randomBytes(8).toString("hex")}`;
     const env = {
@@ -629,8 +628,8 @@ describe("Google Calendar two-way sync", () => {
       const user = await h.createUser("Cifra sumida", { timeZone: "America/Sao_Paulo" });
       const source = await h.request(user.token, "POST", "/api/sources", { type: "calendar", title: "Agenda" });
       const sourceId = source.json.source.id as string;
-      // um evento cifrado garante que esta conta JÁ tem DEK — é o que faz getOrCreateDek recusar
-      // quando a chave some, em vez de tratar como "conta sem cifra".
+      // an encrypted event guarantees this account ALREADY has a DEK: that is what makes getOrCreateDek refuse when
+      // the key disappears, instead of treating it as "account without encryption".
       expect(
         (
           await h.request(user.token, "POST", "/api/agenda/events", {
@@ -654,7 +653,7 @@ describe("Google Calendar two-way sync", () => {
         vi.fn(async () => Response.json({ access_token: "access-token" })),
       );
 
-      // isolate novo não teria cache de DEK; sem isto a chave já resolvida mascararia o cenário
+      // a new isolate would have no DEK cache; without this the already resolved key would mask the scenario
       __resetCryptoCachesForTests();
 
       const res = await h.requestWithEnv(
@@ -671,7 +670,7 @@ describe("Google Calendar two-way sync", () => {
     }
   });
 
-  it("não importa lembretes do Google Calendar como remind_days por e-mail", async () => {
+  it("does not import Google Calendar reminders as email remind_days", async () => {
     const env = {
       GOOGLE_CLIENT_ID: "google-client-test",
       GOOGLE_CLIENT_SECRET: "google-secret-test",

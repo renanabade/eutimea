@@ -1,9 +1,9 @@
 import "@/components/DoneItem.css";
-// src/features/today/TodayCard.tsx — os cards do Today.
-//   RhythmHero  → o coração: um card por PERÍODO (manhã/tarde/noite), cada um com seu TOM,
-//                 sem horário, com "+ adicionar" por período (ARCHITECTURE §6).
-//   SourceCard  → "no restante do dia": as demais fontes, lista plana com check na cor da fonte.
-// O riscável é por atributo (.eut-item[data-done]); o "done" vem das chaves do servidor.
+// src/features/today/TodayCard.tsx: the Today cards.
+//  RhythmHero → the heart: one card per PERIOD (morning/afternoon/evening), each with its own TONE, without time,
+//  with "+ add" per period (ARCHITECTURE §6).
+//  SourceCard → "rest of the day": the other sources, flat list with a check in the source color.
+// The crossable state is by attribute (.eut-item[data-done]); "done" comes from the server keys.
 
 import { displaySourceTitle } from "@/lib/sourceTitle";
 import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
@@ -44,10 +44,11 @@ interface SharedProps {
   onToggle: (key: string, next: boolean) => void;
 }
 
-/** Cabeçalho de card de fonte: ícone de linha + título em caixa natural.
-    A régua abaixo já leva a COR da fonte; repetir um ponto colorido deixava o cabeçalho
-    com a gramática genérica ponto + ícone + versalete. */
-/** O gesto de recolher, quando existe. Ver src/lib/todayCollapsed.ts pro porquê do "nunca sozinho". */
+/**
+ * Source card header: line icon + title in natural case. The rule below already carries the source COLOR; repeating
+ * a colored dot left the header with the generic grammar dot + icon + small caps.
+ */
+/** The collapse gesture, when it exists. See src/lib/todayCollapsed.ts for why "never by itself". */
 interface Fold {
   collapsed: boolean;
   onToggle: () => void;
@@ -84,7 +85,7 @@ function CardHead({
             <PeopleGlyph size={12} />
           </span>
         )}
-        {/* Card fora da grade (Avulsas): arrastar e fixar não teriam efeito. */}
+        {/* Card outside the grid (Loose items): dragging and pinning would have no effect. */}
         {!fixed && (
           <span className="eut-card-order-controls">
             <button
@@ -116,7 +117,7 @@ function CardHead({
                 <path d="M5 2.5h6l-1 4 2 2v1H4v-1l2-2zM8 9.5v4" />
               </svg>
             </button>
-            {/* Sai do Hoje (por pessoa) e vai para "Ocultados", no fim do Hoje, de onde volta. */}
+            {/* Leaves Today (per person) and goes to "Hidden", at the end of Today, from where it comes back. */}
             <button
               type="button"
               className="eut-card-pin eut-card-hide"
@@ -133,25 +134,25 @@ function CardHead({
             </button>
           </span>
         )}
-        {/* Só aparece com o card inteiro feito, e só porque a pessoa clica. Texto (não ícone-só)
-            porque o gesto é raro e precisa se explicar; visível no toque, nunca só no hover. */}
+        {/* Only appears with the whole card done, and only because the person clicks. Text (not icon-only)
+           because the gesture is rare and needs to explain itself; visible on touch, never only on hover. */}
         {fold && (
           <button type="button" className="eut-card-fold" aria-expanded={!fold.collapsed} onClick={fold.onToggle}>
             {fold.collapsed ? t("today.unfold") : t("today.fold")}
           </button>
         )}
       </div>
-      {/* ETAPA 4: o filete vira a borda de cima do painel (today.module.css cuida da posição/altura);
-          aqui só entra a cor real da fonte, sem a mistura diluída que servia à régua antiga. */}
+      {/* STAGE 4: the rule becomes the panel's top border (today.module.css handles position/height); only the
+         real source color goes in here, without the diluted mix that served the old rule. */}
       <span className="eut-source-divider" style={{ "--cat-color": color } as CSSProperties} />
     </>
   );
 }
 
 /**
- * O recolher de UM card: só é oferecido com tudo feito, e o estado guardado só vale enquanto
- * continuar assim. Se algo volta a ficar aberto (desmarcou, entrou linha nova), o card reabre
- * sozinho — recolhido nunca esconde trabalho que ainda espera. Ver src/lib/todayCollapsed.ts.
+ * Collapsing ONE card: only offered with everything done, and the stored state only holds while it stays that way.
+ * If something becomes open again (unchecked, a new row came in), the card reopens by itself: collapsed never hides
+ * work that is still waiting. See src/lib/todayCollapsed.ts.
  */
 function useFold(sourceId: string, allDone: boolean): { collapsed: boolean; fold?: Fold } {
   const { isCollapsed, toggle } = useTodayCollapsed();
@@ -160,22 +161,22 @@ function useFold(sourceId: string, allDone: boolean): { collapsed: boolean; fold
   return { collapsed: isCollapsed(sourceId), fold: { collapsed: isCollapsed(sourceId), onToggle } };
 }
 
-/** Período → tom (DESIGN_HOOKS / referência Today): manhã=tranquilo, tarde=foco, noite=leve. */
+/** Period → tone (DESIGN_HOOKS / Today reference): morning=tranquilo, afternoon=foco, evening=leve. */
 const TONE_BY_MOMENT: Record<Moment, string> = {
   manha: "tranquilo",
   tarde: "foco",
   noite: "leve",
 };
 
-/** Cor da fonte: a do usuário (--cat-color) ou um fallback da paleta sugerida por posição. */
+/** Source color: the user's (--cat-color) or a fallback from the suggested palette by position. */
 export function sourceColor(source: SourceWithItems): string {
   return source.color || `var(--cat-${(source.position % 7) + 1})`;
 }
 
-// ASSENTO PERMANENTE (D4) — evolução do refino 1a. A intenção segue: fonte sem nada hoje NÃO some
-// (some ensinava "essa fonte não existe" — o bug do dia parcial). Mas o ASSENTO deixou de ser um
-// card oco: virou uma LINHA na seção "Livre hoje" (ver LivreHoje/FreeRow acima), calma e clicável.
-// FREE_KEY dá o status curto por tipo (só onde fala algo; list/cycle/planner ficam só com o nome).
+// PERMANENT SEAT (D4): evolution of refinement 1a. The intention remains: a source with nothing today does NOT
+// disappear (disappearing taught "this source does not exist", the partial day bug). But the SEAT stopped being a
+// hollow card: it became a ROW in the "Free today" section (see LivreHoje/FreeRow above), calm and clickable.
+// FREE_KEY gives the short status per type (only where it says something; list/cycle/planner show only the name).
 const FREE_KEY: Partial<Record<SourceWithItems["type"], string>> = {
   tasks: "today.free.tasks",
   calendar: "today.free.calendar",
@@ -185,12 +186,11 @@ const FREE_KEY: Partial<Record<SourceWithItems["type"], string>> = {
   timetable: "today.free.timetable",
 };
 
-// ---------------------------------------------------------------------------
-// LIVRE HOJE (refino 1a · híbrido — decisão unânime das 6 personas). Fonte sem nada hoje NÃO vira
-// card oco: vira uma LINHA calma (ponto na cor + nome + status curto quando fala algo), agrupada
-// numa só seção. A LINHA INTEIRA é a porta (abre a fonte) com ↗ visível — nunca só-no-hover, pra
-// a pessoa abrir dali sem fuçar em Áreas (medo do dono + guardrail: a ação não some no toque).
-// ---------------------------------------------------------------------------
+// FREE TODAY (refinement 1a · hybrid, unanimous decision of the 6 personas). A source with nothing today does NOT
+// become a hollow card: it becomes a calm ROW (color dot + name + short status when it says something), grouped in
+// a single section. The WHOLE ROW is the door (opens the source) with a visible ↗, never hover-only, so the person
+// can open from there without digging through Areas (owner's fear + guardrail: the action does not disappear on
+// touch).
 export function LivreHoje({ sources, agendaDoor }: { sources: SourceWithItems[]; agendaDoor?: boolean }) {
   const { t } = useTranslation();
   if (sources.length === 0 && !agendaDoor) return null;
@@ -208,9 +208,9 @@ export function LivreHoje({ sources, agendaDoor }: { sources: SourceWithItems[];
           .map((s) => (
             <FreeRow key={s.id} source={s} />
           ))}
-        {/* Teste geral 2026-07: a Agenda tem que aparecer DESDE O INÍCIO — antes, a fonte calendar
-            só nascia ao abrir a aba, e o Hoje ficava sem a porta. Sem fonte ainda, esta linha
-            leva à aba (que cria o singleton na 1ª visita). */}
+        {/* General test 2026-07: the Calendar must appear FROM THE START: before, the calendar source was only
+           born on opening the tab, and Today had no door. Without a source yet, this row leads to the tab (which
+           creates the singleton on the 1st visit). */}
         {agendaDoor && (
           <Link to="/calendar" className="eut-free-row">
             <span className="eut-free-dot" style={{ background: "var(--accent)" }} aria-hidden="true" />
@@ -229,7 +229,7 @@ export function LivreHoje({ sources, agendaDoor }: { sources: SourceWithItems[];
 function FreeRow({ source }: { source: SourceWithItems }) {
   const { t } = useTranslation();
   const color = sourceColor(source);
-  const statusKey = FREE_KEY[source.type]; // undefined p/ list/cycle/planner → só o nome (o header já diz "livre")
+  const statusKey = FREE_KEY[source.type]; // undefined for list/cycle/planner → only the name (the header already says "free")
   const inner = (
     <>
       <span className="eut-free-dot" style={{ background: color }} aria-hidden="true" />
@@ -259,9 +259,7 @@ function FreeRow({ source }: { source: SourceWithItems }) {
   );
 }
 
-// ---------------------------------------------------------------------------
-// RITMO (herói)
-// ---------------------------------------------------------------------------
+// RHYTHM (hero)
 export function RhythmHero({
   source,
   lines,
@@ -272,14 +270,13 @@ export function RhythmHero({
   const { t } = useTranslation();
   const noPeriod = lines.filter((l) => !l.moment);
 
-  // Sem quick-add nos cards: adicionar aqui gravaria CONFIGURAÇÃO semanal sem a pessoa
-  // perceber (decisão do autor 2026-07-02). Estruturar o ritmo é na página dele → link abaixo.
-  // Momento que JÁ PASSOU recua de leve (nunca reordena, nunca vermelho — o dia flui).
+  // No quick-add on the cards: adding here would write weekly CONFIGURATION without the person noticing (product
+  // decision 2026-07-02). Structuring the rhythm is on its own page → link below. A moment that has ALREADY PASSED
+  // recedes slightly (never reorders, never red: the day flows).
   return (
     <div className="eut-rhythm-block">
-      {/* cabeçalho do bloco: identidade + a porta pra estruturar, na mesma linha, régua abaixo
-        (rework 2026-09-01 — a porta morava solta no rodapé; agora fecha o cabeçalho, como o
-        resto das seções da página). */}
+      {/* block header: identity + the door to structure, on the same line, rule below (2026-09-01 rework: the
+         door lived loose in the footer; now it closes the header, like the rest of the page's sections). */}
       <div className="eut-rhythm-id">
         <span className="eut-rhythm-id-icon" style={{ color: sourceColor(source) }} aria-hidden="true">
           <SourceIcon type="rhythm" size={13} />
@@ -302,7 +299,7 @@ export function RhythmHero({
           const items = lines.filter((l) => l.moment === m);
           const isNow = m === nowMoment;
           const isPast = nowMoment != null && MOMENTS.indexOf(m) < MOMENTS.indexOf(nowMoment);
-          // momento completo "assenta": um ✓ quieto no rótulo — informação, nunca fanfarra
+          // a complete moment "settles": a quiet ✓ on the label: information, never fanfare
           const settled = items.length > 0 && items.every((l) => isDone(l.source_key));
           return (
             <article
@@ -329,9 +326,9 @@ export function RhythmHero({
                 {isNow && <span className="eut-rhythm-now">· {t("today.nowTag")}</span>}
               </div>
               {items.length === 0 ? (
-                // Período sem nada hoje: a moldura ficava com o rótulo boiando e mais nada — o
-                // elemento mais visível da tela com o pior acabamento, justo nos dias parciais,
-                // que são o caso comum. Uma linha quieta fecha o card sem cobrar nada.
+                // Period with nothing today: the frame had the label floating and nothing else, the most visible
+                // element on the screen with the worst finish, precisely on partial days, which are the common
+                // case. A quiet line closes the card without demanding anything.
                 <p className="eut-rhythm-empty">{t("today.rhythmEmptyPeriod")}</p>
               ) : (
                 items.map((line) => (
@@ -349,8 +346,8 @@ export function RhythmHero({
         })}
 
         {noPeriod.length > 0 ? (
-          // 4ª moldura fecha o acorde do dia (v4 R1): --tone-livre, nunca mais a cara
-          // de "desligada". Copy segue "Sem período" até o autor decidir "O dia todo".
+          // 4th frame closes the chord of the day (v4 R1): --tone-livre, never again the "turned off" look. Copy
+          // stays "No period" until it is decided whether to use "All day".
           <article className="eut-rhythm-card">
             <div className="eut-rhythm-head">
               <span
@@ -385,13 +382,13 @@ export function RhythmItem({
   onToggle,
 }: {
   line: TodayLine;
-  tone: string | null; // null = sem período (cor neutra)
+  tone: string | null; // null = no period (neutral color)
   done: boolean;
   onToggle: () => void;
 }) {
   const accent = tone ? `var(--tone-${tone})` : "var(--accent)";
-  // PR1 (handoff refino): o item do ritmo vira LINHA única — nome + hora na mesma baseline,
-  // check à direita. A régua por item saiu (o tom já vive na borda/fundo do card do período).
+  // PR1 (handoff refinement): the rhythm item becomes a single ROW: name + time on the same baseline, check on the
+  // right. The per-item rule left (the tone already lives in the period card's border/background).
   return (
     <label className="eut-rhythm-item eut-item" data-done={done ? "1" : "0"}>
       <input type="checkbox" className="eut-check-input" checked={done} onChange={onToggle} />
@@ -406,9 +403,7 @@ export function RhythmItem({
   );
 }
 
-// ---------------------------------------------------------------------------
-// FONTE (no restante do dia)
-// ---------------------------------------------------------------------------
+// SOURCE (rest of the day)
 export function SourceCard({
   source,
   lines,
@@ -416,8 +411,8 @@ export function SourceCard({
   onToggle,
   onFree,
 }: SharedProps & { source: SourceWithItems; lines: TodayLine[]; onFree?: (id: string, free: boolean) => void }) {
-  // Estudos (planner) tem card próprio: as aulas e os itens de hoje, com o sussurro da revisão
-  // (disciplina · d+N). Delega ANTES de qualquer hook deste card.
+  // Studies (planner) has its own card: today's classes and items, with the review whisper (subject · d+N).
+  // Delegates BEFORE any hook of this card.
   if (source.type === "planner") {
     return <StudyTodayCard source={source} lines={lines} isDone={isDone} onToggle={onToggle} onFree={onFree} />;
   }
@@ -427,14 +422,15 @@ export function SourceCard({
   const today = useToday();
   const timetableToday = timetableForDate(source.config, today);
   const temporal = useAccountTemporal();
-  // Quick-add só onde um item "solto" APARECE de fato: list (reset diário) e rhythm (cai no
-  // "sem período"). Em cycle/planner, item sem dow/data não aparece em lugar NENHUM (buraco
-  // negro de dado) → o card leva pra página da fonte, onde a criação pede os campos certos.
+  // Quick-add only where a "loose" item actually APPEARS: list (daily reset) and rhythm (falls into "no period").
+  // In cycle/planner, an item without dow/date appears NOWHERE (data black hole) → the card leads to the source
+  // page, where creation asks for the right fields.
   const canQuickAdd = source.type === "list" || source.type === "rhythm";
-  // Avulsas do dia: o card fica no Hoje mesmo vazio, e cada item vale só para hoje.
+  // Loose items of the day: the card stays in Today even when empty, and each item applies only to today.
   const scratch = source.type === "list" && source.config.daily_scratch === true;
 
-  // Livre hoje (D4 preservado — a fonte NÃO some, migra pra lista "Livre hoje"): reporta e sai daqui.
+  // Free today (D4 preserved: the source does NOT disappear, it migrates to the "Free today" list): reports and
+  // leaves here.
   const nothingToday = !scratch && lines.length === 0 && timetableToday.length === 0;
   useEffect(() => {
     onFree?.(source.id, nothingToday);
@@ -498,12 +494,10 @@ export function SourceCard({
   );
 }
 
-// ---------------------------------------------------------------------------
-// ESTUDOS (planner) — as aulas e os itens de HOJE, só do período em vigor. A revisão carrega um
-// sussurro calmo: disciplina · d+N (FE3). O que passou fica em "Ficou para trás", uma vez só, e as
-// revisões mais antigas em "Para retomar", na página. Chave por (data, item), a MESMA da página do
-// Estudos, então marcar aqui ou lá bate na mesma linha (CONTRACTS §1–2).
-// ---------------------------------------------------------------------------
+// STUDIES (planner): TODAY's classes and items, only from the current term. A review carries a calm whisper:
+// subject · d+N (FE3). What has passed stays in "Left behind", only once, and older reviews in "To pick back up",
+// on the page. Key by (date, item), the SAME as the Studies page, so checking here or there hits the same row
+// (CONTRACTS §1–2).
 interface PlannerDiscipline {
   key: string;
   label: string;
@@ -528,12 +522,12 @@ export function StudyTodayCard({
   const discLabel = (k: unknown): string => disciplines.find((d) => d.key === k)?.label ?? "";
   const itemById = new Map(source.items.map((it) => [it.id, it]));
 
-  // GRADE DA SEMANA — as aulas de hoje, no topo do card. São INFORMAÇÃO, não item marcável:
-  // aula não se "conclui", e um check por aula viraria controle de presença — placar. Por isso
-  // não têm chave de conclusão nem entram em `lines`.
+  // WEEK TIMETABLE: today's classes, at the top of the card. They are INFORMATION, not a checkable item: a class is
+  // not "completed", and a check per class would become attendance control, a scoreboard. So they have no
+  // completion key and do not enter `lines`.
   const classesToday = timetableForDate(source.config, today);
 
-  // livre hoje (nada hoje E nenhuma aula): reporta e migra pra lista "Livre hoje".
+  // free today (nothing today AND no class): reports and migrates to the "Free today" list.
   const nothingToday = lines.length === 0 && classesToday.length === 0;
   useEffect(() => {
     onFree?.(source.id, nothingToday);
@@ -568,7 +562,7 @@ export function StudyTodayCard({
         const done = isDone(key);
         const it = itemById.get(line.item_id);
         const rev = it ? revOf(it) : null;
-        // FE3: a revisão carrega o contexto metacognitivo (disciplina · d+N). Item comum de hoje: só o título.
+        // FE3: the review carries the metacognitive context (subject · d+N). A common item of today: title only.
         let whisper = "";
         if (it && rev) {
           const bits: string[] = [];
@@ -598,16 +592,16 @@ export function StudyTodayCard({
   );
 }
 
-// ---------------------------------------------------------------------------
-// TAREFAS (board) — abertas de hoje, calmo, com atalho pro quadro.
-// Feita NÃO evapora no toque: fica riscada até sair da tela (só escondemos as que
-// JÁ estavam feitas quando a tela abriu). O "→" leva ao board, onde mora o editor.
-// ---------------------------------------------------------------------------
+// TASKS (board): today's open ones, calm, with a shortcut to the board. A done one does NOT evaporate on touch: it
+// stays crossed out until it leaves the screen (we only hide those that were ALREADY done when the screen opened).
+// The "→" leads to the board, where the editor lives.
 const TASKS_TODAY_CAP = 6;
 
-/** Agrupa as linhas pela seção do quadro, na ordem em que aparecem. Uma seção só: sem cabeçalho. */
-/** As abas do quadro que têm algo nas linhas de hoje, na ordem em que aparecem. O Hoje usa isto
- *  para dar um cartão a cada aba quando há mais de uma (TodayPage). */
+/** Groups the rows by the board section, in the order they appear. A single section: no header. */
+/**
+ * The board tabs that have something in today's rows, in the order they appear. Today uses this to give each tab a
+ * card when there is more than one (TodayPage).
+ */
 export function taskSectionsToday(
   source: SourceWithItems,
   lines: TodayLine[],
@@ -651,10 +645,12 @@ export function TasksTodayCard({
   source: SourceWithItems;
   lines: TodayLine[];
   ready: boolean;
-  /** Este card É o quadro que a aba /tasks abre? Quem decide é o Hoje (TodayPage), que enxerga
-   *  a rotina ativa. Falso = quadro compartilhado ou de outra rotina: o link vai pra fonte. */
+  /**
+   * Is this card the board the /tasks tab opens? Today (TodayPage) decides, since it sees the active routine. False
+   * = shared board or from another routine: the link goes to the source.
+   */
   isPrimary: boolean;
-  /** Cartão de UMA aba do quadro: o título é o nome da aba e a dobra é própria. */
+  /** Card of ONE board tab: the title is the tab name and the fold is its own. */
   section?: { id: string; label: string };
   onFree?: (id: string, free: boolean) => void;
 }) {
@@ -663,15 +659,16 @@ export function TasksTodayCard({
   const cardId = section ? `${source.id}:${section.id}` : source.id;
   const addItem = useAddItem(source.id);
   const updateItem = useUpdateItem(source.id);
-  // Arrastar para a esquerda leva a tarefa para a lixeira do quadro (restaurável em Tarefas).
-  // No lugar dela fica um "Desfazer" até o card remontar.
+  // Swipe left sends the task to the board trash (restorable in Tasks). In its place stays an "Undo" until the card
+  // remounts.
   const [trashed, setTrashed] = useState<{ itemId: string; title: string; payload: Record<string, unknown> } | null>(
     null,
   );
 
-  // Concluída some do Hoje. Só fica no lugar, riscada, a que a pessoa acabou de marcar AQUI, e só
-  // até o dia virar. Antes era uma foto das concluídas na montagem: com o app aberto de um dia pro
-  // outro (ou com a réplica local chegando depois da foto) as riscadas ficavam lá pra sempre.
+  // A completed one disappears from Today. Only the one the person has just checked HERE stays in place, crossed
+  // out, and only until the day rolls over. Before, it was a snapshot of completed ones at mount: with the app open
+  // from one day to the next (or with the local replica arriving after the snapshot) the crossed-out ones stayed
+  // there forever.
   const day = isoDay(useToday());
   const justDone = useRef<{ day: string; keys: Set<string> }>({ day, keys: new Set() });
   if (justDone.current.day !== day) justDone.current = { day, keys: new Set() };
@@ -682,11 +679,11 @@ export function TasksTodayCard({
     onToggle(key, next);
   };
 
-  // A ordem vem PRONTA do motor (shared/engines · caso `tasks`): tarefa com data de hoje/de antes
-  // na frente, depois as sem data na ordem do quadro. Substituiu o sort por "urgente" (T2,
-  // 2026-07-18), que era o tom — uma palavra descritiva — fazendo as vezes de prioridade: o que
-  // decide a frente da fila é um FATO (o dia que a pessoa marcou), não um humor.
-  // Escolha do que entra no Hoje: com alguma tarefa fixada, ficam só as fixadas e as com data.
+  // The order comes READY from the engine (shared/engines, `tasks` case): tasks dated today or earlier first, then
+  // the undated ones in board order. Replaced the sort by "urgente" (T2, 2026-07-18), which was the tone, a
+  // descriptive word, acting as priority: what decides the front of the queue is a FACT (the day the person
+  // marked), not a mood. Choice of what enters Today: with any pinned task, only the pinned and the dated ones
+  // stay.
   const itemById = new Map(source.items.map((item) => [item.id, item]));
   const anyPinned = source.items.some(
     (item) => item.payload.today === true && (item.payload.state ?? "active") === "active",
@@ -699,14 +696,14 @@ export function TasksTodayCard({
     : lines;
   const visible = chosen.filter((l) => !isDone(l.source_key) || kept.has(l.source_key));
   const open = visible.filter((l) => !isDone(l.source_key));
-  // Livre hoje (nada aberto): reporta quando os dados carregaram e migra pra lista "Livre hoje".
+  // Free today (nothing open): reports when the data has loaded and migrates to the "Free today" list.
   useEffect(() => {
     if (ready) onFree?.(cardId, visible.length === 0);
   }, [ready, visible.length, cardId, onFree]);
   const { collapsed, fold } = useFold(cardId, visible.length > 0 && open.length === 0);
   if (visible.length === 0 && !trashed) return null;
 
-  // o cap vale pras ABERTAS; a recém-riscada permanece no lugar
+  // the cap applies to the OPEN ones; the just-crossed one stays in place
   let openShown = 0;
   const shown = visible.filter((l) => {
     if (isDone(l.source_key)) return true;
@@ -787,7 +784,7 @@ export function TasksTodayCard({
           </button>
         </p>
       )}
-      {/* T3 (GTD): capturar sem fricção — a tarefa nasce aqui e mora no quadro */}
+      {/* T3 (GTD): capture without friction: the task is born here and lives on the board */}
       {!collapsed && (
         <QuickAdd
           placeholder={t("tasks.titlePlaceholder")}
@@ -795,10 +792,10 @@ export function TasksTodayCard({
           onAdd={(title) => addItem.mutateAsync({ title, kind: "task", payload: { state: "active" } })}
         />
       )}
-      {/* o quadro tem lar próprio (/tasks) — a rota genérica era chrome sem o board (GTD, análise
-          2026-07-18). Mas /tasks abre UM quadro só: o próprio, da rotina ativa. Quando este card
-          não é esse (compartilhado comigo, ou de outra rotina), o link tem que ir à fonte, senão
-          leva pra um quadro sem a tarefa que a pessoa acabou de escrever aqui. */}
+      {/* the board has its own home (/tasks): the generic route was chrome without the board (GTD, 2026-07-18
+         analysis). But /tasks opens ONE board only: the own one, of the active routine. When this card is not
+         that one (shared with me, or from another routine), the link must go to the source, otherwise it leads
+         to a board without the task the person has just written here. */}
       {!collapsed &&
         (isPrimary ? (
           <Link to="/tasks" className="eut-card-link eut-pill-quiet">
@@ -813,11 +810,9 @@ export function TasksTodayCard({
   );
 }
 
-// ---------------------------------------------------------------------------
-// ACADEMIA / TREINOS — o "próximo" da rotação (ou o treino fixo do dia).
-// Lê todas as done-keys p/ derivar o ponteiro da sequência (shared/workout.ts). No modo fixo,
-// renderiza null nos dias sem treino (descanso) — não polui o Today.
-// ---------------------------------------------------------------------------
+// GYM / WORKOUTS: the "next" of the rotation (or the fixed workout of the day). Reads all done-keys to derive the
+// sequence pointer (shared/workout.ts). In fixed mode, renders null on days without a workout (rest): does not
+// clutter Today.
 export function WorkoutTodayCard({
   source,
   date,
@@ -828,23 +823,23 @@ export function WorkoutTodayCard({
   const { data: doneKeys } = useDoneKeys("");
 
   const lines = workoutForDate(source, source.items, doneKeys ?? new Set(), date);
-  // Conclusão única: o Hoje conclui pelo mesmo caminho da página do treino (marca + ficha executada).
+  // Single completion: Today completes through the same path as the workout page (check + executed plan).
   const concludeSession = useConcludeSession(source.id);
-  // Livre hoje (descanso): reporta quando as marcas carregaram e migra pra lista "Livre hoje".
+  // Free today (rest): reports when the checks have loaded and migrates to the "Free today" list.
   useEffect(() => {
     if (doneKeys) onFree?.(source.id, lines.length === 0);
   }, [doneKeys, lines.length, source.id, onFree]);
   const { collapsed, fold } = useFold(source.id, lines.length > 0 && lines.every((ln) => ln.done));
   if (lines.length === 0) return null;
 
-  // Concluído, o card diz que o treino de hoje está feito, em vez de "Próximo treino" riscado (#90 C4).
+  // Once completed, the card says today's workout is done, instead of a crossed-out "Next workout" (#90 C4).
   const caption = lines.every((ln) => ln.done)
     ? t("workout.doneToday")
     : workoutMode(source) === "sequence"
       ? t("workout.next")
       : t("workout.todayLabel");
-  // N6 (análise 2026-07-18): sessão sem título virava só a letra — o fallback é a modalidade,
-  // e os exercícios da sessão aparecem como sussurro (conteúdo real dentro do card, regra do Hoje).
+  // N6 (2026-07-18 analysis): a session without a title became just the letter: the fallback is the modality, and
+  // the session exercises appear as a whisper (real content inside the card, Today's rule).
   const modalityKey: Record<string, string> = {
     gym: "workout.setup.modalityGym",
     running: "workout.setup.modalityRunning",
@@ -854,7 +849,7 @@ export function WorkoutTodayCard({
     other: "workout.setup.modalityOther",
   };
   const modalityName = t(modalityKey[sourceModality(source)] ?? "workout.setup.modalityOther");
-  // "Natação" no título do card e de novo na linha repetia o nome: aí a linha usa a letra da sessão.
+  // "Natação" in the card title and again on the row repeated the name: then the row uses the session letter.
   const fallbackFor = (letter: string) =>
     modalityName.trim().toLocaleLowerCase() === source.title.trim().toLocaleLowerCase()
       ? t("workout.sessionFallback", { letter })
@@ -906,11 +901,9 @@ export function WorkoutTodayCard({
   );
 }
 
-// ---------------------------------------------------------------------------
-// COMPRAS — espelho da lista persistente: itens marcáveis ("no carrinho") + a soma.
-// Chave identity (mesma da página-fonte); marcar aqui é a mesma marca de lá (CONTRACTS §1–2).
-// Renderiza null quando a lista está vazia (esvaziou → some do Hoje; não polui).
-// ---------------------------------------------------------------------------
+// SHOPPING: mirror of the persistent list: checkable items ("in the cart") + the sum. Identity key (same as the
+// source page); checking here is the same check there (CONTRACTS §1–2). Renders null when the list is empty
+// (emptied → disappears from Today; does not clutter).
 const SHOPPING_TODAY_CAP = 5;
 
 export function ShoppingTodayCard({
@@ -924,11 +917,11 @@ export function ShoppingTodayCard({
   const color = sourceColor(source);
 
   const items = source.items.filter((i) => !i.hidden).sort((a, b) => a.position - b.position);
-  // Livre hoje (lista vazia): reporta e migra pra lista "Livre hoje".
+  // Free today (empty list): reports and migrates to the "Free today" list.
   useEffect(() => {
     onFree?.(source.id, items.length === 0);
   }, [items.length, source.id, onFree]);
-  // "tudo no carrinho" é o feito desta fonte (chave identity, sem reset por data)
+  // "everything in the cart" is the done state of this source (identity key, no reset by date)
   const { collapsed, fold } = useFold(
     source.id,
     items.length > 0 && items.every((it) => isDone(sourceKey(source.id, it.id, it.id))),
@@ -975,11 +968,9 @@ export function ShoppingTodayCard({
   );
 }
 
-// ---------------------------------------------------------------------------
-// CALENDÁRIO — ocorrências de hoje, expandidas no servidor, riscáveis (mesma
-// chave §7 do Calendário; o autor preferiu manter o riscar — decisão 2026-07-02).
-// Renderiza null se não houver evento hoje (não polui o Today com card vazio).
-// ---------------------------------------------------------------------------
+// CALENDAR: today's occurrences, expanded on the server, crossable (same §7 key as the Calendar; product decision
+// to keep crossing out, 2026-07-02). Renders null if there is no event today (does not clutter Today with an empty
+// card).
 export function CalendarTodayCard({
   source,
   sources = [source],
@@ -1008,7 +999,7 @@ export function CalendarTodayCard({
   const calendarNames = new Map(sources.map((calendar) => [calendar.id, calendar.title]));
   const cardSource = sources.length > 1 ? { ...source, title: t("nav.calendar") } : source;
 
-  // reporta ao Hoje se está livre (sem compromissos) — só quando a agenda carregou (não pisca).
+  // reports to Today whether it is free (no appointments): only when the calendar has loaded (no flicker).
   useEffect(() => {
     if (occurrences) onFree?.(source.id, occurrences.length === 0);
   }, [occurrences, source.id, onFree]);
@@ -1018,7 +1009,7 @@ export function CalendarTodayCard({
     !!occurrences && occurrences.length > 0 && occurrences.every((o) => isDone(o.source_key)),
   );
 
-  // livre hoje: some daqui e entra na lista "Livre hoje" (o Hoje decide pelo reporte acima).
+  // free today: disappears from here and enters the "Free today" list (Today decides from the report above).
   if (!occurrences || occurrences.length === 0) return null;
 
   return (
@@ -1026,7 +1017,7 @@ export function CalendarTodayCard({
       <CardHead source={cardSource} color={color} fold={fold} />
       {!collapsed &&
         occurrences.map((o) => {
-          // hora de início E fim direto (Ryan: o fim só aparecia ao abrir o evento)
+          // start AND end time directly (user feedback: the end only appeared on opening the event)
           const start = o.viewer_start_time ?? o.start_time;
           const end = o.viewer_end_time ?? o.end_time;
           const hhmm = o.all_day || !start ? null : formatClockRange(start, end, i18n.language, temporal);

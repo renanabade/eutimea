@@ -15,9 +15,8 @@ import { FolderGlyph } from "./AreaShared";
 import legacy from "./areas.module.css";
 import styles from "./workspace.module.css";
 
-// CARTÕES (2026-11-11): esta tela deixou de ser um arquivo de pastas. Ela mostra tudo que pode
-// aparecer no Hoje, com uma chave por cartão, e é onde se adiciona um cartão novo. As Áreas
-// continuam como agrupamento opcional, mais abaixo.
+// CARDS (2026-11-11): this screen stopped being a folder archive. It shows everything that can appear on Today,
+// with one switch per card, and it is where a new card is added. Areas remain as optional grouping, further down.
 const CARD_TYPES: SourceType[] = [
   "rhythm",
   "tasks",
@@ -107,7 +106,7 @@ function AreaGroup({
 }) {
   const { t } = useTranslation();
   const { open } = useAreaManagement();
-  // Cada Área é um cartão, como os do "Para hoje": pasta na cor, nome, contagem e o "⋯" de gestão.
+  // Each Area is a card, like those in "For today": folder in its color, name, count and the management "⋯".
   return (
     <section className={styles.group} aria-label={area.name}>
       <header

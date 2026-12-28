@@ -9,7 +9,7 @@ it.each([
   "/protected/cr%0dbreak",
   "/protected/ls%E2%80%A8break",
   "/protected/ps%E2%80%A9break",
-])("aplica o middleware wildcard em %s", async (path) => {
+])("applies the wildcard middleware on %s", async (path) => {
   const app = new Hono();
   const guard = vi.fn();
   app.use("/protected/*", async (_c, next) => {

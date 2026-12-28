@@ -23,8 +23,8 @@ afterAll(async () => {
   await h?.dispose();
 });
 
-// D1 real, isolado por cenário. As linhas estrangeiras no mesmo livro simulam vínculos
-// legados inválidos: filtrar só book_id não substitui verificar também o dono.
+// Real D1, isolated per scenario. The foreign rows in the same book simulate invalid legacy links: filtering only
+// by book_id does not replace also checking the owner.
 async function fixture(encrypted = true) {
   const user = await h.createUser("Validação financeira");
   const other = await h.createUser("Outro dono");
@@ -123,30 +123,36 @@ async function rejected(operation: Promise<unknown>, code: FinanceError["code"])
   await expect(operation).rejects.toMatchObject({ name: "FinanceError", code });
 }
 
-describe("pay_from_id exige conta que não seja cartão do mesmo dono e livro", () => {
-  it.each(["missing", "foreign", "away", "card"] as const)("rejeita %s na criação sem gravar conta", async (key) => {
-    const f = await fixture();
-    const before = await h.db
-      .prepare("SELECT COUNT(*) AS n FROM finance_accounts WHERE user_id = ?1")
-      .bind(f.user.id)
-      .first();
-    await rejected(
-      createAccount(f.ctx, { book_id: f.book, kind: "card", name: "Novo", pay_from_id: f[key] }),
-      "account_not_found",
-    );
-    expect(
-      await h.db.prepare("SELECT COUNT(*) AS n FROM finance_accounts WHERE user_id = ?1").bind(f.user.id).first(),
-    ).toEqual(before);
-  });
+describe("pay_from_id requires a non-card account of the same owner and book", () => {
+  it.each(["missing", "foreign", "away", "card"] as const)(
+    "rejects %s on creation without writing the account",
+    async (key) => {
+      const f = await fixture();
+      const before = await h.db
+        .prepare("SELECT COUNT(*) AS n FROM finance_accounts WHERE user_id = ?1")
+        .bind(f.user.id)
+        .first();
+      await rejected(
+        createAccount(f.ctx, { book_id: f.book, kind: "card", name: "Novo", pay_from_id: f[key] }),
+        "account_not_found",
+      );
+      expect(
+        await h.db.prepare("SELECT COUNT(*) AS n FROM finance_accounts WHERE user_id = ?1").bind(f.user.id).first(),
+      ).toEqual(before);
+    },
+  );
 
-  it.each(["missing", "foreign", "away", "card"] as const)("rejeita %s no PATCH sem alteração parcial", async (key) => {
-    const f = await fixture();
-    const before = await stored("finance_accounts", f.card);
-    await rejected(updateAccount(f.ctx, f.card, { name: "Não gravar", pay_from_id: f[key] }), "account_not_found");
-    expect(await stored("finance_accounts", f.card)).toEqual(before);
-  });
+  it.each(["missing", "foreign", "away", "card"] as const)(
+    "rejects %s on PATCH without a partial change",
+    async (key) => {
+      const f = await fixture();
+      const before = await stored("finance_accounts", f.card);
+      await rejected(updateAccount(f.ctx, f.card, { name: "Não gravar", pay_from_id: f[key] }), "account_not_found");
+      expect(await stored("finance_accounts", f.card)).toEqual(before);
+    },
+  );
 
-  it("retém vínculo omitido, limpa null e revalida vínculo legado no estado final", async () => {
+  it("retains an omitted link, clears null and revalidates a legacy link in the final state", async () => {
     const f = await fixture();
     const card = await createAccount(f.ctx, { book_id: f.book, kind: "card", name: "Cartão", pay_from_id: f.checking });
     expect(await updateAccount(f.ctx, card.id, { name: "Renomeado" })).toMatchObject({ pay_from_id: f.checking });
@@ -158,7 +164,7 @@ describe("pay_from_id exige conta que não seja cartão do mesmo dono e livro", 
     });
   });
 
-  it.each(["savings", "cash"] as const)("aceita pagamento por %s na criação e no PATCH", async (kind) => {
+  it.each(["savings", "cash"] as const)("accepts payment by %s on creation and PATCH", async (kind) => {
     const f = await fixture();
     expect(
       await createAccount(f.ctx, { book_id: f.book, kind: "card", name: "Novo", pay_from_id: f[kind] }),
@@ -166,7 +172,7 @@ describe("pay_from_id exige conta que não seja cartão do mesmo dono e livro", 
     expect(await updateAccount(f.ctx, f.card, { pay_from_id: f[kind] })).toMatchObject({ pay_from_id: f[kind] });
   });
 
-  it("reclassifica conta usada para pagamento entre tipos não cartão e só bloqueia virar cartão", async () => {
+  it("reclassifies an account used for payment between non-card types and only blocks turning into a card", async () => {
     const f = await fixture();
     await updateAccount(f.ctx, f.card, { pay_from_id: f.checking });
     expect(await updateAccount(f.ctx, f.checking, { kind: "savings" })).toMatchObject({ kind: "savings" });
@@ -179,33 +185,36 @@ describe("pay_from_id exige conta que não seja cartão do mesmo dono e livro", 
   });
 });
 
-it.each([true, false, undefined])("criação respeita archived=%s", async (archived) => {
+it.each([true, false, undefined])("creation respects archived=%s", async (archived) => {
   const f = await fixture();
   const account = await createAccount(f.ctx, { book_id: f.book, kind: "cash", name: "Reserva", archived });
   expect(account.archived).toBe(archived === true);
   expect(await stored("finance_accounts", account.id)).toMatchObject({ archived: archived === true ? 1 : 0 });
 });
 
-describe("movimentações validam referências e transferência no estado efetivo", () => {
-  it.each(["missing", "foreign", "away"] as const)("rejeita origem e destino %s na criação e edição", async (key) => {
-    const f = await fixture();
-    await rejected(createTransaction(f.ctx, { ...f.tx, account_id: f[key] }), "account_not_found");
-    await rejected(
-      createTransaction(f.ctx, { ...f.tx, kind: "transfer", dest_account_id: f[key] }),
-      "account_not_found",
-    );
-    const tx = await createTransaction(f.ctx, { ...f.tx, kind: "transfer", dest_account_id: f.second });
-    const before = await stored("finance_transactions", tx.id);
-    await rejected(updateTransaction(f.ctx, tx.id, { account_id: f[key], note: "Não gravar" }), "account_not_found");
-    await rejected(
-      updateTransaction(f.ctx, tx.id, { dest_account_id: f[key], note: "Não gravar" }),
-      "account_not_found",
-    );
-    expect(await stored("finance_transactions", tx.id)).toEqual(before);
-  });
+describe("transactions validate references and transfer in the effective state", () => {
+  it.each(["missing", "foreign", "away"] as const)(
+    "rejects %s source and destination on creation and editing",
+    async (key) => {
+      const f = await fixture();
+      await rejected(createTransaction(f.ctx, { ...f.tx, account_id: f[key] }), "account_not_found");
+      await rejected(
+        createTransaction(f.ctx, { ...f.tx, kind: "transfer", dest_account_id: f[key] }),
+        "account_not_found",
+      );
+      const tx = await createTransaction(f.ctx, { ...f.tx, kind: "transfer", dest_account_id: f.second });
+      const before = await stored("finance_transactions", tx.id);
+      await rejected(updateTransaction(f.ctx, tx.id, { account_id: f[key], note: "Não gravar" }), "account_not_found");
+      await rejected(
+        updateTransaction(f.ctx, tx.id, { dest_account_id: f[key], note: "Não gravar" }),
+        "account_not_found",
+      );
+      expect(await stored("finance_transactions", tx.id)).toEqual(before);
+    },
+  );
 
   it.each(["missing destination", "clear destination", "same destination", "same source"])(
-    "rejeita PATCH: %s",
+    "rejects PATCH: %s",
     async (scenario) => {
       const f = await fixture();
       const tx = await createTransaction(
@@ -226,7 +235,7 @@ describe("movimentações validam referências e transferência no estado efetiv
     },
   );
 
-  it("converte gasto em transferência sem categoria, permite trocar ambas as pontas e limpa destino ao sair", async () => {
+  it("converts an expense into a transfer without category, allows swapping both ends and clears the destination on leaving", async () => {
     const f = await fixture();
     const tx = await createTransaction(f.ctx, f.tx);
     expect(await updateTransaction(f.ctx, tx.id, { kind: "transfer", dest_account_id: f.second })).toMatchObject({
@@ -250,7 +259,7 @@ describe("movimentações validam referências e transferência no estado efetiv
     expect(await stored("finance_transactions", tx.id)).toMatchObject({ dest_account_id: null, category: "home" });
   });
 
-  it("revalida origem e destino omitidos de registros legados sem gravar PATCH parcial", async () => {
+  it("revalidates omitted source and destination of legacy records without writing a partial PATCH", async () => {
     const f = await fixture();
     const tx = await createTransaction(f.ctx, { ...f.tx, kind: "transfer", dest_account_id: f.second });
     for (const column of ["account_id", "dest_account_id"] as const) {
@@ -263,7 +272,7 @@ describe("movimentações validam referências e transferência no estado efetiv
   });
 
   it.each(["missing", "foreign", "away", "unassigned"] as const)(
-    "rejeita assinatura %s na criação e no PATCH",
+    "rejects a %s subscription on creation and PATCH",
     async (key) => {
       const f = await fixture();
       const subId = randomUUID();
@@ -286,7 +295,7 @@ describe("movimentações validam referências e transferência no estado efetiv
     },
   );
 
-  it("aplica subscription_id sozinho, retém omissão, revalida legado e desliga com null", async () => {
+  it("applies subscription_id alone, retains on omission, revalidates legacy and detaches with null", async () => {
     const f = await fixture();
     const sub = await createSubscription(f.ctx, f.sub);
     const tx = await createTransaction(f.ctx, { ...f.tx, subscription_id: sub.id });
@@ -304,7 +313,7 @@ describe("movimentações validam referências e transferência no estado efetiv
     });
   });
 
-  it("aceita vínculo de cobrança apenas em saída e não grava combinações inválidas", async () => {
+  it("accepts a charge link only on an expense and does not write invalid combinations", async () => {
     const f = await fixture();
     const sub = await createSubscription(f.ctx, f.sub);
     for (const kind of ["income", "transfer"] as const) {
@@ -332,8 +341,8 @@ describe("movimentações validam referências e transferência no estado efetiv
   });
 });
 
-describe("assinaturas validam conta e mudança de livro", () => {
-  it.each(["missing", "foreign", "away"] as const)("rejeita account_id %s na criação e edição", async (key) => {
+describe("subscriptions validate account and book change", () => {
+  it.each(["missing", "foreign", "away"] as const)("rejects %s account_id on creation and editing", async (key) => {
     const f = await fixture();
     await rejected(createSubscription(f.ctx, { ...f.sub, account_id: f[key] }), "account_not_found");
     const sub = await createSubscription(f.ctx, f.sub);
@@ -342,7 +351,7 @@ describe("assinaturas validam conta e mudança de livro", () => {
     expect(await stored("finance_subscriptions", sub.id)).toEqual(before);
   });
 
-  it.each(["missing", "foreignBook"] as const)("rejeita livro %s sem alteração parcial", async (key) => {
+  it.each(["missing", "foreignBook"] as const)("rejects a %s book without a partial change", async (key) => {
     const f = await fixture();
     const sub = await createSubscription(f.ctx, f.sub);
     const before = await stored("finance_subscriptions", sub.id);
@@ -353,7 +362,7 @@ describe("assinaturas validam conta e mudança de livro", () => {
     expect(await stored("finance_subscriptions", sub.id)).toEqual(before);
   });
 
-  it("mudar livro exige substituir ou desligar explicitamente a conta de origem", async () => {
+  it("changing book requires explicitly replacing or detaching the source account", async () => {
     const f = await fixture();
     const sub = await createSubscription(f.ctx, f.sub);
     const before = await stored("finance_subscriptions", sub.id);
@@ -382,7 +391,7 @@ describe("assinaturas validam conta e mudança de livro", () => {
     expect(await stored("finance_subscriptions", sub.id)).toMatchObject({ book_id: f.otherBook, account_id: null });
   });
 
-  it.each(["move", "default"])("histórico antigo impede %s e preserva assinatura e lançamento", async (action) => {
+  it.each(["move", "default"])("old history prevents %s and preserves subscription and entry", async (action) => {
     const f = await fixture();
     const sub = await createSubscription(f.ctx, { ...f.sub, book_id: f.otherBook, account_id: f.away });
     const tx = await createTransaction(f.ctx, {
@@ -413,7 +422,7 @@ describe("assinaturas validam conta e mudança de livro", () => {
     });
   });
 
-  it("null explícito em book_id resolve o padrão imediatamente e valida a conta retida", async () => {
+  it("explicit null in book_id resolves the default immediately and validates the retained account", async () => {
     const f = await fixture();
     const sub = await createSubscription(f.ctx, { ...f.sub, book_id: f.otherBook, account_id: f.away });
     await rejected(updateSubscription(f.ctx, sub.id, { book_id: null }), "account_not_found");
@@ -428,7 +437,7 @@ describe("assinaturas validam conta e mudança de livro", () => {
     expect(await createSubscription(f.ctx, { ...f.sub, book_id: null })).toMatchObject({ book_id: f.book });
   });
 
-  it("null explícito retém conta e histórico quando já pertencem ao livro padrão", async () => {
+  it("explicit null retains account and history when they already belong to the default book", async () => {
     const f = await fixture();
     const sub = await createSubscription(f.ctx, f.sub);
     const tx = await createTransaction(f.ctx, { ...f.tx, subscription_id: sub.id });
@@ -439,7 +448,7 @@ describe("assinaturas validam conta e mudança de livro", () => {
     expect(await stored("finance_transactions", tx.id)).toMatchObject({ book_id: f.book, subscription_id: sub.id });
   });
 
-  it("book_id omitido preserva NULL legado; conta exige livro efetivo", async () => {
+  it("omitted book_id preserves legacy NULL; account requires an effective book", async () => {
     const f = await fixture();
     const sub = await createSubscription(f.ctx, f.sub);
     await h.db
@@ -457,7 +466,7 @@ describe("assinaturas validam conta e mudança de livro", () => {
     });
   });
 
-  it("revalida conta omitida de legado e permite repará-la explicitamente", async () => {
+  it("revalidates an omitted legacy account and allows it to be repaired explicitly", async () => {
     const f = await fixture();
     const sub = await createSubscription(f.ctx, f.sub);
     await h.db.prepare("UPDATE finance_subscriptions SET account_id = ?1 WHERE id = ?2").bind(f.foreign, sub.id).run();
@@ -469,7 +478,7 @@ describe("assinaturas validam conta e mudança de livro", () => {
   });
 });
 
-describe.each([true, false])("null limpa textos; omissão retém (cifra=%s)", (encrypted) => {
+describe.each([true, false])("null clears texts; omission retains (cifra=%s)", (encrypted) => {
   it("institution", async () => {
     const f = await fixture(encrypted);
     const account = await createAccount(f.ctx, {
@@ -489,7 +498,7 @@ describe.each([true, false])("null limpa textos; omissão retém (cifra=%s)", (e
     expect(await stored("finance_accounts", account.id)).toMatchObject({ institution: "", enc: encrypted ? 1 : 0 });
   });
 
-  it("party e note independentemente", async () => {
+  it("party and note independently", async () => {
     const f = await fixture(encrypted);
     const tx = await createTransaction(f.ctx, f.tx);
     expect(await updateTransaction(f.ctx, tx.id, { note: null })).toMatchObject({ note: null, party: "Fornecedor" });
@@ -509,7 +518,7 @@ describe.each([true, false])("null limpa textos; omissão retém (cifra=%s)", (e
     });
   });
 
-  it("card_label e note independentemente", async () => {
+  it("card_label and note independently", async () => {
     const f = await fixture(encrypted);
     const sub = await createSubscription(f.ctx, f.sub);
     expect(await updateSubscription(f.ctx, sub.id, { note: null })).toMatchObject({
@@ -538,7 +547,7 @@ describe.each([true, false])("null limpa textos; omissão retém (cifra=%s)", (e
   });
 });
 
-it("PATCH vazio continua nothing_to_update nas três operações", async () => {
+it("an empty PATCH remains nothing_to_update in all three operations", async () => {
   const f = await fixture();
   const tx = await createTransaction(f.ctx, f.tx);
   const sub = await createSubscription(f.ctx, f.sub);
@@ -557,7 +566,7 @@ it.each([
   "createSubscription",
   "updateSubscription",
   "deleteSubscription",
-])("recibo e efeitos de %s têm o mesmo commit/rollback", async (operation) => {
+])("receipt and effects of %s have the same commit/rollback", async (operation) => {
   const f = await fixture();
   await updateAccount(f.ctx, f.card, { pay_from_id: f.checking });
   const sub = await createSubscription(f.ctx, f.sub);
@@ -604,8 +613,8 @@ it.each([
     .bind(f.user.id, mutation.key, mutation.tool, mutation.inputHash)
     .run();
 
-  // Exercita o núcleo diretamente: uma corrida pode perder no INSERT único do recibo.
-  // Mesmo as limpezas e cascatas anteriores a ele precisam ser revertidas pelo D1.
+  // Exercises the core directly: a race can lose on the receipt's unique INSERT. Even the cleanups and cascades
+  // before it must be rolled back by D1.
   await expect(operations[operation]!({ ...f.ctx, mutation })).rejects.toThrow("UNIQUE constraint failed");
   expect(await snapshot()).toEqual(before);
   const fresh = { ...mutation, key: randomUUID() };
@@ -629,12 +638,12 @@ it.each([
   }
 });
 
-it("deleteAccount não limpa vínculos nem grava recibo se o alvo desaparece antes do batch", async () => {
+it("deleteAccount does not clear links or write a receipt if the target disappears before the batch", async () => {
   const f = await fixture();
   await updateAccount(f.ctx, f.card, { pay_from_id: f.checking });
   const sub = await createSubscription(f.ctx, f.sub);
   const mutation = { key: randomUUID(), tool: "deleteAccount", inputHash: "synthetic-hash" };
-  // Intercala uma exclusão real entre a leitura de autorização e o batch real do D1.
+  // Interleaves a real deletion between the authorization read and D1's real batch.
   const db = {
     prepare: h.db.prepare.bind(h.db),
     batch: async (statements: D1PreparedStatement[]) => {

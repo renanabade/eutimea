@@ -26,7 +26,7 @@ export function rememberNavigationScope(ownerId: string, index: number): void {
   try {
     sessionStorage.setItem(SCOPE_KEY, JSON.stringify({ ownerId, baseIndex: index } satisfies NavigationScope));
   } catch {
-    /* a navegação segue com o fallback quando sessionStorage está indisponível */
+    /* navigation proceeds with the fallback when sessionStorage is unavailable */
   }
 }
 

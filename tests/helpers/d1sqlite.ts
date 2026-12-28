@@ -1,28 +1,27 @@
-// tests/helpers/d1sqlite.ts — D1 sobre o SQLite embutido do Node, para os testes.
+// tests/helpers/d1sqlite.ts: D1 on top of Node's built-in SQLite, for tests.
 //
-// POR QUE: cada query do harness custava ~56ms, medidos. Não era o SQL: era o ida e volta do
-// Miniflare até o processo workerd, uma vez por query. Como `GET /auth/me` faz ~6 queries, um
-// teste com 10 requisições pagava 3,5s só de transporte. Multiplicado por 94 arquivos de teste,
-// era a maior parcela de "qualquer besteirinha demora".
+// WHY: each query in the harness cost ~56ms, measured. It was not the SQL: it was the Miniflare round trip to the
+// workerd process, once per query. Since `GET /auth/me` makes ~6 queries, a test with 10 requests paid 3.5s of
+// transport alone. Multiplied by 94 test files, it was the biggest share of the slowness of even trivial changes.
 //
-// O mesmo trabalho com `node:sqlite` (embutido no Node 22+, sem dependência nova) custa ~0,002ms
-// por query. O ganho não vem de fazer menos: vem de não atravessar um processo.
+// The same work with `node:sqlite` (built into Node 22+, no new dependency) costs ~0.002ms per query. The gain does
+// not come from doing less: it comes from not crossing a process.
 //
-// O RISCO é óbvio e é o que importa: um atalho que não se comporta como D1 troca lentidão por
-// resultado mentiroso. Por isso este adaptador cobre só a superfície que o worker usa de verdade
-// (prepare/bind/run/all/first/batch/exec e a forma {results, success, meta.changes}) e
-// `tests/d1Conformance.test.ts` roda a MESMA bateria nos dois e compara — linhas, tipos, contagem
-// de mudanças, forma do erro e atomicidade do batch. Divergiu, fica vermelho.
+// The RISK is obvious and is what matters: a shortcut that does not behave like D1 trades slowness for a lying
+// result. That is why this adapter covers only the surface the worker actually uses
+// (prepare/bind/run/all/first/batch/exec and the {results, success, meta.changes} shape) and
+// `tests/d1Conformance.test.ts` runs the SAME set on both and compares rows, types, change counts, error shape and
+// batch atomicity. If they diverge, it goes red.
 //
-// A fidelidade total continua a um comando de distância: `EUT_TEST_D1=miniflare` devolve o D1 real
-// para qualquer suíte, e é assim que o gate de publicação deve rodar.
+// Full fidelity is still one command away: `EUT_TEST_D1=miniflare` brings back the real D1 for any suite, and that
+// is how the publishing gate should run.
 
 import { createRequire } from "node:module";
 
-// `node:sqlite` é embutido no Node 22+, mas a lista de builtins do resolver do Vite é anterior a
-// ele: um `import ... from "node:sqlite"` vira uma busca por um pacote chamado "sqlite" e quebra.
-// `createRequire` pede o módulo ao Node diretamente, sem passar pelo bundler — é a saída mais curta
-// e não exige configuração que outra ferramenta possa desfazer.
+// `node:sqlite` is built into Node 22+, but the Vite resolver's builtin list predates it: an `import ... from
+// "node:sqlite"` turns into a lookup for a package called "sqlite" and breaks. `createRequire` asks Node for the
+// module directly, bypassing the bundler. It is the shortest way out and needs no configuration that another tool
+// could undo.
 const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite") as {
   DatabaseSync: new (caminho: string) => DatabaseSyncLike;
 };
@@ -39,15 +38,17 @@ interface DatabaseSyncLike {
 
 type Row = Record<string, unknown>;
 
-/** D1 responde a `undefined` com erro; o SQLite do Node aceitaria como NULL e esconderia o bug. */
+/** D1 answers `undefined` with an error; Node's SQLite would accept it as NULL and hide the bug. */
 function checarParametros(valores: unknown[]): void {
   for (const v of valores) {
     if (v === undefined) throw new Error("D1_TYPE_ERROR: Type 'undefined' not supported for value");
   }
 }
 
-/** O SQLite do Node devolve INTEGER como BigInt quando não cabe em number; D1 devolve number.
- *  Também não existe boolean em SQLite: os dois lados falam 0/1. */
+/**
+ * Node's SQLite returns INTEGER as BigInt when it does not fit in a number; D1 returns number. SQLite has no
+ * boolean either: both sides speak 0/1.
+ */
 function normalizar(valor: unknown): unknown {
   if (typeof valor === "bigint") {
     return valor >= BigInt(Number.MIN_SAFE_INTEGER) && valor <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(valor) : valor;
@@ -62,7 +63,7 @@ function normalizarLinha(linha: Row | undefined): Row | null {
   return saida;
 }
 
-/** Traduz o erro do SQLite para a forma que o D1 apresenta (`D1_ERROR: ...`). */
+/** Translates the SQLite error into the shape D1 presents (`D1_ERROR: ...`). */
 function comoD1(erro: unknown): Error {
   const msg = erro instanceof Error ? erro.message : String(erro);
   return new Error(msg.startsWith("D1_") ? msg : `D1_ERROR: ${msg}`);
@@ -75,7 +76,7 @@ class Statement {
     private readonly params: unknown[] = [],
   ) {}
 
-  /** Como no D1, `bind` devolve um statement NOVO — o original continua reutilizável. */
+  /** As in D1, `bind` returns a NEW statement: the original stays reusable. */
   bind(...valores: unknown[]): Statement {
     checarParametros(valores);
     return new Statement(this.db, this.sql, valores);
@@ -92,11 +93,15 @@ class Statement {
     }
   }
 
-  /** Um despacho só para leitura e escrita: o D1 aceita `all()` num INSERT e `run()` num SELECT,
-   *  e em ambos os casos devolve as linhas quando existem e `meta.changes` quando houve escrita.
-   *  O `node:sqlite` separa os dois métodos, então quem decide aqui é a forma do statement. */
-  /** SÍNCRONO de propósito. O `node:sqlite` já é síncrono; expor uma versão sem `await` é o que
-   *  permite ao `batch` rodar o lote inteiro sem ceder o event loop — ver o comentário de `batch`. */
+  /**
+   * A single dispatch for reads and writes: D1 accepts `all()` on an INSERT and `run()` on a SELECT, and in both
+   * cases returns the rows when there are any and `meta.changes` when there was a write. `node:sqlite` separates
+   * the two methods, so here the shape of the statement decides.
+   */
+  /**
+   * SYNCHRONOUS on purpose. `node:sqlite` is already synchronous; exposing a version without `await` is what lets
+   * `batch` run the whole batch without yielding the event loop. See the comment on `batch`.
+   */
   executarSync<T = Row>(): D1Resultado<T> {
     try {
       const stmt = this.db.prepare(this.sql);
@@ -121,7 +126,7 @@ class Statement {
     return this.executar<T>();
   }
 
-  /** Só o que o worker lê. Duração é informativa e não é asseverada em lugar nenhum. */
+  /** Only what the worker reads. Duration is informational and is not asserted anywhere. */
   raw(): never {
     throw new Error("raw() não é usado pelo worker; não foi implementado no adaptador");
   }
@@ -152,9 +157,8 @@ export class D1SobreSqlite {
 
   constructor() {
     this.db = new DatabaseSync(":memory:");
-    // O D1 aplica chaves estrangeiras; o SQLite puro vem com elas DESLIGADAS. Sem isto, um teste
-    // de FK passaria aqui e falharia em produção — exatamente o tipo de mentira que este
-    // adaptador não pode contar.
+    // D1 enforces foreign keys; plain SQLite ships with them OFF. Without this, an FK test would pass here and fail
+    // in production, exactly the kind of lie this adapter must not tell.
     this.db.exec("PRAGMA foreign_keys = ON");
   }
 
@@ -162,19 +166,19 @@ export class D1SobreSqlite {
     return new Statement(this.db, sql);
   }
 
-  /** Atômico, como o `batch` do D1: uma instrução que falha desfaz o lote inteiro.
+  /**
+   * Atomic, like D1's `batch`: a statement that fails rolls back the whole batch.
    *
-   *  NENHUM `await` entre o BEGIN e o COMMIT, e isso é o ponto. A versão anterior dava `await` a
-   *  cada instrução do lote; `await` cede o event loop, e um segundo `batch` entrava no BEGIN com a
-   *  transação do primeiro ainda aberta. Medido: dois lotes simultâneos de duas linhas terminavam
-   *  com 2 linhas e uma rejeição ("cannot start a transaction within a transaction"), contra 4
-   *  linhas e duas aceitas no Miniflare — e a suíte rápida perdia o direito de servir de evidência
-   *  justamente para os fluxos de sincronização, que são feitos de escrita concorrente.
+   *  NO `await` between BEGIN and COMMIT, and that is the point. The previous version awaited each statement of the
+   *  batch; `await` yields the event loop, and a second `batch` entered BEGIN with the first one's transaction
+   *  still open. Measured: two simultaneous batches of two rows ended with 2 rows and one rejection ("cannot start
+   *  a transaction within a transaction"), against 4 rows and both accepted in Miniflare, and the fast suite lost
+   *  the right to serve as evidence precisely for the sync flows, which are made of concurrent writes.
    *
-   *  Como o `node:sqlite` é síncrono, o lote inteiro roda numa tacada só: o JavaScript não
-   *  interrompe a seção crítica, então dois lotes concorrentes se serializam sozinhos. A interface
-   *  externa continua assíncrona, como a do D1. Guardado por
-   *  `tests/d1Conformance.test.ts` › "concorrência, isolamento e rollback". */
+   *  Since `node:sqlite` is synchronous, the whole batch runs in one go: JavaScript does not interrupt the critical
+   *  section, so two concurrent batches serialize on their own. The external interface stays asynchronous, like
+   *  D1's. Guarded by the concurrency, isolation and rollback tests in `tests/d1Conformance.test.ts`.
+   */
   batch<T = Row>(statements: Statement[]): Promise<D1Resultado<T>[]> {
     this.db.exec("BEGIN");
     try {
@@ -186,15 +190,17 @@ export class D1SobreSqlite {
       try {
         this.db.exec("ROLLBACK");
       } catch {
-        /* transação já abortada pelo próprio erro */
+        /* transaction already aborted by the error itself */
       }
       return Promise.reject(comoD1(e));
     }
   }
 
-  /** Roda um script inteiro DENTRO de uma transação — é o que dá ao caminho rápido das migrations
-   *  a mesma atomicidade por arquivo que o `batch()` do D1 tem. Existe só aqui: o D1 de verdade não
-   *  aceita transação explícita, e por isso `applyMigrations` só usa este atalho quando ele existe. */
+  /**
+   * Runs a whole script INSIDE a transaction. It is what gives the fast migration path the same per-file atomicity
+   * that D1's `batch()` has. It exists only here: real D1 does not accept explicit transactions, and so
+   * `applyMigrations` only uses this shortcut when it exists.
+   */
   async execAtomic(sql: string): Promise<void> {
     this.db.exec("BEGIN");
     try {
@@ -204,20 +210,22 @@ export class D1SobreSqlite {
       try {
         this.db.exec("ROLLBACK");
       } catch {
-        /* transação já abortada pelo próprio erro */
+        /* transaction already aborted by the error itself */
       }
       throw comoD1(e);
     }
   }
 
-  /** Fecha o arquivo/handle do SQLite. Sem isto, uma suíte longa acumula uma conexão por harness
-   *  até o processo terminar — invisível enquanto tudo passa, e um estouro de descritores quando a
-   *  suíte cresce. O Miniflare tem o seu `dispose()`; este é o par dele. */
+  /**
+   * Closes the SQLite file/handle. Without this, a long suite accumulates one connection per harness until the
+   * process ends: invisible while everything passes, and a descriptor overflow once the suite grows. Miniflare has
+   * its `dispose()`; this is its counterpart.
+   */
   close(): void {
     try {
       (this.db as unknown as { close?: () => void }).close?.();
     } catch {
-      /* já fechado */
+      /* already closed */
     }
   }
 

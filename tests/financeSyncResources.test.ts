@@ -78,8 +78,8 @@ async function expectCash(book: string, account: string, balance: number, token 
   });
 }
 
-// Uma jornada em ordem de dependências, com um harness e orçamento por operação.
-describe.sequential("sync HTTP · livros, contas, assinaturas e movimentações", () => {
+// A journey in dependency order, with one harness and a budget per operation.
+describe.sequential("sync HTTP · books, accounts, subscriptions and transactions", () => {
   const ids = { book: randomUUID(), account: randomUUID(), subscription: randomUUID(), transaction: randomUUID() };
   const versions: Record<FinanceSyncResource, number> = { book: 0, account: 0, subscription: 0, transaction: 0 };
   const expected: Record<FinanceSyncResource, Record<string, unknown>> = {
@@ -206,7 +206,7 @@ describe.sequential("sync HTTP · livros, contas, assinaturas e movimentações"
       },
     },
   ];
-  it.each(creations)("$type conserva o ID estável, o documento e o saldo", async (operation) => {
+  it.each(creations)("$type keeps the stable ID, the document and the balance", async (operation) => {
     const receipt = await apply(operation);
     versions[receipt.resource] = receipt.version;
     const documents = (await pull()).documents;
@@ -220,14 +220,14 @@ describe.sequential("sync HTTP · livros, contas, assinaturas e movimentações"
       },
     ]);
     if (receipt.resource !== "book") {
-      // Uma assinatura sozinha não é despesa nem reduz o caixa.
+      // A subscription alone is not an expense and does not reduce cash.
       await expectCash(ids.book, ids.account, receipt.resource === "transaction" ? 96_500 : 100_000);
     }
   });
 
-  it("recusa colisões dos quatro recursos com outro dono sem efeitos ou recibos", async () => {
-    // Os vínculos de cada tentativa pertencem ao solicitante: somente o ID do novo
-    // recurso colide, sem antecipar o erro por validação de uma FK estrangeira.
+  it("rejects collisions of the four resources with another owner without effects or receipts", async () => {
+    // The links of each attempt belong to the requester: only the ID of the new resource collides, without
+    // anticipating the error through validation of a foreign FK.
     const collisions: FinanceSyncOperation[] = [
       {
         type: "book.create",
@@ -284,7 +284,7 @@ describe.sequential("sync HTTP · livros, contas, assinaturas e movimentações"
           .first(),
       ).toBeNull();
     }
-    // Inclui versões, conteúdo e relógio do feed: erro não pode deixar efeito parcial.
+    // Includes versions, content and feed clock: an error must not leave a partial effect.
     expect(await pull()).toEqual(ownerBefore);
     expect(await pull(other.token)).toEqual(otherBefore);
     await expectCash(ids.book, ids.account, 96_500);
@@ -321,7 +321,7 @@ describe.sequential("sync HTTP · livros, contas, assinaturas e movimentações"
       },
     },
   ] as const;
-  it.each(updates)("$type preserva campos omitidos, limpa null e mantém o saldo correto", async (operation) => {
+  it.each(updates)("$type preserves omitted fields, clears null and keeps the balance correct", async (operation) => {
     const updated = {
       book: { ...expected.book, name: "Livro renomeado", currency: "EUR" },
       account: { ...expected.account, institution: null, color: null },
@@ -335,7 +335,7 @@ describe.sequential("sync HTTP · livros, contas, assinaturas e movimentações"
         repeat_next: null,
         subscription_id: null,
       },
-      // Regra do domínio: book_id:null adota o padrão; account_id:null desliga a conta.
+      // Domain rule: book_id:null adopts the default; account_id:null detaches the account.
       subscription: {
         ...expected.subscription,
         next_charge: null,
@@ -362,7 +362,7 @@ describe.sequential("sync HTTP · livros, contas, assinaturas e movimentações"
   });
 
   it.each(["transaction", "subscription", "account", "book"] as const)(
-    "%s.delete entrega tombstone em ordem inversa",
+    "%s.delete delivers a tombstone in reverse order",
     async (resource) => {
       const receipt = await apply({
         type: `${resource}.delete`,
@@ -381,7 +381,7 @@ describe.sequential("sync HTTP · livros, contas, assinaturas e movimentações"
       if (resource === "transaction" || resource === "subscription") await expectCash(ids.book, ids.account, 100_000);
     },
   );
-  it("conserva o livro padrão, os 12 recibos completos e o caixa do outro dono", async () => {
+  it("keeps the default book, the 12 complete receipts and the other owner's cash", async () => {
     const final = await pull();
     expect(final.documents.filter((row) => !row.deleted).map((row) => row.id)).toEqual([defaultBook]);
     expect(final.documents.filter((row) => row.deleted)).toHaveLength(4);

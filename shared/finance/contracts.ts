@@ -1,4 +1,4 @@
-// Schemas de entrada e respostas canônicas do Financeiro.
+// Input schemas and canonical responses of Finance.
 import { z } from "zod";
 import { patchSchema } from "../patchSchema";
 import { CURRENCY_CODES } from "../currency";
@@ -7,7 +7,7 @@ import { isoDateStr } from "../dateSchema";
 export { CURRENCY_CODES, currencySchema } from "../currency";
 export type { Currency } from "../currency";
 
-// Categorias são chaves do produto; nomes fornecidos pela pessoa continuam sendo dados.
+// Categories are product keys; names supplied by the person remain data.
 export const FINANCE_CATEGORIES = [
   "food",
   "home",
@@ -23,29 +23,29 @@ export const FINANCE_CATEGORIES = [
 ] as const;
 export type FinanceCategory = (typeof FINANCE_CATEGORIES)[number];
 
-// O período informa se a cobrança é única, semanal, mensal ou anual.
+// The period says whether the charge is one-off, weekly, monthly or yearly.
 export const FINANCE_PERIODS = ["one_time", "weekly", "monthly", "annual"] as const;
 export type FinancePeriod = (typeof FINANCE_PERIODS)[number];
 export const FINANCE_CHARGE_KINDS = ["bill", "subscription"] as const;
 export type FinanceChargeKind = (typeof FINANCE_CHARGE_KINDS)[number];
 
-/** Centavos inteiros, com teto de 1 milhão na moeda. */
+/** Integer cents, capped at 1 million in the currency. */
 const centsSchema = z.number().int().min(0).max(100_000_000);
 
 export const createSubscriptionSchema = z.object({
   name: z.string().min(1).max(120),
-  amount_cents: z.number().int().min(0).max(100_000_000), // centavos inteiros; teto de 1 milhão
+  amount_cents: z.number().int().min(0).max(100_000_000), // integer cents; cap of 1 million
   currency: z.enum(CURRENCY_CODES),
   period: z.enum(FINANCE_PERIODS),
-  // Ausente preserva clientes anteriores; a operação canônica adota "subscription".
+  // Absent preserves older clients; the canonical operation adopts "subscription".
   charge_kind: z.enum(FINANCE_CHARGE_KINDS).optional(),
-  // A data de cobrança pode ser desconhecida.
+  // The charge date may be unknown.
   next_charge: isoDateStr.nullable().optional(),
-  // Apelido do cartão; nunca número completo, CVV ou validade.
+  // Card nickname; never the full number, CVV or expiry.
   card_label: z.string().max(60).nullable().optional(),
   note: z.string().max(400).nullable().optional(),
   active: z.boolean().optional(),
-  // Vínculos opcionais preservam assinaturas antigas, adotadas no livro padrão.
+  // Optional links preserve old subscriptions, adopted into the default book.
   book_id: z.string().uuid().nullable().optional(),
   account_id: z.string().uuid().nullable().optional(),
   category: z.enum(FINANCE_CATEGORIES).nullable().optional(),
@@ -53,9 +53,9 @@ export const createSubscriptionSchema = z.object({
     .array(z.object({ charge_on: isoDateStr, paid_on: isoDateStr, amount_cents: centsSchema }))
     .max(240)
     .optional(),
-  // Última cobrança de uma recorrente (parcelas, contrato com fim). Ausente preserva clientes anteriores.
+  // Last charge of a recurring one (installments, contract with an end). Absent preserves older clients.
   ends_on: isoDateStr.nullable().optional(),
-  // Total de uma compra parcelada: amount_cents é a parcela e a última leva os centavos que sobram.
+  // Total of an installment purchase: amount_cents is the installment and the last takes the leftover cents.
   total_cents: centsSchema.nullable().optional(),
 });
 export type CreateSubscription = z.infer<typeof createSubscriptionSchema>;
@@ -66,18 +66,20 @@ export type UpdateSubscription = z.infer<typeof updateSubscriptionSchema>;
 export const FINANCE_ACCOUNT_KINDS = ["checking", "savings", "cash", "card"] as const;
 export type FinanceAccountKind = (typeof FINANCE_ACCOUNT_KINDS)[number];
 
-/** Transferência move dinheiro; não é gasto nem receita. */
+/** A transfer moves money; it is neither expense nor income. */
 export const FINANCE_TX_KINDS = ["expense", "income", "transfer"] as const;
 export type FinanceTxKind = (typeof FINANCE_TX_KINDS)[number];
 
-/** Período da movimentação recorrente; não materializa lançamentos futuros. */
+/** Period of the recurring charge; it does not materialize future entries. */
 export const FINANCE_REPEATS = ["weekly", "monthly", "annual"] as const;
 export type FinanceRepeat = (typeof FINANCE_REPEATS)[number];
 
 const dayOfMonthSchema = z.number().int().min(1).max(31).nullable().optional();
 
-/** Fatura de um mês do cartão: valor informado pela pessoa (null usa a soma lançada) e data do
- *  pagamento. Pagar não altera o valor. */
+/**
+ * A card month's statement: amount entered by the person (null uses the sum of entries) and payment
+ *  date. Paying does not change the amount.
+ */
 export const statementEntrySchema = z
   .object({
     month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
@@ -93,7 +95,7 @@ export const createBookSchema = z.object({
 });
 export type CreateBook = z.infer<typeof createBookSchema>;
 
-// Alterar a moeda de exibição não converte os valores gravados.
+// Changing the display currency does not convert stored values.
 export const updateBookSchema = patchSchema(createBookSchema);
 export type UpdateBook = z.infer<typeof updateBookSchema>;
 
@@ -102,7 +104,7 @@ export const createAccountSchema = z.object({
   kind: z.enum(FINANCE_ACCOUNT_KINDS),
   name: z.string().min(1).max(60),
   institution: z.string().max(60).nullable().optional(),
-  // Somente os quatro últimos dígitos; nunca número completo, CVV ou validade.
+  // Only the last four digits; never the full number, CVV or expiry.
   last4: z
     .string()
     .regex(/^\d{4}$/)
@@ -119,7 +121,7 @@ export const createAccountSchema = z.object({
     .nullable()
     .optional(),
   archived: z.boolean().optional(),
-  // Ausente preserva clientes anteriores; a operação canônica adota [].
+  // Absent preserves older clients; the canonical operation adopts [].
   statements: z.array(statementEntrySchema).max(240).optional(),
 });
 export type CreateAccount = z.infer<typeof createAccountSchema>;
@@ -133,7 +135,7 @@ export const createTransactionSchema = z.object({
   amount_cents: centsSchema,
   occurred_on: isoDateStr,
   account_id: z.string().uuid(),
-  dest_account_id: z.string().uuid().nullable().optional(), // exigido em transferência (worker)
+  dest_account_id: z.string().uuid().nullable().optional(), // required for transfers (worker)
   category: z.enum(FINANCE_CATEGORIES).nullable().optional(),
   party: z.string().max(120).nullable().optional(),
   note: z.string().max(400).nullable().optional(),
@@ -148,7 +150,7 @@ export type UpdateTransaction = z.infer<typeof updateTransactionSchema>;
 
 export interface Book {
   id: string;
-  /** Vazio identifica o livro padrão, cujo nome é traduzido pela tela. */
+  /** Empty identifies the default book, whose name is translated by the screen. */
   name: string;
   currency: string;
   is_default: boolean;
@@ -169,11 +171,11 @@ export interface Account {
   pay_from_id: string | null;
   color: string | null;
   archived: boolean;
-  /** Faturas informadas ou pagas, por mês de vencimento. */
+  /** Statements entered or paid, by due month. */
   statements: StatementEntry[];
-  /** conta: dinheiro disponível hoje. cartão: null. */
+  /** account: money available today. card: null. */
   balance_cents: number | null;
-  /** cartão: fatura em aberto. conta: null. */
+  /** card: open statement. account: null. */
   invoice_cents: number | null;
 }
 
@@ -207,11 +209,11 @@ export interface Subscription {
   book_id: string | null;
   account_id: string | null;
   category: FinanceCategory | null;
-  /** Histórico de confirmações, sem criar saída nem alterar saldo por si só. */
+  /** History of confirmations, without creating an outflow or changing the balance by itself. */
   paid_charges: Array<{ charge_on: string; paid_on: string; amount_cents: number }>;
-  /** Última cobrança; null = sem fim. */
+  /** Last charge; null = no end. */
   ends_on?: string | null;
-  /** Total da compra parcelada; null = recorrente comum. */
+  /** Total of the installment purchase; null = ordinary recurring charge. */
   total_cents?: number | null;
   created_at: string;
 }

@@ -1,6 +1,6 @@
-// src/lib/share.ts — compartilhamento de fonte entre contas (TanStack Query sobre as rotas de
-// worker/routes/share.ts). Só CONSOME os endpoints já testados (§9); nenhuma regra de papel vive
-// aqui. Link de convite + membros (lado do dono) e prévia/aceite (lado do convidado).
+// src/lib/share.ts: source sharing between accounts (TanStack Query over the routes of worker/routes/share.ts).
+// Only CONSUMES the already tested endpoints (§9); no role rule lives here. Invite link + members (owner side) and
+// preview/accept (guest side).
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Source, SourceMember } from "@shared/types";
@@ -13,17 +13,17 @@ export interface InviteLink {
 }
 
 export interface InvitePreview {
-  title: string; // dado do usuário (nome da fonte/nó) — verbatim, nunca i18n
-  owner_name: string | null; // display_name de quem convidou
-  source_id?: string; // fonte compartilhada (ausente num convite de Caderno)
-  target?: string; // destino pós-aceite p/ o Caderno (/writing); fonte usa source_id
-  already: boolean; // já é membro/dono
-  mode?: "copy"; // ausente = colaboração; copy = fonte independente
+  title: string; // user data (source/node name): verbatim, never i18n
+  owner_name: string | null; // display_name of who sent the invite
+  source_id?: string; // shared source (absent in a Notebook invite)
+  target?: string; // post-accept destination for the Notebook (/writing); a source uses source_id
+  already: boolean; // already a member/owner
+  mode?: "copy"; // absent = collaboration; copy = independent source
 }
 
-// --- lado do DONO: link de convite ---------------------------------------------------
+// --- OWNER side: invite link ---
 
-/** Link vivo atual da fonte (ou null). `enabled` evita bater o endpoint em fonte não-dono. */
+/** Current live link of the source (or null). `enabled` avoids hitting the endpoint on a non-owned source. */
 export function useInviteLink(sourceId: string, enabled = true) {
   return useQuery({
     queryKey: ["invite-link", sourceId],
@@ -33,7 +33,7 @@ export function useInviteLink(sourceId: string, enabled = true) {
   });
 }
 
-/** (Re)cria o link — recriar REVOGA o anterior (1 link vivo por fonte, backend). */
+/** (Re)creates the link: recreating REVOKES the previous one (1 live link per source, backend). */
 export function useCreateInvite(sourceId: string) {
   const qc = useQueryClient();
   return useMutation({
@@ -42,7 +42,7 @@ export function useCreateInvite(sourceId: string) {
   });
 }
 
-/** Revoga o link (membros que já entraram continuam). */
+/** Revokes the link (members who already joined remain). */
 export function useRevokeInvite(sourceId: string) {
   const qc = useQueryClient();
   return useMutation({
@@ -51,9 +51,9 @@ export function useRevokeInvite(sourceId: string) {
   });
 }
 
-// --- membros (dono + convidados) -----------------------------------------------------
+// --- members (owner + guests) ---
 
-/** Membros da fonte (dono + convidados). Nome de exibição, nunca e-mail. */
+/** Source members (owner + guests). Display name, never email. */
 export function useMembers(sourceId: string, enabled: boolean, sourceType: Source["type"]) {
   const localEnabled = enabled && sourceType === "tasks";
   const local = useLocalTaskMembers(sourceId, localEnabled);
@@ -64,29 +64,29 @@ export function useMembers(sourceId: string, enabled: boolean, sourceType: Sourc
     enabled,
   });
   if (!enabled) return { ...remote, data: undefined };
-  // A lista vazia é válida em Tarefas; outras fontes não pertencem a esta réplica.
+  // The empty list is valid in Tasks; other sources do not belong to this replica.
   return localEnabled && local.data
     ? { ...remote, data: local.data, isLoading: false, isPending: false, status: "success" as const }
     : remote;
 }
 
-/** Remove um membro (dono remove qualquer um; membro remove a si mesmo = sair). */
+/** Removes a member (owner removes anyone; a member removes themself = leave). */
 export function useRemoveMember(sourceId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (userId: string) => api.del<{ deleted: boolean }>(`/sources/${sourceId}/members/${userId}`),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["members", sourceId] });
-      void qc.invalidateQueries({ queryKey: ["sources"] }); // sair remove a fonte da minha lista
+      void qc.invalidateQueries({ queryKey: ["sources"] }); // leaving removes the source from my list
     },
   });
 }
 
-// --- lado do CONVIDADO: prévia + aceite ----------------------------------------------
+// --- GUEST side: preview + accept ---
 
 export interface PublicInvitePreview {
-  title: string; // nome da lista — dado do usuário, verbatim (nunca i18n)
-  owner_name: string | null; // display_name de quem convidou
+  title: string; // list name: user data, verbatim (never i18n)
+  owner_name: string | null; // display_name of who sent the invite
   mode?: "copy";
 }
 
@@ -162,9 +162,11 @@ export function useRevokeCopyInvite(sourceId: string) {
   });
 }
 
-/** Prévia PÚBLICA do convite (SEM sessão): valida o token e traz o nome da lista + quem
- *  convida, pra tela deslogada de /invite não oferecer cadastro com token forjado/morto
- *  (achado #24). `retry:false` — 404 invite_invalid é resposta final, não erro pra insistir. */
+/**
+ * PUBLIC invite preview (NO session): validates the token and returns the list name + who invites, so the
+ * logged-out /invite screen does not offer sign-up with a forged/dead token (finding #24). `retry:false`: 404
+ * invite_invalid is a final answer, not an error to retry.
+ */
 export function usePublicInvitePreview(token: string, enabled = true) {
   return useQuery({
     queryKey: ["invite-public", token],
@@ -172,11 +174,11 @@ export function usePublicInvitePreview(token: string, enabled = true) {
     select: (d) => d.invite,
     enabled,
     retry: false,
-    refetchOnWindowFocus: false, // convite é documento pontual, não dado vivo
+    refetchOnWindowFocus: false, // an invite is a one-off document, not live data
   });
 }
 
-/** Prévia calma do convite (exige sessão — o backend testado devolve 401 sem ela). */
+/** Calm invite preview (requires a session: the tested backend returns 401 without it). */
 export function useInvitePreview(token: string, enabled = true) {
   return useQuery({
     queryKey: ["invite", token],
@@ -184,12 +186,14 @@ export function useInvitePreview(token: string, enabled = true) {
     select: (d) => d.invite,
     enabled,
     retry: false,
-    refetchOnWindowFocus: false, // convite é documento pontual, não dado vivo
+    refetchOnWindowFocus: false, // an invite is a one-off document, not live data
   });
 }
 
-/** Entra como membro (idempotente). Devolve `source_id` (fonte) OU `target` (Caderno → /writing)
- *  p/ a navegação pós-aceite. Invalida sources + writing (o galho/fonte entra na minha lista). */
+/**
+ * Joins as a member (idempotent). Returns `source_id` (source) OR `target` (Notebook → /writing) for the
+ * post-accept navigation. Invalidates sources + writing (the branch/source joins my list).
+ */
 export function useAcceptInvite() {
   const qc = useQueryClient();
   return useMutation({

@@ -1,8 +1,8 @@
-// scripts/staticHomePlugin.ts — a home estática (o que crawler e quem não roda JS veem) espelha a
-// landing em pt (#71 D11). O texto sai das chaves lp.* do pt/common.json e o preço do Brasil do
-// módulo de preço: nada digitado à mão no index.html, então a home estática não diverge da landing.
+// scripts/staticHomePlugin.ts: the static home (what crawlers and people without JS see) mirrors the
+// pt landing page (#71 D11). The text comes from the lp.* keys of pt/common.json and the Brazil price from
+// the price module: nothing typed by hand into index.html, so the static home does not drift from the landing page.
 
-// O preço só entra no HTML cru quando o manager liga a flag (src/lib/launchFlags.ts).
+// The price only goes into the raw HTML when the manager turns on the flag (src/lib/launchFlags.ts).
 import { LANDING_SHOW_PRICES } from "../src/lib/launchFlags";
 import type { Plugin } from "vite";
 import pt from "../src/i18n/locales/pt/common.json";
@@ -19,7 +19,7 @@ const t = (key: string, vars: Record<string, string> = {}) =>
     Object.entries(vars).reduce((out, [name, value]) => out.replaceAll(`{{${name}}}`, value), text[key] ?? ""),
   );
 
-/** A frase do h1 da landing, usada também no título e no cartão social. */
+/** The landing h1 sentence, also used in the title and the social card. */
 export const HOME_TAGLINE = `${text["lp.hero.title"]} ${text["lp.hero.focus"]}`;
 
 export function staticHomeHero(): string {

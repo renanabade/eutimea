@@ -7,7 +7,7 @@ export const PRODUCT_METRIC_EVENTS = [
   "resume",
   "receipt",
   "reminder_delivery",
-  // Funil e retenção (#74). app_open e first_item_created são gravados pelo Worker.
+  // Funnel and retention (#74). app_open and first_item_created are written by the Worker.
   "app_open",
   "first_item_created",
   "paywall_view",

@@ -4,9 +4,9 @@ import { randomUUID } from "node:crypto";
 import { sourceKey } from "../shared/keys";
 import { occurrenceKey } from "../shared/occurrence";
 
-describe("protocolo offline de Casa/Ciclo", () => {
+describe("Home/Cycle offline protocol", () => {
   let h: Harness, user: TestUser;
-  it("preserva recorrência, marca por data e aceita o mesmo envio sem duplicar", async () => {
+  it("preserves recurrence, check by date and accepts the same send without duplicating", async () => {
     h = await makeHarness();
     user = await h.createUser("Cycle sync");
     const source = (

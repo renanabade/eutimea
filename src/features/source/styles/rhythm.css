@@ -1,4 +1,4 @@
-/* rhythm: estilos com dono explícito; hooks de tema preservados. */
+/* rhythm: styles with an explicit owner; theme hooks preserved. */
 
 :where(.page):where(:global([data-source-type="rhythm"])) :global(.src-rhythm-grid) {
   display: grid;

@@ -1,6 +1,6 @@
-// src/lib/overlayPresence.ts — quais janelas por cima da tela estão abertas agora (comemoração da
-// sequência, aviso da reforma, tour). Um aviso que pode esperar (as novidades) consulta isto para
-// não abrir por cima de outro e fica para o próximo carregamento limpo.
+// src/lib/overlayPresence.ts: which windows over the screen are open now (streak celebration, redesign notice,
+// tour). A notice that can wait (what's new) checks this so it does not open on top of another and waits for the
+// next clean load.
 import { useEffect, useSyncExternalStore } from "react";
 
 const open = new Set<symbol>();
@@ -9,7 +9,7 @@ const emit = () => {
   for (const listener of listeners) listener();
 };
 
-/** Marca uma janela como aberta; devolve a função que a desmarca. */
+/** Marks a window as open; returns the function that unmarks it. */
 export function markOverlayOpen(): () => void {
   const token = Symbol("overlay");
   open.add(token);
@@ -36,7 +36,7 @@ export function useAnyOverlayOpen(): boolean {
   );
 }
 
-/** Mantém a janela marcada como aberta enquanto `active` for verdadeiro. */
+/** Keeps the window marked as open while `active` is true. */
 export function useOverlayPresence(active: boolean) {
   useEffect(() => (active ? markOverlayOpen() : undefined), [active]);
 }

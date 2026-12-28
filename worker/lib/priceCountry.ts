@@ -1,11 +1,13 @@
 import type { Env } from "../env";
 import { inferPriceCountry, priceForCountry, type CountryPrice } from "../../shared/pricing";
 
-/** País do IP segundo a Cloudflare; `XX`/`T1`/ausente viram undefined em `inferPriceCountry`. */
+/** Country of the IP according to Cloudflare; `XX`/`T1`/absent become undefined in `inferPriceCountry`. */
 export const ipCountry = (header: (name: string) => string | undefined) => header("CF-IPCountry") ?? null;
 
-/** Fixa o país de preço da conta na primeira vez (cadastro ou conta anterior ao #67) e devolve o
- *  preço. Depois disso só o país do cartão muda o campo; o aparelho e o idioma não. */
+/**
+ * Sets the account's pricing country the first time (sign-up, or an account older than #67) and returns the price.
+ * After that only the card country changes the field; device and language do not.
+ */
 export async function ensurePriceCountry(env: Env, userId: string, ip: string | null): Promise<CountryPrice> {
   const user = await env.DB.prepare("SELECT price_country, time_zone, region FROM users WHERE id=?1")
     .bind(userId)

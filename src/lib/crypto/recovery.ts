@@ -1,6 +1,6 @@
-// src/lib/crypto/recovery.ts — o código de recuperação: 128 bits → Base32 Crockford em
-// 8 grupos de 4 (sem I/L/O/U ambíguos). Mostrado UMA vez; errar o código = falha de GCM
-// no unwrap (não existe verifier separado pra vazar informação).
+// src/lib/crypto/recovery.ts: the recovery code: 128 bits → Crockford Base32 in 8 groups of 4 (without the
+// ambiguous I/L/O/U). Shown ONCE; getting the code wrong = GCM failure on unwrap (there is no separate verifier to
+// leak information).
 
 import { randomBytes, EutCryptoError } from "./bytes";
 
@@ -20,15 +20,14 @@ export function generateRecoveryCode(): { code: string; bytes: Uint8Array } {
     }
   }
   if (bits > 0) out += ALPHABET[(acc << (5 - bits)) & 31];
-  // 26 chars → completa a 32 com grupos de 4 legíveis? Não: 128 bits = 25.6 chars → 26.
-  // Formatamos os 26 em grupos de 4 (o último tem 2) — mas grupos IGUAIS são mais fáceis de
-  // conferir; então geramos 160 bits? Não: mantemos 128 e agrupamos 26 chars como 6×4+2.
-  // Decisão: legibilidade vence — grupos de 4 com resto curto no fim.
+  // 26 chars → pad to 32 with readable groups of 4? No: 128 bits = 25.6 chars → 26. We format the 26 in groups of 4
+  // (the last has 2), but EQUAL groups are easier to check; so generate 160 bits? No: we keep 128 and group 26
+  // chars as 6×4+2. Decision: readability wins: groups of 4 with a short remainder at the end.
   const groups = out.match(/.{1,4}/g)!;
   return { code: groups.join("-"), bytes };
 }
 
-/** Normaliza o que o usuário digitou: caixa, separadores e os ambíguos de Crockford (I/L→1, O→0). */
+/** Normalizes what the user typed: case, separators and Crockford's ambiguous characters (I/L→1, O→0). */
 export function normalizeRecoveryCode(input: string): string {
   return input
     .toUpperCase()
@@ -37,7 +36,7 @@ export function normalizeRecoveryCode(input: string): string {
     .replace(/O/g, "0");
 }
 
-/** Volta o código digitado a bytes (pro HKDF). Rejeita alfabeto estranho com erro nomeado. */
+/** Turns the typed code back into bytes (for HKDF). Rejects a foreign alphabet with a named error. */
 export function recoveryCodeToBytes(input: string): Uint8Array {
   const s = normalizeRecoveryCode(input);
   if (s.length === 0 || /[^0-9A-HJKMNP-TV-Z]/.test(s)) {

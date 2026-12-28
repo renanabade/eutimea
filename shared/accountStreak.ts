@@ -1,26 +1,26 @@
-// shared/accountStreak.ts — A SEQUÊNCIA DA CONTA (ARCHITECTURE.md §13). Núcleo puro: sem D1 e sem
-// relógio; quem diz que dia é hoje é o chamador, no fuso da conta.
+// shared/accountStreak.ts: THE ACCOUNT STREAK (ARCHITECTURE.md §13). Pure core: no D1 and no
+// clock; the caller says what day is today, in the account's time zone.
 //
-// A regra, inteira:
+// The whole rule:
 //
-//   • Cada marca dá crédito a UM dia, uma vez só (o registro é por chave). Desmarcar retira o
-//     crédito só enquanto o dia ainda está aberto; dia fechado não perde o que ganhou.
-//   • O dia do crédito é o da OCORRÊNCIA quando a chave tem data (lista, ciclo, plano, treino,
-//     Ritmo) e ela é hoje ou ontem: uma marca feita offline e sincronizada depois conta no dia em
-//     que foi feita. Ocorrência mais antiga, futura ou sem data (tarefa) credita o dia da marca.
-//   • Só sustenta a sequência o que estava PLANEJADO: o item já existia antes do dia do crédito.
-//     Criar e marcar no mesmo dia não conta. Prática do Ritmo e treino são plano por natureza e
-//     contam desde o dia em que nascem: a primeira prática marcada no dia do cadastro é o dia 1.
-//   • Calendário, Compras, Sorteio, Grade e Notas não dão crédito.
-//   • Um dia sem crédito QUEBRA a sequência se era programado; senão é NEUTRO. Programado é o dia
-//     em que o Ritmo tinha alguma prática (que já existia); conta sem Ritmo tem todo dia programado.
-//   • HOJE nunca quebra: ainda está aberto. Ele soma quando ganha crédito.
+//   • Each check credits ONE day, only once (recorded by key). Unchecking removes the
+//     credit only while the day is still open; a closed day does not lose what it earned.
+//   • The credited day is that of the OCCURRENCE when the key has a date (list, cycle, plan, workout,
+//     Rhythm) and it is today or yesterday: a check made offline and synced later counts on the day it
+//     was made. An older, future or undated occurrence (task) credits the day of the check.
+//   • Only what was PLANNED sustains the streak: the item already existed before the credited day.
+//     Creating and checking on the same day does not count. Rhythm practices and workouts are plans by nature
+//     and count from the day they are born: the first practice checked on sign-up day is day 1.
+//   • Calendar, Shopping, Picker, Timetable and Notes give no credit.
+//   • A day without credit BREAKS the streak if it was scheduled; otherwise it is NEUTRAL. Scheduled is a day
+//     when the Rhythm had some practice (already existing); an account without a Rhythm has every day scheduled.
+//   • TODAY never breaks: it is still open. It adds when it gets credit.
 
 import { hitsDow } from "./engines";
 import { fromIso, isoDate } from "./occurrence";
 import type { SourceType } from "./types";
 
-/** Tipos cuja marca é uma ação de rotina. O resto é informação ou fácil demais de inflar. */
+/** Kinds whose check is a routine action. The rest is information or too easy to inflate. */
 const CREDITED_TYPES: ReadonlySet<SourceType> = new Set<SourceType>([
   "rhythm",
   "list",
@@ -39,8 +39,10 @@ function shiftDay(day: string, amount: number): string {
   return isoDate(date);
 }
 
-/** A data de uma ocorrência: 'YYYY-MM-DD' (granularidade date) ou 'week-<segunda>-dow-<n>' (Ritmo,
- *  com n no padrão getDay, domingo = 0). Identidade e formatos desconhecidos não têm data. */
+/**
+ * The date of an occurrence: 'YYYY-MM-DD' (date granularity) or 'week-<monday>-dow-<n>' (Rhythm,
+ *  with n in the getDay convention, Sunday = 0). Identity and unknown formats have no date.
+ */
 export function occurrenceDate(occurrenceKey: string): string | null {
   if (/^\d{4}-\d{2}-\d{2}$/.test(occurrenceKey)) return occurrenceKey;
   const week = /^week-(\d{4}-\d{2}-\d{2})-dow-([0-6])$/.exec(occurrenceKey);
@@ -49,16 +51,18 @@ export function occurrenceDate(occurrenceKey: string): string | null {
   return shiftDay(week[1]!, dow === 0 ? 6 : dow - 1);
 }
 
-/** O dia que recebe o crédito de uma marca feita em `markedOn` (dia local da conta). */
+/** The day that receives the credit of a check made on `markedOn` (account local day). */
 export function creditDate(occurrenceKey: string, markedOn: string): string {
   const occurrence = occurrenceDate(occurrenceKey);
   if (occurrence && (occurrence === markedOn || occurrence === shiftDay(markedOn, -1))) return occurrence;
   return markedOn;
 }
 
-/** O dia do crédito, considerando o tipo da fonte. No Ritmo a marca é de um dia da grade: ela só
- *  credita o próprio dia, e só se ele é hoje ou ontem. Marcar um dia mais antigo da semana fica
- *  registrado na grade sem virar crédito (nem XP) de hoje. */
+/**
+ * The credited day, considering the source kind. In the Rhythm the check belongs to a grid day: it only
+ *  credits that same day, and only if it is today or yesterday. Checking an older day of the week is
+ *  recorded in the grid without becoming credit (or XP) for today.
+ */
 export function creditDay(sourceType: SourceType, occurrenceKey: string, markedOn: string): string | null {
   const day = creditDate(occurrenceKey, markedOn);
   if (sourceType === "rhythm") {
@@ -71,12 +75,12 @@ export function creditDay(sourceType: SourceType, occurrenceKey: string, markedO
 export interface MarkCreditInput {
   sourceType: SourceType;
   itemKey: string;
-  /** Dia local em que o item passou a existir; null quando não se sabe (item apagado, legado). */
+  /** Local day the item came into existence; null when unknown (deleted item, legacy). */
   itemCreatedOn: string | null;
   creditOn: string;
 }
 
-/** 'planned' sustenta a sequência; 'unplanned' fica registrada sem sustentar; null não dá crédito. */
+/** 'planned' sustains the streak; 'unplanned' is recorded without sustaining it; null gives no credit. */
 export function markCredit(input: MarkCreditInput): "planned" | "unplanned" | null {
   if (!CREDITED_TYPES.has(input.sourceType)) return null;
   if (input.sourceType === "workout" || input.sourceType === "rhythm") return "planned";
@@ -84,10 +88,10 @@ export function markCredit(input: MarkCreditInput): "planned" | "unplanned" | nu
   return input.itemCreatedOn < input.creditOn ? "planned" : "unplanned";
 }
 
-/** Uma prática do Ritmo, reduzida ao que decide se um dia era programado. */
+/** A Rhythm practice, reduced to what decides whether a day was scheduled. */
 export interface ProgrammedSlot {
   dow: unknown;
-  /** Dia local em que a prática passou a existir. */
+  /** Local day the practice came into existence. */
   since: string | null;
 }
 
@@ -99,29 +103,33 @@ export function programmedOn(slots: readonly ProgrammedSlot[]): (day: string) =>
   };
 }
 
-/** Um estado registrado da agenda de uma prática (ou de uma fonte do Ritmo), a partir do dia
- *  local em que foi gravado. `dow` só importa para prática. */
+/**
+ * A recorded state of the schedule of a practice (or of a Rhythm source), from the local day
+ *  it was recorded. `dow` only matters for practices.
+ */
 export interface ScheduleEvent {
   day: string;
   active: boolean;
   dow?: unknown;
 }
 
-/** Uma prática do Ritmo com a história da própria agenda (statistics_rhythm_item_events). */
+/** A Rhythm practice with the history of its own schedule (statistics_rhythm_item_events). */
 export interface PracticeHistory {
   sourceId: string;
-  /** Dia local em que a prática passou a existir; null quando não se sabe. */
+  /** Local day the practice came into existence; null when unknown. */
   since: string | null;
-  /** Dia local em que foi apagada (deixa de existir nesse dia); null se ainda existe. */
+  /** Local day it was deleted (stops existing on that day); null if it still exists. */
   deletedOn: string | null;
-  /** Estados gravados, do mais antigo ao mais novo. */
+  /** Recorded states, oldest to newest. */
   events: readonly ScheduleEvent[];
-  /** Estado de agora, para prática que ainda existe (o último evento costuma ser igual). */
+  /** Current state, for a practice that still exists (the last event is usually equal). */
   current: { active: boolean; dow: unknown } | null;
 }
 
-/** O estado vigente num dia: o último gravado até ele; antes do primeiro registro (história de
- *  antes da cobertura), o primeiro conhecido; sem registro nenhum, o atual. */
+/**
+ * The state in effect on a day: the last one recorded up to it; before the first record (history from
+ *  before coverage), the first known one; with no record at all, the current one.
+ */
 function stateOn<T extends ScheduleEvent>(events: readonly T[], day: string, fallback: T | null): T | null {
   let found: T | null = null;
   for (const event of events) {
@@ -132,11 +140,11 @@ function stateOn<T extends ScheduleEvent>(events: readonly T[], day: string, fal
 }
 
 /**
- * Dias programados pela história da agenda, não pela agenda de hoje (R2-06): editar ou pausar
- * uma prática hoje não reescreve o passado. Para cada dia:
- *   • sem prática do Ritmo existindo naquele dia, a conta "não tem Ritmo" e todo dia é programado;
- *   • com práticas, mas todas pausadas (ou a fonte escondida), é descanso;
- *   • senão, é programado se alguma prática ativa cai naquele dia da semana.
+ * Scheduled days from the schedule history, not today's schedule (R2-06): editing or pausing
+ * a practice today does not rewrite the past. For each day:
+ *   • with no Rhythm practice existing on that day, the account "has no Rhythm" and every day is scheduled;
+ *   • with practices, but all paused (or the source hidden), it is rest;
+ *   • otherwise, it is scheduled if some active practice falls on that weekday.
  */
 export function programmedFromHistory(
   practices: readonly PracticeHistory[],
@@ -168,17 +176,19 @@ export function programmedFromHistory(
 
 export type AccountDayState = "credited" | "missed" | "frozen" | "repaired" | "rest" | "open" | "future";
 
-/** Congelamentos guardados: Free até 2, Premium até 5. Toda conta começa com 2. */
+/** Stored freezes: Free up to 2, Premium up to 5. Every account starts with 2. */
 export const FREEZE_START = 2;
 export const FREEZE_CAP_FREE = 2;
 export const FREEZE_CAP_PREMIUM = 5;
-/** Pausa planejada (Premium): até 14 dias pausados a cada 90 dias corridos. */
+/** Planned pause (Premium): up to 14 paused days every 90 calendar days. */
 export const PAUSE_MAX_DAYS = 14;
 export const PAUSE_WINDOW_DAYS = 90;
-/** Ganha 1 congelamento a cada tantos dias seguidos. */
+/** Earns 1 freeze every this many consecutive days. */
 export const FREEZE_EVERY = 7;
-/** Recuperação: créditos seguidos depois da quebra, sequência mínima que vale recuperar e intervalo
- *  entre duas recuperações. */
+/**
+ * Recovery: consecutive credits after the break, minimum streak worth recovering and interval
+ *  between two recoveries.
+ */
 export const REPAIR_DAYS = 3;
 export const REPAIR_MIN_STREAK = 3;
 export const REPAIR_GAP_DAYS = 30;
@@ -187,37 +197,43 @@ export interface AccountStreak {
   current: number;
   best: number;
   todayCredited: boolean;
-  /** Os últimos 7 dias, terminando hoje, para o desenho. */
+  /** The last 7 days, ending today, for the drawing. */
   week: { date: string; state: AccountDayState }[];
-  /** Ontem, para avisar que um congelamento foi usado. */
+  /** Yesterday, to notify that a freeze was used. */
   yesterday: AccountDayState;
   freezesAvailable: number;
   freezeCap: number;
-  /** Quebra recente que ainda pode ser recuperada: o dia perdido e quantos créditos já vieram. */
+  /** Recent break that can still be recovered: the lost day and how many credits have come. */
   recovery: { missed: string; done: number; needed: number; streak: number } | null;
-  /** Dias que esta leitura congelou ou recuperou e que o chamador precisa gravar. */
+  /** Days this reading froze or recovered and that the caller must persist. */
   newFreezes: string[];
   newRepairs: string[];
 }
 
 export interface AccountStreakInput {
-  /** Dias com pelo menos um crédito planejado. */
+  /** Days with at least one planned credit. */
   credited: ReadonlySet<string>;
   programmed: (day: string) => boolean;
   today: string;
   windowDays?: number;
-  /** Dias já congelados ou recuperados, gravados: atravessam a sequência para sempre. */
+  /** Days already frozen or recovered, persisted: they carry through the streak forever. */
   bridged?: ReadonlyMap<string, "freeze" | "repair">;
-  /** Congelamento e recuperação valem só para dias DEPOIS desta data (fixada na primeira leitura da
-   *  conta): o passado não ganha nada retroativo. Ausente = nada é apurado nesta leitura. */
+  /**
+   * Freeze and recovery apply only to days AFTER this date (set on the account's first
+   *  reading): the past gets nothing retroactive. Absent = nothing is settled in this reading.
+   */
   processedThrough?: string | null;
   freezeCap?: number;
-  /** Dias em que congelamentos extras foram ganhos (cartão da semana, recompensa): um item por
-   *  congelamento, o mesmo dia pode repetir. */
+  /**
+   * Days on which extra freezes were earned (weekly card, reward): one item per freeze,
+   *  the same day may repeat.
+   */
   bonusFreezes?: readonly string[];
-  /** Dias em que a pessoa trocou XP por congelamento (um item por troca). Ficam num saldo à parte,
-   *  que o teto de recarga (2 no Free, 5 no Premium) não corta: perder o Premium não apaga o que
-   *  foi comprado com XP. São gastos depois dos ganhos. */
+  /**
+   * Days on which the person traded XP for a freeze (one item per trade). They are kept in a separate balance,
+   *  which the refill cap (2 on Free, 5 on Premium) does not trim: losing Premium does not erase what
+   *  was bought with XP. They are spent after the earned ones.
+   */
   boughtFreezes?: readonly string[];
 }
 
@@ -242,14 +258,14 @@ export function computeAccountStreak(input: AccountStreakInput): AccountStreak {
     else if (bought > 0) bought -= 1;
   };
   let lastRepair: string | null = null;
-  // Quebra aberta à recuperação: o dia perdido e a sequência que ele derrubou.
+  // Break open to recovery: the lost day and the streak it knocked down.
   let pending: { missed: string; streak: number } | null = null;
 
   const credit = (day: string) => {
     current += 1;
     if (current % FREEZE_EVERY === 0) freezes = Math.min(cap, freezes + 1);
     if (pending && current >= REPAIR_DAYS) {
-      // Recuperou: o dia perdido vira ponte e a sequência antiga volta somada.
+      // Recovered: the lost day becomes a bridge and the old streak comes back added.
       if (pending.missed > processed) newRepairs.push(pending.missed);
       states.set(pending.missed, "repaired");
       lastRepair = pending.missed;
@@ -290,8 +306,8 @@ export function computeAccountStreak(input: AccountStreakInput): AccountStreak {
       states.set(day, "frozen");
       continue;
     }
-    // Quebra. Só uma quebra nova, de uma sequência que valia, longe da última recuperação, pode
-    // ser recuperada; uma segunda quebra antes de recuperar perde a chance.
+    // Break. Only a new break, of a streak that was worth it, far from the last recovery, can be
+    // recovered; a second break before recovering loses the chance.
     const canRepair: boolean =
       day > processed &&
       current >= REPAIR_MIN_STREAK &&
@@ -302,7 +318,7 @@ export function computeAccountStreak(input: AccountStreakInput): AccountStreak {
     states.set(day, "missed");
   }
 
-  // Os últimos 7 dias até hoje: numa segunda, a semana de calendário não mostraria história nenhuma.
+  // The last 7 days up to today: on a Monday, the calendar week would show no history at all.
   const week = Array.from({ length: 7 }, (_, index) => {
     const date = shiftDay(input.today, index - 6);
     return { date, state: states.get(date) ?? "rest" };

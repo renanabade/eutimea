@@ -1,36 +1,38 @@
-// Cálculos puros sobre as movimentações do mês e os saldos recebidos do servidor.
+// Pure calculations over the month's transactions and the balances received from the server.
 
 import type { Account, FinanceCategory, FinanceRepeat, Subscription, Transaction } from "./contracts";
 
 export interface FatiaCategoria {
   category: FinanceCategory | "uncategorized";
   cents: number;
-  /** Proporção da maior categoria (0..1), não do total. */
+  /** Ratio to the largest category (0..1), not to the total. */
   share: number;
 }
 
 export interface ResumoMes {
-  /** Saldo disponível das contas; exclui cartões e contas arquivadas. */
+  /** Available balance of accounts; excludes cards and archived accounts. */
   disponivel: number;
   entrou: number;
   gastou: number;
-  /** Valor previsto das cobranças que vencem no mês selecionado. */
+  /** Expected amount of the charges due in the selected month. */
   cobrado: number;
-  /** Pagamentos vinculados a essas cobranças no mês selecionado. */
+  /** Payments linked to those charges in the selected month. */
   pago: number;
-  /** Saldo das cobranças do mês, nunca negativo. */
+  /** Outstanding balance of the month's charges, never negative. */
   restante: number;
-  /** Cobranças previstas de hoje até 30 dias, sem alterar o saldo. */
+  /** Charges expected from today up to 30 days, without changing the balance. */
   proximas: number;
-  /** Próximas cobranças agrupadas pela moeda gravada, sem conversão. */
+  /** Upcoming charges grouped by stored currency, without conversion. */
   proximasPorMoeda: Record<string, number>;
   porCategoria: FatiaCategoria[];
 }
 
 const DIA = 86_400_000;
 
-/** Transações já recortadas pelo mês; saldos consideram toda a história das contas.
- * Transferências, incluindo pagamento de fatura, não entram em receitas ou gastos. */
+/**
+ * Transactions already cut to the month; balances consider the accounts' whole history.
+ * Transfers, including statement payment, are not counted as income or expense.
+ */
 export function resumirMes(
   transacoes: Transaction[],
   contas: Account[],
@@ -105,21 +107,21 @@ export function resumirMes(
   return { disponivel, entrou, gastou, cobrado, pago, restante, proximas, proximasPorMoeda, porCategoria };
 }
 
-/** Soma dias em UTC, sem deslocamento pelo fuso local. */
+/** Adds days in UTC, without shift from the local time zone. */
 export function isoMais(iso: string, dias: number): string {
   const [y, m, d] = iso.split("-").map(Number);
   const t = Date.UTC(y!, (m ?? 1) - 1, d ?? 1) + dias * DIA;
   return new Date(t).toISOString().slice(0, 10);
 }
 
-/** Desloca YYYY-MM por meses, sem depender de fuso. */
+/** Shifts YYYY-MM by months, without depending on time zone. */
 export function mesMais(mes: string, n: number): string {
   const [y, m] = mes.split("-").map(Number);
   const total = y! * 12 + (m! - 1) + n;
   return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, "0")}`;
 }
 
-/** Próxima data semanal, mensal ou anual; meses curtos usam o último dia disponível. */
+/** Next weekly, monthly or yearly date; short months use the last available day. */
 export function proximaOcorrencia(iso: string, periodo: FinanceRepeat): string {
   if (periodo === "weekly") return isoMais(iso, 7);
   const [y, m, d] = iso.split("-").map(Number);

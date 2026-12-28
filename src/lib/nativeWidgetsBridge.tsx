@@ -188,7 +188,7 @@ function AccountWidgets({ onOpen }: { onOpen: (to: WidgetDestination) => void })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, !!done.data]);
 
-  // Uma vez por conta e aparelho: quem já tem a permissão segue recebendo o que recebia (#73).
+  // Once per account and device: whoever already has the permission keeps receiving what they received (#73).
   useEffect(() => {
     if (!user) return;
     void refreshNativeNotificationState()
@@ -246,9 +246,9 @@ function AccountWidgets({ onOpen }: { onOpen: (to: WidgetDestination) => void })
       },
       labels,
     });
-    // useDoneKeys devolve um Set novo a cada render com réplicas locais: sem esta comparação o
-    // retrato era republicado dezenas de vezes por segundo, e cada vez o aparelho reagendava todos
-    // os alarmes e redesenhava os widgets. Só publica quando o conteúdo muda.
+    // useDoneKeys returns a new Set on each render with local replicas: without this comparison the snapshot was
+    // republished dozens of times per second, and each time the device rescheduled all alarms and redrew the
+    // widgets. Only publishes when the content changes.
     const { updatedAt: _ignored, ...content } = snapshot;
     const signature = JSON.stringify(content);
     if (signature === lastPublished.current) return;

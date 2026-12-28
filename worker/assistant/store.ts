@@ -71,11 +71,11 @@ export type Checkpoint = Omit<
   verified_effects?: string[];
   confirmed_effects?: string[];
   awaiting?: { name: string; args: unknown; id: string };
-  /** Quando a pessoa nomeia um só Estudos existente, as escritas de Estudos deste pedido vão para ele. */
+  /** When the person names a single existing Studies source, this request's Studies writes go to it. */
   destination_source_id?: string;
-  /** Turno da pessoa em que o destino já foi lido. */
+  /** The person's turn in which the target has already been read. */
   destination_turn?: string;
-  /** Depois de um estouro do modelo completo, os rounds seguintes usam o rápido até este instante. */
+  /** After an overflow of the full model, the following rounds use the fast one until this instant. */
   deep_disabled_until?: string;
   /** New items created in this turn without the card (the fourth asks for it). */
   direct_creations?: number;
@@ -153,8 +153,10 @@ function confirmationItems(awaiting: { name: string; args: unknown }): string[] 
   }
   return labels.slice(0, 30);
 }
-/** Sem gravar nada há mais que isto, a execução provavelmente está presa num passo do Workflow:
- *  a tela oferece tentar de novo ou interromper em vez de um "Entendendo o pedido…" sem fim. */
+/**
+ * If nothing has been written for longer than this, the execution is probably stuck in a Workflow step: the screen
+ * offers to retry or interrupt instead of an endless "Entendendo o pedido…".
+ */
 export const RUN_STALL_NOTICE_MS = 90_000;
 const isStalled = (row: RunRow, now: number) =>
   (row.status === "queued" || row.status === "running") && now - Date.parse(row.updated_at) > RUN_STALL_NOTICE_MS;
@@ -178,7 +180,8 @@ export function publicRun(row: RunRow, checkpoint: Checkpoint, now = Date.now())
     ...(ack ? { ack } : {}),
     ...(progress && row.status === "running" ? { progress } : {}),
     ...(isStalled(row, now) ? { stalled: true } : {}),
-    // Um card de confirmação só vale enquanto a execução espera por ele; interrompida, ela não cria nada.
+    // A confirmation card is valid only while the execution is waiting for it; once interrupted, it creates
+    // nothing.
     ...(row.status === "waiting" && pause_reason === "confirmation_required" && checkpoint.awaiting
       ? {
           confirmation: {
@@ -198,10 +201,12 @@ export function publicRun(row: RunRow, checkpoint: Checkpoint, now = Date.now())
     ...(checkpoint.undone ? { undone: checkpoint.undone } : {}),
   };
 }
-/** Vigia: uma execução em fila ou rodando que não grava nada há tanto tempo travou (Workflow
- *  perdido, Worker reciclado). Sem isto a conversa ficava "ocupada" para sempre. Só as rotas que a
- *  pessoa consulta chamam; a própria execução nunca se encerra por aqui. Dez minutos cobrem a maior
- *  espera legítima sem gravar (novas tentativas do provedor e do Workflow). */
+/**
+ * Watchdog: a queued or running execution that has written nothing for this long is stuck (Workflow lost, Worker
+ * recycled). Without this the conversation stayed "busy" forever. Only the routes the person queries call it; the
+ * execution never ends itself from here. Ten minutes cover the longest legitimate wait without writing (provider
+ * and Workflow retries).
+ */
 export const RUN_STALL_MS = 10 * 60_000;
 export async function failIfStalled(env: Env, run: { row: RunRow; checkpoint: Checkpoint }, now = Date.now()) {
   if (run.row.status !== "queued" && run.row.status !== "running") return run;
@@ -210,7 +215,7 @@ export async function failIfStalled(env: Env, run: { row: RunRow; checkpoint: Ch
     await saveRun(env, run.row, run.checkpoint, "failed");
   } catch {
     return (await loadRun(env, run.row.user_id, run.row.id)) ?? run;
-  } // outra invocação gravou antes: vale a dela
+  } // another invocation wrote first: theirs stands
   return run;
 }
 /** Compare-and-swap prevents a cancelled/resumed run being overwritten by an old invocation. */
@@ -230,7 +235,7 @@ export async function saveRun(env: Env, row: RunRow, checkpoint: Checkpoint, sta
     .bind(value.plain, value.encrypted, value.enc, status, date, row.id, row.user_id, row.revision, generation)
     .run();
   if (result.meta.changes !== 1) throw new Error("assistant_run_conflict");
-  // Só o código do motivo: o texto da conversa nunca vai para o log.
+  // Only the reason code: the conversation text never goes to the log.
   if ((status === "paused" || status === "waiting") && row.status !== status)
     console.info("assistant_run_paused", { status, pause_reason: checkpoint.pause_reason ?? null });
   row.generation = generation;

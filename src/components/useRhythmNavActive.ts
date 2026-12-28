@@ -1,5 +1,5 @@
-// O Ritmo semanal é a âncora do produto e tem lugar fixo nas duas navegações. /rhythm abre a fonte
-// do cenário atual (ou o primeiro cadastro); o item fica ativo também na página dessa fonte.
+// The Weekly Rhythm is the anchor of the product and has a fixed place in both navigations. /rhythm opens the
+// source of the current scenario (or the first one, at sign-up); the item is also active on that source's page.
 import { useLocation } from "@tanstack/react-router";
 import { useSources } from "@/lib/sources";
 import { useActiveScenario } from "@/lib/scenarios";

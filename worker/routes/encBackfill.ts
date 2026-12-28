@@ -1,19 +1,19 @@
-// worker/routes/encBackfill.ts — POST /enc/backfill CONSOLIDADO (docs/ENCRYPTION.md, Tarefa B).
+// worker/routes/encBackfill.ts: CONSOLIDATED POST /enc/backfill (docs/ENCRYPTION.md, Task B).
 //
-// Por que UMA rota pra todas as tabelas em vez de uma por tabela (como note_pages/agenda já
-// tinham): quem opera isto é o dono, contra CADA conta, depois de ligar CONTENT_KEK em produção.
-// Com 7 tabelas de Classe C (note_pages, agenda_events, agenda_exceptions, sources, source_items,
-// categories, scenarios), rodar uma por tabela vira 7 chamadas HTTP por conta — aqui é 1. O corpo
-// da resposta detalha por tabela (`by_table`) pra quem quiser auditar o que converteu.
+// Why ONE route for all tables instead of one per table (as note_pages/agenda already had): the one operating this
+// is the owner, against EACH account, after turning on CONTENT_KEK in production. With 7 Class C tables
+// (note_pages, agenda_events, agenda_exceptions, sources, source_items, categories, scenarios), running one per
+// table becomes 7 HTTP calls per account; here it is 1. The response body details per table (`by_table`) for anyone
+// who wants to audit what was converted.
 //
-// A lógica em si mora em worker/lib/backfill.ts (`backfillUser`) — função PURA reusada também pelo
-// Workflow que converte TODAS as contas de uma vez (worker/workflows/cryptoBackfill.ts, item D da
-// revisão de segurança pré-produção: essa rota aqui é escopada à conta LOGADA e ninguém a chama
-// pra contas que nunca voltam a logar, então o Workflow é o único caminho que fecha 100%).
+// The logic itself lives in worker/lib/backfill.ts (`backfillUser`), a PURE function also reused by the Workflow
+// that converts ALL accounts at once (worker/workflows/cryptoBackfill.ts, item D of the pre-production security
+// review: this route is scoped to the LOGGED IN account and nobody calls it for accounts that never log in again,
+// so the Workflow is the only path that closes 100%).
 //
-// As rotas antigas (POST /writing/enc/backfill, POST /agenda/enc/backfill) continuam existindo —
-// não removidas nesta rodada porque tests/writingCrypto.test.ts e tests/agendaCrypto.test.ts já
-// as cobrem por nome; esta rota nova é o caminho recomendado daqui pra frente.
+// The old routes (POST /writing/enc/backfill, POST /agenda/enc/backfill) still exist: not removed in this round
+// because tests/writingCrypto.test.ts and tests/agendaCrypto.test.ts already cover them by name; this new route is
+// the recommended path from now on.
 
 import { Hono } from "hono";
 import type { AppBindings } from "../env";
@@ -23,6 +23,6 @@ export const encBackfillRoutes = new Hono<AppBindings>();
 
 encBackfillRoutes.post("/backfill", async (c) => {
   const result = await backfillUser(c.env.DB, c.env, c.var.userId);
-  if ("disabled" in result) return c.json({ error: "encryption_disabled" }, 422); // sem CONTENT_KEK
+  if ("disabled" in result) return c.json({ error: "encryption_disabled" }, 422); // without CONTENT_KEK
   return c.json(result);
 });

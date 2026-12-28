@@ -1,10 +1,10 @@
-/** Remapeia a estrutura local das seções ao clonar um quadro de Tarefas.
+/**
+ * Remaps the local section structure when cloning a Tasks board.
  *
- * `section_links` aponta para Áreas e só precisa trocar a chave da seção aqui. Já
- * `section_source_links` aponta para outras fontes: quando o alvo também entrou no clone, o valor
- * deve seguir o `sourceIdMap`. Um alvo externo só pode sobreviver numa duplicação dentro da mesma
- * conta; em cópia entre contas, omitir a entrada evita persistir um ID estrangeiro que nunca será
- * resolvido pelo destinatário.
+ * `section_links` points to Areas and only needs to swap the section key here. `section_source_links`, however,
+ * points to other sources: when the target was also included in the clone, the value must follow `sourceIdMap`. An
+ * external target can only survive in a duplication within the same account; in a copy between accounts, omitting
+ * the entry avoids persisting a foreign ID that the recipient will never resolve.
  */
 export function remapClonedSectionLinks(
   config: Record<string, unknown>,

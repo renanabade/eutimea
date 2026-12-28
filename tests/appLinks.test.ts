@@ -4,15 +4,15 @@ import app from "../worker/index";
 vi.mock("@capacitor/core", () => ({ Capacitor: { isNativePlatform: () => true, getPlatform: () => "android" } }));
 const { inviteLinkPath, shareInviteUrl } = await import("../src/lib/native");
 
-// #87: Universal Links e App Links só para convites.
+// #87: Universal Links and App Links for invitations only.
 const ctx = { waitUntil() {}, passThroughOnException() {} } as unknown as ExecutionContext;
 const ASSETS = { fetch: async () => new Response("missing", { status: 404 }) };
 const get = (path: string, vars: Record<string, string> = {}) =>
   app.fetch(new Request(`https://eutimea.com${path}`), { ASSETS, APP_ENV: "test", ...vars } as never, ctx);
 const SHA = Array.from({ length: 32 }, (_, n) => n.toString(16).padStart(2, "0").toUpperCase()).join(":");
 
-describe("arquivos de associação", () => {
-  it("o AASA lista as duas rotas de convite com o bundle iOS", async () => {
+describe("association files", () => {
+  it("the AASA lists the two invitation routes with the iOS bundle", async () => {
     const res = await get("/.well-known/apple-app-site-association", { APPLE_TEAM_ID: "ABCDE12345" });
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("application/json");
@@ -27,7 +27,7 @@ describe("arquivos de associação", () => {
     ]);
   });
 
-  it("o assetlinks publica os SHA-256 do Play e nunca um marcador", async () => {
+  it("assetlinks publishes the Play SHA-256s and never a placeholder", async () => {
     const res = await get("/.well-known/assetlinks.json", { ANDROID_APP_SIGNING_SHA256: SHA.toLowerCase() });
     expect(res.status).toBe(200);
     expect((await res.json())[0].target).toEqual({
@@ -42,8 +42,8 @@ describe("arquivos de associação", () => {
   });
 });
 
-describe("link recebido pelo app", () => {
-  it("abre o convite e ignora qualquer outro caminho", () => {
+describe("link received by the app", () => {
+  it("opens the invitation and ignores any other path", () => {
     const token = "a".repeat(64);
     const friendToken = "aB9_-".repeat(4) + "aB9_";
     expect(inviteLinkPath(`https://eutimea.com/invite/${token}`)).toBe(`/invite/${token}`);
@@ -66,8 +66,8 @@ describe("link recebido pelo app", () => {
   });
 });
 
-describe("link compartilhado no app", () => {
-  it("usa a origem do servidor quando o WebView roda em localhost", () => {
+describe("link shared in the app", () => {
+  it("uses the server origin when the WebView runs on localhost", () => {
     vi.stubGlobal("window", { location: { origin: "https://localhost" } });
     try {
       const token = "aB9_".repeat(6);

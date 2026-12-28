@@ -1,4 +1,4 @@
-// "Não notificar" de um item (#73). Fica no editor do próprio item; a reativação é o mesmo controle.
+// "Do not notify" for an item (#73). It lives in the item's own editor; re-enabling uses the same control.
 import { useTranslation } from "react-i18next";
 import { useNotificationMutes, useToggleMute } from "@/lib/notificationMutes";
 import styles from "./MuteToggle.module.css";

@@ -167,7 +167,8 @@ export function FinanceSyncStatus({ state, onRetry, onReview, onLogin, onExport 
         {state.blocked > 0 && <p>{t("finance.sync.blocked", { count: state.blocked })}</p>}
         {!state.online && <p>{t("finance.sync.offline")}</p>}
         {state.ready && state.pending > 0 && state.syncing && !state.error && <p>{t("finance.sync.syncing")}</p>}
-        {/* No app nativo os arquivos já vêm no pacote e abrem sem internet; o cache offline nem é registrado. */}
+        {/* In the native app the files already come in the package and open without internet; the offline cache
+           is not even registered. */}
         {import.meta.env.PROD && !isNativeApp() && !assets.available && (
           <p>
             {t(

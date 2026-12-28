@@ -1,5 +1,5 @@
-// tests/legalFallback.test.ts — /privacy e /terms têm texto no HTML cru, em pt, vindo das mesmas
-// chaves da página React (#71 D9).
+// tests/legalFallback.test.ts: /privacy and /terms have text in the raw HTML, in pt, coming from the same keys as
+// the React page (#71 D9).
 import { describe, expect, it } from "vitest";
 import pt from "../src/i18n/locales/pt/common.json";
 import { legalFallback } from "../worker/legalFallback";
@@ -9,8 +9,8 @@ const text = pt as Record<string, string>;
 const escaped = (value: string) =>
   value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-describe("texto legal no HTML cru", () => {
-  it("privacidade: h1, data, todas as seções e o e-mail de suporte", () => {
+describe("legal text in the raw HTML", () => {
+  it("privacy: h1, date, all sections and the support email", () => {
     const html = legalFallback("/privacy")!;
     expect(html).toContain(`<h1>${escaped(text["privacy.title"]!)}</h1>`);
     expect(html).toContain("28 de dezembro de 2026");
@@ -20,13 +20,13 @@ describe("texto legal no HTML cru", () => {
     expect(html).not.toContain("{{");
   });
 
-  it("termos também, e outras rotas ficam sem nada", () => {
+  it("terms too, and other routes get nothing", () => {
     expect(legalFallback("/terms")).toContain(`<h1>${escaped(text["terms.title"]!)}</h1>`);
     expect(legalFallback("/terms")).toContain("10 de novembro de 2026");
     expect(legalFallback("/changelog")).toBeNull();
   });
 
-  it("/delete-account e /support: corpo com o texto e o e-mail de suporte", () => {
+  it("/delete-account and /support: body with the text and the support email", () => {
     const del = legalFallback("/delete-account")!;
     expect(del).toContain(`<h1>${escaped(text["deleteAccount.title"]!)}</h1>`);
     expect(del).toContain(escaped(text["deleteAccount.app.text"]!));

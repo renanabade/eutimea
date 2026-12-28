@@ -1,4 +1,4 @@
-// Livros e compatibilidade do livro padrão. Operações recebem inputs já validados.
+// Books and default book compatibility. Operations receive already validated inputs.
 import { FinanceError, requireFinance, type FinanceContext } from "./access";
 import { commitFinanceWrite, financeCreateId } from "./writes";
 import type { Env } from "../env";
@@ -24,9 +24,11 @@ export async function bookParaCliente(db: D1Database, env: Env, r: BookRow): Pro
   return { id: r.id, name, currency: r.currency, is_default: r.is_default === 1, position: r.position };
 }
 
-/** O id do livro padrão de uma conta, estável e derivado dela: é o que um GET devolve antes de a
- *  linha existir e o que a primeira escrita grava. Assim o app antigo, que guarda o id recebido na
- *  leitura, escreve nele sem saber que a linha ainda não tinha nascido. */
+/**
+ * The id of an account's default book, stable and derived from the account: it is what a GET returns before the row
+ * exists and what the first write stores. This way the old app, which keeps the id received on read, writes to it
+ * without knowing the row did not exist yet.
+ */
 export async function defaultBookId(userId: string): Promise<string> {
   const bytes = new Uint8Array(
     await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`finance-default-book\n${userId}`)),
@@ -47,8 +49,10 @@ async function moedaDaConta(ctx: FinanceContext): Promise<string> {
   return perfil?.currency || "BRL";
 }
 
-/** ESCRITA: o livro padrão, criado se a conta ainda não tem nenhum; o nome vazio é traduzido na UI.
- *  Nenhum GET chama isto (ver `livroParaLeitura`). */
+/**
+ * WRITE: the default book, created if the account has none yet; the empty name is translated in the UI. No GET
+ * calls this (see `livroParaLeitura`).
+ */
 export async function livroPadrao(ctx: FinanceContext): Promise<BookRow> {
   const userId = ctx.userId;
   const existente = await ctx.env.DB.prepare(PRIMEIRO_LIVRO).bind(userId).first<BookRow>();
@@ -63,8 +67,10 @@ export async function livroPadrao(ctx: FinanceContext): Promise<BookRow> {
   return (await ctx.env.DB.prepare(PRIMEIRO_LIVRO).bind(userId).first<BookRow>())!;
 }
 
-/** LEITURA, sem efeito colateral: o livro pedido ou o padrão que já existe. Conta sem nenhum livro
- *  recebe o padrão só em memória (`virtual`), com o id que a primeira escrita vai gravar. */
+/**
+ * READ, no side effects: the requested book or the default that already exists. An account with no book gets the
+ * default in memory only (`virtual`), with the id the first write will store.
+ */
 export async function livroParaLeitura(
   ctx: FinanceContext,
   id: string | undefined,
@@ -94,7 +100,9 @@ export async function livroParaLeitura(
   };
 }
 
-/** ESCRITA: o livro do usuário; sem ID, ou com o id do padrão que ainda não nasceu, cria o padrão. */
+/**
+ * WRITE: the user's book; with no ID, or with the id of the default that does not exist yet, creates the default.
+ */
 export async function livroDe(ctx: FinanceContext, id: string | undefined): Promise<BookRow | null> {
   if (!id) return livroPadrao(ctx);
   const row = await ctx.env.DB.prepare("SELECT * FROM finance_books WHERE id = ?1 AND user_id = ?2")
@@ -113,7 +121,8 @@ export async function listBooks(ctx: FinanceContext): Promise<Book[]> {
   )
     .bind(ctx.userId)
     .all<BookRow>();
-  // GET não cria: a conta sempre VÊ pelo menos um livro, mas o padrão só vira linha na primeira escrita.
+  // GET does not create: the account always SEES at least one book, but the default only becomes a row on the first
+  // write.
   if (!res.results.length) {
     const virtual = (await livroParaLeitura(ctx, undefined))!;
     return [{ id: virtual.id, name: "", currency: virtual.currency, is_default: true, position: 0 }];
@@ -123,7 +132,7 @@ export async function listBooks(ctx: FinanceContext): Promise<Book[]> {
 }
 
 export async function createBook(ctx: FinanceContext, body: CreateBook): Promise<Book> {
-  // A prévia gratuita fica no livro padrão; outro Financeiro é Premium.
+  // The free preview stays on the default book; another Finance book is Premium.
   if (!(await requireFinance(ctx)).premium)
     throw new FinanceError("preview_limit", { feature: "finance", limit: "finance_books" });
   const userId = ctx.userId;

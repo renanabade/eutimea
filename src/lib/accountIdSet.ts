@@ -1,19 +1,18 @@
-// src/lib/accountIdSet.ts — um conjunto de IDs guardado POR CONTA no localStorage, reativo.
+// src/lib/accountIdSet.ts: a set of IDs stored PER ACCOUNT in localStorage, reactive.
 //
-// É a máquina que estava inteira dentro de todayPins.ts (N27). Quando o Hoje ganhou o segundo
-// conjunto do mesmo feitio (os cards recolhidos), copiar as ~70 linhas teria criado dois lugares
-// pra consertar o mesmo bug de cache. Então a máquina saiu daqui de dentro e as duas preferências
-// passam a ser uma chamada de fábrica.
+// It is the machinery that was entirely inside todayPins.ts (N27). When Today got the second set of the same kind
+// (the collapsed cards), copying the ~70 lines would have created two places to fix the same cache bug. So the
+// machinery moved out of there and both preferences are now a factory call.
 //
-// O contrato que ela guarda:
-//   • chave por conta (`eut:<nome>:<uid>`), mesmo pacto do usePersisted/useLearned;
-//   • snapshot com REFERÊNCIA estável — useSyncExternalStore re-renderiza pra sempre se receber
-//     um Set novo a cada chamada, e a referência só troca quando o conteúdo muda de verdade;
-//   • outra aba mexeu (evento `storage`) → invalida aquela conta e re-renderiza;
-//   • localStorage indisponível (aba privada) → a sessão ainda reflete a escolha, sem persistir.
+// The contract it keeps:
+//   • per-account key (`eut:<name>:<uid>`), same pact as usePersisted/useLearned;
+//   • snapshot with a stable REFERENCE: useSyncExternalStore re-renders forever if it receives a new Set on each
+//     call, and the reference only changes when the content really changes;
+//   • another tab changed it (`storage` event) → invalidates that account and re-renders;
+//   • localStorage unavailable (private tab) → the session still reflects the choice, without persisting.
 //
-// É PREFERÊNCIA DE INTERFACE, nunca dado do usuário: não decide conclusão, não vira placar, e
-// sumir daqui não perde nada de ninguém.
+// It is an INTERFACE PREFERENCE, never user data: it does not decide completion, does not become a scoreboard, and
+// disappearing from here loses nothing of anyone's.
 
 import { useCallback, useSyncExternalStore } from "react";
 import { useAuth } from "@/lib/auth";
@@ -68,7 +67,7 @@ export function createAccountIdSet(name: string) {
     try {
       localStorage.setItem(keyFor(uid), JSON.stringify([...next]));
     } catch {
-      /* sem persistência (modo privado); a sessão ainda reflete a escolha */
+      /* no persistence (private mode); the session still reflects the choice */
     }
     emit();
   }
@@ -82,14 +81,14 @@ export function createAccountIdSet(name: string) {
     });
   }
 
-  /** O hook da preferência. Só roda LOGADO (mesmo pacto do usePersisted). */
+  /** The preference hook. Only runs LOGGED IN (same pact as usePersisted). */
   function useSet(): AccountIdSet {
     const { data: me } = useAuth();
     const uid = me?.id ?? "anon";
     const pinnedIds = useSyncExternalStore(
       subscribe,
       () => snapshot(uid),
-      () => EMPTY as Set<string>, // boot/SSR — sem localStorage
+      () => EMPTY as Set<string>, // boot/SSR: no localStorage
     );
     const toggle = useCallback(
       (id: string) => {
@@ -104,6 +103,6 @@ export function createAccountIdSet(name: string) {
     return { pinnedIds, has, toggle };
   }
 
-  // `read`/`set` existem pro teste alcançar a máquina sem montar React.
+  // `read`/`set` exist so the test can reach the machinery without mounting React.
   return { useSet, read: snapshot, write, keyFor };
 }

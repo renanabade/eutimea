@@ -10,8 +10,10 @@ import type { SourceType } from "../../shared/types";
 type CompletionResult =
   { ok: true; data: ToggleCompletion } | { ok: false; error: "unknown_source" | "not_found" | "invalid_date" };
 
-/** O dia da grade do Ritmo que pode ser marcado: nem futuro, nem de antes de a conta existir, no
- *  fuso da conta. Fora disso a marca é recusada (antes ela virava crédito e XP de hoje). */
+/**
+ * The day of the Rhythm grid that can be checked: neither future nor before the account existed, in the account
+ * time zone. Outside that the check is rejected (before, it turned into credit and XP for today).
+ */
 async function rhythmDateAllowed(
   db: D1Database,
   actorId: string,
@@ -28,9 +30,11 @@ async function rhythmDateAllowed(
   return { allowed: date <= today && (!createdOn || date >= createdOn), today };
 }
 
-/** Dia completo do Ritmo (+XP) gravado junto da marca: todas as práticas programadas para o dia
- *  marcadas grava o reconhecimento; desmarcar uma de hoje o retira. Não depende de alguém abrir a
- *  tela do Ritmo depois. */
+/**
+ * Complete Rhythm day (+XP) recorded together with the check: all practices scheduled for the day checked records
+ * the recognition; unchecking one from today removes it. It does not depend on someone opening the Rhythm screen
+ * afterwards.
+ */
 async function syncRhythmDay(
   db: D1Database,
   actorId: string,
@@ -110,10 +114,10 @@ export async function setCompletion(
   if (rhythmDate) {
     const check = await rhythmDateAllowed(db, actorId, rhythmDate, now);
     today = check.today;
-    // Desmarcar continua livre: uma marca antiga fora da janela pode ser desfeita.
+    // Unchecking remains free: an old check outside the window can be undone.
     if (done && !check.allowed) return { ok: false, error: "invalid_date" };
   }
-  /** Depois de gravar: dia completo do Ritmo, missões e cartão de hoje já refletem a marca. */
+  /** After saving: the complete Rhythm day, missions and today's card already reflect the check. */
   const afterCommit = async () => {
     try {
       if (rhythmDate && today) await syncRhythmDay(db, actorId, sourceId, occurrenceKey, rhythmDate, today);
@@ -123,7 +127,7 @@ export async function setCompletion(
     }
   };
 
-  // O crédito da sequência da conta entra no mesmo batch da marca (ARCHITECTURE §13).
+  // The account streak credit goes in the same batch as the check (ARCHITECTURE §13).
   const streak = await streakMarkStatements(db, actorId, source_key, access.type as SourceType, done);
   if (!done) {
     await commit([
@@ -152,7 +156,7 @@ export async function setCompletion(
   }
   await commit(statements);
   await afterCommit();
-  // Desafio em dupla: a marca pode ter fechado o quinto dia com um amigo. Nunca derruba a marca.
+  // Duo challenge: the check may have closed the fifth day with a friend. It never takes down the check.
   try {
     await recordDuoWeeks(db, actorId);
   } catch (error) {

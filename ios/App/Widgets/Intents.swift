@@ -60,7 +60,7 @@ struct SelectDayIntent: AppIntent {
     }
 }
 
-/// Agora: the draw lives on the widget, as on the Now screen it is never saved ("estado efêmero").
+/// NOW: the draw lives on the widget; as on the NOW screen it is never saved (ephemeral state).
 struct NowStepIntent: AppIntent {
     static var title: LocalizedStringResource = "widget.intent.now"
     static var isDiscoverable = false

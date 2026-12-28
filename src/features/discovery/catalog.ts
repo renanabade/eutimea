@@ -1,7 +1,7 @@
 import { GLOBAL_SCENARIO_TYPES, type SourceType } from "@shared/types";
 
-// Ciclo, Estudos, Grade, Treino, Leitura, Financeiro e Caderno saíram na reforma de 2026-11
-// (shared/retiredTools.ts); a descoberta mostra só o que ficou.
+// Cycle, Studies, Timetable, Workout, Reading, Finance and Notebook were removed in the 2026-11 redesign
+// (shared/retiredTools.ts); discovery shows only what remained.
 export const DISCOVERY_GROUPS = [
   { id: "day", tools: ["calendar", "tasks", "today"] },
   { id: "routine", tools: ["rhythm", "daily-list"] },

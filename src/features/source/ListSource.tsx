@@ -1,4 +1,4 @@
-// ListSource: apresentação da fonte; operações continuam nos hooks compartilhados.
+// ListSource: source presentation; operations stay in the shared hooks.
 import type { SourceWithItems } from "@/lib/sources";
 import { useTranslation } from "react-i18next";
 import { useToday } from "@/lib/useToday";
@@ -28,7 +28,7 @@ export function ListSource({ source }: { source: SourceWithItems }) {
 
   return (
     <div className={`src-list ${styles.list}`}>
-      {/* T5c: a Lista do dia lembra, num sussurro, que amanhã ela acorda limpa (informação, não gestão) */}
+      {/* T5c: the daily List reminds, in a whisper, that tomorrow it wakes up clean (information, not management) */}
       <p className="src-list-hint">{t("source.listResetHint")}</p>
       {items.length === 0 && <p className="src-empty">{t("source.list.empty")}</p>}
       {items.map((it) => {

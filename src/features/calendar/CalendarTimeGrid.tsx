@@ -33,7 +33,7 @@ export function CalendarTimeGrid({
   const scroll = useRef<HTMLDivElement>(null);
   const period = days.map(isoDate).join(",");
   const placements = days.map((day) => layoutDay(occurrences, isoDate(day)));
-  // Abre no primeiro horário com evento; sem eventos, nas 8h. Assim 6h e 7h não ficam fora da tela.
+  // Opens at the first hour with an event; with no events, at 8h. This way 6h and 7h are not left off screen.
   useEffect(() => {
     const el = scroll.current;
     if (!el) return;
@@ -44,7 +44,7 @@ export function CalendarTimeGrid({
     const topMinute = Number.isFinite(earliest) ? Math.max(0, earliest - 30) : 8 * 60;
     el.scrollTop = topMinute * MINUTE_HEIGHT;
   }, [period, days, occurrences]);
-  // Até 3 dias as colunas dividem a largura (no celular, "3 dias" mostrava 2 e meio); a semana rola de lado.
+  // Up to 3 days the columns share the width (on mobile, "3 days" showed 2 and a half); the week scrolls sideways.
   const columns = placements
     .map((rows) => `minmax(${Math.max(days.length <= 3 ? 0 : 144, ...rows.map((row) => row.columns * 88))}px, 1fr)`)
     .join(" ");

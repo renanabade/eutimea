@@ -1,7 +1,9 @@
-/** Pergunta à réplica se a fonte é dela. Uma réplica que não abriu (IndexedDB indisponível, chave
- *  ilegível) lança erro em vez de responder; nesse caso a fonte é tratada como não local e a escrita
- *  segue pela API, como quando não existe réplica. Sem isso, uma réplica quebrada derrubava escritas
- *  de fontes que nem são dela, porque os chamadores consultam várias réplicas em sequência. */
+/**
+ * Asks the replica whether the source is its own. A replica that did not open (IndexedDB unavailable, unreadable
+ * key) throws an error instead of answering; in that case the source is treated as not local and writing proceeds
+ * through the API, as when there is no replica. Without this, a broken replica brought down writes of sources that
+ * are not even its own, because callers query several replicas in sequence.
+ */
 export async function ownsSource(check: () => Promise<boolean>): Promise<boolean> {
   try {
     return await check();

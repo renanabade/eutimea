@@ -10,14 +10,14 @@ export async function recordProductMetric(event: ProductMetricEvent, occurrenceI
   await api.post("/metrics/event", { event, ...(occurrenceId ? { occurrence_id: occurrenceId } : {}) }).catch(() => {});
 }
 
-/** Paywall visto (#74): um por montagem; o Worker deduplica por dia e respeita o opt-out. */
+/** Paywall seen (#74): one per mount; the Worker deduplicates per day and respects the opt-out. */
 export function usePaywallView(): void {
   useEffect(() => {
     void recordProductMetric("paywall_view");
   }, []);
 }
 
-/** Eventos de retomada e recibo; sem listeners quando a pessoa desliga a coleta. */
+/** Return and receipt events; no listeners when the person turns collection off. */
 export function ProductMetricsBridge({ enabled }: { enabled: boolean }) {
   useEffect(() => {
     if (!enabled) return;
@@ -43,7 +43,7 @@ export function ProductMetricsBridge({ enabled }: { enabled: boolean }) {
   return null;
 }
 
-/** O Hoje com conteúdo é a prova observável de primeiro valor, reencontro e retorno útil. */
+/** Today with content is the observable proof of first value, return and useful comeback. */
 export function ProductValueMetrics() {
   const { data: user } = useAuth();
   const local = useLocalSession();

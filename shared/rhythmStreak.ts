@@ -1,54 +1,53 @@
-// shared/rhythmStreak.ts — A SEQUÊNCIA DO RITMO. Núcleo puro, sem D1 e sem relógio.
+// shared/rhythmStreak.ts: THE RHYTHM STREAK. Pure core, no D1 and no clock.
 //
-// A decisão de 2026-09-03 ("informação, nunca cobrança", sem XP nem placar) foi SUBSTITUÍDA em
-// 2026-11-02 pela progressão de docs/ARCHITECTURE.md §13: sequência da conta, XP, níveis,
-// congelamento e amigos. Este núcleo segue válido para o DIA COMPLETO do Ritmo, que vira o "dia
-// perfeito" da progressão; a sequência da conta terá regra própria (item planejado, não o Ritmo
-// inteiro). As propriedades abaixo continuam valendo nos dois.
+// The 2026-09-03 decision ("information, never a charge", no XP or leaderboard) was REPLACED on 2026-11-02 by the
+// progression in docs/ARCHITECTURE.md §13: account streak, XP, levels, freeze and friends. This core is still valid
+// for the COMPLETE DAY of the Rhythm, which becomes the "perfect day" of progression; the account streak will have
+// its own rule (planned item, not the whole Rhythm). The properties below still hold for both.
 //
-// A regra, inteira:
+// The whole rule:
 //
-//   • Um dia é PROGRAMADO quando existe pelo menos um item do Ritmo que cai nele (payload.dow) e
-//     que já existia naquele dia.
-//   • Um dia programado CONTA quando TODOS os itens programados dele estão marcados.
-//   • Um dia SEM item programado é NEUTRO: não conta e não quebra. Ele é atravessado como se não
-//     existisse — quem descansa no domingo não perde nada por descansar no domingo.
-//   • O dia de HOJE nunca quebra. Ele ainda está aberto: a sequência é apurada até ontem e ganha
-//     +1 quando o dia fecha. Sem isso, abrir o app de manhã mostraria a sequência zerada todo dia,
-//     que é exatamente a cara de cobrança que este produto não tem.
+//   • A day is SCHEDULED when there is at least one Rhythm item that falls on it (payload.dow) and already existed
+//     on that day.
+//   • A scheduled day COUNTS when ALL of its scheduled items are checked.
+//   • A day with NO scheduled item is NEUTRAL: it neither counts nor breaks. It is passed over as if it did not
+//     exist: whoever rests on Sunday loses nothing by resting on Sunday.
+//   • TODAY never breaks it. It is still open: the streak is computed up to yesterday and gains +1 when the day
+//     closes. Without this, opening the app in the morning would show the streak at zero every day, which is
+//     exactly the nagging look this product does not have.
 //
-// Duas propriedades que não são detalhe, são o produto:
+// Two properties that are not a detail, they are the product:
 //
-//   1. NENHUM DIA ANTERIOR À EXISTÊNCIA DO ITEM É COBRADO (`since`). Sem isso, adicionar um hábito
-//      novo hoje faria o app olhar pra trás, decidir que você "faltou" com ele nos últimos meses e
-//      matar a sequência — punir a pessoa por querer melhorar a rotina. É o oposto do produto.
-//   2. O cálculo é DETERMINÍSTICO e não usa o relógio do cliente. Quem diz que dia é hoje é o
-//      chamador, com o fuso da conta; o passado é reconstruído das chaves de conclusão, que já
-//      carregam a data local em que a marca foi feita.
+//   1. NO DAY BEFORE THE ITEM EXISTED IS HELD AGAINST ANYONE (`since`). Without this, adding a new habit today
+//      would make the app look back, decide you "missed" it over the last months and kill the streak: punishing the
+//      person for wanting to improve the routine. That is the opposite of the product.
+//   2. The computation is DETERMINISTIC and does not use the client clock. The caller says which day is today,
+//      using the account time zone; the past is rebuilt from the completion keys, which already carry the local
+//      date on which the check was made.
 //
-// LIMITE HONESTO: "programado" é lido da configuração ATUAL do ritmo. Mudar os dias de um item
-// reescreve o passado dele (o `since` protege só o começo, não as edições). Guardar um histórico
-// de configuração seria um sistema inteiro; a decisão foi não construí-lo.
+// HONEST LIMIT: "scheduled" is read from the CURRENT rhythm configuration. Changing an item's days rewrites its
+// past (`since` protects only the start, not edits). Keeping a configuration history would be a whole system; the
+// decision was not to build it.
 
 import { hitsDow } from "./engines";
 import { sourceKey } from "./keys";
 import { fromIso, isoDate, weekOccurrenceKey } from "./occurrence";
 
-/** Um item do Ritmo, reduzido ao que a sequência precisa saber. */
+/** A Rhythm item, reduced to what the streak needs to know. */
 export interface RhythmStreakSlot {
   itemId: string;
-  /** `payload.dow`: lista, escalar legado, ou ausente = todo dia (mesma régua de hitsDow). */
+  /** `payload.dow`: list, legacy scalar, or absent = every day (same rule as hitsDow). */
   dow: unknown;
-  /** 'YYYY-MM-DD' local do dia em que o item passou a existir. Ausente = sempre existiu. */
+  /** Local 'YYYY-MM-DD' of the day the item came to exist. Absent = always existed. */
   since?: string | null;
 }
 
 export interface RhythmStreak {
-  /** Dias na sequência atual (apurada até ontem; hoje entra quando fecha). */
+  /** Days in the current streak (computed up to yesterday; today joins when it closes). */
   current: number;
-  /** A melhor sequência dentro da janela varrida. */
+  /** The best streak within the scanned window. */
   best: number;
-  /** O dia de hoje, para a frase discreta do popover. Nada de placar. */
+  /** Today, for the discreet line in the popover. No scoreboard. */
   today: { programmed: number; done: number };
 }
 
@@ -82,16 +81,18 @@ export interface RhythmProgress extends RhythmStreak {
   days: RhythmDayProgress[];
 }
 
-/** Teto de varredura. Dois anos: cobre qualquer sequência real e mantém a consulta barata e
- *  previsível. Uma sequência mais antiga que isso aparece truncada — e tudo bem. */
+/**
+ * Scan ceiling. Two years: covers any realistic streak and keeps the query cheap and predictable. A streak older
+ * than that appears truncated, and that is fine.
+ */
 export const RHYTHM_STREAK_WINDOW_DAYS = 730;
 
 export interface RhythmStreakInput {
   sourceId: string;
   slots: RhythmStreakSlot[];
-  /** As `source_key` marcadas desta fonte (o chamador já filtrou por user_id / acesso). */
+  /** The checked `source_key`s of this source (the caller already filtered by user_id / access). */
   doneKeys: ReadonlySet<string>;
-  /** 'YYYY-MM-DD' de hoje NO FUSO DA CONTA. Nunca derivado aqui dentro, de propósito. */
+  /** Today's 'YYYY-MM-DD' IN THE ACCOUNT TIME ZONE. Never derived in here, on purpose. */
   today: string;
   windowDays?: number;
 }
@@ -106,7 +107,7 @@ export function computeRhythmProgress(input: RhythmStreakInput): RhythmProgress 
   const hojeConta = { programmed: 0, done: 0 };
   const days: RhythmDayProgress[] = [];
 
-  // do mais antigo para o mais novo: a sequência é uma corrida que só quebra num dia FALHO.
+  // from oldest to newest: the streak is a run that only breaks on a FAILED day.
   for (let atras = janela - 1; atras >= 0; atras--) {
     const dia = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - atras, 12, 0, 0, 0);
     const iso = isoDate(dia);
@@ -116,8 +117,8 @@ export function computeRhythmProgress(input: RhythmStreakInput): RhythmProgress 
     const dayProgress = rhythmDayProgress(sourceId, slots, doneKeys, iso, input.today);
     days.push(dayProgress);
     const programados = slots.filter((s) => (!s.since || s.since <= iso) && hitsDow(s.dow, dow));
-    // dia sem nada programado: NEUTRO. `continue` sem tocar na sequência é o que faz o domingo de
-    // descanso ser atravessado em vez de virar uma falta.
+    // day with nothing scheduled: NEUTRAL. `continue` without touching the streak is what makes a rest Sunday be
+    // passed over instead of becoming a miss.
     if (programados.length === 0) continue;
 
     const ocorrencia = weekOccurrenceKey(dia, dow);
@@ -132,7 +133,7 @@ export function computeRhythmProgress(input: RhythmStreakInput): RhythmProgress 
       if (sequencia > melhor) melhor = sequencia;
       continue;
     }
-    // hoje ainda está em aberto: não conta e NÃO quebra (a sequência fica valendo a de ontem).
+    // today is still open: it does not count and does NOT break (the streak stays at yesterday's).
     if (ehHoje) continue;
     sequencia = 0;
   }

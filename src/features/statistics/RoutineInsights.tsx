@@ -1,6 +1,6 @@
-// src/features/statistics/RoutineInsights.tsx — Padrões da rotina nas Estatísticas. O cálculo e o
-// corte do plano vêm do servidor (shared/routineInsights.ts): sem Premium, os padrões bloqueados
-// chegam só como metadados, e a prévia aqui é um esqueleto borrado, nunca um número real.
+// src/features/statistics/RoutineInsights.tsx: routine patterns in Statistics. The computation and the plan cut
+// come from the server (shared/routineInsights.ts): without Premium, blocked patterns arrive only as metadata, and
+// the preview here is a blurred skeleton, never a real number.
 import { useTranslation } from "react-i18next";
 import type {
   BestPeriodValue,
@@ -76,7 +76,7 @@ function periodName(t: T, period: string) {
 function bestPeriodCard(t: T, value: BestPeriodValue, window: number, language: string) {
   if (value.kind === "habit") {
     const name = value.title ?? t("stats.insights.habitUnnamed");
-    // F-16: duas práticas com o mesmo nome levam o período junto, quando houver.
+    // F-16: two practices with the same name carry the period along, when there is one.
     const label = value.homonym && value.period ? `${name} (${periodName(t, value.period)})` : name;
     return {
       title: t("stats.insights.habitTitle"),
@@ -109,7 +109,7 @@ function weekdayCard(t: T, value: HardestWeekdayValue, language: string) {
       highlight: t("stats.insights.steadyHighlight", { pct: value.pct }),
       body: t("stats.insights.steadyBody"),
     };
-  // 2023-01-01 foi um domingo: dia 1 + weekday dá o nome certo do dia da semana.
+  // 2023-01-01 was a Sunday: day 1 + weekday gives the right weekday name.
   const name = new Intl.DateTimeFormat(language, { weekday: "long", timeZone: "UTC" }).format(
     new Date(Date.UTC(2023, 0, 1 + value.weekday, 12)),
   );
@@ -152,7 +152,7 @@ function monthLine(t: T, value: MonthDeltaValue) {
 const find = <I extends RoutineInsight["id"]>(data: RoutineInsightsResponse, id: I) =>
   data.insights.find((insight) => insight.id === id);
 
-/** O painel inteiro, já com a resposta. Separado para ficar fácil de testar a regra da tela. */
+/** The whole panel, with the response already. Separated to make it easy to test the screen rule. */
 export function RoutineInsightsPanel({ data }: { data: RoutineInsightsResponse }) {
   const { t, i18n } = useTranslation();
   const premium = usePremiumModal();
@@ -167,7 +167,7 @@ export function RoutineInsightsPanel({ data }: { data: RoutineInsightsResponse }
     </h2>
   );
 
-  // 0 a 2 dias: um cartão calmo de coleta, sem erro e sem tela vazia.
+  // 0 to 2 days: a calm collection card, no error and no empty screen.
   if (!best || !best.ready) {
     return (
       <section className={styles.insights} aria-labelledby="routine-insights-title">
@@ -230,7 +230,7 @@ export function RoutineInsightsPanel({ data }: { data: RoutineInsightsResponse }
         )}
         {lockedPreview && (
           <article className={styles.insightPreview}>
-            {/* Esqueleto ilustrativo: o servidor não manda os valores sem Premium. */}
+            {/* Illustrative skeleton: the server does not send the values without Premium. */}
             <div className={styles.insightBlur} aria-hidden="true">
               {[t("stats.insights.weekdayName"), t("stats.insights.earlyName")].map((title) => (
                 <div key={title}>

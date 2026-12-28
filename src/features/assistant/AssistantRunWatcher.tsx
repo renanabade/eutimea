@@ -1,7 +1,7 @@
-// AssistantRunWatcher — acompanha as execuções do Assistente com o painel fechado. Uma tarefa longa
-// continua no servidor; a pessoa pode sair do painel e usar o app. Quando algo termina ou passa a
-// esperar por ela, aparece um aviso discreto com "Ver" e um ponto no ícone do Assistente.
-// Lê o mesmo cache de consulta que o painel (["assistant-runs", dono, conversa]).
+// AssistantRunWatcher: follows the Assistant's runs with the panel closed. A long task continues on the server; the
+// person can leave the panel and use the app. When something finishes or starts waiting for them, a discreet notice
+// with "View" appears, plus a dot on the Assistant icon. Reads the same query cache as the panel
+// (["assistant-runs", owner, conversation]).
 
 import { useEffect, useRef, useState } from "react";
 import { useQueries } from "@tanstack/react-query";
@@ -22,14 +22,14 @@ export function AssistantRunWatcher() {
   const { runtime, state } = useAssistantRuntime();
   const watch = useUIStore((s) => s.assistantWatch);
   const overlayOpen = useUIStore((s) => s.assistantOpen);
-  // A página cheia do Assistente também conta como "olhando a conversa".
+  // The full Assistant page also counts as "looking at the conversation".
   const onPage = useRouterState({ select: (s) => s.location.pathname.startsWith("/assistant") });
   const open = overlayOpen || onPage;
   const [notice, setNotice] = useState<Notice | null>(null);
-  // O que já estava na lista (de antes de recarregar a aba) estava em andamento quando entrou nela.
+  // What was already in the list (from before reloading the tab) was in progress when it entered it.
   const seenActive = useRef(new Set<string>(useUIStore.getState().assistantWatch));
-  // Quando cada conversa passou a ser acompanhada. No envio, o cache ainda mostra a execução
-  // anterior (já concluída); só vale o que foi buscado depois deste momento.
+  // When each conversation started being followed. On send, the cache still shows the previous run (already
+  // finished); only what was fetched after this moment counts.
   const since = useRef(new Map<string, number>());
   const queries = useQueries({
     queries: watch.map((id) => ({
@@ -65,7 +65,7 @@ export function AssistantRunWatcher() {
       if (!finished || !run) return;
       // Changes made while the panel was closed still refresh the app, once for the whole run.
       if (run.effects.length) dispatchAssistantMutationConfirmed(undefined, run.effects[0].id);
-      // Quem está olhando a própria conversa já vê o resultado ali.
+      // Whoever is looking at the conversation itself already sees the result there.
       if (
         (store.assistantOpen || window.location.pathname.startsWith("/assistant")) &&
         runtime.getSnapshot().activeId === id
@@ -83,11 +83,11 @@ export function AssistantRunWatcher() {
       store.setAssistantAttention(true);
     });
     store.setAssistantWorking(latest.some(isActive));
-    // A assinatura resume o que mudou; recalcular a cada render reenviaria o aviso.
+    // The signature summarizes what changed; recomputing on every render would resend the notice.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signature, watch.join("|")]);
 
-  // Abrir a conversa em questão resolve o aviso.
+  // Opening the conversation in question resolves the notice.
   useEffect(() => {
     if (open && notice && state.activeId === notice.conversationId) {
       setNotice(null);

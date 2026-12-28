@@ -2,8 +2,10 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LandingIcon } from "./LandingIcon";
 
-/** Um dia comum, para a pessoa marcar antes de criar conta: cada linha vem de uma parte do app e
- *  todas aparecem juntas, como no Hoje. Nada aqui toca dados de conta. */
+/**
+ * An ordinary day, for the person to check before creating an account: each line comes from a part of the app and
+ * all appear together, as on Today. Nothing here touches account data.
+ */
 type Period = "morning" | "afternoon" | "night";
 type Line = { id: string; source: "rhythm" | "planner" | "tasks" | "calendar" | "shopping"; time?: string };
 

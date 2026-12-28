@@ -20,10 +20,12 @@ import { canAnnounceUpdate } from "@/lib/offlineAssets";
 import { StoreButtons } from "@/components/StoreButtons";
 import "./landing.css";
 
-/** O service worker abre "/" com a versão já guardada e baixa a nova em segundo plano. Na landing
- *  não há rascunho a perder: quando a versão nova assume a página (controllerchange), recarrega se a
- *  pessoa ainda está no topo; se já está lendo mais abaixo, oferece a barra de atualização do app.
- *  Primeira visita (página sem worker) não tem nada a atualizar. */
+/**
+ * The service worker opens "/" with the version already stored and downloads the new one in the background. On the
+ * landing page there is no draft to lose: when the new version takes over the page (controllerchange), it reloads
+ * if the person is still at the top; if already reading further down, it offers the app update bar. A first visit
+ * (page without a worker) has nothing to update.
+ */
 function LandingUpdate() {
   const { t } = useTranslation();
   const [ready, setReady] = useState(false);
@@ -48,21 +50,25 @@ function LandingUpdate() {
   ) : null;
 }
 
-// O Hoje abre a página; aqui vêm as três partes que o alimentam, cada uma com a captura real.
+// Today opens the page; here come the three parts that feed it, each with the real capture.
 const FEATURES: LandingFeature[] = ["estudos", "ritmo", "calendario"];
-// O resto do app em texto: não precisa de captura para se explicar.
+// The rest of the app in text: it needs no capture to explain itself.
 const MORE = ["tarefas", "compras", "compartilhar", "amigos"];
 
 type Cycle = "annual" | "monthly";
 
-/** Quanto o anual economiza sobre doze mensalidades (% inteiro), sempre da faixa de preço do visitante. */
+/**
+ * How much the annual plan saves over twelve monthly payments (integer %), always from the visitor's price tier.
+ */
 function annualDiscount(price: CountryPrice): number {
   const full = price.monthly * 12;
   return full > 0 && price.annual < full ? Math.round((1 - price.annual / full) * 100) : 0;
 }
 
-/** Linha de preço do premium: só com LANDING_SHOW_PRICES ligado, e em componente à parte para que a
- *  busca do preço do visitante nem aconteça enquanto os valores não foram autorizados. */
+/**
+ * Premium price line: only with LANDING_SHOW_PRICES on, and in a separate component so that the visitor price
+ * lookup does not even happen while the values have not been authorized.
+ */
 function PremiumPrice({
   cycle,
   setCycle,
@@ -106,8 +112,10 @@ function PremiumPrice({
   );
 }
 
-/** Para onde vai o botão do card premium. Sem conta: o cadastro normal (nada de paywall antes do
- *  primeiro hábito), levando a intenção. Com conta grátis: o plano nos Ajustes, já no ciclo. */
+/**
+ * Where the premium card button goes. Without an account: the normal sign-up (no paywall before the first habit),
+ * carrying the intent. With a free account: the plan in Settings, already on the cycle.
+ */
 export function premiumCtaHref(cycle: Cycle, loggedIn: boolean): string {
   return loggedIn ? `/settings?plan=${cycle}#settings-plan` : `/signup?intent=premium&cycle=${cycle}`;
 }
@@ -127,7 +135,9 @@ function PremiumCta({ cycle, trialDays }: { cycle: Cycle; trialDays: number }) {
   );
 }
 
-/** Conta logada: quem já tem premium (assinatura ou vitalício) vê o estado neutro do plano atual. */
+/**
+ * Logged-in account: whoever already has premium (subscription or lifetime) sees the neutral current plan state.
+ */
 function AccountPremiumCta({ cycle, trialDays }: { cycle: Cycle; trialDays: number }) {
   const { t } = useTranslation();
   const billing = useBillingStatus();
@@ -156,7 +166,8 @@ function AccountPremiumCta({ cycle, trialDays }: { cycle: Cycle; trialDays: numb
 function PremiumPlan() {
   const { t } = useTranslation();
   const [cycle, setCycle] = useState<Cycle>("annual");
-  // Dias grátis do primeiro anual pela web; o app nativo vende pela loja (e nem mostra a landing).
+  // Free days of the first annual plan via web; the native app sells through the store (and does not even show the
+  // landing).
   const trialDays = isNativeApp() ? 0 : ANNUAL_TRIAL_DAYS;
   return (
     <article className="ld-plan ld-plan--premium">

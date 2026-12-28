@@ -1,9 +1,9 @@
-// worker/lib/friendWeek.ts — a semana entre amigos (ARCHITECTURE.md §13): os dias que contaram, o
-// XP da semana de cada conta e a gravação do desafio em dupla.
+// worker/lib/friendWeek.ts: the week among friends (ARCHITECTURE.md §13): the days that counted, each account's XP
+// for the week and the recording of the pair challenge.
 //
-// Tudo aqui lê o que já está gravado (streak_marks e as tabelas de progressão), então o XP da
-// semana de um amigo é o real mesmo que ele não tenha aberto o app. O desafio em dupla é gravado
-// quando uma marca entra (setCompletion), nunca numa leitura.
+// Everything here reads what is already stored (streak_marks and the progression tables), so a friend's weekly XP
+// is the real one even if they have not opened the app. The pair challenge is recorded when a completion comes in
+// (setCompletion), never on a read.
 
 import { fromIso, isoDate } from "../../shared/occurrence";
 import { totalXp, type XpMark } from "../../shared/xp";
@@ -13,7 +13,7 @@ import { DUO_REWARD_XP, duoComplete, duoDays } from "../../shared/duoWeek";
 import type { SourceType } from "../../shared/types";
 import { localDay } from "./accountStreak";
 
-/** A segunda-feira da semana de um dia local. */
+/** The Monday of the week of a local day. */
 export function mondayOfDay(day: string): string {
   const date = fromIso(day);
   date.setDate(date.getDate() - ((date.getDay() + 6) % 7));
@@ -26,14 +26,16 @@ function shift(day: string, amount: number): string {
   return isoDate(date);
 }
 
-/** De segunda até `today`, inclusive. */
+/** From Monday up to `today`, inclusive. */
 export function weekDaysUntil(today: string): string[] {
   const monday = mondayOfDay(today);
   return Array.from({ length: 7 }, (_, index) => shift(monday, index)).filter((day) => day <= today);
 }
 
-/** Dias que contaram para cada conta: os que têm marca planejada (a regra da sequência nas
- *  ferramentas que ficaram; Leitura saiu na reforma de 2026-11). */
+/**
+ * Days that counted for each account: those with a planned completion (the streak rule in the tools that remained;
+ * Reading left in the 2026-11 redesign).
+ */
 export async function creditedDays(
   db: D1Database,
   userIds: string[],
@@ -51,8 +53,10 @@ export async function creditedDays(
   return days;
 }
 
-/** XP que cada conta fez na própria semana (segunda até o `today` dela), pelas mesmas regras do
- *  total: marcas, dias com o Ritmo completo, missões, cartão da semana e desafio em dupla. */
+/**
+ * XP each account earned in its own week (Monday up to its `today`), by the same rules as the total: completions,
+ * days with the full Rhythm, missions, weekly card and pair challenge.
+ */
 export async function weekXpByUser(
   db: D1Database,
   accounts: { id: string; today: string }[],
@@ -135,9 +139,11 @@ export async function weekXpByUser(
   return result;
 }
 
-/** Depois de uma marca: se a conta e algum amigo já contaram o dia juntos em 5 dias desta semana,
- *  grava o desafio em dupla para os dois (uma vez por conta e semana). Quem esconde o progresso
- *  fica de fora. Nunca derruba a marca: quem chama ignora a falha. */
+/**
+ * After a completion: if the account and a friend have already both counted the day on 5 days this week, records
+ * the pair challenge for both (once per account and week). Whoever hides their progress is left out. Never brings
+ * down the completion: the caller ignores the failure.
+ */
 export async function recordDuoWeeks(db: D1Database, userId: string, now = new Date()): Promise<void> {
   const rows = await db
     .prepare(

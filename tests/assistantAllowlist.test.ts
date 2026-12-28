@@ -1,16 +1,16 @@
-// tests/assistantAllowlist.test.ts — O TOOLSET OFERECIDO É A ALLOWLIST DE EXECUÇÃO.
+// tests/assistantAllowlist.test.ts: THE OFFERED TOOLSET IS THE EXECUTION ALLOWLIST.
 //
-// Até esta rodada, `executeTool` conferia três coisas — a capability existe no registry global, a
-// escrita está autorizada, o schema bate — e NENHUMA delas pergunta se aquela capability estava na
-// mesa naquele turno. O toolset era higiene de prompt: reduzia o que o modelo VIA, não o que ele
-// PODIA. Um modelo que emitisse `create_event` num turno de Grade executava o evento, porque
-// `create_event` existe no catálogo e a pessoa autorizou "uma" escrita.
+// Until this round, `executeTool` checked three things (the capability exists in the global registry, the write is
+// authorized, the schema matches) and NONE of them asks whether that capability was on the table in that turn. The
+// toolset was prompt hygiene: it reduced what the model SAW, not what it COULD do. A model that emitted
+// `create_event` in a Timetable turn executed the event, because `create_event` exists in the catalog and the
+// person authorized "a" write.
 //
-// O caminho XML (worker/lib/assistantProvider.ts) torna isso pior de propósito: ele extrai nomes de
-// tool do CONTEÚDO do modelo, então qualquer texto capaz de virar `<tool_call>` chegava ao executor.
+// The XML path (worker/lib/assistantProvider.ts) makes this worse on purpose: it extracts tool names from the
+// model's CONTENT, so any text able to become `<tool_call>` reached the executor.
 //
-// Invariant desta suíte: tool chamada ∈ allowlist imutável da rodada. Fora dela = `tool_not_allowed`
-// e ZERO efeito — provado no banco, nunca na resposta em texto.
+// Invariant of this suite: called tool ∈ immutable allowlist of the round. Outside it = `tool_not_allowed` and ZERO
+// effect, proven in the database, never in the text response.
 
 import { afterEach, describe, expect, it } from "vitest";
 import { makeHarness, type Harness } from "./helpers/worker";
@@ -24,8 +24,10 @@ afterEach(async () => {
 
 type Rodada = { tools: string[] };
 
-/** Um turno de escrita cujo conceito é `timetable`: o toolset da rodada não contém NENHUMA
- *  capability de agenda. O modelo, ainda assim, tenta criar um evento — nativamente ou por XML. */
+/**
+ * A write turn whose concept is `timetable`: the round's toolset contains NO calendar capability. The model
+ * nevertheless tries to create an event, natively or through XML.
+ */
 async function turnoDeGrade(emitir: "nativo" | "xml") {
   const rodadas: Rodada[] = [];
   const resultadosDeTool: string[] = [];
@@ -96,8 +98,8 @@ async function turnoDeGrade(emitir: "nativo" | "xml") {
     .prepare("INSERT INTO entitlements (id,user_id,key,source) VALUES (?1,?2,'ai:assistant','test')")
     .bind(`ent-${user.id}`, user.id)
     .run();
-  // O calendário EXISTE e create_event é perfeitamente executável nesta conta: é isso que torna a
-  // prova honesta — o que barra a chamada é a allowlist da rodada, não a falta de destino.
+  // The calendar EXISTS and create_event is perfectly executable on this account: that is what makes the proof
+  // honest. What blocks the call is the round's allowlist, not the lack of a destination.
   await h.db
     .prepare(
       "INSERT INTO sources (id,user_id,type,title,config_json,position) VALUES ('cal-1',?1,'calendar','Agenda','{}',0)",
@@ -116,18 +118,18 @@ async function turnoDeGrade(emitir: "nativo" | "xml") {
   return { rodadas, response, eventos: eventos!.n, resultadosDeTool };
 }
 
-describe("allowlist de execução por rodada", () => {
-  it("recusa uma tool nativa fora do toolset da rodada, sem nenhum efeito no banco", async () => {
+describe("per-round execution allowlist", () => {
+  it("refuses a native tool outside the round's toolset, with no effect on the database", async () => {
     const { rodadas, response, eventos, resultadosDeTool } = await turnoDeGrade("nativo");
 
     expect(response.status).toBe(200);
-    // A premissa do teste: create_event nunca foi oferecida neste turno.
+    // The test's premise: create_event was never offered in this turn.
     for (const [i, rodada] of rodadas.entries()) expect(rodada.tools, `rodada ${i + 1}`).not.toContain("create_event");
     expect(eventos).toBe(0);
     expect(resultadosDeTool.join("\n")).toContain("tool_not_allowed");
   });
 
-  it("recusa também a tool extraída do conteúdo pelo fallback XML", async () => {
+  it("also refuses the tool extracted from content by the XML fallback", async () => {
     const { response, eventos, resultadosDeTool } = await turnoDeGrade("xml");
 
     expect(response.status).toBe(200);
@@ -135,7 +137,7 @@ describe("allowlist de execução por rodada", () => {
     expect(resultadosDeTool.join("\n")).toContain("tool_not_allowed");
   });
 
-  it("recuperação de conceito desconhecido não abre a superfície inteira de mutação", async () => {
+  it("recovery from an unknown concept does not open the whole mutation surface", async () => {
     let round = 0;
     const offered: string[][] = [];
     h = await makeHarness({

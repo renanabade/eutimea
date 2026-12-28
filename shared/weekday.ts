@@ -1,15 +1,15 @@
-// shared/weekday.ts — O DIA DA SEMANA NA FRONTEIRA COM O MODELO.
+// shared/weekday.ts: THE WEEKDAY AT THE BOUNDARY WITH THE MODEL.
 //
-// Internamente o eutimea usa 0=domingo … 6=sábado (payload.dow do Ritmo, slot.weekday da Grade e
-// do Estudos, e o `getDay()` do JS que a UI inteira consome). Isso é contrato de banco e não muda.
+// Internally eutimea uses 0=Sunday … 6=Saturday (Rhythm payload.dow, Timetable and Studies slot.weekday, and JS
+// `getDay()`, which the whole UI consumes). That is a database contract and does not change.
 //
-// O que muda é a BORDA: um contrato numérico ambíguo fez o modelo deslocar a grade inteira em um
-// dia — segunda virava domingo, terça virava segunda — porque "1 = segunda" é uma convenção tão
-// comum quanto "0 = segunda", e um LLM não tem como saber qual das duas está do outro lado. Nomes
-// não têm essa ambiguidade: `monday` é segunda em qualquer convenção.
+// What changes is the EDGE: an ambiguous numeric contract made the model shift the whole timetable by one day
+// (Monday became Sunday, Tuesday became Monday), because "1 = Monday" is as common a convention as "0 = Monday",
+// and an LLM has no way to know which one is on the other side. Names have no such ambiguity: `monday` is Monday in
+// any convention.
 //
-// A regra, em uma linha: o modelo escreve NOME, o Worker converte para número. Nenhuma capability
-// nova pode voltar a pedir um índice cru ao modelo.
+// The rule, in one line: the model writes a NAME, the Worker converts it to a number. No new capability may ask the
+// model for a raw index again.
 
 export const WEEKDAY_NAMES = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"] as const;
 export type WeekdayName = (typeof WEEKDAY_NAMES)[number];
@@ -20,8 +20,10 @@ export function isWeekdayName(value: unknown): value is WeekdayName {
   return typeof value === "string" && INDEX_BY_NAME.has(value);
 }
 
-/** Nome → índice interno. Um número já interno passa direto: a conversão é idempotente de
- *  propósito, para que o mesmo schema aceite o contrato novo e o histórico de testes numérico. */
+/**
+ * Name → internal index. An already internal number passes straight through: the conversion is deliberately
+ * idempotent, so the same schema accepts the new contract and the numeric test history.
+ */
 export function weekdayIndex(value: WeekdayName | number): number {
   if (typeof value === "number") return value;
   const index = INDEX_BY_NAME.get(value);

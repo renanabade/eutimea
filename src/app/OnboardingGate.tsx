@@ -43,7 +43,7 @@ export function OnboardingGate({ user }: { user: User }) {
     // The gate is keyed by account in AuthGate; this runs once per signed-in account.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  // A mesma marca de carregamento do AuthGate: depois do código, nada de tela vazia (#90 B7).
+  // The same loading mark as AuthGate: after the code, never an empty screen.
   if (!ready) return <BootMark />;
   return (
     <>

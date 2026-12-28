@@ -1,18 +1,18 @@
-// scripts/prototype-seed.mjs — conta sintética com dados prontos para olhar o protótipo da reforma.
+// scripts/prototype-seed.mjs: synthetic account with ready data for looking at the redesign prototype.
 //
-// Só fala com o servidor LOCAL (npm run dev:all) e só cria a conta prototipo@example.test no D1
-// local. Nunca toca produção. Rodar de novo cria outra conta (prototipo-2, -3…) para recomeçar do
-// zero sem apagar nada.
+// It only talks to the LOCAL server (npm run dev:all) and only creates the account prototipo@example.test in
+// local D1. It never touches production. Running it again creates another account (prototipo-2, -3…) to start
+// from scratch without deleting anything.
 //
-//   npm run prototype:seed            → conta em português
+//   npm run prototype:seed → account in Portuguese
 //   npm run prototype:seed -- --locale=de
 
 const base = process.env.PROTOTYPE_BASE ?? "http://localhost:5173";
 const host = new URL(base).hostname;
-if (!["localhost", "127.0.0.1"].includes(host)) throw new Error("O seed só roda contra o servidor local.");
+if (!["localhost", "127.0.0.1"].includes(host)) throw new Error("The seed only runs against the local server.");
 const locale = process.argv.find((arg) => arg.startsWith("--locale="))?.slice(9) ?? "pt";
 if (!["pt", "en", "es", "de", "fr", "it"].includes(locale))
-  throw new Error("Idioma inválido: use pt, en, es, de, fr ou it.");
+  throw new Error("Invalid language: use pt, en, es, de, fr or it.");
 const password = "senha-sintetica-123";
 const timeZone = "America/Sao_Paulo";
 
@@ -177,7 +177,7 @@ async function api(method, path, body) {
   return data;
 }
 
-// O cadastro aceita 5 pedidos por minuto: com três contas o seed passa disso e espera a janela.
+// Sign-up accepts 5 requests per minute: with three accounts the seed exceeds that and waits out the window.
 async function register(account) {
   for (let attempt = 0; ; attempt += 1) {
     try {
@@ -198,11 +198,11 @@ try {
   await fetch(`${base}/api/auth/me`);
 } catch {
   throw new Error(
-    `O servidor local não respondeu em ${base}. Rode "npm run dev:all" em outro terminal e tente de novo.`,
+    `The local server did not answer at ${base}. Run "npm run dev:all" in another terminal and try again.`,
   );
 }
 
-// Conta nova a cada execução: prototipo@, prototipo-2@, …
+// New account on each run: prototipo@, prototipo-2@, …
 let email = "";
 for (let n = 1; n < 100; n += 1) {
   const candidate = n === 1 ? "prototipo@example.test" : `prototipo-${n}@example.test`;
@@ -216,13 +216,13 @@ for (let n = 1; n < 100; n += 1) {
     break;
   }
 }
-if (!email) throw new Error("Não achei um e-mail livre para a conta de protótipo.");
+if (!email) throw new Error("No free email found for the prototype account.");
 const account = { email, password, locale, time_zone: timeZone, display_name: "Protótipo" };
-// No servidor local, repetir o cadastro com a mesma senha confirma o e-mail e abre a sessão.
+// On the local server, repeating sign-up with the same password confirms the email and opens the session.
 await register(account);
 await register(account);
 
-// Ritmo semanal com três práticas.
+// Weekly Rhythm with three practices.
 const { source: rhythm } = await api("POST", "/sources", {
   type: "rhythm",
   title: words.rhythm,
@@ -248,15 +248,15 @@ await api("POST", `/sources/${rhythm.id}/items`, {
   payload: { dow: [1, 2, 3, 4, 5], moment: "noite" },
 });
 
-// Caminhar marcada ontem: a sequência de 1 dia aparece no Hoje e no Progresso, com hoje em aberto.
-// (O servidor não aceita fabricar dias mais antigos pela API: a marca vale no dia em que é feita.)
+// Walking checked yesterday: the 1-day streak shows on Today and Progress, with today still open.
+// (The server does not allow fabricating older days through the API: the check counts on the day it is made.)
 for (const offset of [-1]) {
   await api("POST", "/completion/toggle", { source_key: `${rhythm.id}|${isoIn(offset)}|${walk.id}`, done: true }).catch(
     () => {},
   );
 }
 
-// Tarefas: uma de hoje, uma sem data e uma atrasada (vai para "Ficou para trás").
+// Tasks: one for today, one without a date and one overdue (goes to "Ficou para trás").
 const { source: tasks } = await api("POST", "/sources", {
   type: "tasks",
   title: words.tasks,
@@ -275,7 +275,7 @@ for (const [title, date] of [
   });
 }
 
-// Uma lista e as compras.
+// One list and the shopping items.
 const { source: list } = await api("POST", "/sources", {
   type: "list",
   title: words.list,
@@ -296,7 +296,7 @@ for (const [title, preco, qtde] of [
   await api("POST", `/sources/${shopping.id}/items`, { title, payload: { preco, qtde } });
 }
 
-// Um compromisso hoje no calendário.
+// One appointment today on the calendar.
 const { source: calendar } = await api("POST", "/sources", {
   type: "calendar",
   title: words.calendar,
@@ -311,7 +311,7 @@ await api("POST", "/agenda/events", {
   end_time: "15:45",
 }).catch(() => {});
 
-// Treino saiu na reforma: a fonte existe com conteúdo e NÃO deve aparecer em nenhuma tela.
+// Workout left in the redesign: the source exists with content and must NOT appear on any screen.
 const { source: workout } = await api("POST", "/sources", {
   type: "workout",
   title: words.workout,
@@ -323,7 +323,7 @@ await api("POST", `/sources/${workout.id}/items`, {
   kind: "session",
   payload: { dow: everyDay, entries: [] },
 });
-// Estudos voltou: a prova de hoje aparece no cartão do Hoje.
+// Studies is back: today's exam appears on the Today card.
 const { source: study } = await api("POST", "/sources", {
   type: "planner",
   title: words.study,
@@ -336,9 +336,9 @@ await api("POST", `/sources/${study.id}/items`, {
   payload: { date: isoIn(0), exam: true },
 });
 
-// Dois amigos sintéticos, cada um com a própria conta e um hábito: Bia marcou ontem e hoje;
-// Caio só ontem (dá para cutucar). Aparecem no cartão de amigos do Hoje, no
-// placar da semana e no desafio em dupla do Progresso.
+// Two synthetic friends, each with their own account and one habit: Bia checked yesterday and today;
+// Caio only yesterday (can be nudged). They appear on the Today friends card, on the
+// weekly leaderboard and in the Progress duo challenge.
 const mainCookie = cookie;
 const { token } = await api("POST", "/friends/invite", {});
 async function friend(name, slug, offsets) {
@@ -368,7 +368,7 @@ async function friend(name, slug, offsets) {
     }).catch(() => {});
   }
   await api("POST", "/friends/accept", { token });
-  // A leitura da própria sequência grava o retrato que os amigos veem.
+  // Reading your own streak writes the snapshot that friends see.
   await api("GET", "/completion/account-streak");
 }
 await friend("Bia", "bia", [-1, 0]);
@@ -377,15 +377,15 @@ cookie = mainCookie;
 await api("GET", "/completion/account-streak");
 
 console.log(`
-Conta de protótipo pronta (só no banco local).
+Prototype account ready (local database only).
 
-  Endereço:  ${base}
-  E-mail:    ${email}
-  Senha:     ${password}
-  Idioma:    ${locale}
+  Address:   ${base}
+  Email:     ${email}
+  Password:  ${password}
+  Language:  ${locale}
 
-Ela tem um Ritmo com 3 práticas (Caminhar marcada ontem, hoje em aberto), dois
-amigos (Bia já contou o dia; Caio ainda não, dá para cutucar), tarefas, uma lista, compras e um
-compromisso hoje, mais um Estudos com uma prova hoje. Também tem um Treino com conteúdo, que NÃO deve
-aparecer em nenhuma tela. 
+It has a Rhythm with 3 practices (walking checked yesterday, open today), two friends (Bia
+has already counted the day; Caio has not), tasks, a list, shopping and an event today, plus
+Studies with an exam today. It also has a Workout with content, which must NOT appear on any
+screen. 
 `);

@@ -3,9 +3,11 @@ import { ApiError, api } from "./api";
 import { isNativeApp } from "./native";
 import { preferenceMutationOptions } from "./preferenceMutation";
 
-/** O que o plano abre HOJE. Serve pra DESENHAR (mostrar selo, escolher entre apresentação e
- *  conteúdo) — nunca pra autorizar: quem barra é o worker, em cada rota (worker/lib/entitlements.ts).
- *  Esconder botão não protege nada. */
+/**
+ * What the plan unlocks TODAY. Serves to DRAW (show a badge, choose between presentation and content), never to
+ * authorize: the worker is what blocks, on each route (worker/lib/entitlements.ts). Hiding a button protects
+ * nothing.
+ */
 export type PremiumFeatures = { assistant: boolean; finance: boolean; themes: boolean; statistics: boolean };
 export type BillingStatus = {
   status:
@@ -30,8 +32,10 @@ export type BillingStatus = {
   lifetime_until?: string | null;
 };
 
-/** Açúcar sobre useBillingStatus pra tela nenhuma precisar saber a forma da resposta. Enquanto
- *  carrega, responde `false` — o estado de espera nunca abre a porta por otimismo. */
+/**
+ * Sugar over useBillingStatus so no screen needs to know the shape of the response. While loading it answers
+ * `false`: the waiting state never opens the door out of optimism.
+ */
 export function usePremium() {
   const q = useBillingStatus();
   const f = q.data?.features;
@@ -41,13 +45,13 @@ export function usePremium() {
     finance: f?.finance ?? false,
     themes: f?.themes ?? false,
     statistics: f?.statistics ?? false,
-    /** o plano em si está de pé (as três juntas) — pro painel de Plano em Ajustes */
+    /** the plan itself is standing (the three together), for the Plan panel in Settings */
     plan: q.data?.status === "active" || q.data?.status === "trialing",
     status: q.data?.status ?? null,
   };
 }
 export type BillingCycle = "monthly" | "annual";
-/** Cota mensal do Free (mês em UTC). As conversas listadas já contam e seguem abertas. */
+/** Monthly Free quota (month in UTC). Conversations listed already count and stay open. */
 export type AssistantFreeQuota = {
   limit: number;
   used: number;
@@ -64,7 +68,7 @@ export type AssistantStatus = {
   email_verified: boolean;
   durable?: boolean;
 };
-/** Pode escrever nesta conversa: assinante, Free com cota ou conversa que já conta no mês. */
+/** Can write in this conversation: subscriber, Free with quota or a conversation that already counts this month. */
 export function assistantCanSend(status: AssistantStatus | undefined, conversationId: string | null) {
   if (!status) return false;
   return (
@@ -95,8 +99,10 @@ export function useAssistantStatus() {
 export function useAssistantOnboarding() {
   return useMutation({ mutationFn: () => api.post<void>("/assistant/onboarding", {}) });
 }
-/** Reenvia a confirmação de e-mail de dentro do Assistente. É a mesma rota de Ajustes: o gate mora
- *  no servidor, e a tela só precisa oferecer o caminho de saída no lugar onde a parede aparece. */
+/**
+ * Resends the email confirmation from inside the Assistant. It is the same route as Settings: the gate lives on the
+ * server, and the screen only needs to offer the way out where the wall appears.
+ */
 export function useAssistantVerifyRequest() {
   return useMutation({ mutationFn: () => api.post<{ ok: true; already?: boolean }>("/auth/verify/request", {}) });
 }
@@ -148,8 +154,10 @@ export type AssistantChatResult = {
 };
 export const ASSISTANT_MUTATION_CONFIRMED_EVENT = "assistant:mutation-confirmed";
 
-/** Informa a shell que uma mutação foi confirmada pelo Worker. O alvo opcional mantém a função
- * determinística em testes; no browser o padrão é a janela atual. */
+/**
+ * Informs the shell that a mutation was confirmed by the Worker. The optional target keeps the function
+ * deterministic in tests; in the browser the default is the current window.
+ */
 export function dispatchAssistantMutationConfirmed(
   target?: EventTarget,
   occurrenceId: string = crypto.randomUUID(),
@@ -160,7 +168,7 @@ export function dispatchAssistantMutationConfirmed(
   eventTarget.dispatchEvent(event);
 }
 
-/** O pedido foi interrompido pela pessoa ou pelo Worker antes de virar uma resposta. */
+/** The request was interrupted by the person or by the Worker before becoming a response. */
 export class AssistantStreamCancelledError extends Error {
   constructor(readonly receipt?: { succeeded: number }) {
     super("assistant_cancelled");
@@ -181,8 +189,10 @@ function parseSseBlock(block: string): { event: string; data: string } | null {
   return event ? { event, data } : null;
 }
 
-/** Lê a resposta viva do Assistente. O texto final continua autenticado pelo Worker; os eventos
- * intermediários só descrevem a etapa, nunca conteúdo da rotina. */
+/**
+ * Reads the Assistant's live response. The final text is still authenticated by the Worker; intermediate events
+ * only describe the step, never routine content.
+ */
 export async function streamAssistantChat(
   body: AssistantChatBody,
   options: { signal?: AbortSignal; onEvent?: (event: AssistantStreamEvent) => void } = {},

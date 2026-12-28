@@ -2,10 +2,10 @@ import { afterAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { makeHarness, type Harness } from "./helpers/worker";
 
-describe("protocolo offline da Agenda", () => {
+describe("offline protocol of the Calendar", () => {
   let h: Harness;
 
-  it("sincroniza um evento preservando fuso, recorrência, conflito e retry", async () => {
+  it("syncs an event preserving time zone, recurrence, conflict and retry", async () => {
     h = await makeHarness();
     const user = await h.createUser("Agenda sync", { timeZone: "America/Sao_Paulo" });
     const source = await h.request(user.token, "POST", "/api/sources", { type: "calendar", title: "Agenda" });
@@ -175,7 +175,7 @@ describe("protocolo offline da Agenda", () => {
     ).toMatchObject({ status: "applied", resource: "event", id: eventId });
   }, 30_000);
 
-  it("remove o acesso incremental depois da revogação sem expor eventos", async () => {
+  it("removes incremental access after revocation without exposing events", async () => {
     const owner = await h.createUser("Agenda owner");
     const member = await h.createUser("Agenda member");
     const source = await h.request(owner.token, "POST", "/api/sources", {

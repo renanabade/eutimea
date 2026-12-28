@@ -1,4 +1,4 @@
-/* Estilos privados do Hoje. A raiz local limita os hooks globais dos temas sem alterar a especificidade. */
+/* Today's private styles. The local root limits the themes' global hooks without changing specificity. */
 :where(.page):global(.eut-today) {
   position: relative;
   z-index: 1;
@@ -153,7 +153,7 @@
 :where(.page) :global(.eut-rhythm-card[data-current="1"]:first-child) {
   padding-left: 1rem;
 }
-/* O período que já passou fica um pouco mais quieto, sem levar o texto abaixo de 4,5:1. */
+/* The period that has passed is a bit quieter, without taking the text below 4.5:1. */
 :where(.page) :global(.eut-rhythm-card[data-past="1"]) {
   opacity: 0.92;
   transition: opacity var(--dur-fast) var(--ease-soft);
@@ -298,7 +298,7 @@
 }
 :where(.page) :global(.eut-livre-eyebrow) {
   font-family: var(--font-label);
-  /* Texto em caixa baixa: o espaçamento do versalete só abria buracos entre as letras. */
+  /* Lowercase text: small-caps letter spacing only opened gaps between letters. */
   letter-spacing: 0;
   font-size: 0.85rem;
   color: var(--text-muted);
@@ -494,7 +494,7 @@
 }
 :where(.page) :global(.eut-study-class) {
   --d: var(--accent);
-  /* Cartão estreito: o nome desce para baixo da hora em vez de quebrar letra a letra. */
+  /* Narrow card: the name drops below the time instead of breaking letter by letter. */
   display: flex;
   flex-wrap: wrap;
   align-items: start;
@@ -732,7 +732,7 @@
   padding: 0;
   margin: 0 0 var(--space-3);
 }
-/* Título e data juntos à esquerda; atalho de Amigos e selo da sequência ficam à direita. */
+/* Title and date together on the left; the Friends shortcut and streak badge go on the right. */
 :where(.page) :global(.eut-today-content .eut-hero-titles) {
   display: flex;
   align-items: baseline;
@@ -817,11 +817,11 @@
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
-  /* Mesmo título das outras seções do Hoje ("Para hoje"): uma voz só para os cabeçalhos. */
+  /* Same title as the other Today sections ("Para hoje"): a single voice for headers. */
   font: var(--fw-heading) 1rem/1.3 var(--font-display);
   color: var(--text);
 }
-/* revisão de segunda-feira: uma linha quieta entre o cabeçalho e os períodos */
+/* Monday review: a quiet line between the header and the periods */
 :where(.page) :global(.eut-rhythm-v2-review) {
   margin: 0 0 0.6rem;
   color: var(--text-muted);
@@ -853,8 +853,8 @@
   backdrop-filter: var(--today-card-filter);
   -webkit-backdrop-filter: var(--today-card-filter);
 }
-/* O período de agora (no fuso da conta) ganha a borda no tom dele; o que passou fica mais quieto
-   sem levar o texto abaixo de 4,5:1. */
+/* The current period (in the account's time zone) gets a border in its own tone; the past one is quieter without
+   taking the text below 4.5:1. */
 :where(.page) :global(.eut-rhythm-v2-period[data-current="1"]) {
   border-color: color-mix(in srgb, var(--period-tone) 55%, transparent);
 }
@@ -915,8 +915,8 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-/* A linha é um botão de marcar: no toque, marcar e desmarcar em seguida é um toque duplo, que o
-   navegador lia como "selecionar a palavra". Os cards da grade já têm a mesma regra (MasonryGrid.css). */
+/* The row is a check button: on touch, checking and unchecking right after is a double tap, which the browser
+   read as "select the word". The grid cards already have the same rule (MasonryGrid.css). */
 @media (hover: none) {
   :where(.page) :global(.eut-rhythm-v2-item) {
     -webkit-touch-callout: none;
@@ -984,7 +984,7 @@
     background var(--dur-fast) var(--ease-soft),
     border-color var(--dur-fast) var(--ease-soft);
 }
-/* Marcado (Caminho 1): círculo cheio em tinta, texto sobreposto. */
+/* Checked (Path 1): full ink circle, text on top. */
 :where(.page) :global(.eut-rhythm-v2-item[data-done="1"] .eut-rhythm-v2-check) {
   background: var(--accent);
   border-color: var(--accent);
@@ -995,8 +995,8 @@
   text-decoration-thickness: 2px;
   text-decoration-color: color-mix(in srgb, var(--accent) 55%, transparent);
 }
-/* Comemoração: a linha recém-marcada pula o círculo e solta faíscas da cor da marca e da chama.
-   data-cheer só existe ~0,9 s depois do toque (TodayRhythmV2). */
+/* Celebration: the newly checked row bounces the circle and throws sparks in the brand and flame colors.
+   data-cheer only exists ~0.9 s after the tap (TodayRhythmV2). */
 @media (prefers-reduced-motion: no-preference) {
   :where(.page) :global(.eut-rhythm-v2-item[data-cheer="1"] .eut-rhythm-v2-check) {
     animation: eutCheckPop 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -1192,7 +1192,7 @@
   height: auto;
   background: var(--material-surface-base);
   border: 1px solid color-mix(in srgb, var(--material-border) 72%, transparent);
-  /* Temas v3 trocam pelo próprio vidro; os demais mantêm 8px, sombra curta e sem blur (tokens.css). */
+  /* v3 themes swap in their own glass; the others keep 8px, short shadow and no blur (tokens.css). */
   border-radius: var(--today-card-radius);
   box-shadow: var(--today-card-shadow);
   backdrop-filter: var(--today-card-filter);
@@ -1230,7 +1230,8 @@
   color: var(--text-muted);
   cursor: pointer;
 }
-/* pan-y: rolar passando pela alça continua rolando; segurada, o arraste impede a rolagem (MasonryGrid). */
+/* pan-y: scrolling that passes over the handle keeps scrolling; while held, the drag blocks scrolling
+   (MasonryGrid). */
 :where(.page) :global(.eut-card-drag) {
   cursor: grab;
   touch-action: pan-y;
@@ -1297,8 +1298,8 @@
   height: 1.125rem;
   opacity: 0.94;
 }
-/* Texto longo num cartão do Hoje: até três linhas, com a bolinha na primeira linha. O texto inteiro
-   continua na própria ferramenta; aqui o cartão não vira um parágrafo. */
+/* Long text in a Today card: up to three lines, with the dot on the first line. The full text stays in the tool
+   itself; here the card does not become a paragraph. */
 :where(.page) :global(.eut-today-board .eut-source-item) {
   align-items: flex-start;
 }
@@ -1457,9 +1458,9 @@
     flex-direction: column;
     gap: 0.1rem;
   }
-  /* No celular os períodos viram linhas de UM cartão: três cartões empilhados ocupavam a
-     primeira tela antes do "Para hoje". O seletor com [data-columns] vence o material por tema
-     (themeCharacter.css), que continua valendo para o cartão inteiro. */
+  /* On mobile the periods become rows of ONE card: three stacked cards took up the first screen before "For
+     today". The selector with [data-columns] beats the per-theme material (themeCharacter.css), which still
+     applies to the whole card. */
   :where(.page) :global(.eut-rhythm-v2-periods) {
     grid-template-columns: 1fr;
     gap: 0;
@@ -1614,7 +1615,7 @@
   grid-template-columns: 1fr;
 }
 
-/* Ficou para trás: quieto e recolhido, sem cor de alerta. */
+/* Left behind: quiet and collapsed, no alert color. */
 .behind {
   margin: 0 0 1rem;
   border: 1px solid var(--material-border);
@@ -1693,7 +1694,7 @@
   color: var(--text-muted);
 }
 
-/* Card de Tarefas no Hoje: nome da seção do quadro quando há mais de uma. */
+/* Tasks card on Today: name of the board section when there is more than one. */
 .trashed {
   display: flex;
   align-items: center;
@@ -1717,7 +1718,7 @@
   text-underline-offset: 3px;
   cursor: pointer;
 }
-/* Tarefa fixada no Hoje: o indicador e o desafixar ficam na própria linha, visíveis no toque. */
+/* Task pinned on Today: the indicator and unpin stay on the row itself, visible on touch. */
 .pinnedLine {
   display: flex;
   align-items: center;
@@ -1754,7 +1755,7 @@
   overflow-wrap: anywhere;
 }
 
-/* Ocultados: recolhido no fim do Hoje; abre a lista do que saiu, cada um com "Mostrar no Hoje". */
+/* Hidden: collapsed at the end of Today; opens the list of what was removed, each with "Mostrar no Hoje". */
 :where(.page) :global(.eut-today-hidden) {
   margin-top: 1.5rem;
   color: var(--text-muted);
@@ -1811,9 +1812,9 @@
 :where(.page) :global(.eut-today-hidden li > button) {
   flex: none;
 }
-/* Toque (#63 B2): no celular todo alvo do Hoje tem pelo menos 44 px. Os botões de ordem e de
-   ocultar crescem de fato (são transparentes, o desenho não muda); o link e o "+ Adicionar"
-   ganham só a área de toque, sem mudar a altura visível. */
+/* Touch (#63 B2): on mobile every Today target is at least 44 px. The reorder and hide buttons really grow (they
+   are transparent, the drawing does not change); the link and "+ Adicionar" only gain touch area, without
+   changing the visible height. */
 @media (pointer: coarse), (max-width: 700px) {
   :where(.page) :global(.eut-card-drag),
   :where(.page) :global(.eut-card-pin) {
@@ -1836,16 +1837,16 @@
   }
 }
 
-/* Celular e tablet de toque: arrastar e fixar cartões saem do cabeçalho de cada um (três ícones
-   de 44 px por cartão era ruído para um gesto raro e, no tablet, não cabiam no cartão estreito);
-   ocultar do Hoje continua. A ordem se muda no computador. */
+/* Phone and touch tablet: dragging and pinning cards leave each card header (three 44 px icons per card was
+   noise for a rare gesture and, on tablet, did not fit in the narrow card); hiding from Today stays. Order is
+   changed on the computer. */
 @media (max-width: 600px), (pointer: coarse) {
   :where(.page) :global(.eut-card-drag),
   :where(.page) :global(.eut-card-pin:not(.eut-card-hide)) {
     display: none;
   }
 }
-/* Cartões sem marcação (Nota, Agora). */
+/* Cards without checking (Note, NOW). */
 .extraLink {
   display: block;
   color: inherit;

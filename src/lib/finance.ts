@@ -99,9 +99,11 @@ export const useUpdateSubscription = () =>
   useWrite(({ id, ...data }: UpdateSubscription & { id: string }) => ({ type: "subscription.update", id, data }));
 export const useDeleteSubscription = () => useWrite((id: string) => ({ type: "subscription.delete", id }));
 
-/** Orçamento por categoria do livro (shared/finance/budget.ts). Fora da réplica do Financeiro de
- *  propósito: o documento do livro tem schema estrito nos clientes antigos. Lê do cache cifrado
- *  do aparelho enquanto a rede responde; gravar exige rede. */
+/**
+ * Budget per book category (shared/finance/budget.ts). Deliberately outside the Finance replica: the book document
+ * has a strict schema on old clients. Reads from the device's encrypted cache while the network responds; saving
+ * requires network.
+ */
 export function useBookBudgets(bookId: string | null | undefined) {
   return useQuery({
     queryKey: ["finance-budgets", bookId],

@@ -1,15 +1,15 @@
-// tests/notesMigration.test.ts — CONTRATO da migração do Caderno pro cifrado (CHECKLIST_CIFRA
-// §B3). É a parte que perde dado se for feita errado, então aqui provamos:
-//   • round-trip real (unicode, texto longo, vazio) sobrevive ao ciclo cifrar→commit→ler;
-//   • RETOMADA: página já cifrada (mas não comitada) numa "sessão anterior" não é reprocessada,
-//     e a migração termina completa mesmo assim;
-//   • VERIFICAÇÃO FALHANDO não limpa NADA — nem a página ruim, nem as que já tinham passado;
-//   • galho compartilhado (dono) fica de fora do commit (mesmo pacto do worker) sem quebrar a
-//     migração inteira; e uma página de OUTRO dono (eu sou 'member') nunca é sequer tentada.
+// tests/notesMigration.test.ts: CONTRACT of the Notebook migration to encrypted (encryption checklist §B3). This is
+// the part that loses data if done wrong, so here we prove:
+//   • a real round trip (unicode, long text, empty) survives the encrypt→commit→read cycle;
+//   • RESUME: a page already encrypted (but not committed) in an "earlier session" is not reprocessed, and the
+//     migration still finishes complete;
+//   • a FAILING VERIFICATION clears NOTHING, neither the bad page nor those that had already passed;
+//   • a shared branch (owner) is left out of the commit (same pact as the worker) without breaking the whole
+//     migration; and a page of ANOTHER owner (I am 'member') is never even attempted.
 //
-// HTTP real contra o Worker (tests/helpers/worker.ts) + a cripto real de src/lib/crypto. O IO
-// injetado aqui (`makeIo`) é o mesmo contrato que o adaptador de produção (src/lib/writing.ts)
-// implementa — a diferença é só "fetch via api.ts" vs "fetch via h.request".
+// Real HTTP against the Worker (tests/helpers/worker.ts) + the real crypto from src/lib/crypto. The IO injected
+// here (`makeIo`) is the same contract that the production adapter (src/lib/writing.ts) implements; the only
+// difference is "fetch via api.ts" vs "fetch via h.request".
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { makeHarness, type Harness, type TestUser } from "./helpers/worker";
@@ -40,9 +40,11 @@ interface WirePage {
   shared_role?: "owner" | "member";
 }
 
-/** O MESMO contrato que src/lib/writing.ts vai implementar em produção: lista só o que EU posso
- *  cifrar (nunca um nó de outra conta onde sou convidado — o worker recusaria e a exceção crua
- *  derrubaria a migração inteira sem o erro nomeado que o resto do fluxo espera). */
+/**
+ * The SAME contract src/lib/writing.ts will implement in production: lists only what I can encrypt (never a node of
+ * another account where I am a guest, since the worker would refuse and the raw exception would bring down the
+ * whole migration without the named error the rest of the flow expects).
+ */
 function makeIo(user: TestUser): MigrationIO {
   return {
     async listPages(): Promise<MigratablePage[]> {
@@ -82,8 +84,8 @@ async function pageRow(user: TestUser, id: string): Promise<WirePage> {
   return (r.json.pages as WirePage[]).find((p) => p.id === id)!;
 }
 
-describe("migração do Caderno · round-trip completo", () => {
-  it("unicode, texto longo e página vazia sobrevivem ao ciclo cifrar → verificar → commit → ler", async () => {
+describe("Notebook migration · full round trip", () => {
+  it("unicode, long text and an empty page survive the encrypt → verify → commit → read cycle", async () => {
     const user = await h.createUser("Migra");
     const mkBytes = generateMasterKeyBytes();
     const key = await importAesKey(mkBytes);
@@ -112,7 +114,7 @@ describe("migração do Caderno · round-trip completo", () => {
     }
   });
 
-  it("RETOMADA: página já cifrada numa 'sessão anterior' (title_enc presente, enc=0) não é reprocessada, e a migração termina completa", async () => {
+  it("RESUME: a page already encrypted in an 'earlier session' (title_enc present, enc=0) is not reprocessed, and the migration finishes complete", async () => {
     const user = await h.createUser("Retoma");
     const mkBytes = generateMasterKeyBytes();
     const key = await importAesKey(mkBytes);
@@ -120,7 +122,7 @@ describe("migração do Caderno · round-trip completo", () => {
     const idJaCifrada = await mkPage(user, "Já cifrada antes", "corpo que sobreviveu a uma aba fechada");
     const idAindaClara = await mkPage(user, "Ainda clara", "nunca foi tocada");
 
-    // simula o fim de uma sessão anterior: cifrou e gravou, mas a aba fechou antes do commit
+    // simulates the end of an earlier session: encrypted and saved, but the tab closed before the commit
     const preTitleEnc = await encryptField("Já cifrada antes", key, idJaCifrada, "title");
     const preBodyEnc = await encryptField("corpo que sobreviveu a uma aba fechada", key, idJaCifrada, "body");
     await makeIo(user).writeCipher(idJaCifrada, preTitleEnc, preBodyEnc);
@@ -130,7 +132,7 @@ describe("migração do Caderno · round-trip completo", () => {
     expect(antes.title, "claro ainda intacto (rede de segurança)").toBe("Já cifrada antes");
 
     const result = await migrateNotesEncryption(makeIo(user), key);
-    expect(result.committed).toBe(2); // as DUAS terminam comitadas, mesmo a que já vinha cifrada
+    expect(result.committed).toBe(2); // BOTH end up committed, even the one that was already encrypted
 
     const depoisJa = await pageRow(user, idJaCifrada);
     const depoisClara = await pageRow(user, idAindaClara);
@@ -142,8 +144,8 @@ describe("migração do Caderno · round-trip completo", () => {
   });
 });
 
-describe("migração do Caderno · verificação falhando NÃO limpa nada", () => {
-  it("uma página com ciphertext corrompido aborta a migração INTEIRA; o claro de TODAS as páginas (inclusive as boas) sobrevive intacto", async () => {
+describe("Notebook migration · a failing verification clears NOTHING", () => {
+  it("a page with corrupted ciphertext aborts the WHOLE migration; the plaintext of ALL pages (including the good ones) survives intact", async () => {
     const user = await h.createUser("Corrompe");
     const mkBytes = generateMasterKeyBytes();
     const key = await importAesKey(mkBytes);
@@ -152,8 +154,8 @@ describe("migração do Caderno · verificação falhando NÃO limpa nada", () =
     const idBoa2 = await mkPage(user, "Boa 2", "conteúdo 2");
     const idRuim = await mkPage(user, "Vai corromper", "esse corpo não pode sumir");
 
-    // simula corrupção/crash: title_enc gravado com uma chave DIFERENTE da que a migração vai usar
-    // (mesmo efeito de um payload corrompido — a autenticação do GCM falha no unwrap)
+    // simulates corruption/crash: title_enc written with a key DIFFERENT from the one the migration will use (same
+    // effect as a corrupted payload: GCM authentication fails on unwrap)
     const outraKey = await importAesKey(generateMasterKeyBytes());
     const titleEncRuim = await encryptField("Vai corromper", outraKey, idRuim, "title");
     const bodyEncRuim = await encryptField("esse corpo não pode sumir", outraKey, idRuim, "body");
@@ -161,9 +163,9 @@ describe("migração do Caderno · verificação falhando NÃO limpa nada", () =
 
     await expect(migrateNotesEncryption(makeIo(user), key)).rejects.toBeInstanceOf(MigrationVerifyError);
 
-    // NADA foi comitado — nem a página ruim, nem as boas (o commit só roda depois de TODA a
-    // verificação passar; a Boa 1/2 já tinham sido cifradas com sucesso na passada 1, mas como
-    // a verificação abortou antes do commit, o claro delas TAMBÉM continua intacto)
+    // NOTHING was committed, neither the bad page nor the good ones (the commit only runs after the WHOLE
+    // verification passes; Good 1/2 had already been encrypted successfully in pass 1, but since verification
+    // aborted before the commit, their plaintext ALSO stays intact)
     for (const id of [idBoa1, idBoa2, idRuim]) {
       const row = await pageRow(user, id);
       expect(row.enc, `${id} não foi comitada`).toBe(false);
@@ -178,15 +180,14 @@ describe("migração do Caderno · verificação falhando NÃO limpa nada", () =
     expect(ruim.title, "claro da própria página ruim também sobrevive").toBe("Vai corromper");
     expect(ruim.body).toBe("esse corpo não pode sumir");
 
-    // e o ciphertext ruim continua lá, do jeito que estava — uma tentativa NOVA (depois de
-    // consertar a causa raiz) reprocessaria exatamente essa página na verificação, não teria
-    // como "esconder" a corrupção silenciosamente.
+    // and the bad ciphertext is still there, as it was. A NEW attempt (after fixing the root cause) would reprocess
+    // exactly that page in verification; it could not silently "hide" the corruption.
     expect(ruim.title_enc).toBe(titleEncRuim);
   });
 });
 
-describe("migração do Caderno · compartilhamento não quebra nem vaza", () => {
-  it("dono: página pessoal termina comitada; a pasta compartilhada fica de fora (mesmo pacto do /enc/commit) sem abortar a migração", async () => {
+describe("Notebook migration · sharing neither breaks nor leaks", () => {
+  it("owner: the personal page ends up committed; the shared folder stays out (same pact as /enc/commit) without aborting the migration", async () => {
     const owner = await h.createUser("Dono");
     const member = await h.createUser("Convidado");
     const mkBytes = generateMasterKeyBytes();
@@ -201,8 +202,8 @@ describe("migração do Caderno · compartilhamento não quebra nem vaza", () =>
       .run();
 
     const result = await migrateNotesEncryption(makeIo(owner), key);
-    // só a página pessoal foi comitada — a pasta compartilhada (mesmo cifrada com sucesso na
-    // verificação) fica de fora, porque o /enc/commit do worker a exclui de propósito.
+    // only the personal page was committed; the shared folder (even though encrypted successfully in verification)
+    // stays out, because the worker's /enc/commit excludes it on purpose.
     expect(result.committed).toBe(1);
 
     const rowPessoal = await pageRow(owner, pessoal);
@@ -214,7 +215,7 @@ describe("migração do Caderno · compartilhamento não quebra nem vaza", () =>
     expect(rowFolder.title, "claro da pasta compartilhada sobrevive").toBe("Compartilhada");
   });
 
-  it("convidado (member): a página de OUTRO dono nunca é sequer tentada — listPages() filtra shared_role='member'", async () => {
+  it("guest (member): the page of ANOTHER owner is never even attempted, since listPages() filters shared_role='member'", async () => {
     const owner = await h.createUser("Dono2");
     const member = await h.createUser("Convidado2");
     const mkBytes = generateMasterKeyBytes();
@@ -226,46 +227,46 @@ describe("migração do Caderno · compartilhamento não quebra nem vaza", () =>
       .bind(pageId, member.id)
       .run();
 
-    // confere a premissa: a nota de outra conta REALMENTE aparece na lista do convidado...
+    // checks the premise: the other account's note REALLY does show up in the guest's list...
     const list = await makeIo(member).listPages();
-    expect(list.find((p) => p.id === pageId)).toBeUndefined(); // ...mas o filtro já a tirou
+    expect(list.find((p) => p.id === pageId)).toBeUndefined(); // ...but the filter has already removed it
 
-    // migrar pro convidado (0 páginas próprias) não toca em nada do dono e não quebra
+    // migrating for the guest (0 own pages) touches nothing of the owner's and does not break
     const result = await migrateNotesEncryption(makeIo(member), key);
     expect(result.committed).toBe(0);
 
     const rowDono = await pageRow(owner, pageId);
     expect(rowDono.enc).toBe(false);
-    expect(rowDono.title).toBe("Nota do dono"); // intacto — o convidado nunca tentou cifrar
+    expect(rowDono.title).toBe("Nota do dono"); // intact: the guest never tried to encrypt
   });
 });
 
-// CHECKLIST_CIFRA falha #10 — o bug REAL que existia antes desta guarda: aba A cifra a versão X;
-// ANTES do commit, outro dispositivo salva a versão Y em claro (enc ainda é 0, PATCH comum
-// aceita); sem CAS, o commit apagava o claro cegamente e Y morria. Testado no nível do endpoint
-// (não via migrateNotesEncryption) porque a corrida acontece ENTRE cifrar e comitar — uma janela
-// que só existe fora de uma chamada síncrona única da função de migração.
-describe("migração do Caderno · CAS na comitagem (falha #10, o bug real)", () => {
-  it("conteúdo mudado por outro dispositivo ENTRE cifrar e comitar não é apagado; sobrevive e a página aparece em skipped_changed", async () => {
+// Encryption checklist failure #10, the REAL bug that existed before this guard: tab A encrypts version X; BEFORE
+// the commit, another device saves version Y in plaintext (enc is still 0, an ordinary PATCH accepts it); without
+// CAS, the commit blindly erased the plaintext and Y died. Tested at the endpoint level (not via
+// migrateNotesEncryption) because the race happens BETWEEN encrypting and committing, a window that only exists
+// outside a single synchronous call of the migration function.
+describe("Notebook migration · CAS at commit (failure #10, the real bug)", () => {
+  it("content changed by another device BETWEEN encrypting and committing is not erased; it survives and the page shows up in skipped_changed", async () => {
     const user = await h.createUser("Corrida");
     const mkBytes = generateMasterKeyBytes();
     const key = await importAesKey(mkBytes);
 
     const id = await mkPage(user, "Original", "Y1");
 
-    // Aba A cifra a versão Y1 (a que existe agora) e guarda o hash do que cifrou.
+    // Tab A encrypts version Y1 (the one that exists now) and keeps the hash of what it encrypted.
     const titleEnc = await encryptField("Original", key, id, "title");
     const bodyEnc = await encryptField("Y1", key, id, "body");
     await makeIo(user).writeCipher(id, titleEnc, bodyEnc);
     const hashY1 = await plainPairHash("Original", "Y1");
 
-    // Simula OUTRO dispositivo salvando por cima em claro (enc ainda 0 → o PATCH comum aceita) —
-    // exatamente o passo 2 do cenário do bug.
+    // Simulates ANOTHER device saving over it in plaintext (enc still 0 → the ordinary PATCH accepts), exactly step
+    // 2 of the bug scenario.
     const outroDispositivo = await h.request(user.token, "PATCH", `/api/writing/${id}`, { body: "Y2" });
     expect(outroDispositivo.status).toBe(200);
 
-    // Aba A chama o commit com o hash de Y1 (o que ela cifrou) — o worker recalcula o hash do que
-    // está gravado AGORA (Original+Y2) e recusa, porque não bate mais.
+    // Tab A calls commit with the hash of Y1 (what it encrypted). The worker recomputes the hash of what is stored
+    // NOW (Original+Y2) and refuses, because it no longer matches.
     const commit = await h.request(user.token, "POST", "/api/writing/enc/commit", {
       pages: [{ id, plain_sha256: hashY1 }],
     });
@@ -279,7 +280,7 @@ describe("migração do Caderno · CAS na comitagem (falha #10, o bug real)", ()
     expect(row.title_enc, "ciphertext velho (de Y1) continua lá, intocado").toBe(titleEnc);
   });
 
-  it("sem interferência de outro dispositivo, o commit limpa normalmente (caminho feliz não quebrou)", async () => {
+  it("without interference from another device, the commit clears normally (the happy path did not break)", async () => {
     const user = await h.createUser("SemCorrida");
     const mkBytes = generateMasterKeyBytes();
     const key = await importAesKey(mkBytes);
@@ -302,7 +303,7 @@ describe("migração do Caderno · CAS na comitagem (falha #10, o bug real)", ()
     expect(row.body).toBe("");
   });
 
-  it("retomada de ponta a ponta: skipped_changed vira pending; uma 2ª passada com forceReencrypt fecha com o conteúdo NOVO", async () => {
+  it("end-to-end resume: skipped_changed becomes pending; a 2nd pass with forceReencrypt closes with the NEW content", async () => {
     const user = await h.createUser("Retomada10");
     const mkBytes = generateMasterKeyBytes();
     const key = await importAesKey(mkBytes);
@@ -310,22 +311,22 @@ describe("migração do Caderno · CAS na comitagem (falha #10, o bug real)", ()
     const id = await mkPage(user, "Nota", "Y1");
     const outraPagina = await mkPage(user, "Intocada", "nunca muda");
 
-    // 1ª passada: cifra as duas com o conteúdo de agora (Y1).
+    // 1st pass: encrypts both with the current content (Y1).
     const primeira = await migrateNotesEncryption(makeIo(user), key);
     expect(primeira.committed).toBe(2);
     expect(primeira.pending).toEqual([]);
 
-    // Mas o commit real da "Nota" já saiu do banco (claro apagado) — pra montar a corrida de novo
-    // sem um commit já feito, simula a partir de UMA página que ainda tem ciphertext pendente:
-    // volta a cifrar por baixo (como se fosse uma 2ª tentativa que ainda não comitou) e aí sim
-    // muda o claro por outra via antes de comitar.
+    // But the real commit of "Note" has already left the database (plaintext erased). To set up the race again
+    // without a commit already done, simulate from ONE page that still has pending ciphertext: encrypt underneath
+    // again (as if it were a 2nd attempt that had not committed yet) and then change the plaintext by another route
+    // before committing.
     const id2 = await mkPage(user, "Nota2", "Z1");
     const titleEnc = await encryptField("Nota2", key, id2, "title");
     const bodyEnc = await encryptField("Z1", key, id2, "body");
     await makeIo(user).writeCipher(id2, titleEnc, bodyEnc);
     await h.request(user.token, "PATCH", `/api/writing/${id2}`, { body: "Z2" });
 
-    // commit direto com o hash velho (Z1) — recusado, pending relata a página.
+    // direct commit with the old hash (Z1): refused, pending reports the page.
     const hashZ1 = await plainPairHash("Nota2", "Z1");
     const commitVelho = await h.request(user.token, "POST", "/api/writing/enc/commit", {
       pages: [{ id: id2, plain_sha256: hashZ1 }],
@@ -333,8 +334,8 @@ describe("migração do Caderno · CAS na comitagem (falha #10, o bug real)", ()
     expect(commitVelho.json.skipped_changed).toEqual([id2]);
     const pending = commitVelho.json.skipped_changed as string[];
 
-    // 2ª passada da migração, forçando recifra SÓ da página pendente — sem isso, comparar o
-    // ciphertext velho (Z1) contra o claro novo (Z2) pareceria corrupção e abortaria tudo.
+    // 2nd migration pass, forcing re-encryption ONLY of the pending page. Without this, comparing the old
+    // ciphertext (Z1) against the new plaintext (Z2) would look like corruption and abort everything.
     const segunda = await migrateNotesEncryption(makeIo(user), key, undefined, { forceReencrypt: pending });
     expect(segunda.committed).toBe(1);
     expect(segunda.pending).toEqual([]);
@@ -344,9 +345,9 @@ describe("migração do Caderno · CAS na comitagem (falha #10, o bug real)", ()
     expect(row2.title).toBe("");
     expect(row2.body).toBe("");
     expect(await decryptField(row2.title_enc!, key, id2, "title")).toBe("Nota2");
-    expect(await decryptField(row2.body_enc!, key, id2, "body")).toBe("Z2"); // o NOVO conteúdo, não Z1
+    expect(await decryptField(row2.body_enc!, key, id2, "body")).toBe("Z2"); // the NEW content, not Z1
 
-    // e a página que nunca mudou não foi tocada de novo pela 2ª passada
+    // and the page that never changed was not touched again by the 2nd pass
     const outra = await pageRow(user, outraPagina);
     expect(outra.enc).toBe(true);
   });

@@ -15,27 +15,30 @@ let installed = false;
 let exchanging = false;
 let nativeAuthFailed = false;
 
-/** No retorno a frio o erro acontece antes do React montar: a tela de entrada lê isto ao abrir. */
+/** On a cold return the error happens before React mounts: the sign-in screen reads this on opening. */
 export const nativeAuthHasFailed = () => nativeAuthFailed;
 
-/** Saída do /native-auth sem entrar: volta ao app. Nunca a / do site, que tem preço e checkout. */
+/**
+ * Exit from /native-auth without signing in: goes back to the app. Never the site's /, which has pricing and
+ * checkout.
+ */
 export const NATIVE_AUTH_CANCEL_URL = "com.eutimea.app://auth?error=cancelled";
 export function failNativeAuth() {
   nativeAuthFailed = true;
   window.dispatchEvent(new Event("eut:native-auth-error"));
 }
 
-/** A origem do WebView só serve os assets. O link precisa apontar para o servidor que emitiu o token. */
+/** The WebView origin only serves the assets. The link must point to the server that issued the token. */
 export function shareInviteUrl(path: `/invite/${string}` | `/friend/${string}`): string {
   return new URL(path, isNativeApp() ? API_ORIGIN : window.location.origin).href;
 }
 
 export function isInvitePath(path: string): boolean {
-  // Compartilhamento usa hex; amizades usam 18 bytes em base64url, sem padding.
+  // Sharing uses hex; friendships use 18 bytes in base64url, without padding.
   return /^\/(?:invite\/[0-9a-fA-F]{32,128}|friend\/[A-Za-z0-9_-]{24})\/?$/.test(path);
 }
 
-/** App Links e Universal Links abrem convites de compartilhamento ou de amizade. */
+/** App Links and Universal Links open sharing or friendship invites. */
 export function inviteLinkPath(url: string): string | null {
   try {
     const link = new URL(url);
@@ -112,9 +115,9 @@ export async function initializeNativeApp() {
       await Browser.close().catch(() => {});
       return;
     }
-    // localStorage, como o do Google: o Android costuma matar o app enquanto a pessoa entra pelo
-    // navegador, e o retorno abre um processo novo. Com sessionStorage o retorno chegava sem o
-    // pedido e voltava calado pra tela de entrada, em loop.
+    // localStorage, like Google's: Android usually kills the app while the person signs in through the browser, and
+    // the return opens a new process. With sessionStorage the return arrived without the request and silently went
+    // back to the sign-in screen, in a loop.
     const saved = localStorage.getItem(PENDING);
     const pending = saved ? (JSON.parse(saved) as { state: string; verifier: string; expires: number }) : null;
     if (!pending || pending.expires < Date.now() || pending.state !== callback.searchParams.get("state")) {
@@ -156,7 +159,7 @@ export async function initializeNativeApp() {
   if (launch) await handleUrl(launch);
 }
 
-/** O verifier só comprova posse do dispositivo no consumo de um recibo descartável. */
+/** The verifier only proves possession of the device when consuming a single-use receipt. */
 export async function beginNativeGoogleCalendar(
   accountId: string,
   authorizationUrl: (challenge: string) => Promise<string>,
@@ -196,14 +199,16 @@ export async function beginNativeLogin() {
   ).join("");
   const state = crypto.randomUUID();
   nativeAuthFailed = false;
-  // 30 min: criar conta e confirmar o e-mail no navegador cabe nisso; o código do servidor vale 5.
+  // 30 min: creating an account and confirming the email in the browser fits in that; the server code lasts 5.
   localStorage.setItem(PENDING, JSON.stringify({ verifier, state, expires: Date.now() + 30 * 60_000 }));
   const { Browser } = await import("@capacitor/browser");
   await Browser.open({ url: `${API_ORIGIN}/native-auth?challenge=${challenge}&state=${state}` });
 }
 
-/** Termos e Privacidade no app (#86): aba interna (SFSafariViewController / Custom Tabs), fechar
- *  volta ao mesmo lugar. Navegar o WebView até a página perdia o formulário e o paywall. */
+/**
+ * Terms and Privacy in the app (#86): internal tab (SFSafariViewController / Custom Tabs), closing returns to the
+ * same place. Navigating the WebView to the page lost the form and the paywall.
+ */
 export async function openLegalPage(page: "terms" | "privacy") {
   const { Browser } = await import("@capacitor/browser");
   await Browser.open({ url: `${API_ORIGIN}/${page}` });

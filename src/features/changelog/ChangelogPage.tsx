@@ -1,25 +1,27 @@
-// src/features/changelog/ChangelogPage.tsx — /changelog (rótulo "Novidades"), pública.
+// src/features/changelog/ChangelogPage.tsx: /changelog (label "Novidades"), public.
 //
-// Por que existe: um app de CÓDIGO FECHADO feito por uma pessoa só não tem como oferecer auditoria
-// do código. O que ele pode oferecer é PROVA DE VIDA — quem cogita confiar a própria rotina a um
-// site desconhecido procura exatamente isso, e não achava.
+// Why it exists: a CLOSED SOURCE app made by a single person cannot offer a code audit. What it can offer is PROOF
+// OF LIFE: whoever considers trusting their own routine to an unknown site looks for exactly that, and did not find
+// it.
 //
-// Fora do router de propósito (CONTRACTS §11: o router só monta logado) — o AuthGate pinta esta
-// página em qualquer estado, e a navegação daqui é <a href>, como em /privacy e /terms.
+// Outside the router on purpose (CONTRACTS §11: the router only mounts when logged in): the AuthGate paints this
+// page in any state, and navigation from here is <a href>, as in /privacy and /terms.
 
 import { useTranslation } from "react-i18next";
 import { LegalShell } from "@/features/legal/LegalPage";
 import "./changelog.css";
 
-/** Uma entrada = um dia em que algo mudou para quem usa. Cada linha é UMA mudança, na voz do
- *  produto (o que mudou para você), nunca no vocabulário do commit.
+/**
+ * One entry = a day on which something changed for users. Each line is ONE change, in the product's voice (what
+ * changed for you), never in commit vocabulary.
  *
- *  As entradas ficam só em pt e en, e os outros idiomas caem no inglês. É deliberado: o cromo da
- *  página é i18n normal ×6, mas entrada de changelog é CONTEÚDO, e traduzir seis vezes toda semana
- *  mata a cadência — e a cadência é o valor inteiro desta página. Melhor uma linha em inglês toda
- *  semana do que seis traduções que param no segundo mês. */
+ * Entries exist only in pt and en, and the other languages fall back to English. This is deliberate: the page
+ * chrome is normal i18n ×6, but a changelog entry is CONTENT, and translating six times every week kills the
+ * cadence, and the cadence is the whole value of this page. Better one line in English every week than six
+ * translations that stop in the second month.
+ */
 interface Entrada {
-  /** ISO 'YYYY-MM-DD' — a data manda na ordem e vira o rótulo, formatado no idioma da tela. */
+  /** ISO 'YYYY-MM-DD': the date rules the order and becomes the label, formatted in the screen language. */
   data: string;
   pt: string[];
   en: string[];
@@ -180,7 +182,7 @@ export function ChangelogPage() {
       <ol className="cl-list">
         {ENTRADAS.map((entrada) => (
           <li className="cl-entry" key={entrada.data}>
-            {/* <time> com dateTime legível por máquina: a data é o eixo da página */}
+            {/* <time> with machine-readable dateTime: the date is the axis of the page */}
             <time className="cl-date" dateTime={entrada.data}>
               {rotuloDoDia(entrada.data)}
             </time>

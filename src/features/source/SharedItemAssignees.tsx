@@ -1,4 +1,4 @@
-// SharedItemAssignees: apresentação da fonte; operações continuam nos hooks compartilhados.
+// SharedItemAssignees: source presentation; operations stay in the shared hooks.
 import type { SourceWithItems } from "@/lib/sources";
 import { useTranslation } from "react-i18next";
 import { useMembers } from "@/lib/share";

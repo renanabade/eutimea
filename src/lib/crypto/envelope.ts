@@ -1,16 +1,16 @@
-// src/lib/crypto/envelope.ts — o coração do módulo.
-// • Envelope de CHAVE (JSON versionado em coluna TEXT): a master key embrulhada por uma KEK
-//   (da senha ou do recovery code). Os parâmetros do KDF viajam dentro.
-// • Payload de CAMPO (string compacta "eutc2.<iv>.<ct>"): title/body cifrados com AAD
-//   "eutimea:note_pages:<pageId>:<campo>:v2" — transplantar ciphertext entre linhas/campos (ou
-//   entre TABELAS) falha no GCM. O regime e2e só cifra note_pages, então a tabela é sempre fixa
-//   aqui — quem chama esta função continua passando só pageId/campo, como sempre.
-//   Formato MOVIDO para shared/fieldCrypto.ts (docs/ENCRYPTION.md): o Worker cifra em regime
-//   'server' com o MESMO payload, então as duas pontas usam uma implementação só. Aqui só
-//   traduzimos o erro pro tipo que este módulo já expõe (EutCryptoError), pra ninguém que
-//   consome `decryptField` daqui precisar saber que por baixo mudou.
-// O worker guarda e devolve tudo isso sem entender nada (regime e2e — regime server ele entende
-// e decifra, ver worker/lib/contentCrypto.ts).
+// src/lib/crypto/envelope.ts: the heart of the module.
+// • KEY envelope (versioned JSON in a TEXT column): the master key wrapped by a KEK (from the password or the
+//   recovery code). The KDF parameters travel inside.
+// • FIELD payload (compact string "eutc2.<iv>.<ct>"): title/body encrypted with AAD
+//   "eutimea:note_pages:<pageId>:<field>:v2": transplanting ciphertext between rows/fields (or between TABLES)
+//   fails in GCM. The e2e regime only encrypts note_pages, so the table is always fixed here: whoever calls this
+//   function still passes only pageId/field, as always.
+//   Format MOVED to shared/fieldCrypto.ts (docs/ENCRYPTION.md): the Worker encrypts in the 'server' regime with the
+//   SAME payload, so both ends use a single implementation. Here we only translate the error to the type this
+//   module already exposes (EutCryptoError), so no consumer of `decryptField` from here needs to know that
+//   underneath changed.
+// The worker stores and returns all of this without understanding any of it (e2e regime; in the server regime it
+// understands and decrypts, see worker/lib/contentCrypto.ts).
 
 import { randomBytes, toB64, fromB64, EutCryptoError } from "./bytes";
 import { kekFromPassword, kekFromRecovery, PBKDF2_ITER, type KdfParams } from "./kdf";
@@ -47,7 +47,7 @@ async function kekFor(
   return kekFromRecovery(secret.recoveryBytes, fromB64(params.salt));
 }
 
-/** Gera a master key (256 bits) em bytes crus — só existe em claro na memória de quem chama. */
+/** Generates the master key (256 bits) as raw bytes: it only exists in plaintext in the caller's memory. */
 export function generateMasterKeyBytes(): Uint8Array {
   return randomBytes(32);
 }
@@ -82,12 +82,12 @@ export async function unwrapMasterKey(
     const pt = await crypto.subtle.decrypt(GCM(fromB64(envelope.iv)), kek, fromB64(envelope.ct) as BufferSource);
     return new Uint8Array(pt);
   } catch {
-    // OperationError do GCM = chave errada (senha/código) ou envelope corrompido
+    // GCM OperationError = wrong key (password/code) or corrupted envelope
     throw new EutCryptoError("bad-key", "não foi possível abrir o envelope");
   }
 }
 
-/** Importa bytes de chave como CryptoKey AES-GCM NÃO-extraível (forma de uso no app). */
+/** Imports key bytes as a NON-extractable AES-GCM CryptoKey (the form used in the app). */
 export function importAesKey(bytes: Uint8Array, extractable = false): Promise<CryptoKey> {
   return crypto.subtle.importKey("raw", bytes as BufferSource, { name: "AES-GCM" }, extractable, [
     "encrypt",
@@ -95,7 +95,7 @@ export function importAesKey(bytes: Uint8Array, extractable = false): Promise<Cr
   ]);
 }
 
-/** Chave de escopo (ex.: "notes") embrulhada pela MK — trocar senha nunca re-cifra conteúdo. */
+/** Scope key (e.g. "notes") wrapped by the MK: changing the password never re-encrypts content. */
 export async function wrapScopeKey(scopeKeyBytes: Uint8Array, mk: CryptoKey): Promise<string> {
   const iv = randomBytes(12);
   const ct = new Uint8Array(await crypto.subtle.encrypt(GCM(iv), mk, scopeKeyBytes as BufferSource));
@@ -119,10 +119,10 @@ export async function unwrapScopeKey(wrapped: string, mk: CryptoKey): Promise<Ui
   }
 }
 
-// ── payload de campo (implementação em shared/fieldCrypto.ts) ──────────────────────────────
+// --- field payload (implementation in shared/fieldCrypto.ts) ---
 
-// tabela fixa: o regime e2e só existe pra note_pages (docs/ENCRYPTION.md) — não há outra tabela
-// pra este módulo cifrar, então não vale pedir esse parâmetro a quem chama daqui.
+// fixed table: the e2e regime only exists for note_pages (docs/ENCRYPTION.md): there is no other table for this
+// module to encrypt, so it is not worth asking callers here for that parameter.
 const NOTES_TABLE = "note_pages";
 
 export async function encryptField(plain: string, key: CryptoKey, pageId: string, field: string): Promise<string> {
@@ -133,8 +133,8 @@ export async function decryptField(payload: string, key: CryptoKey, pageId: stri
   try {
     return await decryptFieldShared(payload, key, NOTES_TABLE, pageId, field);
   } catch (e) {
-    // traduz pro erro deste módulo (mesmos códigos) — quem já testa `code(e) === "bad-key"`
-    // contra EutCryptoError (tests/crypto.test.ts) não vê diferença nenhuma.
+    // translates to this module's error (same codes): whoever already tests `code(e) === "bad-key"` against
+    // EutCryptoError (tests/crypto.test.ts) sees no difference.
     if (e instanceof FieldCryptoError) throw new EutCryptoError(e.code, e.message);
     throw e;
   }

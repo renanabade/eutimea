@@ -47,7 +47,7 @@ interface Gate {
   locked: boolean;
   epoch: number;
 }
-/** `scope`: janela que a réplica espelha ("full" ou a prévia de um mês). Ausente = "full". */
+/** `scope`: window the replica mirrors ("full" or a month preview). Absent = "full". */
 interface Checkpoint {
   id: "checkpoint";
   after: number;
@@ -256,8 +256,8 @@ export async function openFinanceLocal(options: {
     for (let pages = 0; pages < 100; pages++) {
       const before = await local(checkpoint);
       const page = await transport.pull({ after: before.after, until: before.until, limit: 100 }, controller.signal);
-      // O plano ou o mês da prévia mudou: o cursor não cobre o que entrou ou saiu da janela.
-      // A réplica é refeita pelo snapshot da janela nova, com a fila preservada.
+      // The plan or the preview month changed: the cursor does not cover what entered or left the window. The
+      // replica is rebuilt from the new window's snapshot, with the queue preserved.
       if ((page.scope ?? "full") !== (before.scope ?? "full")) {
         await restoreSnapshot();
         return;

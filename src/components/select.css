@@ -1,5 +1,5 @@
-/* select.css — dropdown próprio do site (Select.tsx). Botão + popover, na estética da casa,
-   substituindo o <select> nativo (que puxa o picker do OS no mobile). Só tokens. */
+/* select.css: the site's own dropdown (Select.tsx). Button + popover, in the house aesthetic, replacing the
+   native <select> (which pulls the OS picker on mobile). Tokens only. */
 
 .eut-dropdown {
   position: relative;
@@ -12,8 +12,8 @@
   align-items: center;
   gap: 0.5rem;
   width: 100%;
-  /* ETAPA 3.1: era Cinzel — Cinzel é exclusivo do wordmark. --font-label = a voz de rótulo
-     sans do resto do app (tokens.css 2.1). */
+  /* It was Cinzel: Cinzel is exclusive to the wordmark. --font-label = the sans label voice of the rest of the
+     app (tokens.css 2.1). */
   font-family: var(--font-label);
   font-size: 1rem;
   letter-spacing: 0.04em;
@@ -65,8 +65,8 @@
   transform: rotate(180deg);
 }
 
-/* fundo/borda/sombra vêm do retrofit Floating (app-surfaces-v2.css :where(), Fase 6) — já estava
-   listado lá mas as declarações próprias aqui sempre venciam por especificidade, retrofit morto. */
+/* background/border/shadow come from the Floating retrofit (app-surfaces-v2.css :where()): it was already listed
+   there, but the local declarations here always won by specificity, a dead retrofit. */
 .eut-dropdown-list {
   position: absolute;
   left: 0;
@@ -116,11 +116,11 @@
   text-align: center;
   color: var(--accent-ink);
   font-family: var(--font-label);
-  font-size: var(--fs-caption); /* piso 14 — 0.8rem ficava sub-14 (regra de tela §5) */
+  font-size: var(--fs-caption); /* floor 14: 0.8rem was below 14 (screen rule §5) */
 }
 
-/* variante FORM (dentro de diálogos/formulários: agenda, ciclo, estudos, tarefas) — voz de corpo,
-   raio de input, menos "pílula" que a versão chrome (idioma/moeda). */
+/* FORM variant (inside dialogs/forms: calendar, cycle, studies, tasks): body voice, input radius, less "pill"
+   than the chrome version (language/currency). */
 .eut-dropdown-field .eut-dropdown-btn {
   font-family: var(--font-body);
   letter-spacing: 0;

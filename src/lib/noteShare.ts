@@ -1,16 +1,16 @@
-// src/lib/noteShare.ts — compartilhar PÁGINA/PASTA do Caderno entre contas (TanStack Query sobre
-// worker/routes/writing.ts). Espelha src/lib/share.ts (fontes), mas a unidade é o NÓ note_pages.
-// Só CONSOME os endpoints §9-testados (tests/noteShare.test.ts); nenhuma regra de papel vive aqui.
-// O aceite/prévia do convite reusam o MESMO /invite/:token das fontes (src/lib/share.ts).
+// src/lib/noteShare.ts: sharing a Notebook PAGE/FOLDER between accounts (TanStack Query over
+// worker/routes/writing.ts). Mirrors src/lib/share.ts (sources), but the unit is the note_pages NODE. Only CONSUMES
+// the §9-tested endpoints (tests/noteShare.test.ts); no role rule lives here. Invite accept/preview reuse the SAME
+// /invite/:token as sources (src/lib/share.ts).
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { NotePageMember } from "@shared/types";
 import { api } from "./api";
 import type { InviteLink } from "./share";
 
-// --- lado do DONO: link de convite do nó ---------------------------------------------
+// --- OWNER side: the node's invite link ---
 
-/** Link vivo do nó (ou null). `enabled` evita bater o endpoint em nó que não é meu. */
+/** The node's live link (or null). `enabled` avoids hitting the endpoint for a node that is not mine. */
 export function useNoteInviteLink(pageId: string, enabled = true) {
   return useQuery({
     queryKey: ["note-invite-link", pageId],
@@ -20,7 +20,7 @@ export function useNoteInviteLink(pageId: string, enabled = true) {
   });
 }
 
-/** (Re)cria o link — recriar REVOGA o anterior (1 link vivo por nó, backend). */
+/** (Re)creates the link: recreating REVOKES the previous one (1 live link per node, backend). */
 export function useCreateNoteInvite(pageId: string) {
   const qc = useQueryClient();
   return useMutation({
@@ -29,7 +29,7 @@ export function useCreateNoteInvite(pageId: string) {
   });
 }
 
-/** Revoga o link (membros que já entraram continuam). */
+/** Revokes the link (members who already joined remain). */
 export function useRevokeNoteInvite(pageId: string) {
   const qc = useQueryClient();
   return useMutation({
@@ -38,9 +38,9 @@ export function useRevokeNoteInvite(pageId: string) {
   });
 }
 
-// --- membros (dono + convidados) -----------------------------------------------------
+// --- members (owner + guests) ---
 
-/** Membros do nó (dono + convidados). Nome de exibição, nunca e-mail. */
+/** Node members (owner + invitees). Display name, never email. */
 export function useNoteMembers(pageId: string, enabled = true) {
   return useQuery({
     queryKey: ["note-members", pageId],
@@ -50,14 +50,14 @@ export function useNoteMembers(pageId: string, enabled = true) {
   });
 }
 
-/** Remove um membro (dono remove qualquer um; membro remove a si mesmo = sair). */
+/** Removes a member (owner removes anyone; a member removes themself = leave). */
 export function useRemoveNoteMember(pageId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (userId: string) => api.del<{ deleted: boolean }>(`/writing/${pageId}/members/${userId}`),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["note-members", pageId] });
-      void qc.invalidateQueries({ queryKey: ["note_pages"] }); // sair tira o galho da minha árvore
+      void qc.invalidateQueries({ queryKey: ["note_pages"] }); // leaving removes the branch from my tree
     },
   });
 }

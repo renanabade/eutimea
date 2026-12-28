@@ -1,7 +1,6 @@
-// src/components/PublicFooter.tsx — rodapé das telas PÚBLICAS (landing, welcome, páginas legais).
-// Antes só tinha a wordmark: nenhum link legal em lugar nenhum do fluxo deslogado (auditoria #8,
-// risco LGPD). Agora leva a /privacy, /terms e a um contato de suporte — e traz o SELETOR
-// DE IDIOMA (nome nativo, menu compacto). Só tokens.
+// src/components/PublicFooter.tsx: footer of the PUBLIC screens (landing, welcome, legal pages). It used to have
+// only the wordmark: no legal link anywhere in the signed-out flow (LGPD risk). Now it leads to /privacy, /terms
+// and a support contact, and brings the LANGUAGE SELECTOR (native name, compact menu). Tokens only.
 
 import { useTranslation } from "react-i18next";
 import type { Locale } from "@shared/types";
@@ -10,20 +9,23 @@ import { Select } from "./Select";
 import { LocaleStatus, LOCALE_NAMES } from "./LocaleStatus";
 import "./PublicFooter.css";
 
-// Placeholder — TROCAR pelo e-mail de suporte real antes do lançamento público.
+// Placeholder: REPLACE with the real support email before the public launch.
 export { SUPPORT_EMAIL } from "@shared/legal";
 
-// Idiomas com NOME NATIVO (cada língua se reconhece no próprio nome — nunca traduzido). Exibidos
-// num MENU compacto (LangSelect), não numa fileira de pílulas: 6 nomes lado a lado ficariam enormes.
+// Languages with NATIVE NAMES (each language recognizes itself by its own name, never translated). Shown in a
+// compact MENU (LangSelect), not a row of pills: 6 names side by side would be huge.
 export const LANGS: { value: Locale; label: string }[] = (Object.keys(LOCALE_NAMES) as Locale[]).map((value) => ({
   value,
   label: LOCALE_NAMES[value],
 }));
 
-/** Seletor de idioma compacto (menu nativo) — rodapé público E canto da landing. O app já detecta
- *  o idioma sozinho (navigator.language → 6, senão inglês); isto é só a rede de segurança pra
- *  trocar na mão sem rolar até o rodapé. */
-// globo = "isto é idioma" (o nome nativo sozinho não diz isso a quem não reconhece a própria língua).
+/**
+ * Compact language selector (native menu): public footer AND corner of the landing. The app already detects the
+ * language by itself (navigator.language → 6, otherwise English); this is only the safety net to switch by hand
+ * without scrolling to the footer.
+ */
+// globe = "this is language" (the native name alone does not tell that to someone who does not recognize their own
+// language).
 const GLOBE = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
     <circle cx="12" cy="12" r="9" />
@@ -42,8 +44,8 @@ export function LangSelect({ className }: { className?: string }) {
       ariaLabel={t("footer.language")}
       value={locale}
       options={LANGS}
-      // O valor é o idioma APLICADO: se o catálogo falhar, escolher o mesmo idioma de novo já tenta
-      // outra vez (o estado de carregando/falha aparece no LocaleStatus do rodapé).
+      // The value is the APPLIED language: if the catalog fails, choosing the same language again already retries
+      // (the loading/failure state appears in the footer's LocaleStatus).
       onChange={(v) => {
         void setLocale(v as Locale);
       }}
@@ -52,7 +54,7 @@ export function LangSelect({ className }: { className?: string }) {
   );
 }
 
-// Instagram da marca (@eutimea) — o único social. Glifo no mesmo traço fino do GLOBE.
+// Brand Instagram (@eutimea), the only social network. Glyph in the same thin stroke as GLOBE.
 export const INSTAGRAM_URL = "https://instagram.com/eutimea";
 export const INSTAGRAM = (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
@@ -69,7 +71,7 @@ export function PublicFooter() {
       <LangSelect />
       <LocaleStatus floating />
       <nav className="eut-pubfoot-links" aria-label={t("footer.aria")}>
-        {/* app de celular (/app): quem rolou a página inteira procurando "tem app?" acha aqui */}
+        {/* mobile app (/app): someone who scrolled the whole page looking for "is there an app?" finds it here */}
         <a href="/app">{t("footer.app")}</a>
         <a href="/privacy">{t("footer.privacy")}</a>
         <a href="/terms">{t("footer.terms")}</a>

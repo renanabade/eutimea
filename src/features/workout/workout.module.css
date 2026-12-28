@@ -1,4 +1,4 @@
-/* Treino: navegação de sessões + ficha, com controles integrados às linhas. */
+/* Workout: session navigation and plan, with controls built into the rows. */
 .page {
   min-width: 0;
   width: 100%;
@@ -97,7 +97,7 @@
   font-size: 0.75rem;
   color: var(--text-muted);
 }
-/* Seletor A/B/C no topo (fechado). A lista lateral ficava sempre aberta e repetia o título. */
+/* A/B/C selector at the top (closed). The side list was always open and repeated the title. */
 .page :global(.wkt-session-nav) {
   display: none !important;
 }
@@ -415,7 +415,7 @@
 .page :global(.wkt-run-input:focus-within) {
   border-color: var(--wkt-c, var(--accent));
 }
-/* Com A/B/C, o nome vive no seletor. O cabeçalho da ficha não repete "Treino A". */
+/* With A/B/C, the name lives in the selector. The plan header does not repeat "Treino A". */
 .page :global(.wkt-workspace[data-single="0"] .wkt-block-k),
 .page :global(.wkt-workspace[data-single="0"] .wkt-block-name) {
   display: none;
@@ -468,10 +468,10 @@
   }
 }
 
-/* ═══════════ Treino no desenho de 2026-10-08 (canvas "Treino e Áreas do eutimea") ═══════════
-   A linguagem do Hoje: cartão translúcido por exercício (superfície, moldura, raio e desfoque do
-   cartão do Hoje), nome da sessão grande na fonte de exibição, rótulos em versalete no tom, campos
-   arredondados e o círculo de feito do Ritmo. Vem por último: mesma especificidade, vale a ordem. */
+/* --- Workout in the 2026-10-08 design (canvas "Treino e Áreas do eutimea") ---
+     The Today language: a translucent card per exercise (the Today card's surface, border, radius and blur), a
+     large session name in the display font, small-caps labels in the accent tone, rounded fields and the
+     Rhythm's done circle. It comes last: same specificity, so order wins. */
 .page {
   --wkt-card-border: color-mix(in srgb, var(--material-border) 72%, transparent);
   max-width: 72rem;
@@ -499,7 +499,7 @@
   border-left: 0;
 }
 
-/* sequência (largo): um cartão com a letra no círculo e a vez acesa */
+/* sequence (wide): a card with the letter in the circle and the current turn lit */
 .page :global(.wkt-session-nav) {
   padding: 0.875rem 1rem 0.5rem;
   border: 1px solid var(--wkt-card-border);
@@ -540,7 +540,7 @@
   font-size: 0.8125rem;
 }
 
-/* cabeçalho da sessão: letra no círculo + nome grande + contexto */
+/* session header: letter in the circle + large name + context */
 .page :global(.wkt-block-head) {
   align-items: center;
   gap: 0.375rem 0.875rem;
@@ -590,7 +590,7 @@
   font: 500 0.875rem var(--font-body);
 }
 
-/* exercício = cartão */
+/* exercise = card */
 .page :global(.wkt-ex) {
   padding: 0.875rem 1rem 0.75rem;
   border: 1px solid var(--wkt-card-border);
@@ -659,7 +659,7 @@
   color: var(--text-muted);
 }
 
-/* séries: campos arredondados e o círculo de feito à direita */
+/* sets: rounded fields and the done circle on the right */
 .page :global(.wkt-set-heading),
 .page :global(.wkt-setrow) {
   grid-template-columns: 3rem minmax(0, 1fr) minmax(0, 1fr) 2.75rem;
@@ -747,7 +747,7 @@
   color: var(--text-muted);
 }
 
-/* descanso + concluir: no alto à direita no largo; flutuando sobre as abas no celular */
+/* rest + finish: top right on wide screens; floating above the tabs on phones */
 .page :global(.wkt-session-action) {
   display: flex;
   align-items: center;
@@ -848,7 +848,7 @@
   .page :global(.wkt-sess) {
     margin-top: 0.5rem;
   }
-  /* Adicionar exercício é edição: vai para o fim, e o primeiro exercício aparece logo. */
+  /* Adding an exercise is editing: it goes to the end, and the first exercise appears right away. */
   .page :global(.wkt-sess-tools) {
     order: 1;
   }
@@ -894,12 +894,13 @@
   .page :global(.wkt-session-action[data-timer="0"] .wkt-conclude) {
     flex: 1 1 auto;
   }
-  /* A folga da barra fixa vai no fim da tela, não no fim da sessão: ali ela abria um vão antes de "A semana". */
+  /* The clearance for the fixed bar goes at the end of the screen, not at the end of the session: there it
+     opened a gap before "A semana". */
   .page:has(:global(.wkt-session-action)) {
     padding-bottom: 5.5rem;
   }
 }
-/* corrida, natação, ciclismo…: o registro por sessão ganha o mesmo cartão */
+/* running, swimming, cycling…: the per-session record gets the same card */
 .page :global(.wkt-run-card) {
   padding: 1rem;
   border: 1px solid var(--wkt-card-border);
@@ -909,14 +910,14 @@
   backdrop-filter: var(--today-card-filter);
   -webkit-backdrop-filter: var(--today-card-filter);
 }
-/* o "?" da sequência fica ao lado do nome; o contexto ("hoje · 2 exercícios") desce sozinho */
+/* the streak's "?" sits next to the name; the context ("hoje · 2 exercícios") drops to its own line */
 .page :global(.wkt-block-head .wkt-help) {
   order: 1;
 }
 .page :global(.wkt-block-rel) {
   order: 2;
 }
-/* Celular: seletor e Editar numa linha só; o nome longo da sessão encolhe em vez de empurrar. */
+/* Phone: selector and Edit on a single line; a long session name shrinks instead of pushing. */
 @media (max-width: 48rem) {
   .page :global(.wkt-tools) {
     flex-wrap: nowrap;
@@ -939,7 +940,8 @@
     flex: none;
     white-space: nowrap;
   }
-  /* Sem a letra e o nome (o seletor já diz), o "?" divide a linha com "hoje · 6 exercícios". */
+  /* Without the letter and name (the selector already says it), the "?" shares the line with "hoje · 6
+     exercícios". */
   .page :global(.wkt-workspace[data-single="0"] .wkt-block-head) {
     flex-wrap: nowrap;
   }
@@ -954,8 +956,8 @@
   }
 }
 
-/* Duas colunas de exercícios só com espaço: no iPad em retrato, com a navegação e a lista de
-   sessões ao lado, elas espremiam o nome ("Agac/hame/nto") e os campos de carga. */
+/* Two columns of exercises only when there is room: on a portrait iPad, with the navigation and session list
+   beside them, they squeezed the name ("Agac/hame/nto") and the load fields. */
 @media (min-width: 80rem) {
   .page :global(.wkt-sess) {
     grid-template-columns: repeat(2, minmax(0, 1fr));

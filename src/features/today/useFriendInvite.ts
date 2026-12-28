@@ -1,5 +1,5 @@
-// src/features/today/useFriendInvite.ts — convidar um amigo: a folha de compartilhar do aparelho
-// quando existe; senão copia o link. Usado no Hoje e no Progresso.
+// src/features/today/useFriendInvite.ts: invite a friend: the device share sheet when there is one; otherwise copy
+// the link. Used on Today and in Progress.
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCreateFriendInvite } from "@/lib/friends";
@@ -8,7 +8,7 @@ export function useFriendInvite(onShared?: () => void) {
   const { t } = useTranslation();
   const invite = useCreateFriendInvite();
   const [copied, setCopied] = useState(false);
-  // Sem folha de compartilhar e sem área de transferência, o link vai para a tela.
+  // With no share sheet and no clipboard, the link goes to the screen.
   const [link, setLink] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -30,7 +30,7 @@ export function useFriendInvite(onShared?: () => void) {
         return;
       }
     } catch {
-      /* cancelado: cai para copiar */
+      /* cancelled: falls back to copying */
     }
     try {
       await navigator.clipboard.writeText(url);

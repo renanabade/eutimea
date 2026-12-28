@@ -1,4 +1,4 @@
-// "Não notificar" por item (#73): sincroniza entre aparelhos; a conta vem da sessão.
+// "Do not notify" per item (#73): syncs across devices; the account comes from the session.
 import { Hono } from "hono";
 import { z } from "zod";
 import { zValidator } from "../lib/validator";

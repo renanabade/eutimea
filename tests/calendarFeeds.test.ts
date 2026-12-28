@@ -1,5 +1,5 @@
-// tests/calendarFeeds.test.ts — link de assinatura dos calendários do eutimea (#75): o feed
-// público por token, a seleção do feed combinado, "Ocultar detalhes", gerar novo link e desligar.
+// tests/calendarFeeds.test.ts: subscription link of eutimea calendars (#75): the public token feed, the selection
+// for the combined feed, "Hide details", generating a new link and turning it off.
 import { afterEach, describe, expect, it } from "vitest";
 import { makeHarness, type Harness } from "./helpers/worker";
 import { parseIcs } from "../shared/ics";
@@ -54,8 +54,8 @@ const read = (url: string, headers?: Record<string, string>) =>
   h.request(null, "GET", `/api/calendar-feed/${tokenOf(url)}`, undefined, headers);
 const rawFeed = (url: string) => read(url);
 
-describe("link de assinatura dos calendários", () => {
-  it("o feed combinado leva só os calendários marcados, com fuso, exceções e hora de atualização", async () => {
+describe("calendar subscription link", () => {
+  it("the combined feed carries only checked calendars, with time zone, exceptions and update time", async () => {
     const { user, work } = await setup();
     const created = await h.request(user.token, "POST", "/api/calendar-feeds", { scope: "all", source_ids: [work] });
     expect(created.status).toBe(201);
@@ -72,7 +72,7 @@ describe("link de assinatura dos calendários", () => {
     expect(body).not.toContain("Dentista");
     expect(body).not.toContain("VALARM");
 
-    // Ida e volta: o mesmo evento, a mesma exceção e o mesmo fuso.
+    // Round trip: the same event, the same exception and the same time zone.
     const parsed = parseIcs(body, "America/Sao_Paulo").events;
     expect(parsed).toHaveLength(1);
     expect(parsed[0]).toMatchObject({
@@ -100,7 +100,7 @@ describe("link de assinatura dos calendários", () => {
     expect(JSON.stringify(list.json)).not.toContain(tokenOf(created.json.url));
   });
 
-  it("Ocultar detalhes não deixa sair título nem local", async () => {
+  it("Hide details lets neither title nor location out", async () => {
     const { user, work } = await setup();
     const created = await h.request(user.token, "POST", "/api/calendar-feeds", {
       scope: "source",
@@ -112,7 +112,7 @@ describe("link de assinatura dos calendários", () => {
     expect(body).not.toMatch(/Reunião|Sala 2|^LOCATION:/m);
   });
 
-  it("gerar novo link mata o antigo na hora, e desligar responde 404 sem detalhe", async () => {
+  it("generating a new link kills the old one at once, and turning it off answers 404 without detail", async () => {
     const { user, home } = await setup();
     const created = await h.request(user.token, "POST", "/api/calendar-feeds", { scope: "source", source_id: home });
     const rotated = await h.request(user.token, "POST", `/api/calendar-feeds/${created.json.id}/rotate`);
@@ -126,7 +126,7 @@ describe("link de assinatura dos calendários", () => {
     expect((await h.request(null, "GET", "/api/calendar-feed/nao-e-um-token.ics")).status).toBe(404);
   });
 
-  it("calendário de outra pessoa não entra, nem compartilhado; outra conta não mexe no link", async () => {
+  it("another person's calendar does not enter, not even shared; another account does not touch the link", async () => {
     const { user, work } = await setup();
     const other = await h.createUser();
     const theirs = (await h.request(other.token, "POST", "/api/sources", { type: "calendar", title: "Dela" })).json

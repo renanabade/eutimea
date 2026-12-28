@@ -9,7 +9,7 @@ beforeAll(async () => {
   owner = await h.createUser("Completion owner");
   member = await h.createUser("Completion member");
   outsider = await h.createUser("Completion outsider");
-  // Os testes marcam semanas fixas do Ritmo no passado: a conta precisa existir desde antes delas.
+  // The tests check fixed Rhythm weeks in the past: the account must exist since before them.
   await h.db
     .prepare("UPDATE users SET created_at = '2020-01-01 00:00:00' WHERE id IN (?1, ?2, ?3)")
     .bind(owner.id, member.id, outsider.id)

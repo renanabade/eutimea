@@ -1,28 +1,27 @@
-// worker/middleware/ratelimit.ts — sliding window EM MEMÓRIA por IP, só p/ rotas de auth.
+// worker/middleware/ratelimit.ts: IN-MEMORY sliding window per IP, only for auth routes.
 //
-// HONESTIDADE sobre o alcance: o Map vive no isolate. Cada PoP da Cloudflare (e cada novo
-// isolate após evict/deploy) começa do zero — um atacante distribuído entre PoPs não é
-// contido por isto. É a camada barata que segura o caso comum (script batendo no mesmo
-// endpoint pelo mesmo caminho); em PRODUÇÃO deve-se somar uma regra de Rate Limiting do
-// WAF no painel da Cloudflare (essa sim conta na borda inteira). Para o beta de 5–10
-// pessoas, o custo de algo mais forte (Durable Object/KV) não se justifica ainda.
+// HONESTY about the reach: the Map lives in the isolate. Each Cloudflare PoP (and each new isolate after eviction
+// or deploy) starts from zero, so an attacker spread across PoPs is not contained by this. It is the cheap layer
+// that handles the common case (a script hitting the same endpoint through the same path); in PRODUCTION a WAF Rate
+// Limiting rule in the Cloudflare dashboard should be added (that one counts across the whole edge). For a beta of
+// 5 to 10 people, the cost of something stronger (Durable Object/KV) is not justified yet.
 
 import type { Context, Next } from "hono";
 import type { AppBindings } from "../env";
 
-// chave "regra:identidade" → timestamps (ms) dos hits dentro da janela.
+// key "rule:identity" → timestamps (ms) of the hits within the window.
 const hits = new Map<string, number[]>();
 
-// Teto de chaves distintas: sem isso, IPs forjados em massa incham o Map até o isolate
-// morrer por memória. Ao estourar, esquecemos tudo — pior caso é UM burst extra por chave.
+// Cap on distinct keys: without it, mass-forged IPs bloat the Map until the isolate dies of memory. When exceeded,
+// we forget everything: the worst case is ONE extra burst per key.
 const MAX_KEYS = 10_000;
 
 /**
- * Limita `max` requisições por `windowMs` por IP (CF-Connecting-IP; 'local' no dev, onde
- * o header não existe). Rotas autenticadas que representam consumo individual podem passar
- * `assistant`: nesse caso a chave é o userId, para que contas diferentes atrás do mesmo NAT não
- * consumam a cota uma da outra. Estourou → 429 {error:'rate_limited'} e o hit NÃO conta (senão
- * quem está bloqueado nunca sai do bloqueio dentro da janela).
+ * Limits `max` requests per `windowMs` per IP (CF-Connecting-IP; 'local' in dev, where the header does not exist).
+ * Authenticated routes that represent individual consumption may pass `assistant`: in that case the key is the
+ * userId, so different accounts behind the same NAT do not consume each other's quota. Exceeded → 429
+ * {error:'rate_limited'} and the hit does NOT count (otherwise someone blocked never gets out of the block within
+ * the window).
  */
 export function rateLimit(
   rule: string,
@@ -35,9 +34,9 @@ export function rateLimit(
     const identity = rule === "assistant" && c.var.userId ? c.var.userId : ip;
     const key = `${rule}:${identity}`;
 
-    // 1) BORDA: se o binding existe (produção), ele conta em toda a PoP — mais forte que o Map,
-    //    resistente a evict de isolate e a atacante distribuído. `windowMs` aqui é ignorado: a
-    //    janela é a do wrangler.toml (60s). Ausente (dev local) → cai no fallback abaixo.
+    // 1) EDGE: if the binding exists (production), it counts across the whole PoP, stronger than the Map and
+    //    resistant to isolate eviction and distributed attackers. `windowMs` is ignored here: the window is the one
+    //    in wrangler.toml (60s). Absent (local dev) → falls back to the code below.
     const edge = binding ? c.env[binding] : undefined;
     if (edge) {
       const { success } = await edge.limit({ key });
@@ -46,7 +45,7 @@ export function rateLimit(
       return;
     }
 
-    // 2) FALLBACK em memória (dev local / sem binding): janela deslizante por isolate.
+    // 2) In-memory FALLBACK (local dev / no binding): sliding window per isolate.
     const now = Date.now();
     const recent = (hits.get(key) ?? []).filter((t) => now - t < windowMs);
     if (recent.length >= max) {

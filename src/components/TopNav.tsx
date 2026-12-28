@@ -1,12 +1,10 @@
-// Fileira de cima do celular: Busca à esquerda, Áreas e Ajustes à direita, acima do título grande da tela
-// (o padrão de título grande do iPhone). Sem marca e sem borda: o título da tela já diz onde a
-// pessoa está. No desktop a navegação é a SideNav.
-// A fileira fica presa no topo ao rolar (senão Busca e Ajustes sumiam com a página); parada no
-// topo é transparente, e só ganha o vidro da barra de baixo quando há conteúdo passando por trás.
-// Quando o título grande da tela (o <h1> do <main>) passa por baixo dela, o mesmo título aparece
-// pequeno no centro, como no iPhone. Esconder a barra ao rolar (Twitter) foi considerado e ficou de
-// fora: aqui a pessoa marca no meio da lista, e barra que some e volta se mexe
-// sozinha.
+// Mobile top row: Search on the left, Areas and Settings on the right, above the screen's large title (the iPhone
+// large title pattern). No brand and no border: the screen title already says where the person is. On desktop
+// navigation is the SideNav. The row stays pinned at the top while scrolling (otherwise Search and Settings left
+// with the page); at rest at the top it is transparent, and only gets the bottom bar's glass when there is content
+// passing behind it. When the screen's large title (the <h1> of <main>) passes under it, the same title appears
+// small in the center, as on iPhone. Hiding the bar on scroll (Twitter) was considered and left out: here the
+// person checks items in the middle of the list, and a bar that vanishes and returns moves on its own.
 
 import { useEffect, useRef, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
@@ -29,8 +27,8 @@ export function TopNav() {
     window.addEventListener("scroll", update, { passive: true });
     return () => window.removeEventListener("scroll", update);
   }, []);
-  // O <h1> pode nascer depois (tela carregando) ou trocar sem mudar a rota: o MutationObserver só
-  // re-procura e troca o alvo observado quando ele de fato muda.
+  // The <h1> may appear later (screen loading) or change without the route changing: the MutationObserver only
+  // searches again and swaps the observed target when it actually changes.
   useEffect(() => {
     const main = document.getElementById("eut-main");
     if (!main) return;
@@ -62,7 +60,7 @@ export function TopNav() {
   }, [pathname]);
   return (
     <nav ref={bar} className="eut-topnav" data-scrolled={scrolled ? "1" : "0"}>
-      {/* Repete o <h1>, que continua sendo o título para leitor de tela. */}
+      {/* Repeats the <h1>, which remains the title for screen readers. */}
       <span className="eut-topnav-title" data-visible={title ? "1" : "0"} aria-hidden="true">
         {title}
       </span>

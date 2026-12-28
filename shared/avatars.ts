@@ -1,5 +1,5 @@
-// shared/avatars.ts — catálogo fechado de avatares predefinidos (sem upload de mídia).
-// Ícones limpos de 24x24 com pares de cor minerais/tinta para claro e escuro, alinhados ao Caminho 1.
+// shared/avatars.ts: closed catalog of predefined avatars (no media upload).
+// Clean 24x24 icons with mineral/ink color pairs for light and dark, aligned with Caminho 1.
 
 export const AVATAR_IDS = [
   "sun",

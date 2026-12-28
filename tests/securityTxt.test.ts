@@ -1,12 +1,12 @@
-// tests/securityTxt.test.ts — o security.txt não pode vencer sem ninguém ver.
+// tests/securityTxt.test.ts: security.txt cannot expire without anyone seeing.
 //
-// (O texto mora em worker/securityTxt.ts e não em public/: a camada de assets do Cloudflare
-// responde 500 em pasta que começa com ponto — ver o comentário lá.)
+// (The text lives in worker/securityTxt.ts and not in public/: the Cloudflare assets layer answers 500 for a folder
+// starting with a dot; see the comment there.)
 //
-// A razão de existir: o `Expires` é campo OBRIGATÓRIO na RFC 9116, e um arquivo vencido é pior
-// que arquivo nenhum — ele anuncia, no endereço que pesquisador de segurança consulta primeiro,
-// que aqui ninguém cuida disto. Como o vencimento é daqui a um ano, é exatamente o tipo de coisa
-// que ninguém lembra. Este teste falha 30 dias ANTES, transformando o esquecimento em tarefa.
+// The reason to exist: `Expires` is a REQUIRED field in RFC 9116, and an expired file is worse than no file. It
+// announces, at the address security researchers check first, that nobody here takes care of this. Since the expiry
+// is a year from now, it is exactly the kind of thing nobody remembers. This test fails 30 days BEFORE, turning
+// forgetfulness into a task.
 
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
@@ -28,14 +28,14 @@ describe("security.txt", () => {
       .join(":")
       .trim();
 
-  it("tem os campos que a RFC 9116 exige", () => {
+  it("has the fields RFC 9116 requires", () => {
     expect(campo("Contact"), "Contact é obrigatório").toBeTruthy();
     expect(campo("Contact")).toContain("@");
     expect(campo("Expires"), "Expires é obrigatório").toBeTruthy();
     expect(campo("Canonical")).toBe("https://eutimea.com/.well-known/security.txt");
   });
 
-  it(`ainda vale, e com mais de ${AVISO_DIAS} dias de folga`, () => {
+  it(`is still valid, with more than ${AVISO_DIAS} days to spare`, () => {
     const vence = new Date(campo("Expires")!);
     expect(Number.isNaN(vence.getTime()), "Expires precisa ser data ISO 8601").toBe(false);
 
@@ -43,8 +43,8 @@ describe("security.txt", () => {
     const dia = vence.toISOString().slice(0, 10);
     const venceu = diasQueFaltam < 0;
 
-    // A mensagem é o aviso INTEIRO: daqui a um ano ninguém vai lembrar do contexto, e este texto
-    // é a única coisa que vai aparecer na tela. Por isso ela traz o passo a passo, não só o fato.
+    // The message is the ENTIRE warning: a year from now nobody will remember the context, and this text is the
+    // only thing that will show on screen. That is why it carries the step by step, not just the fact.
     expect(
       diasQueFaltam,
       [
@@ -67,8 +67,9 @@ describe("security.txt", () => {
     ).toBeGreaterThan(AVISO_DIAS);
   });
 
-  it("diz, com todas as letras, que não há recompensa", () => {
-    // é a pergunta que mais chega; sem a linha, o e-mail vira fila de scanner cobrando bounty
+  it("states, in so many words, that there is no reward", () => {
+    // it is the question that arrives most; without the line, the email turns into a queue of scanners demanding a
+    // bounty
     expect(texto.toUpperCase()).toContain("NÃO HÁ RECOMPENSA");
   });
 });

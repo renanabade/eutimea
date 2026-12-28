@@ -1,6 +1,6 @@
-// Lembrete diário oferecido depois do PRIMEIRO hábito (#73). Um cartão na própria tela, nunca no
-// onboarding nem como bloqueio: "Agora não" encerra a pergunta, e a opção continua em Ajustes.
-// Aceitar liga só o lembrete diário (o "Lembrar às" do hábito), nada de check-ins nem resumo.
+// Daily reminder offered after the FIRST habit (#73). A card on the screen itself, never in onboarding or as a
+// block: "Not now" ends the question, and the option remains in Settings. Accepting turns on only the daily
+// reminder (the habit's "Remind at"), no check-ins or summary.
 import { useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { Capacitor } from "@capacitor/core";
@@ -40,8 +40,10 @@ function useFirstHabit() {
   return habits.length === 1 ? habits[0]! : null;
 }
 
-/** A oferta de lembrete está na tela (ou vai estar): quem convida depois dela espera a resposta.
- *  No Hoje só um convite aparece por vez. */
+/**
+ * The reminder offer is on screen (or about to be): whoever invites after it waits for the answer. In Today only
+ * one invitation appears at a time.
+ */
 export function useReminderOfferOpen(): boolean {
   const { data: user } = useAuth();
   const first = useFirstHabit();
@@ -55,7 +57,7 @@ export function useReminderOfferOpen(): boolean {
   return !!user && !!first && !done && typeof first.item.payload.remind !== "string";
 }
 
-/** Os dias do hábito no formato do servidor: lista vazia = todo dia. */
+/** The habit's days in the server format: empty list = every day. */
 export function habitDays(raw: unknown): number[] {
   const days = Array.isArray(raw)
     ? raw.map(Number)
@@ -66,7 +68,7 @@ export function habitDays(raw: unknown): number[] {
   return valid.length === 7 ? [] : valid;
 }
 
-/** Mostra a oferta só quando a conta tem exatamente um hábito e ele ainda não tem lembrete. */
+/** Shows the offer only when the account has exactly one habit and it has no reminder yet. */
 export function ReminderOffer() {
   const { t } = useTranslation();
   const { data: user } = useAuth();
@@ -77,8 +79,9 @@ export function ReminderOffer() {
   );
   const updateItem = useUpdateItem(first?.source.id ?? "");
   const native = Capacitor.isNativePlatform();
-  // A oferta aparece sempre que há um hábito só e sem horário. No navegador sem push (ou sem a
-  // permissão), o horário fica salvo no hábito e a tela diz onde ligar o aviso: nunca some calada.
+  // The offer appears whenever there is a single habit with no time. In a browser without push (or without
+  // permission), the time is saved on the habit and the screen says where to turn the notification on: it never
+  // disappears silently.
   if (!user || !first || state === "closed") return null;
   if (typeof first.item.payload.remind === "string" && state !== "on" && state !== "saved" && state !== "blocked")
     return null;
@@ -91,8 +94,8 @@ export function ReminderOffer() {
       void recordProductMetric("reminder_opt_in");
       if (native) {
         enableDailyReminderOnly(user.id);
-        // "Ativado" só depois da permissão: sem ela o sistema não entrega o aviso, e a tela não
-        // pode afirmar o contrário. O horário fica salvo e a frase diz onde liberar.
+        // "Turned on" only after permission: without it the system does not deliver the notification, and the
+        // screen must not claim otherwise. The time is saved and the sentence says where to allow it.
         const permission = await requestNativeNotificationPermission().catch(() => null);
         setState(permission?.permission === "granted" ? "on" : "blocked");
       } else {
@@ -145,7 +148,8 @@ export function ReminderOffer() {
               {t("reminderOffer.notNow")}
             </button>
           </div>
-          {/* Falha ao salvar não volta calada à pergunta: diz o que houve e o mesmo botão tenta de novo. */}
+          {/* A failed save does not silently return to the question: it says what happened and the same button
+             retries. */}
           {state === "failed" && (
             <p className={styles.error} role="alert">
               {t("reminderOffer.failed")}

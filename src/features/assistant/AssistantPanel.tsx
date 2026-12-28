@@ -30,17 +30,16 @@ const starters = [
   "assistant.suggestion.create",
 ];
 
-// Espera pela confirmação do pagamento na volta do Checkout. O webhook assinado é quem libera o
-// plano e ele chega DEPOIS do redirecionamento. Vinte segundos cobrem o caso comum; passando
-// disso a tela diz o que está acontecendo em
-// vez de mostrar de novo o botão de pagar para quem acabou de pagar.
+// Wait for payment confirmation on return from Checkout. The signed webhook is what unlocks the plan and it arrives
+// AFTER the redirect. Twenty seconds covers the common case; beyond that the screen says what is happening instead
+// of showing the pay button again to someone who just paid.
 const CHECKOUT_POLL_INTERVAL_MS = 2_000;
 const CHECKOUT_POLL_ATTEMPTS = 10;
-// O contador só aparece perto do fim. Um número correndo a cada tecla numa frase curta é ruído; o
-// que a pessoa precisa saber é que existe um teto — e isso só importa quando ele está perto.
+// The counter only appears near the end. A number running on every key in a short sentence is noise; what the
+// person needs to know is that there is a ceiling, and that only matters when it is close.
 const COMPOSE_COUNTER_FROM = ASSISTANT_MESSAGE_MAX_LENGTH - 500;
 
-/** Só respostas autenticadas pelo Worker podem voltar como fala do Assistente no próximo turno. */
+/** Only replies authenticated by the Worker may come back as the Assistant's speech on the next turn. */
 export function assistantHistoryForRequest(turns: Turn[]): Turn[] {
   return turns.filter((turn) => turn.role === "user" || !!turn.signature).slice(-8);
 }
@@ -49,8 +48,10 @@ export function AssistantMessage({ content }: { content: string }) {
   return <div className="assistant-message">{renderMarkdownLite(content)}</div>;
 }
 
-/** Contador de segundos decorrido — componente isolado para o tick de 1s não re-renderizar o
- * painel inteiro. Zera e recomeça a cada envio (key por `startedAt`); nunca deixa timer órfão. */
+/**
+ * Elapsed seconds counter: an isolated component so the 1s tick does not re-render the whole panel. Resets and
+ * restarts on each send (key by `startedAt`); never leaves an orphan timer.
+ */
 function ElapsedSeconds({ startedAt }: { startedAt: number }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -65,8 +66,10 @@ function ElapsedSeconds({ startedAt }: { startedAt: number }) {
   );
 }
 
-/** Símbolo da marca enquanto o Assistente trabalha. A indicação acessível vem do texto;
- * o movimento respeita prefers-reduced-motion. */
+/**
+ * Brand symbol while the Assistant works. The accessible indication comes from the text; the motion respects
+ * prefers-reduced-motion.
+ */
 function BreathingMark() {
   return <BrandMark className="ast-brand-mark ast-breath" />;
 }
@@ -92,8 +95,10 @@ const StopGlyph = () => (
   </svg>
 );
 
-/** A superfície do Assistente — mesma conversa no popup do desktop e na tela cheia do mobile.
- * A moldura (cabeçalho, fechar, tamanho) é de quem monta: AssistantOverlay. */
+/**
+ * The Assistant surface: the same conversation in the desktop popup and the mobile full screen. The frame (header,
+ * close, size) belongs to whoever mounts it: AssistantOverlay.
+ */
 export function AssistantPanel() {
   const { t, i18n } = useTranslation();
   const { data: user } = useAuth();
@@ -134,7 +139,7 @@ export function AssistantPanel() {
   const [checkoutWaitEnded, setCheckoutWaitEnded] = useState(false);
   const refetchStatus = status.refetch;
   const canSend = assistantCanSend(assistant, state.activeId);
-  // Free sem cota no mês: o limite aparece só agora, com a data em que as conversas voltam.
+  // Free with no quota this month: the limit appears only now, with the date the conversations return.
   const quota = assistant?.quota;
   const quotaReached =
     !!quota && quota.limit > 0 && quota.remaining === 0
@@ -148,9 +153,9 @@ export function AssistantPanel() {
         })
       : null;
 
-  // Volta do Checkout: o plano é liberado pelo webhook assinado, que chega depois do
-  // redirecionamento. Insistimos na consulta enquanto ele não chega — mostrar o paywall agora
-  // seria dizer "você não pagou" para quem acabou de pagar.
+  // Back from Checkout: the plan is unlocked by the signed webhook, which arrives after the redirect. We keep
+  // polling while it has not arrived: showing the paywall now would be saying "you did not pay" to someone who just
+  // paid.
   useEffect(() => {
     if (!assistantCheckoutReturn) return;
     if (assistant?.entitlement) {
@@ -167,11 +172,11 @@ export function AssistantPanel() {
       }
     }, CHECKOUT_POLL_INTERVAL_MS);
     return () => window.clearInterval(id);
-    // `checkoutPollRound` não é lido aqui de propósito: mudar de valor é o que RECOMEÇA a espera
-    // quando a pessoa pede "conferir de novo" depois do fim da primeira janela.
+    // `checkoutPollRound` is deliberately not read here: changing its value is what RESTARTS the wait when the
+    // person asks to "check again" after the first window ends.
   }, [assistantCheckoutReturn, assistant?.entitlement, clearCheckoutReturn, refetchStatus, checkoutPollRound]);
 
-  // rola a conversa pro fim quando entra turno novo ou chega texto em streaming
+  // scrolls the conversation to the end when a new turn arrives or streaming text comes in
   useEffect(() => {
     const node = scrollRef.current;
     if (node) node.scrollTop = node.scrollHeight;
@@ -205,9 +210,9 @@ export function AssistantPanel() {
 
   if (status.isLoading) return <p className="assistant-state">{t("common.loading")}</p>;
 
-  // O gate mora no servidor (worker/middleware/requireVerifiedEmail.ts). Esta tela não é a
-  // tranca — é o caminho de saída no lugar onde a parede aparece, para a pessoa não escrever a
-  // mensagem inteira (nem escolher o plano) só para bater num 403 depois.
+  // The gate lives on the server (worker/middleware/requireVerifiedEmail.ts). This screen is not the lock: it is
+  // the way out at the place where the wall appears, so the person does not write the whole message (or pick the
+  // plan) only to hit a 403 afterwards.
   if (assistant && !assistant.email_verified && !turns.length)
     return (
       <section className="assistant-verify" aria-labelledby="assistant-verify-title">
@@ -234,8 +239,8 @@ export function AssistantPanel() {
       </section>
     );
 
-  // Esperar a confirmação só substitui a tela quando o paywall apareceria: quem ainda tem usos
-  // gratuitos entra no chat normalmente e a consulta continua rodando por baixo.
+  // Waiting for confirmation only replaces the screen when the paywall would appear: whoever still has free uses
+  // enters the chat normally and the polling keeps running underneath.
   if (assistantCheckoutReturn && !assistant?.entitlement && !assistant?.access)
     return (
       <section className="assistant-checkout-wait" aria-live="polite">
@@ -420,8 +425,8 @@ export function AssistantPanel() {
             {isResponding && (
               <article className="assistant-turn assistant-turn--assistant assistant-turn--pending">
                 <span>{t("assistant.name")}</span>
-                {/* o texto parcial em streaming é decorativo pro leitor de tela — a resposta final
-                    entra na região aria-live acima uma única vez, sem tagarelar token a token. */}
+                {/* the partial streaming text is decorative for the screen reader: the final reply enters the
+                   aria-live region above only once, without chattering token by token. */}
                 {streamingText ? (
                   <div aria-hidden="true">
                     <AssistantMessage content={streamingText} />
@@ -489,10 +494,10 @@ export function AssistantPanel() {
           placeholder={t("assistant.placeholder")}
           aria-label={t("assistant.placeholder")}
         />
-        {/* Colar uma lista longa esbarrava no teto e o navegador descartava o excedente EM
-            SILÊNCIO — a pessoa via metade dos livros chegarem sem nenhuma explicação. Visual:
-            `aria-hidden` porque um número que muda a cada tecla vira tagarelice no leitor de tela;
-            para quem lê por áudio o próprio `maxlength` do campo já é anunciado. */}
+        {/* Pasting a long list hit the ceiling and the browser discarded the excess SILENTLY: the person saw half
+           the books arrive with no explanation. Visual: `aria-hidden` because a number that changes on every key
+           becomes chatter in the screen reader; for those who read by audio the field's own `maxlength` is
+           already announced. */}
         {text.length >= COMPOSE_COUNTER_FROM ? (
           <span className="assistant-compose-count" aria-hidden="true">
             {t("assistant.compose.remaining", { count: ASSISTANT_MESSAGE_MAX_LENGTH - text.length })}

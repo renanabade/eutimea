@@ -8,7 +8,7 @@ import styles from "./streakCelebration.module.css";
 
 const SEEN_KEY = "eut:streak-cheer";
 
-/** Já comemorou este dia neste aparelho? Sem armazenamento, comemora (e não repete na sessão). */
+/** Already celebrated this day on this device? Without storage, celebrates (and does not repeat in the session). */
 function seenToday(day: string): boolean {
   try {
     return localStorage.getItem(SEEN_KEY) === day;
@@ -20,21 +20,21 @@ function markSeen(day: string) {
   try {
     localStorage.setItem(SEEN_KEY, day);
   } catch {
-    /* sem armazenamento: só esta sessão */
+    /* no storage: this session only */
   }
 }
 
 /**
- * A tela da chama (Energia, 2026-11-28): na primeira marca que faz o dia contar, a chama cresce,
- * o número sobe de ontem para hoje e a semana aparece, uma vez por dia. Quem desligou as
- * comemorações em Ajustes não vê. Fecha no botão, no Esc ou tocando fora.
+ * The flame screen (Energy, 2026-11-28): on the first check that makes the day count, the flame grows, the number
+ * rises from yesterday to today and the week appears, once a day. Whoever turned off celebrations in Settings does
+ * not see it. Closes on the button, on Esc or by tapping outside.
  */
 export function StreakCelebration({ data, onClose }: { data: AccountStreakResponse; onClose: () => void }) {
   const { t } = useTranslation();
   const button = useRef<HTMLButtonElement>(null);
-  // O número sobe de ontem para hoje, mas nunca a partir de zero: no primeiro dia já nasce em 1.
+  // The number rises from yesterday to today, but never from zero: on the first day it starts at 1.
   const [shown, setShown] = useState(data.current > 1 ? data.current - 1 : data.current);
-  // Enquanto a chama está na tela, avisos que podem esperar (novidades) não abrem por cima.
+  // While the flame is on screen, notices that can wait (news) do not open over it.
   useOverlayPresence(data.current >= 1 && data.today_credited);
 
   useEffect(() => {
@@ -57,10 +57,10 @@ export function StreakCelebration({ data, onClose }: { data: AccountStreakRespon
     ? t(data.current === 1 ? "today.account.weekGoalFirst" : "today.account.weekGoalDay", { day: data.current })
     : t("streakCheer.keep");
 
-  // Guarda: sem dia contado não há o que comemorar ("sequência de 0 dia" nunca aparece).
+  // Guard: without a counted day there is nothing to celebrate ("0 day streak" never appears).
   if (data.current < 1 || !data.today_credited) return null;
 
-  // No body: dentro da página, o empilhamento do Hoje deixava a barra de baixo por cima.
+  // In the body: inside the page, Today's stacking left the bottom bar on top.
   return createPortal(
     <div className={styles.backdrop} onClick={onClose}>
       <div
@@ -90,7 +90,7 @@ export function StreakCelebration({ data, onClose }: { data: AccountStreakRespon
   );
 }
 
-/** Decide se a comemoração abre agora: o dia acabou de passar a contar e ainda não foi comemorado. */
+/** Decides whether the celebration opens now: the day has just started counting and has not been celebrated yet. */
 export function shouldCelebrate(data: AccountStreakResponse): boolean {
   return !data.celebrations_hidden && !data.progress_hidden && !!data.today && !seenToday(data.today);
 }

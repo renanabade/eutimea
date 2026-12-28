@@ -1,4 +1,4 @@
-// src/lib/support.ts — hooks da central de suporte (logado + formulário público).
+// src/lib/support.ts: support center hooks (logged in + public form).
 import { Capacitor } from "@capacitor/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isNativeApp } from "./native";

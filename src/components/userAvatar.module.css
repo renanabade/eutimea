@@ -1,4 +1,4 @@
-/* userAvatar.module.css — avatar circular com inicial ou ícone predefinido. */
+/* userAvatar.module.css: circular avatar with initial or predefined icon. */
 .avatar {
   --streak: #c84b1c;
   --streak: light-dark(#c84b1c, #f28c52);

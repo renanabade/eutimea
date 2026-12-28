@@ -1,14 +1,14 @@
 import "./DoneItem.css";
-// src/components/DoneItem.tsx — uma linha riscável (padrão .eut-item). NÃO guarda "done" próprio:
-// recebe o estado por prop (derivado das chaves do servidor) e delega o toggle (CONTRACTS §1).
-// Visual: check circular na cor da fonte/categoria; riscado por atributo data-done (DoneItem.css).
-// Acessível: checkbox nativo escondido (foco/teclado) + visual desenhado.
+// src/components/DoneItem.tsx: one crossable row (.eut-item pattern). It does NOT keep its own "done": it receives
+// the state as a prop (derived from the server keys) and delegates the toggle (CONTRACTS §1). Visual: circular
+// check in the source/category color; crossed out via the data-done attribute (DoneItem.css). Accessible: hidden
+// native checkbox (focus/keyboard) + drawn visual.
 
 interface DoneItemProps {
-  title: string; // dado do usuário — renderizado verbatim, nunca via t() (CONTRACTS §8)
+  title: string; // user data: rendered verbatim, never via t() (CONTRACTS §8)
   done: boolean;
   onToggle: () => void;
-  color?: string; // cor da fonte/categoria (--cat-color); default = cor do texto
+  color?: string; // source/category color (--cat-color); default = text color
 }
 
 export function DoneItem({ title, done, onToggle, color }: DoneItemProps) {

@@ -1,39 +1,38 @@
-// worker/lib/entitlements.ts — A FONTE ÚNICA DE "esta conta pode?" (2026-09-03).
+// worker/lib/entitlements.ts: the SINGLE SOURCE of "can this account?" (2026-09-03).
 //
-// O problema que este módulo resolve: o Assistente foi a primeira coisa paga do eutimea, e por
-// isso a checagem de acesso do produto inteiro tinha virado, literalmente, `hasEntitlement(db,
-// userId, "ai:assistant")`. Enquanto só existia um recurso pago, dava na mesma. A partir do
-// momento em que o MESMO plano passa a dar Assistente, Financeiro e temas Premium, perguntar "essa
-// conta tem ai:assistant?" pra decidir se ela abre o Financeiro é acoplar duas coisas que só por
-// acidente andam juntas — e é o tipo de acoplamento que ninguém desfaz depois.
+// The problem this module solves: the Assistant was the first paid thing in eutimea, so the access check of the
+// whole product had literally become `hasEntitlement(db, userId, "ai:assistant")`. While there was only one paid
+// feature, it made no difference. Once the SAME plan grants the Assistant, Finance and Premium themes, asking "does
+// this account have ai:assistant?" to decide whether it opens Finance couples two things that only happen to go
+// together, and that is the kind of coupling nobody undoes later.
 //
-// A separação é: existe UM PLANO, e o plano CONCEDE features. Ninguém fora daqui pergunta pela
-// chave.
+// The separation is: there is ONE PLAN, and the plan GRANTS features. Nobody outside this file asks for the key.
 //
-// SOBRE O NOME DA CHAVE. `ai:assistant` é o nome HISTÓRICO da linha que a Stripe grava desde o
-// lançamento do Assistente, e ele fica. Renomear significaria migration de backfill mais escrita
-// dupla no webhook de cartão E no caminho do Pix — três pontos de risco dentro de billing, em
-// troca de estética. A linha é o PLANO; o nome dela é uma cicatriz documentada. A tabela
-// `entitlements` (0001) já foi desenhada pra isso: a coluna `key` é livre e o próprio comentário
-// do schema previa 'plan:paid' e 'theme:aurora'.
+// ABOUT THE KEY NAME. `ai:assistant` is the HISTORICAL name of the row Stripe has been writing since the Assistant
+// launched, and it stays. Renaming it would mean a backfill migration plus double writes in the card webhook AND in
+// the Pix path: three risk points inside billing, in exchange for looks. The row is the PLAN; its name is a
+// documented scar. The `entitlements` table (0001) was already designed for this: the `key` column is free-form and
+// the schema comment itself anticipated 'plan:paid' and 'theme:aurora'.
 //
-// COMO VENDER UMA FEATURE AVULSA no futuro, sem tocar em billing: gravar uma linha
-// `feature:<nome>` pra conta. `hasFeature` já aceita — plano OU direito explícito.
+// HOW TO SELL A STANDALONE FEATURE in the future, without touching billing: write a `feature:<name>` row for the
+// account. `hasFeature` already accepts it: plan OR explicit entitlement.
 
 import type { Env } from "../env";
 
-/** A linha que representa O PLANO. Nome histórico (ver o cabeçalho) — não é "o Assistente". */
+/** The row that represents THE PLAN. Historical name (see the header), it is not "the Assistant". */
 export const PLAN_KEY = "ai:assistant";
 
-/** O que o Premium concede hoje. Crescer aqui é aditivo: nenhuma linha do banco muda. */
+/** What Premium grants today. Growing this is additive: no database row changes. */
 export const PREMIUM_FEATURES = ["assistant", "finance", "themes", "statistics"] as const;
 export type PremiumFeature = (typeof PREMIUM_FEATURES)[number];
 
-/** Direito explícito por feature — o caminho de venda avulsa/cortesia, sem passar pelo plano. */
+/** Explicit per-feature entitlement: the path for standalone sales or courtesy, bypassing the plan. */
 export const featureKey = (feature: PremiumFeature): string => `feature:${feature}`;
 
-/** Um direito vigente existe? `expires_at` nulo = permanente; no passado = expirado (Pix compra
- *  dias, cartão fica sem data enquanto a assinatura estiver de pé). */
+/**
+ * Is there a current entitlement? Null `expires_at` = permanent; in the past = expired (Pix buys days, a card has
+ * no date while the subscription is active).
+ */
 async function temDireito(db: D1Database, userId: string, key: string): Promise<boolean> {
   const row = await db
     .prepare(
@@ -44,9 +43,11 @@ async function temDireito(db: D1Database, userId: string, key: string): Promise<
   return !!row;
 }
 
-/** O mesmo teste de `hasPlan`, como expressão SQL sobre uma linha de `users` (alias dado): direito
- *  vigente ou assinatura nativa ativa. Para consultas que já leem o usuário e não podem pagar outra
- *  ida ao banco (o /me). A chave do plano continua conhecida só aqui. */
+/**
+ * The same test as `hasPlan`, as a SQL expression over a `users` row (given alias): current entitlement or active
+ * native subscription. For queries that already read the user and cannot afford another database round trip (/me).
+ * The plan key is still known only here.
+ */
 export function planSql(alias: string): string {
   return `(EXISTS (SELECT 1 FROM entitlements e WHERE e.user_id = ${alias}.id AND e.key = '${PLAN_KEY}'
              AND (e.expires_at IS NULL OR e.expires_at > datetime('now')))
@@ -54,7 +55,7 @@ export function planSql(alias: string): string {
              AND datetime(n.expires_at) > datetime('now')))`;
 }
 
-/** A conta tem o PLANO pago vigente. */
+/** The account has the paid PLAN in force. */
 export function hasPlan(db: D1Database, userId: string): Promise<boolean> {
   return (async () => {
     if (await temDireito(db, userId, PLAN_KEY)) return true;
@@ -68,9 +69,11 @@ export function hasPlan(db: D1Database, userId: string): Promise<boolean> {
   })();
 }
 
-/** A conta pode usar ESTA feature: pelo plano, ou por um direito explícito só dela.
+/**
+ * The account can use THIS feature: through the plan, or through an explicit entitlement just for it.
  *
- *  É a única pergunta que as rotas fazem. Nenhuma delas conhece `ai:assistant`. */
+ *  It is the only question routes ask. None of them knows `ai:assistant`.
+ */
 export async function hasFeature(db: D1Database, userId: string, feature: PremiumFeature): Promise<boolean> {
   if (await hasPlan(db, userId)) return true;
   return temDireito(db, userId, featureKey(feature));
@@ -78,8 +81,10 @@ export async function hasFeature(db: D1Database, userId: string, feature: Premiu
 
 export type FeatureMap = Record<PremiumFeature, boolean>;
 
-/** O mapa inteiro numa consulta só — o que o cliente recebe pra DESENHAR (nunca pra decidir).
- *  Autorização acontece no servidor, em cada rota; esconder botão não protege nada. */
+/**
+ * The whole map in a single query: what the client receives to DRAW with (never to decide). Authorization happens
+ * on the server, in each route; hiding a button protects nothing.
+ */
 export async function featureMap(db: D1Database, userId: string): Promise<FeatureMap> {
   const [rows, native] = await Promise.all([
     db
@@ -101,10 +106,12 @@ export async function featureMap(db: D1Database, userId: string): Promise<Featur
   return Object.fromEntries(PREMIUM_FEATURES.map((f) => [f, plano || chaves.has(featureKey(f))])) as FeatureMap;
 }
 
-/** Guarda de rota: devolve a resposta de recusa quando a conta não pode, ou null quando pode.
+/**
+ * Route guard: returns the refusal response when the account cannot, or null when it can.
  *
- *  402 e não 403: "existe, e é pago" é diferente de "você não tem permissão". O cliente distingue
- *  os dois pra mostrar a apresentação do recurso em vez de uma parede. */
+ *  402 and not 403: "it exists, and it is paid" differs from "you do not have permission". The client tells the two
+ *  apart to show the feature presentation instead of a wall.
+ */
 export async function requireFeature(
   env: Env,
   userId: string,

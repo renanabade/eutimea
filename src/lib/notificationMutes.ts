@@ -1,4 +1,4 @@
-// "Não notificar" por item (#73), sincronizado entre aparelhos.
+// "Do not notify" per item (#73), synced across devices.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
 import { useAuth } from "./auth";

@@ -20,7 +20,7 @@ export type FinanceSyncResource = (typeof FINANCE_SYNC_RESOURCES)[number];
 
 const identity = {
   operation_id: z.string().uuid(),
-  // ID estável escolhido pelo cliente antes da primeira gravação/cifra.
+  // Stable ID chosen by the client before the first write/encryption.
   id: z.string().uuid(),
 };
 const create = { ...identity, base_version: z.null() };
@@ -108,7 +108,7 @@ export interface FinanceSyncSnapshotRequest {
   operations: FinanceSyncOperation[];
 }
 
-// Preservar z.input: o transporte pode omitir os campos que recebem defaults.
+// Preserve z.input: the transport may omit fields that receive defaults.
 export const financeSyncSnapshotSchema = z
   .object({
     after: cursor.default(0),
@@ -128,7 +128,7 @@ export const financeSyncSnapshotSchema = z
 export type FinanceSyncDocument = { id: string; version: number } & (
   | { resource: FinanceSyncResource; deleted: true; data: null }
   | { resource: "book"; deleted: false; data: Book & { created_at: string } }
-  // Saldos e faturas são derivados dos lançamentos, não fontes da réplica.
+  // Balances and statements are derived from the entries, not replica sources.
   | {
       resource: "account";
       deleted: false;
@@ -138,8 +138,8 @@ export type FinanceSyncDocument = { id: string; version: number } & (
   | { resource: "subscription"; deleted: false; data: Subscription }
 );
 
-// Validar antes de persistir uma página/avançar o cursor. Uma resposta incompleta
-// não pode substituir a última cópia íntegra do dispositivo.
+// Validate before persisting a page or advancing the cursor. An incomplete response
+// must not replace the device's last intact copy.
 const storedIdentity = { id: z.string().uuid(), created_at: z.string().min(1) };
 const versioned = { id: z.string().uuid(), version: z.number().int().positive().safe() };
 export const financeSyncDocumentSchema: z.ZodType<FinanceSyncDocument> = z
@@ -202,15 +202,17 @@ export const financeSyncDocumentSchema: z.ZodType<FinanceSyncDocument> = z
 
 export interface FinanceSyncPage {
   documents: FinanceSyncDocument[];
-  /** Última sequência entregue; avança até until ao concluir, mesmo sem documentos. */
+  /** Last delivered sequence; advances to until on completion, even with no documents. */
   after: number;
-  /** Limite fixo da janela, conservado nas páginas seguintes. */
+  /** Fixed upper bound of the window, kept on the following pages. */
   until: number;
   has_more: boolean;
   /** Present only when requested: documents and current clock were read together. */
   caught_up?: boolean;
-  /** Janela que o servidor entregou: "full" (Premium) ou "month:YYYY-MM" (prévia gratuita, só os
-   *  lançamentos desse mês). Ausente em servidor antigo = "full". Mudou: a réplica refaz o snapshot. */
+  /**
+   * Window the server delivered: "full" (Premium) or "month:YYYY-MM" (free preview, only that
+   *  month's entries). Absent on an old server = "full". If it changes, the replica redoes the snapshot.
+   */
   scope?: string;
 }
 
@@ -226,7 +228,7 @@ export type FinanceSyncResult =
   | { status: "conflict"; operation_id: string; current: FinanceSyncDocument | null };
 
 export interface FinanceSyncSnapshotPage extends FinanceSyncPage {
-  /** Maior versão do dono, incluindo exclusões ainda retidas. */
+  /** Owner's highest version, including still-retained deletions. */
   revision: number;
   receipts: Array<{ operation_id: string; result: Extract<FinanceSyncResult, { status: "applied" }> | null }>;
 }

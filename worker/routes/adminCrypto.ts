@@ -1,16 +1,16 @@
-// worker/routes/adminCrypto.ts — ativação da cifra OBRIGATÓRIA (docs/ENCRYPTION.md, item A da
-// revisão de segurança pré-produção). Rota de OPERADOR, não de usuário: não vive atrás de sessão
-// de conta (nenhuma pessoa "ativa a cifra pelo app") — vive atrás de um segredo próprio
-// (`CRYPTO_ADMIN_SECRET`, Workers Secret, mesmo padrão de STRIPE_SECRET_KEY/TURNSTILE_SECRET_KEY),
-// comparado em TEMPO CONSTANTE (worker/lib/safeEqual.ts) pra não vazar o segredo por timing.
+// worker/routes/adminCrypto.ts: activation of MANDATORY encryption (docs/ENCRYPTION.md, item A of the
+// pre-production security review). An OPERATOR route, not a user one: it does not sit behind an account session
+// (nobody "activates encryption from the app"). It sits behind its own secret (`CRYPTO_ADMIN_SECRET`, Workers
+// Secret, same pattern as STRIPE_SECRET_KEY/TURNSTILE_SECRET_KEY), compared in CONSTANT TIME
+// (worker/lib/safeEqual.ts) so the secret does not leak through timing.
 //
-// Por que uma rota HTTP e não só um SQL direto: dá pra automatizar (CI, runbook) sem exigir acesso
-// de console ao D1 pra este passo específico — mas o botão de DESLIGAR de propósito NÃO existe
-// aqui nem em lugar nenhum do código (worker/lib/contentCrypto.ts activateCryptoState só anda
-// off→active). Reverter é SQL direto, deliberado, fora do código — ver a migration 0024.
+// Why an HTTP route and not just direct SQL: it can be automated (CI, runbook) without requiring D1 console access
+// for this specific step. But a button to TURN IT OFF deliberately does NOT exist here or anywhere in the code
+// (worker/lib/contentCrypto.ts activateCryptoState only goes off→active). Reverting is direct SQL, deliberate,
+// outside the code: see migration 0024.
 //
-// Montada em worker/index.ts SEM `requireAuth` (não é uma ação de conta) e com rate limit (mesma
-// família de risco de /auth/reset: sem sessão, tateável por força bruta no segredo).
+// Mounted in worker/index.ts WITHOUT `requireAuth` (it is not an account action) and with a rate limit (same risk
+// family as /auth/reset: no session, open to brute-forcing the secret).
 
 import { Hono } from "hono";
 import type { AppBindings } from "../env";
@@ -25,17 +25,21 @@ import { safeEqualStrings } from "../lib/safeEqual";
 
 export const adminCryptoRoutes = new Hono<AppBindings>();
 
-/** Verifica o header `x-crypto-admin-secret` contra `env.CRYPTO_ADMIN_SECRET`, em tempo constante.
- *  Sem o segredo CONFIGURADO no ambiente, a rota NUNCA autoriza nada (fail-closed) — não existe
- *  "modo aberto" por engano de configuração. */
+/**
+ * Checks the `x-crypto-admin-secret` header against `env.CRYPTO_ADMIN_SECRET`, in constant time. Without the secret
+ * CONFIGURED in the environment, the route NEVER authorizes anything (fail-closed): there is no "open mode" by
+ * configuration mistake.
+ */
 async function isAuthorized(secret: string | undefined, given: string): Promise<boolean> {
   if (!secret) return false;
   return safeEqualStrings(given, secret);
 }
 
-/** GET /admin/crypto/state — visibilidade pro runbook (confirma o estado antes/depois de ativar,
- *  sem precisar de acesso direto ao D1). Não revela segredo nenhum, mas ainda exige o header —
- *  simetria com /activate e nenhuma superfície nova sem proteção. */
+/**
+ * GET /admin/crypto/state: visibility for the runbook (confirms the state before and after activating, without
+ * needing direct D1 access). Reveals no secret, but still requires the header: symmetry with /activate and no new
+ * unprotected surface.
+ */
 adminCryptoRoutes.get("/state", async (c) => {
   const given = c.req.header("x-crypto-admin-secret") ?? "";
   if (!(await isAuthorized(c.env.CRYPTO_ADMIN_SECRET, given))) return c.json({ error: "forbidden" }, 403);
@@ -43,10 +47,12 @@ adminCryptoRoutes.get("/state", async (c) => {
   return c.json({ state, content_kek_present: contentCryptoEnabled(c.env) });
 });
 
-/** POST /admin/crypto/activate — liga 'active' (mão única, ver worker/lib/contentCrypto.ts). Passo
- *  10 do runbook de deploy (docs/ENCRYPTION.md): só depois do backfill ter convertido o dado
- *  legado, senão contas ainda não convertidas passariam a 503 na hora (Falha A é sobre proteger
- *  DEPOIS de pronto, não sobre travar a migração). */
+/**
+ * POST /admin/crypto/activate: turns on 'active' (one way, see worker/lib/contentCrypto.ts). Step 10 of the deploy
+ * runbook (docs/ENCRYPTION.md): only after the backfill has converted legacy data, otherwise accounts not yet
+ * converted would start returning 503 immediately (Failure A is about protecting AFTER it is ready, not about
+ * blocking the migration).
+ */
 adminCryptoRoutes.post("/activate", async (c) => {
   const given = c.req.header("x-crypto-admin-secret") ?? "";
   if (!(await isAuthorized(c.env.CRYPTO_ADMIN_SECRET, given))) return c.json({ error: "forbidden" }, 403);
@@ -55,13 +61,14 @@ adminCryptoRoutes.post("/activate", async (c) => {
   return c.json({ state });
 });
 
-/** POST /admin/crypto/selftest — passo 11 do runbook (docs/ENCRYPTION.md): prova, DEPOIS da
- *  KEK estar no ar (passo 10) e ANTES de virar o estado pra 'active' (passo 12, ponto de não
- *  retorno), que encrypt → decrypt → compara fecha corretamente. Roda inteiro com uma DEK
- *  EFÊMERA em memória (worker/lib/contentCrypto.ts runCryptoSelfTest) — nunca chama
- *  `getOrCreateDek`, nunca grava nada no banco, nunca toca em conta de usuário. Devolve também o
- *  estado atual e um fingerprint da KEK (nunca a chave) pra conferir a cópia de recuperação do
- *  passo 4. 422 quando algum dos testes falha — nunca 200 com um `checks` parcialmente falso. */
+/**
+ * POST /admin/crypto/selftest: step 11 of the runbook (docs/ENCRYPTION.md): proves, AFTER the KEK is live (step 10)
+ * and BEFORE flipping the state to 'active' (step 12, point of no return), that encrypt → decrypt → compare works
+ * correctly. Runs entirely with an EPHEMERAL in-memory DEK (worker/lib/contentCrypto.ts runCryptoSelfTest): never
+ * calls `getOrCreateDek`, never writes anything to the database, never touches a user account. Also returns the
+ * current state and a fingerprint of the KEK (never the key) to check the recovery copy from step 4. 422 when any
+ * test fails, never 200 with a partially false `checks`.
+ */
 adminCryptoRoutes.post("/selftest", async (c) => {
   const given = c.req.header("x-crypto-admin-secret") ?? "";
   if (!(await isAuthorized(c.env.CRYPTO_ADMIN_SECRET, given))) return c.json({ error: "forbidden" }, 403);
@@ -69,13 +76,14 @@ adminCryptoRoutes.post("/selftest", async (c) => {
   return c.json(result, result.ok ? 200 : 422);
 });
 
-/** POST /admin/crypto/rescue-backfill — fecha o SEGUNDO envelope das DEKs que nasceram antes da
- *  migration 0045, e re-fecha as que ainda apontam pra uma pública de resgate antiga (trocar a
- *  chave de resgate é rodar isto de novo).
+/**
+ * POST /admin/crypto/rescue-backfill: closes the SECOND wrapped envelope of the DEKs created before migration 0045,
+ * and re-wraps those still pointing to an old rescue public key (changing the rescue key means running this again).
  *
- *  Lê e regrava `content_keys` — nunca toca em conteúdo. Em lotes: repita até `remaining` zerar.
- *  422 quando a chave de resgate está ausente ou com impressão digital divergente: embrulhar as
- *  DEKs com uma pública que o cofre não guarda é pior que não embrulhar, porque parece feito. */
+ *  Reads and rewrites `content_keys`, never touches content. In batches: repeat until `remaining` reaches zero. 422
+ *  when the rescue key is missing or has a mismatched fingerprint: wrapping DEKs with a public key the vault does
+ *  not hold is worse than not wrapping them, because it looks done.
+ */
 adminCryptoRoutes.post("/rescue-backfill", async (c) => {
   const given = c.req.header("x-crypto-admin-secret") ?? "";
   if (!(await isAuthorized(c.env.CRYPTO_ADMIN_SECRET, given))) return c.json({ error: "forbidden" }, 403);

@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import { readFileSync } from "node:fs";
 
-it("0053 conserva recibos existentes e aceita a escrita do Worker anterior", async () => {
+it("0053 keeps existing receipts and accepts writes from the previous Worker", async () => {
   const mf = new Miniflare(
     convertV4MiniflareOptions({
       workers: [
@@ -31,7 +31,7 @@ it("0053 conserva recibos existentes e aceita a escrita do Worker anterior", asy
       .prepare(readFileSync(new URL("../migrations/0053_assistant_mutation_hash.sql", import.meta.url), "utf8"))
       .run();
     expect(await db.prepare("SELECT * FROM assistant_mutations").first()).toEqual({ ...before, input_hash: null });
-    // Voltar ao Worker anterior não exige remover a coluna: ele omite o hash como sempre fez.
+    // Going back to the previous Worker does not require removing the column: it omits the hash as it always did.
     await db
       .prepare(
         "INSERT INTO assistant_mutations (user_id,idempotency_key,tool_name,resource_id) VALUES ('synthetic-user','after-rollback','create_task','another-resource')",

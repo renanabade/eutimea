@@ -1,29 +1,26 @@
-// src/features/writing/tiptapBridge.ts — a ponte Fase 1: Block[] ↔ documento do Tiptap.
+// src/features/writing/tiptapBridge.ts: the Phase 1 bridge: Block[] ↔ Tiptap document.
 //
-// POR QUE ISTO EXISTE: o Caderno guarda markdown (cifra, compartilhamento e busca esperam
-// string), mas a Fase 0 mostrou o preço de editar markdown com `execCommand`/contentEditable —
-// quatro classes de bug (título que não formatava, citação que só adicionava, Ctrl+Z errado,
-// texto colado grudando) vinham do MESMO lugar: o navegador decide a estrutura, e a gente corre
-// atrás corrigindo caso a caso. O Tiptap resolve isso invertendo quem manda — o SCHEMA decide o
-// que é estrutura válida, e o que não é simplesmente não entra.
+// WHY THIS EXISTS: the Notebook stores markdown (encryption, sharing and search expect a string), but Phase 0
+// showed the price of editing markdown with `execCommand`/contentEditable: four classes of bugs (title that would
+// not format, quote that only added, wrong Ctrl+Z, pasted text sticking together) came from the SAME place: the
+// browser decides the structure, and we chase fixes case by case. Tiptap solves this by inverting who is in charge:
+// the SCHEMA decides what is valid structure, and whatever is not simply does not get in.
 //
-// Este módulo é a fronteira PURA (sem DOM, sem React, sem EditorView) entre o `Block[]` que
-// `richtext.ts` já sabe ler/escrever de markdown e o JSON que o Tiptap edita. O caminho completo
-// de salvar vira: markdown → Block[] (mdToBlocks, já existe) → doc Tiptap (aqui) … edição … doc
-// Tiptap → Block[] (aqui) → markdown (blocksToMd, já existe). NENHUM dialeto novo de markdown —
-// blocksToMd continua sendo a única verdade de como o body é serializado.
+// This module is the PURE boundary (no DOM, no React, no EditorView) between the `Block[]` that `richtext.ts`
+// already reads/writes from markdown and the JSON Tiptap edits. The full save path becomes: markdown → Block[]
+// (mdToBlocks, already exists) → Tiptap doc (here) … editing … Tiptap doc → Block[] (here) → markdown (blocksToMd,
+// already exists). NO new markdown dialect: blocksToMd remains the single truth of how the body is serialized.
 //
-// A diferença que importa: `domToBlocks` (Fase 0) precisou de uma função `walk` recursiva pra
-// não confundir bloco aninhado com texto solto, porque contentEditable deixa QUALQUER estrutura
-// acontecer. Aqui, ler `doc.content` é só percorrer — o schema (tiptapSchema.ts) já garantiu, na
-// hora de montar o documento, que blockquote só tem parágrafo dentro, que taskItem tem `checked`
-// como boolean, etc. "Estrutura inválida impossível" não é slogan: é o `nodeFromJSON` do
-// prosemirror-model lançando antes mesmo de chegar aqui.
+// The difference that matters: `domToBlocks` (Phase 0) needed a recursive `walk` function to avoid confusing a
+// nested block with loose text, because contentEditable lets ANY structure happen. Here, reading `doc.content` is
+// just traversing: the schema (tiptapSchema.ts) already guaranteed, when building the document, that blockquote
+// only has paragraphs inside, that taskItem has `checked` as a boolean, etc. "Invalid structure impossible" is not
+// a slogan: it is prosemirror-model's `nodeFromJSON` throwing before it even gets here.
 
 import type { JSONContent } from "@tiptap/core";
 import { domToBlocks, type Block, type Inline } from "./richtext";
 
-// ---------------------------------------------------------------- Block[] → doc do Tiptap
+// --- Block[] → Tiptap doc
 
 function inlineToJSONs(n: Inline): JSONContent[] {
   if (!n.text) return [];
@@ -34,8 +31,8 @@ function inlineToJSONs(n: Inline): JSONContent[] {
   if (n.code) marks.push({ type: "code" });
   if (n.href) marks.push({ type: "link", attrs: { href: n.href } });
 
-  // `\n` dentro de um Inline (o round-trip de <br> no lado DOM) vira hardBreak — texto puro com
-  // \n não é como o Tiptap representa quebra de linha, e um round-trip perderia a quebra.
+  // `\n` inside an Inline (the <br> round trip on the DOM side) becomes hardBreak: plain text with \n is not how
+  // Tiptap represents a line break, and a round trip would lose the break.
   const partes = n.text.split("\n");
   const out: JSONContent[] = [];
   partes.forEach((parte, i) => {
@@ -54,10 +51,11 @@ function paragraphJSON(inlines: Inline[]): JSONContent {
 
 const HEADING_LEVEL: Record<"h1" | "h2" | "h3", 1 | 2 | 3> = { h1: 1, h2: 2, h3: 3 };
 
-/** Constrói o documento do Tiptap a partir dos blocos FLAT que `mdToBlocks` produz. Blocos do
- *  mesmo grupo (citação seguida de citação, item de lista seguido do mesmo tipo de item — o
- *  mesmo critério que `glued()` usa em `blocksToMd` pra decidir o espaçamento) viram UM node
- *  aninhado: é o inverso exato do que `tiptapDocToBlocks` faz na volta. */
+/**
+ * Builds the Tiptap document from the FLAT blocks `mdToBlocks` produces. Blocks of the same group (quote followed
+ * by quote, list item followed by the same type of item: the same criterion `glued()` uses in `blocksToMd` to
+ * decide spacing) become ONE nested node: it is the exact inverse of what `tiptapDocToBlocks` does on the way back.
+ */
 export function blocksToTiptapDoc(blocks: Block[]): JSONContent {
   const content: JSONContent[] = [];
   let i = 0;
@@ -66,9 +64,9 @@ export function blocksToTiptapDoc(blocks: Block[]): JSONContent {
     const b = blocks[i]!;
 
     if (b.kind === "quote") {
-      // "quote" NÃO é um membro discriminado próprio de `Block` — divide o mesmo formato de
-      // {kind: "p"|"h1"|"h2"|"h3"|"quote"; inlines} que p/h1/h2/h3, então `Extract` não isola só
-      // ele (dá `never`). Só `inlines` importa aqui.
+      // "quote" is NOT its own discriminated member of `Block`: it shares the same {kind:
+      // "p"|"h1"|"h2"|"h3"|"quote"; inlines} shape with p/h1/h2/h3, so `Extract` does not isolate it alone (gives
+      // `never`). Only `inlines` matters here.
       const grupo: { inlines: Inline[] }[] = [];
       while (i < blocks.length && blocks[i]!.kind === "quote") {
         grupo.push(blocks[i] as { inlines: Inline[] });
@@ -140,15 +138,17 @@ export function blocksToTiptapDoc(blocks: Block[]): JSONContent {
     i++;
   }
 
-  // documento sem bloco nenhum não é válido pro schema (doc: "block+") — mesma regra que
-  // `blocksToDom` já segue do lado DOM pra página em branco.
+  // a document with no block at all is not valid for the schema (doc: "block+"): same rule `blocksToDom` already
+  // follows on the DOM side for a blank page.
   if (!content.length) content.push({ type: "paragraph" });
   return { type: "doc", content };
 }
 
-/** Converte a fatia HTML do clipboard em nós do nosso schema. O documento auxiliar nunca é
- * anexado à página: estilos, scripts e atributos do aplicativo de origem ficam para trás;
- * `domToBlocks` preserva somente títulos, listas, citações e marcas aceitas pelo Caderno. */
+/**
+ * Converts the clipboard HTML slice into nodes of our schema. The auxiliary document is never attached to the page:
+ * styles, scripts and attributes of the source app stay behind; `domToBlocks` preserves only headings, lists,
+ * quotes and marks accepted by the Notebook.
+ */
 export function clipboardHtmlToTiptapDoc(html: string, ownerDocument: Document): JSONContent {
   const Parser = ownerDocument.defaultView?.DOMParser;
   if (!Parser) return blocksToTiptapDoc([]);
@@ -156,7 +156,7 @@ export function clipboardHtmlToTiptapDoc(html: string, ownerDocument: Document):
   return blocksToTiptapDoc(domToBlocks(parsed.body));
 }
 
-// ---------------------------------------------------------------- doc do Tiptap → Block[]
+// --- Tiptap doc → Block[]
 
 function jsonInlinesRaw(nodes: JSONContent[] | undefined): Inline[] {
   const out: Inline[] = [];
@@ -165,7 +165,7 @@ function jsonInlinesRaw(nodes: JSONContent[] | undefined): Inline[] {
       out.push({ text: "\n" });
       return;
     }
-    if (n.type !== "text") return; // nó de bloco dentro de conteúdo inline não deveria existir — schema barra
+    if (n.type !== "text") return; // a block node inside inline content should not exist: the schema blocks it
     const marks = n.marks ?? [];
     const tem = (t: string) => marks.some((m) => m.type === t);
     const link = marks.find((m) => m.type === "link");
@@ -180,10 +180,12 @@ function jsonInlinesRaw(nodes: JSONContent[] | undefined): Inline[] {
   return out;
 }
 
-/** Junta pedaços vizinhos com a MESMA formatação — o mesmo problema que `domToBlocks` resolve:
- *  editar no meio de um trecho pode fatiar um texto em vários nós, e sem isto o markdown sairia
- *  `**a****b**`. Aqui importa menos (o Tiptap tende a manter os nós já mesclados), mas um doc que
- *  chegou de fora (colar, versão antiga) pode não vir assim. */
+/**
+ * Joins neighboring pieces with the SAME formatting: the same problem `domToBlocks` solves: editing in the middle
+ * of a stretch can slice a text into several nodes, and without this the markdown would come out `**a****b**`. It
+ * matters less here (Tiptap tends to keep nodes already merged), but a doc that came from outside (paste, old
+ * version) may not arrive that way.
+ */
 function mergeInlines(list: Inline[]): Inline[] {
   const out: Inline[] = [];
   for (const n of list) {
@@ -204,7 +206,7 @@ function mergeInlines(list: Inline[]): Inline[] {
 
 function readLeafInlines(node: JSONContent): Inline[] {
   const merged = mergeInlines(jsonInlinesRaw(node.content));
-  return merged.length ? merged : [{ text: "" }]; // bloco vazio É informação (o respiro que a pessoa deixou)
+  return merged.length ? merged : [{ text: "" }]; // an empty block IS information (the breathing room the person left)
 }
 
 interface ListBase {
@@ -212,29 +214,30 @@ interface ListBase {
   task: boolean;
 }
 
-/** Lê o documento do Tiptap de volta pra `Block[]` — o formato que `blocksToMd` já sabe
- *  serializar pra markdown sem mudar uma linha. */
+/**
+ * Reads the Tiptap document back into `Block[]`: the format `blocksToMd` already knows how to serialize to markdown
+ * without changing a line.
+ */
 export function tiptapDocToBlocks(doc: JSONContent): Block[] {
   const out: Block[] = [];
 
-  /** Lê um `listItem`/`taskItem`.
+  /**
+   * Reads a `listItem`/`taskItem`.
    *
-   *  O schema permite MAIS COISA dentro de um item do que o `Block` flat sabe descrever:
-   *  `listItem` é `"paragraph block*"` e `taskItem` é `"paragraph+"`. Ou seja, um item pode ter um
-   *  segundo parágrafo, uma citação, um bloco de código — e tem, de verdade: colar várias linhas
-   *  com o cursor dentro de um item produz exatamente isso.
+   * The schema allows MORE inside an item than the flat `Block` can describe: `listItem` is `"paragraph block*"`
+   * and `taskItem` is `"paragraph+"`. That is, an item can have a second paragraph, a quote, a code block, and it
+   * really does: pasting several lines with the cursor inside an item produces exactly that.
    *
-   *  ISTO JÁ FOI PERDA DE TEXTO (achado no QA de 2026-08-18, antes do merge): a versão anterior
-   *  lia só o PRIMEIRO parágrafo e as sublistas, e descartava o resto em silêncio. Na tela os três
-   *  parágrafos colados apareciam; o autosave gravava `- item` e mais nada, e ao reabrir tinham
-   *  sumido. É o mesmo defeito que a Fase 0 existiu pra matar (tela e dado divergindo), agora
-   *  vindo do lado novo.
+   * THIS HAS BEEN TEXT LOSS BEFORE (found in QA on 2026-08-18, before merge): the previous version read only the
+   * FIRST paragraph and the sublists, and silently discarded the rest. On screen the three pasted paragraphs
+   * appeared; autosave wrote `- item` and nothing else, and on reopening they were gone. It is the same defect
+   * Phase 0 existed to kill (screen and data diverging), now coming from the new side.
    *
-   *  Regra: NADA é descartado. Parágrafo extra continua na lista, como item irmão — que é o que
-   *  o Notion faz ao colar várias linhas num item, e o que preserva a leitura. Qualquer outro
-   *  bloco (sublista, citação, código) passa pelo MESMO despacho do topo. Perde-se o degrau de
-   *  indentação (o `Block` flat não tem nível, mesma decisão da Fase 0 em `domToBlocks`) —
-   *  nunca o texto. */
+   * Rule: NOTHING is discarded. An extra paragraph stays in the list, as a sibling item (which is what Notion does
+   * when pasting several lines into an item, and what preserves reading). Any other block (sublist, quote, code)
+   * goes through the SAME dispatch as the top level. The indentation step is lost (the flat `Block` has no level,
+   * same Phase 0 decision in `domToBlocks`), never the text.
+   */
   const readListItem = (li: JSONContent, base: ListBase, checked: boolean) => {
     const filhos = li.content ?? [];
     const primeiro = filhos[0];
@@ -243,8 +246,8 @@ export function tiptapDocToBlocks(doc: JSONContent): Block[] {
 
     filhos.slice(1).forEach((filho) => {
       if (filho.type === "paragraph") {
-        // continua NA lista (item irmão): vira `- texto`, não um parágrafo solto que quebraria
-        // a lista em duas. Item de tarefa extra nasce aberto — "feito" é do item original.
+        // stays IN the list (sibling item): becomes `- text`, not a loose paragraph that would break the list in
+        // two. An extra task item is born open: "done" belongs to the original item.
         out.push({
           kind: "li",
           ordered: base.ordered,
@@ -275,7 +278,7 @@ export function tiptapDocToBlocks(doc: JSONContent): Block[] {
             out.push({ kind: "quote", inlines: readLeafInlines(filho) });
             return;
           }
-          emitBlock(filho); // bloco não-parágrafo dentro da citação: sai da citação, mas SAI (não some)
+          emitBlock(filho); // non-paragraph block inside a quote: leaves the quote, but it LEAVES (does not vanish)
         });
         return;
       case "bulletList":
@@ -300,14 +303,14 @@ export function tiptapDocToBlocks(doc: JSONContent): Block[] {
       }
       case "pageReference": {
         const pageId = String(node.attrs?.pageId ?? "");
-        // Documento antigo ou colagem externa não pode fabricar uma referência sem destino.
-        // Ignorar o nó inválido conserva todos os blocos conhecidos ao redor.
+        // An old document or external paste cannot fabricate a reference with no destination. Ignoring the invalid
+        // node preserves all known blocks around it.
         if (pageId) out.push({ kind: "page", pageId });
         return;
       }
       default:
-        // Tipo que o schema não conhece não chega aqui. Mas se um dia chegar (extensão nova,
-        // documento de outra versão), o texto de dentro NÃO se perde: vira parágrafo.
+        // A type the schema does not know does not get here. But if it ever does (new extension, document from
+        // another version), the text inside is NOT lost: it becomes a paragraph.
         if (node.content?.length) out.push({ kind: "p", inlines: readLeafInlines(node) });
         return;
     }

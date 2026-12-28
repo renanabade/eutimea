@@ -1,7 +1,7 @@
-// Cache cifrado das consultas que não têm réplica local (fontes remotas, conclusões, plano, agenda).
-// A tela abre com a última resposta guardada no aparelho e a consulta refaz a busca em segundo plano
-// (CONTRACTS §17). Mesmo regime das réplicas: AES-GCM 256 com chave não exportável por conta e
-// aparelho; nada pessoal fica em claro. A exclusão de conta apaga junto (LOCAL_REPLICAS em purge.ts).
+// Encrypted cache of the queries with no local replica (remote sources, completions, plan, calendar). The screen
+// opens with the last response saved on the device and the query refetches in the background (CONTRACTS §17). Same
+// regime as the replicas: AES-GCM 256 with a non-exportable key per account and device; nothing personal stays in
+// plaintext. Account deletion erases it too (LOCAL_REPLICAS in purge.ts).
 import { Dexie } from "dexie";
 import { dehydrate, hydrate, type DehydratedState, type Query, type QueryClient } from "@tanstack/react-query";
 import type { User } from "@shared/types";
@@ -11,8 +11,8 @@ export const QUERY_CACHE_KEY_DB = "eutimea-query-cache-keys-v1";
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const SAVE_DELAY_MS = 1000;
 
-// Só respostas do servidor que uma tela espera para pintar. Réplicas locais já estão no aparelho;
-// links de convite, conversas e moderação ficam fora de propósito.
+// Only server responses a screen waits for before painting. Local replicas are already on the device; invite links,
+// conversations and moderation are deliberately left out.
 const PERSISTED = new Set([
   "sources",
   "categories",
@@ -116,7 +116,7 @@ async function openCache(userId: string) {
   return openQueryCacheStore({ userId, deviceId: deviceId() });
 }
 
-/** Repõe as últimas respostas da conta lembrada antes do primeiro render. Nunca trava o boot. */
+/** Restores the remembered account's last responses before the first render. Never blocks boot. */
 export async function restoreQueryCache(client: QueryClient, user: User | null): Promise<void> {
   if (!user) return;
   try {
@@ -126,8 +126,8 @@ export async function restoreQueryCache(client: QueryClient, user: User | null):
       const snapshot = await cache.read();
       if (snapshot?.userId === user.id && Date.now() - snapshot.savedAt < MAX_AGE_MS) {
         hydrate(client, snapshot.state);
-        // O que veio do aparelho pinta a tela, mas nunca conta como resposta fresca: sem isto, reabrir
-        // o app dentro do staleTime mostrava a versão guardada e não buscava o servidor.
+        // What came from the device paints the screen, but never counts as a fresh response: without this,
+        // reopening the app within staleTime showed the stored version and did not fetch from the server.
         void client.invalidateQueries({
           predicate: (query) => typeof query.queryKey[0] === "string" && PERSISTED.has(query.queryKey[0]),
           refetchType: "none",
@@ -137,11 +137,11 @@ export async function restoreQueryCache(client: QueryClient, user: User | null):
       cache.close();
     }
   } catch {
-    /* Cache ilegível ou indisponível: a tela busca no servidor como antes. */
+    /* Unreadable or unavailable cache: the screen fetches from the server as before. */
   }
 }
 
-/** Guarda as respostas permitidas da conta atual, um segundo depois da última mudança. */
+/** Stores the allowed responses of the current account, one second after the last change. */
 export function persistQueryCache(client: QueryClient, currentUser: () => User | null | undefined): () => void {
   let timer: number | undefined;
   const save = async () => {
@@ -151,7 +151,7 @@ export function persistQueryCache(client: QueryClient, currentUser: () => User |
       const cache = await openCache(user.id);
       if (!cache) return;
       try {
-        // Uma troca de conta durante a gravação não pode guardar respostas da conta anterior.
+        // An account switch during the write must not store responses of the previous account.
         if (currentUser()?.id !== user.id) return;
         await cache.write({
           userId: user.id,
@@ -162,7 +162,7 @@ export function persistQueryCache(client: QueryClient, currentUser: () => User |
         cache.close();
       }
     } catch {
-      /* Sem cache neste aparelho; o app segue pela rede. */
+      /* No cache on this device; the app goes on over the network. */
     }
   };
   const unsubscribe = client.getQueryCache().subscribe((event) => {

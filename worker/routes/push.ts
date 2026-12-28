@@ -1,5 +1,5 @@
-// Inscrição de web push do lembrete diário (#73). A conta vem da sessão; o endereço só é aceito se
-// for de um serviço de push conhecido, porque o cron faz POST nele.
+// Web push subscription for the daily reminder (#73). The account comes from the session; the address is only
+// accepted if it belongs to a known push service, because the cron POSTs to it.
 import { Hono } from "hono";
 import { z } from "zod";
 import { zValidator } from "../lib/validator";
@@ -16,8 +16,10 @@ const reminder = z.object({
 
 pushRoutes.get("/key", (c) => c.json({ key: webPushConfigured(c.env) ? c.env.VAPID_PUBLIC_KEY : null }));
 
-/** Qual aviso o service worker mostra para um push vazio: o cutucão recente de um amigo ou o
- *  lembrete do dia. Só o tipo; nada de nome nem de conteúdo. */
+/**
+ * Which notification the service worker shows for an empty push: a friend's recent nudge or the day's reminder.
+ * Only the type; no name or content.
+ */
 pushRoutes.get("/notice", async (c) => {
   const nudge = await c.env.DB.prepare(
     "SELECT 1 FROM friend_nudges WHERE to_user=?1 AND created_at >= datetime('now','-30 minutes') LIMIT 1",
@@ -27,13 +29,13 @@ pushRoutes.get("/notice", async (c) => {
   return c.json({ kind: nudge ? "nudge" : "daily" });
 });
 
-/** Grava a inscrição deste aparelho e o horário do lembrete da conta. */
+/** Saves this device's subscription and the account's reminder time. */
 pushRoutes.post("/subscribe", zValidator("json", reminder.extend({ endpoint })), async (c) => {
   if (!webPushConfigured(c.env)) return c.json({ error: "push_unavailable" }, 503);
   const { endpoint, remind_at, dow } = c.req.valid("json"),
     userId = c.var.userId;
   await c.env.DB.batch([
-    // Um endereço pertence a um aparelho; se outra conta entrou nele, a inscrição passa para esta.
+    // An address belongs to a device; if another account signed in on it, the subscription moves to this one.
     c.env.DB.prepare(
       "INSERT INTO push_subscriptions(endpoint,user_id) VALUES (?1,?2) ON CONFLICT(endpoint) DO UPDATE SET user_id=excluded.user_id",
     ).bind(endpoint, userId),
@@ -45,7 +47,7 @@ pushRoutes.post("/subscribe", zValidator("json", reminder.extend({ endpoint })),
   return c.json({ ok: true });
 });
 
-/** Troca o horário ou os dias sem mexer nas inscrições. */
+/** Changes the time or days without touching the subscriptions. */
 pushRoutes.put("/daily", zValidator("json", reminder), async (c) => {
   const { remind_at, dow } = c.req.valid("json");
   const result = await c.env.DB.prepare(
@@ -56,7 +58,7 @@ pushRoutes.put("/daily", zValidator("json", reminder), async (c) => {
   return result.meta.changes ? c.json({ ok: true }) : c.json({ error: "not_found" }, 404);
 });
 
-/** Desliga neste aparelho. Sem nenhum aparelho inscrito, o horário da conta também sai. */
+/** Turns it off on this device. With no subscribed device left, the account time goes too. */
 pushRoutes.delete(
   "/subscribe",
   zValidator("json", z.object({ endpoint: z.string().max(1000).optional() })),

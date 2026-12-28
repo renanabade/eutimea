@@ -195,7 +195,7 @@
   margin-top: 0.12rem;
   color: var(--text-muted);
 }
-/* Títulos nascem da primeira mensagem e podem ser longos: duas linhas no máximo. */
+/* Titles are born from the first message and can be long: two lines at most. */
 .conversationTitle {
   min-width: 0;
   display: -webkit-box;
@@ -350,7 +350,7 @@
   .toolbar button {
     padding: 0.45rem 0.65rem;
   }
-  /* No celular o título divide a linha com as ações, e a conversa fica com a tela. */
+  /* On mobile the title shares the line with the actions, and the conversation gets the screen. */
   .page .header {
     padding-block: 0.5rem;
   }
@@ -423,7 +423,7 @@
   }
 }
 @media (max-width: 480px) {
-  /* Mesma calha das outras telas: .75rem deixava o título do Assistente fora do alinhamento. */
+  /* Same gutter as the other screens: .75rem left the Assistant title out of alignment. */
   .page {
     padding-inline: 1rem;
     padding-bottom: 0.5rem;
@@ -444,8 +444,8 @@
   }
 }
 @media (max-width: 600px) {
-  /* No celular o Assistente abre sempre como página (AssistantOverlay): alternar entre painel e
-     página só trocava um layout pelo outro. O limite é o mesmo da tela cheia do painel. */
+  /* On mobile the Assistant always opens as a page (AssistantOverlay): alternating between panel and page only
+     swapped one layout for the other. The limit is the same as the panel's full screen. */
   .toolbar .surfaceSwitch {
     display: none;
   }

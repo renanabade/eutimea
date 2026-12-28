@@ -13,7 +13,7 @@ export function useStatistics(period: StatisticsPeriod, date: string) {
   });
 }
 
-/** Totais já contados na conta; disponível sem Premium. */
+/** Totals already counted in the account; available without Premium. */
 export function useStatisticsPreview(enabled = true) {
   return useQuery({
     queryKey: ["statistics", "preview"],
@@ -23,7 +23,7 @@ export function useStatisticsPreview(enabled = true) {
   });
 }
 
-/** Padrões da rotina (shared/routineInsights.ts): sem Premium, só o melhor período sai com valor. */
+/** Routine patterns (shared/routineInsights.ts): without Premium, only the best period comes out with a value. */
 export function useStatisticsInsights(enabled = true) {
   return useQuery({
     queryKey: ["statistics", "insights"],

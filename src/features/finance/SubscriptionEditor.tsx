@@ -24,9 +24,11 @@ import styles from "./finance.module.css";
 
 const AUTOPAY = "__autopay";
 
-/** Recorrente (semana, mês, ano) ou conta de uma vez só. No cartão, entra na fatura dele; em débito
- *  automático, se paga sozinha na data; nos demais casos a pessoa marca como paga no mês. Pagar não
- *  muda a data guardada. Com `linha`, mostra o mês aberto para registrar o valor que veio. */
+/**
+ * Recurring charge (week, month, year) or a one-off bill. On a card, goes into its statement; on automatic debit,
+ * pays itself on the date; otherwise the person marks it as paid in the month. Paying does not change the stored
+ * date. With `linha`, shows the open month to record the value that arrived.
+ */
 export function DialogoCobranca({
   sub,
   linha,
@@ -58,7 +60,7 @@ export function DialogoCobranca({
   const moedaSub = sub?.currency || livro.currency;
   const vinculo = !sub?.account_id ? "" : cartoes.some((c) => c.id === sub.account_id) ? sub.account_id : AUTOPAY;
   const [nome, setNome] = useState(sub?.name ?? "");
-  // Compra parcelada mostra e edita o total; a parcela é derivada dele ao salvar.
+  // An installment purchase shows and edits the total; the installment is derived from it on saving.
   const parcelada = sub?.total_cents != null;
   const [valor, setValor] = useState(
     sub ? centsToAmountInput(sub.total_cents ?? sub.amount_cents, i18n.language, moedaSub) : "",
@@ -86,7 +88,7 @@ export function DialogoCobranca({
     diaValido &&
     (!unica || !!data) &&
     !salvando;
-  // O registro do mês só existe para quem paga à mão: cartão segue a fatura, débito se paga sozinho.
+  // The month record only exists for those who pay by hand: a card follows the statement, a debit pays itself.
   const pagaNoMes = !!sub && !!linha && !linha.card_id && !linha.autopay;
 
   const contaDebito = async (): Promise<string> => {
@@ -102,15 +104,16 @@ export function DialogoCobranca({
 
   const salvar = async () => {
     if (!podeSalvar) return;
-    // Mensal guarda só o dia, ancorado no mês em que a cobrança já existe (nunca no mês que está
-    // aberto na tela: isso a apagaria dos meses anteriores).
+    // Monthly stores only the day, anchored in the month in which the charge already exists (never in the month
+    // open on screen: that would erase it from earlier months).
     const ancora = sub?.next_charge?.slice(0, 7) ?? (sub ? firstMonth(sub) : mes);
     const next_charge = mensal ? (dia ? primeiraCobrancaMensal(ancora, diaNumero, hoje, !sub) : null) : data || null;
     const account_id =
       cobraEm === AUTOPAY ? (vinculo === AUTOPAY ? sub!.account_id : await contaDebito()) : cobraEm || null;
     const digitado = Math.round(parseAmountInput(valor, i18n.language, moedaSub) * CENTAVOS);
     const ends_on = unica || !fim ? null : dayInMonth(fim, next_charge ? Number(next_charge.slice(8, 10)) : 28);
-    // Parcelada continua parcelada enquanto tiver fim mensal; o total se divide de novo pelas parcelas.
+    // An installment purchase remains one while it has a monthly end; the total is split again across the
+    // installments.
     const parcelas = parcelada && mensal && ends_on ? monthsBetween(next_charge?.slice(0, 7) ?? ancora, fim) + 1 : 0;
     const corpo = {
       name: nome.trim(),
@@ -297,7 +300,7 @@ export function DialogoCobranca({
             <input type="date" value={data} onChange={(e) => setData(e.target.value)} required={unica} />
           </Campo>
         )}
-        {/* A conta avisa às 9h do vencimento; silenciar vale para a série inteira (#73). */}
+        {/* The bill notifies at 9am on the due date; silencing applies to the whole series (#73). */}
         {sub && isNativeApp() && <MuteToggle itemKey={muteKey("bill", sub.id)} label={t("notifications.muteBill")} />}
         <Campo rotulo={t("finance.chargeEditor.where")}>
           <select value={cobraEm} onChange={(e) => setCobraEm(e.target.value)}>

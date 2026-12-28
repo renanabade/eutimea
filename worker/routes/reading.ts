@@ -100,7 +100,7 @@ async function trackFor(c: Context<AppBindings>, trackId: string) {
   return track;
 }
 
-/** Acompanhamentos são pessoais. Criar um novo nunca reescreve ou apaga uma leitura anterior. */
+/** Trackings are personal. Creating a new one never rewrites or deletes an earlier reading. */
 readingRoutes.post("/items/:itemId/tracks", zValidator("json", startTrack), async (c) => {
   const userId = c.var.userId,
     itemId = c.req.param("itemId"),
@@ -172,7 +172,7 @@ readingRoutes.patch("/tracks/:trackId", zValidator("json", updateTrack), async (
   if (current.status === "finished") return c.json({ error: "finished_track_is_immutable" }, 409);
   const input = c.req.valid("json"),
     status = input.status ?? current.status;
-  // A finalização definitiva tem ação própria; uma troca de estado nunca fecha o livro.
+  // Definitive completion has its own action; a state change never closes the book.
   if (input.status === "finished") return c.json({ error: "finish_requires_explicit_action" }, 422);
   const now = new Date().toISOString(),
     page = input.page === undefined ? current.progress_page : input.page,
@@ -185,7 +185,7 @@ readingRoutes.patch("/tracks/:trackId", zValidator("json", updateTrack), async (
   return c.json({ track: { ...current, status, progress_page: page, progress_percent: percent, updated_at: now } });
 });
 
-/** Registra a presença diária sem tocar no status do livro; a chave impede duplicação no dia. */
+/** Records daily presence without touching the book status; the key prevents duplicates within the day. */
 readingRoutes.post("/tracks/:trackId/today", zValidator("json", todayEntry), async (c) => {
   const track = await trackFor(c, c.req.param("trackId"));
   if (!track) return c.json({ error: "not_found" }, 404);
@@ -206,7 +206,7 @@ readingRoutes.post("/tracks/:trackId/today", zValidator("json", todayEntry), asy
   return c.json({ track_id: track.id, local_date: date, status: track.status, page, percent });
 });
 
-/** A única operação que muda o acompanhamento para finished. */
+/** The only operation that changes the tracking to finished. */
 readingRoutes.post("/tracks/:trackId/finish", zValidator("json", z.object({}).strict()), async (c) => {
   const track = await trackFor(c, c.req.param("trackId"));
   if (!track) return c.json({ error: "not_found" }, 404);

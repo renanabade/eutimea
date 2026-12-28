@@ -1,5 +1,5 @@
-// src/features/source/ShareFriends.tsx — convidar um amigo direto do painel de compartilhar. O amigo só
-// participa depois de aceitar; quem já participa aparece na lista de membros, não aqui.
+// src/features/source/ShareFriends.tsx: invite a friend straight from the share panel. The friend only takes part
+// after accepting; those already taking part appear in the member list, not here.
 
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -63,7 +63,7 @@ export function ShareFriends({ sourceId }: { sourceId: string }) {
   const [all, setAll] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const list = (friends.data ?? []).filter((friend) => friend.status !== "member");
-  // Quem já foi convidado vem primeiro: é o que o dono volta para conferir.
+  // Already invited ones come first: that is what the owner comes back to check.
   const sorted = [...list].sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending"));
   const shown = all ? sorted : sorted.slice(0, SHOWN);
 

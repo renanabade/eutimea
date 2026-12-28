@@ -1,8 +1,8 @@
-// worker/lib/safeEqual.ts — comparação de segredo em tempo constante (evita side-channel de timing
-// numa comparação ingênua `a === b`, que retorna no primeiro byte diferente). Compara os HASHES
-// (SHA-256) dos dois valores, byte a byte com OR acumulado (nunca `return` cedo) — mesmo truque já
-// usado pra sessão (worker/auth/session.ts hashToken): o hash tem tamanho FIXO, então nem o
-// comprimento do segredo original vaza pelo tempo de comparação.
+// worker/lib/safeEqual.ts: constant-time secret comparison (avoids the timing side channel of a naive `a === b`,
+// which returns at the first differing byte). Compares the HASHES (SHA-256) of both values, byte by byte with
+// accumulated OR (never an early `return`), the same trick already used for sessions (worker/auth/session.ts
+// hashToken): the hash has a FIXED size, so not even the length of the original secret leaks through comparison
+// time.
 
 export async function safeEqualStrings(a: string, b: string): Promise<boolean> {
   const enc = new TextEncoder();

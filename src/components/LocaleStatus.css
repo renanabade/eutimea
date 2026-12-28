@@ -1,4 +1,4 @@
-/* LocaleStatus.css — aviso de idioma carregando/falho. Só tokens; quebra linha em vez de estourar. */
+/* LocaleStatus.css: notice for a language loading/failing. Tokens only; wraps lines instead of overflowing. */
 .eut-locale-status {
   min-width: 0;
   max-width: 100%;

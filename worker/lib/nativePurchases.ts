@@ -124,7 +124,7 @@ async function isInternalTester(env: Env, userId: string): Promise<boolean> {
 
 /** A read from RevenueCat is the only path that can grant or revoke native access. */
 export async function syncNativePurchase(env: Env, userId: string) {
-  // Linha travada (migration 0122, conta demo da revisão): o RevenueCat não a sobrescreve nem reativa.
+  // Locked row (migration 0122, review demo account): RevenueCat neither overwrites nor reactivates it.
   const pinned = await env.DB.prepare("SELECT 1 FROM native_subscriptions WHERE user_id=?1 AND pinned=1")
     .bind(userId)
     .first();
@@ -150,7 +150,7 @@ export async function syncNativePurchase(env: Env, userId: string) {
       .bind(userId, plan.store, plan.productId, plan.expiresAt)
       .run();
   } else {
-    // A loja, o produto e a data ficam: é o que o plano mostra como "expirada" (billingStatus).
+    // Store, product and date stay: that is what the plan shows as "expirada" (billingStatus).
     await env.DB.prepare(
       `UPDATE native_subscriptions SET status='expired',
       verified_at=datetime('now'),last_checked_at=datetime('now') WHERE user_id=?1 AND pinned=0`,

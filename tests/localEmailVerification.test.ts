@@ -61,26 +61,29 @@ async function expectUsableSession(result: Awaited<ReturnType<typeof requestAt>>
   expect(tokens?.n).toBe(0);
 }
 
-describe("confirmação de e-mail no desenvolvimento local", () => {
-  it.each(loopbackOrigins)("cadastro entra sem código em development + %s", async (origin) => {
+describe("email confirmation in local development", () => {
+  it.each(loopbackOrigins)("sign-up gets in without a code in development + %s", async (origin) => {
     const result = await requestAt(origin, "development", "/register", credentials);
     expect(result.status).toBe(201);
     await expectUsableSession(result, origin);
   });
 
-  it.each(loopbackOrigins)("login com senha correta libera conta pendente em development + %s", async (origin) => {
-    await pendingSignup();
-    const result = await requestAt(origin, "development", "/login", credentials);
-    expect(result.status).toBe(200);
-    await expectUsableSession(result, origin);
-  });
+  it.each(loopbackOrigins)(
+    "login with the correct password releases a pending account in development + %s",
+    async (origin) => {
+      await pendingSignup();
+      const result = await requestAt(origin, "development", "/login", credentials);
+      expect(result.status).toBe(200);
+      await expectUsableSession(result, origin);
+    },
+  );
 
   it.each([
     ...loopbackOrigins.map((origin) => ({ appEnv: "production", origin })),
     { appEnv: "development", origin: "https://example.test" },
     { appEnv: "development", origin: "https://localhost.example.test" },
     { appEnv: "test", origin: "http://localhost:8787" },
-  ])("$appEnv + $origin mantém cadastro pendente e login sem sessão", async ({ appEnv, origin }) => {
+  ])("$appEnv + $origin keeps the sign-up pending and login without a session", async ({ appEnv, origin }) => {
     const registered = await requestAt(origin, appEnv, "/register", credentials);
     expect(registered.status).toBe(201);
     expect(registered.json).toEqual({ verification_required: true });
@@ -95,7 +98,7 @@ describe("confirmação de e-mail no desenvolvimento local", () => {
     expect(user?.email_verified_at).toBeNull();
   });
 
-  it("development local não confirma nem cria sessão com senha incorreta", async () => {
+  it("local development neither confirms nor creates a session with a wrong password", async () => {
     await pendingSignup();
     const wrongCredentials = { ...credentials, password: "senha-incorreta-2026" };
     const login = await requestAt(loopbackOrigins[0]!, "development", "/login", wrongCredentials);
@@ -111,7 +114,7 @@ describe("confirmação de e-mail no desenvolvimento local", () => {
     expect(user?.email_verified_at).toBeNull();
   });
 
-  it("repetir cadastro local com a senha correta também abre a conta pendente", async () => {
+  it("repeating a local sign-up with the correct password also opens the pending account", async () => {
     await pendingSignup();
     const result = await requestAt(loopbackOrigins[0]!, "development", "/register", credentials);
     expect(result.status).toBe(201);

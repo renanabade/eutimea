@@ -65,21 +65,22 @@ function parse(value: string | null): Record<string, unknown> {
   }
 }
 
-/** Recusa a transferência quando um sidecar cifrado existe e NÃO abre.
+/**
+ * Refuses the transfer when an encrypted sidecar exists and does NOT open.
  *
- *  Os decoradores logo abaixo (decorateSectionsForClient / decoratePlannerForClient) engolem falha
- *  de decifra e devolvem o id no lugar do rótulo. Isso é pacto DELIBERADO e certo — está escrito em
- *  sourceCrypto.ts:235-238, e é sobre LEITURA DE TELA: "uma seção sem rótulo resolvido cai pro id
- *  cru no lugar de quebrar a página".
+ *  The decorators just below (decorateSectionsForClient / decoratePlannerForClient) swallow decryption failures and
+ *  return the id in place of the label. That is a DELIBERATE and correct pact: it is written in
+ *  sourceCrypto.ts:235-238, and it is about READING FOR THE SCREEN: "a section without a resolved label falls back
+ *  to the raw id instead of breaking the page".
  *
- *  Aqui embaixo o resultado é RECIFRADO por cima da MESMA linha (UPDATE ... WHERE id = ?15). Engolir
- *  neste caminho não degrada uma tela: grava `{sec_a1b2: "sec_a1b2"}` por cima do ciphertext bom e
- *  destrói o rótulo para sempre. Uma corrupção de um campo, hoje detectável, viraria permanente e
- *  silenciosa — e o CONTRACTS §13 promete "recifrados", que é mover de chave, não reconstruir a
- *  partir do id.
+ *  Down here the result is RE-ENCRYPTED over the SAME row (UPDATE ... WHERE id = ?15). Swallowing on this path does
+ *  not degrade a screen: it writes `{sec_a1b2: "sec_a1b2"}` over the good ciphertext and destroys the label
+ *  forever. A corrupted field, detectable today, would become permanent and silent, and CONTRACTS §13 promises
+ *  "re-encrypted", which means moving to another key, not rebuilding from the id.
  *
- *  Por isso a guarda mora aqui, no ponto onde ler-para-gravar acontece, e não dentro dos
- *  decifradores: mudar o pacto lá mexeria em 38 chamadores que estão certos como estão. */
+ *  That is why the guard lives here, at the point where read-to-write happens, and not inside the decryptors:
+ *  changing the pact there would affect 38 callers that are right as they are.
+ */
 async function assertSidecarsReadable(db: D1Database, env: Env, row: SourceRow): Promise<void> {
   const pares: Array<[string | null, string]> = [];
   if (row.sections_conv === 1 && row.sections_enc === 1 && row.sections_label_enc)
@@ -88,12 +89,12 @@ async function assertSidecarsReadable(db: D1Database, env: Env, row: SourceRow):
     pares.push([row.planner_text_enc, "planner_text"]);
   if (pares.length === 0) return;
 
-  // getOrCreateDek já falha fechado quando a KEK sumiu de uma conta que cifrou — deixa subir.
+  // getOrCreateDek already fails closed when the KEK vanished from an account that had encrypted: let it propagate.
   const dek = await getOrCreateDek(db, env, row.user_id);
-  if (!dek) return; // cifra desligada nesta conta: não há sidecar cifrado a proteger
+  if (!dek) return; // encryption off for this account: there is no encrypted sidecar to protect
   for (const [ciphertext, campo] of pares) {
-    // decryptField lança em ciphertext corrompido ou AAD trocada; JSON.parse lança em blob torto.
-    // Os dois casos são exatamente o que o catch dos decoradores transformaria em {}.
+    // decryptField throws on corrupted ciphertext or swapped AAD; JSON.parse throws on a malformed blob. Both cases
+    // are exactly what the decorators' catch would turn into {}.
     JSON.parse(await decryptField(ciphertext!, dek, "sources", row.id, campo));
   }
 }
@@ -117,9 +118,9 @@ export async function prepareOwnershipTransfer(
     .first<SourceRow>();
   if (!source) return null;
 
-  // ANTES de qualquer decodificação: se um sidecar cifrado não abre, a transferência inteira para.
-  // Ver o comentário de assertSidecarsReadable — daqui pra baixo é ler-para-gravar, e o fallback
-  // de tela viraria perda permanente.
+  // BEFORE any decoding: if an encrypted sidecar does not open, the whole transfer stops. See the comment on
+  // assertSidecarsReadable: from here down it is read-to-write, and the screen fallback would become permanent
+  // loss.
   await assertSidecarsReadable(db, env, source);
 
   const plainTitle = await decryptTitle(db, env, "sources", source);
@@ -132,8 +133,8 @@ export async function prepareOwnershipTransfer(
     source.type === "planner" || source.type === "timetable" || source.planner_conv === 1
       ? await encryptPlannerConfigForWrite(db, env, "sources", toUserId, sourceId, decorated)
       : null;
-  // Os dois sidecars podem coexistir na mesma fonte. Aplica em sequência para que nenhum rótulo
-  // de seção ou grade volte ao config_json ao recifrar a propriedade.
+  // The two sidecars can coexist in the same source. Apply in sequence so that no section or timetable label goes
+  // back into config_json when re-encrypting for the new ownership.
   const configAfterPlanner = planner?.config ?? decorated;
   const sections = await encryptSectionsForWrite(db, env, "sources", toUserId, sourceId, configAfterPlanner);
   const config = sections?.config ?? configAfterPlanner;
@@ -214,12 +215,12 @@ export async function prepareOwnershipTransfer(
     );
   }
 
-  // `ax.*` e não lista explícita, igual ao irmão sourceCopy.ts. A lista explícita ficou para trás
-  // quando a migration 0038 acrescentou `location_enc`: o TS não reclamava (ExceptionRow declara a
-  // coluna, D1 não valida SQL contra o tipo), em runtime `location_enc` vinha `undefined`, a decifra
-  // do local NUNCA era tentada, e o UPDATE lá embaixo gravava `location_enc = NULL` na MESMA linha —
-  // o ciphertext bom era destruído. Numa exceção que só tinha local, o flag `enc` ainda voltava a 0.
-  // Coluna nova de conteúdo entra aqui sozinha; lista explícita depende de alguém lembrar.
+  // `ax.*` and not an explicit list, same as the sibling sourceCopy.ts. The explicit list fell behind when
+  // migration 0038 added `location_enc`: TS did not complain (ExceptionRow declares the column, D1 does not
+  // validate SQL against the type), at runtime `location_enc` came `undefined`, decrypting the location was NEVER
+  // attempted, and the UPDATE below wrote `location_enc = NULL` on the SAME row: the good ciphertext was destroyed.
+  // In an exception that only had a location, the `enc` flag even went back to 0. A new content column gets in here
+  // on its own; an explicit list depends on someone remembering.
   const exceptions = (
     await db
       .prepare(

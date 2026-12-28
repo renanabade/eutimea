@@ -1,16 +1,15 @@
-// src/features/tasks/when.ts — o "quando" da tarefa: lógica PURA (sem React, sem i18n), pra ser
-// testável fora do componente. O quadro guarda a data em `payload.date` ('YYYY-MM-DD', local) —
-// campo OPCIONAL, aditivo, sem migration (mesma convenção do planner, cujos itens já usam
-// payload.date). Sem data continua sendo o estado normal: o quadro é o lar do que não tem dia.
+// src/features/tasks/when.ts: a task's "when". PURE logic (no React, no i18n), so it can be tested outside the
+// component. The board stores the date in `payload.date` ('YYYY-MM-DD', local): an OPTIONAL, additive field,
+// without a migration (same convention as the planner, whose items already use payload.date). No date is still the
+// normal state: the board is the home of what has no day.
 //
-// POR QUE DATA (auditoria 2026-07-29): o norte declarado do produto é o Things 3, que se organiza
-// por QUANDO (Hoje / Próximo / Algum dia). Sem data, o quadro só sabia responder "o que existe" —
-// nunca "o que é de hoje" — e o espelho do Hoje era obrigado a despejar TODAS as tarefas abertas,
-// cortando num teto arbitrário de 6. A data não é prazo nem cobrança: é o verbo que faltava pra
-// TIRAR do hoje o que é de semana que vem. Nada de "atrasado há N dias", nada de vermelho: uma
-// tarefa de ontem aparece hoje, com a data dita em voz baixa. Informação, nunca placar.
+// WHY A DATE: the product's stated reference is Things 3, organized by WHEN (Today / Upcoming / Someday). Without a
+// date, the board could only answer "what exists", never "what is for today", and Today had to pour out ALL open
+// tasks, cut at an arbitrary ceiling of 6. The date is neither a deadline nor nagging: it is the verb that was
+// missing to TAKE next week's things out of today. No "N days late", no red: yesterday's task appears today, with
+// its date said quietly. Information, never a scoreboard.
 
-/** 'YYYY-MM-DD' (dia local). String vazia = sem data. */
+/** 'YYYY-MM-DD' (local day). Empty string = no date. */
 export type IsoDay = string;
 
 const ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -19,17 +18,17 @@ export function isIsoDay(v: unknown): v is IsoDay {
   return typeof v === "string" && ISO_RE.test(v);
 }
 
-/** A data de uma tarefa a partir do payload (qualquer lixo → sem data). */
+/** A task's date from the payload (any junk → no date). */
 export function taskDate(payload: Record<string, unknown> | undefined): IsoDay {
   return payload && isIsoDay(payload.date) ? payload.date : "";
 }
 
-/** O prazo da tarefa (`payload.deadline`), separado do "quando fazer". Lixo → sem prazo. */
+/** The task's due date (`payload.deadline`), separate from the "when to do". Junk → no due date. */
 export function taskDeadline(payload: Record<string, unknown> | undefined): IsoDay {
   return payload && isIsoDay(payload.deadline) ? payload.deadline : "";
 }
 
-/** A hora da tarefa ("HH:MM") no dia dela, ou "". Só vale com data: sem dia não há quando lembrar. */
+/** The task time ("HH:MM") on its day, or "". Only valid with a date: without a day there is no when to remind. */
 export function taskTime(payload: Record<string, unknown> | undefined): string {
   return payload &&
     isIsoDay(payload.date) &&
@@ -39,7 +38,7 @@ export function taskTime(payload: Record<string, unknown> | undefined): string {
     : "";
 }
 
-/** Soma dias a um ISO local, em UTC (imune a horário de verão). */
+/** Adds days to a local ISO date, in UTC (immune to daylight saving). */
 export function shiftIso(iso: IsoDay, days: number): IsoDay {
   if (!isIsoDay(iso)) return "";
   const [y, m, d] = iso.split("-").map(Number);
@@ -47,7 +46,7 @@ export function shiftIso(iso: IsoDay, days: number): IsoDay {
   return new Date(t).toISOString().slice(0, 10);
 }
 
-/** Como a data se lê em relação a hoje. "past" NÃO é atraso — é só uma data que já passou. */
+/** How the date reads relative to today. "past" is NOT overdue: it is just a date that has passed. */
 export type WhenKind = "none" | "past" | "today" | "tomorrow" | "soon";
 
 export function whenKind(iso: IsoDay, todayIso: IsoDay): WhenKind {
@@ -59,10 +58,10 @@ export function whenKind(iso: IsoDay, todayIso: IsoDay): WhenKind {
 }
 
 /**
- * Grupo temporal da lente "por data".
- * - `due`     → tem data de hoje ou de antes (é do dia de hoje, venha de quando vier)
- * - `next`    → tem data à frente
- * - `someday` → sem data (o normal do quadro)
+ * Temporal group of the "by date" lens.
+ * - `due` → has a date of today or earlier (belongs to today, wherever it comes from)
+ * - `next` → has a date ahead
+ * - `someday` → no date (the board's normal case)
  */
 export type WhenGroup = "due" | "next" | "someday" | "later";
 export const WHEN_GROUPS: readonly WhenGroup[] = ["due", "next", "someday", "later"];
@@ -72,7 +71,7 @@ export function whenGroup(iso: IsoDay, todayIso: IsoDay): WhenGroup {
   return iso <= todayIso ? "due" : "next";
 }
 
-/** A tarefa já "chegou"? (é de hoje ou de antes, ou nem tem data) — quem entra no espelho do Hoje. */
+/** Has the task already "arrived"? (today or earlier, or has no date): who enters the Today mirror. */
 export function isDueBy(iso: IsoDay, todayIso: IsoDay): boolean {
   return !isIsoDay(iso) || iso <= todayIso;
 }
@@ -81,17 +80,17 @@ export function isDueBy(iso: IsoDay, todayIso: IsoDay): boolean {
 // Ordem
 // ---------------------------------------------------------------------------
 
-/** O mínimo que a ordenação precisa saber de uma linha. */
+/** The minimum the sorting needs to know about a row. */
 export interface Positioned {
   position: number;
   date: IsoDay;
-  /** "Para depois" (payload.later): fora do Hoje, no último grupo da lente por data. */
+  /** "For later" (payload.later): off Today, in the last group of the date lens. */
   later?: boolean;
 }
 
 /**
- * Ordem dentro de um grupo temporal: quem tem data vem antes (data crescente); sem data mantém a
- * ORDEM MANUAL (position). Estável — empate nenhum reorganiza a lista sozinho (CONTRACTS §5).
+ * Order within a temporal group: dated ones come first (ascending date); undated keep the MANUAL ORDER (position).
+ * Stable: no tie reorganizes the list by itself (CONTRACTS §5).
  */
 export function compareWhen(a: Positioned, b: Positioned): number {
   const da = isIsoDay(a.date) ? a.date : "";
@@ -102,7 +101,7 @@ export function compareWhen(a: Positioned, b: Positioned): number {
   return a.position - b.position;
 }
 
-/** Agrupa por `due` · `next` · `someday`, já ordenado, devolvendo só os grupos com conteúdo. */
+/** Groups by `due` · `next` · `someday`, already sorted, returning only groups with content. */
 export function groupByWhen<T extends Positioned>(list: T[], todayIso: IsoDay): { key: WhenGroup; items: T[] }[] {
   const buckets = new Map<WhenGroup, T[]>();
   for (const it of list) {
@@ -117,9 +116,7 @@ export function groupByWhen<T extends Positioned>(list: T[], todayIso: IsoDay): 
   }));
 }
 
-// ---------------------------------------------------------------------------
-// Reordenação manual
-// ---------------------------------------------------------------------------
+// Manual reordering
 
 export interface PositionUpdate {
   id: string;
@@ -127,13 +124,12 @@ export interface PositionUpdate {
 }
 
 /**
- * Mover uma linha uma casa pra cima/baixo DENTRO da lista visível.
+ * Moves a row one slot up/down WITHIN the visible list.
  *
- * Devolve só as posições que mudaram (mutação estreita — CONTRACTS §10: dois PATCH de uma coluna,
- * nunca um "salvar a lista inteira"). As posições existentes viram "vagas": a lista reordenada
- * ocupa as mesmas vagas, então o resto do quadro (arquivadas, outras seções) não se mexe.
- * Vagas repetidas (dado antigo com position igual) são desempatadas aqui — duas posições iguais
- * não ordenam nada, e sem isso "mover" ficaria inerte.
+ * Returns only the positions that changed (narrow mutation, CONTRACTS §10: two PATCHes of one column, never a "save
+ * the whole list"). Existing positions become "slots": the reordered list occupies the same slots, so the rest of
+ * the board (archived, other sections) does not move. Repeated slots (old data with equal position) are untied
+ * here: two equal positions order nothing, and without this "move" would be inert.
  */
 export function movePositions(
   list: readonly { id: string; position: number }[],

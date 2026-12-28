@@ -1,4 +1,4 @@
-// Adaptador do chat: os mesmos schemas, operações, acesso e cifra usados pela interface.
+// Chat adapter: the same schemas, operations, access and encryption used by the interface.
 import type { z } from "zod";
 import { financeCapabilitySchemas as schemas, financeCapabilityMetadata } from "./assistantCatalog";
 import { FinanceError, requireFinanceFull, type FinanceContext } from "./access";
@@ -19,8 +19,10 @@ import {
 } from "../../shared/finance/operations";
 import type { Overview } from "../../shared/finance/contracts";
 
-/** Conta fora do cartão do livro; criada uma vez, sem recibo próprio, para uma repetição do
- *  pedido reaproveitá-la em vez de criar outra. */
+/**
+ * Off-card account of the book; created once, without its own receipt, so that a repeated request reuses it instead
+ * of creating another.
+ */
 async function cashAccount(ctx: FinanceContext, overview: Overview): Promise<string> {
   const existing = cashAccountId(overview.accounts, overview.book.id);
   if (existing) return existing;
@@ -43,15 +45,15 @@ const handlers = {
     const offset = args.offset ?? 0;
     const limit = args.limit ?? 50;
     const total = overview.transactions.length;
-    // O resumo usa o mês COMPLETO antes de recortar a resposta do modelo.
-    // Assinaturas de outra moeda continuam visíveis, mas não são somadas à moeda do livro.
+    // The summary uses the FULL month before trimming the model's response. Subscriptions in another currency
+    // remain visible, but are not added to the book currency.
     const summary = resumirMes(
       overview.transactions,
       overview.accounts,
       overview.subscriptions.filter((sub) => sub.currency === overview.book.currency),
       today,
     );
-    // A mesma conta da tela: o período de uma fatura pode começar até dois meses antes.
+    // The same calculation as the screen: a statement's period can start up to two months earlier.
     const neighbors = await Promise.all(
       [1, 2].map((n) => getOverview(ctx, { book: args.book, month: shiftMonth(args.month, -n) })),
     );
@@ -198,9 +200,9 @@ export async function executeFinanceCapability<K extends Name>(
   if (!parsed.success) return { ok: false, error: "invalid_tool_arguments" };
   const ctx: FinanceContext = { env: context.env, userId: context.userId };
   try {
-    await requireFinanceFull(ctx); // O Assistente não tem prévia do Financeiro. Inclusive antes de entregar um recibo antigo.
+    await requireFinanceFull(ctx); // The Assistant has no Finance preview. Including before delivering an old receipt.
     if (financeCapabilityMetadata[name].mutates) {
-      // Todos os argumentos financeiros são planos; ordem das propriedades não muda o efeito.
+      // All finance arguments are flat; property order does not change the effect.
       const canonical = JSON.stringify(
         Object.fromEntries(Object.entries(parsed.data).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))),
       );
@@ -214,8 +216,8 @@ export async function executeFinanceCapability<K extends Name>(
       const handler: Handlers[K] = handlers[name];
       return { ok: true, data: await handler(ctx, parsed.data as z.infer<(typeof schemas)[K]>, today) };
     } catch (error) {
-      // Outra chamada pode ter vencido entre a leitura e o batch. O batch perdedor reverteu;
-      // inclusive se a vencedora já excluiu o recurso, o recibo é a fonte do resultado.
+      // Another call may have won between the read and the batch. The losing batch rolled back; even if the winner
+      // already deleted the resource, the receipt is the source of the result.
       const id = await recordedFinanceMutation(ctx);
       if (id) return { ok: true, data: { id, duplicate: true } };
       throw error;

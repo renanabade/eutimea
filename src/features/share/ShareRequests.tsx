@@ -1,5 +1,5 @@
-// src/features/share/ShareRequests.tsx — convites de amigos para participar de uma fonte. Aparece no
-// Hoje e em Amigos enquanto houver convite; sem convite, não ocupa espaço.
+// src/features/share/ShareRequests.tsx: invitations from friends to join a source. Appears in Today and in Friends
+// while there is an invitation; with none, it takes no space.
 
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -21,7 +21,7 @@ function Request({ request, onError }: { request: ShareRequest; onError: (key: s
   const reply = async (accept: boolean) => {
     onError(null);
     try {
-      // mutateAsync: aceitar recarrega as fontes e pode trocar o Hoje vazio pelo cheio antes de navegar.
+      // mutateAsync: accepting reloads the sources and may swap the empty Today for the full one before navigating.
       const result = await answer.mutateAsync({ id: request.id, accept });
       if (accept && result.source_id)
         void navigate({ to: "/source/$sourceId", params: { sourceId: result.source_id } });
@@ -62,7 +62,7 @@ function Request({ request, onError }: { request: ShareRequest; onError: (key: s
 export function ShareRequests() {
   const { t } = useTranslation();
   const requests = useShareRequests().data ?? [];
-  // O erro fica aqui: um convite que deixou de valer some da lista, mas a pessoa ainda lê o motivo.
+  // The error stays here: an invitation that stopped being valid leaves the list, but the person still reads why.
   const [error, setError] = useState<string | null>(null);
   if (requests.length === 0 && !error) return null;
   return (

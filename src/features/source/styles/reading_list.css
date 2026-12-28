@@ -1,4 +1,4 @@
-/* reading_list: estilos com dono explícito; hooks de tema preservados. */
+/* reading_list: styles with an explicit owner; theme hooks preserved. */
 
 :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-list) {
   display: flex;

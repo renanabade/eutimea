@@ -1,4 +1,4 @@
-// worker/routes/support.ts — central de suporte: chamados logados (/api/support) e formulário público (/api/public/support).
+// worker/routes/support.ts: support center: logged in tickets (/api/support) and public form (/api/public/support).
 import { Hono } from "hono";
 import type { D1Database } from "@cloudflare/workers-types";
 import { zValidator } from "../lib/validator";
@@ -36,7 +36,7 @@ async function nextUniqueProtocol(db: D1Database): Promise<string> {
 export const supportRoutes = new Hono<AppBindings>();
 export const publicSupportRoutes = new Hono<AppBindings>();
 
-// GET /api/support/tickets — lista os chamados da conta autenticada.
+// GET /api/support/tickets: lists the authenticated account's tickets.
 supportRoutes.get("/tickets", async (c) => {
   const userId = c.var.userId;
   const rows = await c.env.DB.prepare(
@@ -53,7 +53,7 @@ supportRoutes.get("/tickets", async (c) => {
   return c.json({ tickets: rows.results ?? [] });
 });
 
-// GET /api/support/tickets/:id — detalhe + fio de mensagens do chamado (escopo estrito por user_id).
+// GET /api/support/tickets/:id: detail + message thread of the ticket (strict scope by user_id).
 supportRoutes.get("/tickets/:id", async (c) => {
   const userId = c.var.userId;
   const ticketId = c.req.param("id");
@@ -77,7 +77,7 @@ supportRoutes.get("/tickets/:id", async (c) => {
   return c.json({ ticket, messages: messages.results ?? [] });
 });
 
-// POST /api/support/tickets — abre um chamado autenticado.
+// POST /api/support/tickets: opens an authenticated ticket.
 supportRoutes.post("/tickets", zValidator("json", createSupportTicketSchema), async (c) => {
   const userId = c.var.userId;
   const { category, subject, message, app_context } = c.req.valid("json");
@@ -147,7 +147,7 @@ supportRoutes.post("/tickets", zValidator("json", createSupportTicketSchema), as
   return c.json({ ticket }, 201);
 });
 
-// POST /api/support/tickets/:id/messages — resposta do usuário no próprio chamado.
+// POST /api/support/tickets/:id/messages: the user's reply on their own ticket.
 supportRoutes.post("/tickets/:id/messages", zValidator("json", replySupportTicketSchema), async (c) => {
   const userId = c.var.userId;
   const ticketId = c.req.param("id");
@@ -196,7 +196,7 @@ supportRoutes.post("/tickets/:id/messages", zValidator("json", replySupportTicke
   return c.json({ message, status: nextStatus }, 201);
 });
 
-// POST /api/public/support/tickets — abertura pública (/support, sem sessão).
+// POST /api/public/support/tickets: public opening (/support, no session).
 publicSupportRoutes.post("/tickets", zValidator("json", createPublicSupportTicketSchema), async (c) => {
   const { email, name, category, subject, message, locale, turnstile_token } = c.req.valid("json");
 

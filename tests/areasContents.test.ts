@@ -45,7 +45,7 @@ describe("the same source index for the Areas hub and area detail", () => {
       false,
     );
     expect(index.loose).toEqual([]);
-    // A nota voltou em 2026-11-11 como cartão: aparece na Área em que está.
+    // The note came back on 2026-11-11 as a card: it appears in the Area it is in.
     expect(index.byArea.get("home")?.map((s) => s.id)).toEqual(["alternative", "note", "rhythm-in-area"]);
     expect(index.shared.map((s) => s.id)).toEqual(["shared"]);
   });

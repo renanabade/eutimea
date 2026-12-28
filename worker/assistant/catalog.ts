@@ -340,8 +340,10 @@ export function catalog(): AssistantCapability[] {
 export function capability(name: string) {
   return entries.get(name);
 }
-/** Studies items point at a discipline by its key. A plan that names "Cálculo II" must find that
- *  discipline in the Studies source, or create it there, or the Discipline section stays empty (A17). */
+/**
+ * Studies items point at a discipline by its key. A plan that names "Cálculo II" must find that discipline in the
+ * Studies source, or create it there, or the Discipline section stays empty (A17).
+ */
 const disciplineSlug = (value: string) =>
   value
     .trim()

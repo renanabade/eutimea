@@ -1,10 +1,10 @@
-// src/components/SwipeRow.tsx — gestos de toque numa linha: arrastar para a direita ou para a
-// esquerda dispara uma ação; segurar o dedo abre outra (em geral, editar). Só toque: no mouse e
-// no teclado a linha segue igual, e toda ação daqui tem um botão visível equivalente na própria
-// tela (regra do AGENTS: a ação principal não depende de gesto escondido).
+// src/components/SwipeRow.tsx: touch gestures on a row: swiping right or left fires an action; holding the finger
+// opens another (usually edit). Touch only: with mouse and keyboard the row behaves the same, and every action here
+// has an equivalent visible button on the screen itself (CONTRIBUTING.md rule: the main action does not depend on a
+// hidden gesture).
 //
-// A rolagem vertical continua nativa (touch-action: pan-y). O arraste só começa quando o dedo anda
-// mais para o lado do que para baixo; o toque longo é cancelado por qualquer movimento.
+// Vertical scrolling stays native (touch-action: pan-y). The drag only starts when the finger moves more sideways
+// than down; any movement cancels the long press.
 
 import { useRef, useState, type ReactNode } from "react";
 import "./SwipeRow.css";
@@ -22,9 +22,9 @@ export function SwipeRow({
   children,
   className,
 }: {
-  /** arrastar para a direita (revela à esquerda) */
+  /** swipe right (reveals on the left) */
   right?: SwipeAction;
-  /** arrastar para a esquerda (revela à direita) */
+  /** swipe left (reveals on the right) */
   left?: SwipeAction;
   onLongPress?: () => void;
   children: ReactNode;
@@ -96,7 +96,7 @@ export function SwipeRow({
         reset();
       }}
       onPointerCancel={reset}
-      // Depois de um arraste ou de um toque longo, o clique que o navegador ainda manda não vale.
+      // After a drag or a long press, the click the browser still sends does not count.
       onClickCapture={(e) => {
         if (swallowClick.current) {
           swallowClick.current = false;
@@ -108,7 +108,7 @@ export function SwipeRow({
         if (onLongPress && start.current) e.preventDefault();
       }}
     >
-      {/* O fundo ocupa só a faixa que o arraste expôs: a linha pode ficar sobre qualquer superfície. */}
+      {/* The background covers only the strip exposed by the drag: the row may sit on any surface. */}
       {right && dx > 0 && (
         <span
           className="eut-swipe-reveal eut-swipe-reveal--right"

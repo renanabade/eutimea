@@ -3,8 +3,10 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "@/lib/auth";
 import { accountWeekStart } from "@shared/weekStart";
 
-/** Primeiro dia da semana (0=domingo…6=sábado) de TODAS as telas: a escolha de Ajustes ou, no
- *  automático, o idioma e a região da conta, resolvidos em `accountWeekStart` como no Worker. */
+/**
+ * First day of the week (0=Sunday…6=Saturday) of ALL screens: the Settings choice or, on automatic, the account
+ * language and region, resolved in `accountWeekStart` as in the Worker.
+ */
 export function useWeekStart(): number {
   const { i18n } = useTranslation();
   const { data: me } = useAuth();

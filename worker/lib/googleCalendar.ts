@@ -157,8 +157,8 @@ function recurrenceToGoogle(rule: Recurrence | null): string[] | undefined {
   return [`RRULE:${formatRrule(rule, "T235959Z")}`];
 }
 
-// O ordinal do BYDAY ("2TU", "-1FR") faz parte da regra: descartá-lo transformava "2ª terça do
-// mês" em "toda terça". O leitor é o mesmo do .ics; regra que não cabe fica sem repetição.
+// The BYDAY ordinal ("2TU", "-1FR") is part of the rule: discarding it turned "2nd Tuesday of the month" into
+// "every Tuesday". The reader is the same as for .ics; a rule that does not fit gets no recurrence.
 function recurrenceFromGoogle(lines: string[] | undefined): Recurrence | null {
   const line = lines?.find((item) => item.startsWith("RRULE:"));
   if (!line) return null;
@@ -193,8 +193,8 @@ function googleShape(event: AgendaEvent, timeZone: string) {
   const end = allDay
     ? { date: addDays(event.date, 1) }
     : {
-        // a data do FIM, que é a seguinte quando o evento atravessa a meia-noite: mandar
-        // `event.date` aqui publicaria no Google um evento terminando antes de começar
+        // the END date, which is the next one when the event crosses midnight: sending `event.date` here would
+        // publish to Google an event that ends before it starts
         dateTime: event.end_time
           ? `${endDateOf(event.date, event.start_time, event.end_time)}T${event.end_time}:00`
           : timedEnd(event.date, event.start_time!),
@@ -220,7 +220,7 @@ function googleShape(event: AgendaEvent, timeZone: string) {
   };
 }
 
-/** ID fornecido por nós torna o insert idempotente após timeout/falha entre Google e D1. */
+/** ID supplied by us makes the insert idempotent after a timeout or failure between Google and D1. */
 function googleEventId(eventId: string): string {
   return `eut${eventId.toLowerCase().replace(/[^0-9a-v]/g, "")}`;
 }
@@ -245,10 +245,10 @@ function localShape(event: GoogleEvent, timeZone: string) {
     location: (event.location ?? "").trim() || null,
     date: start.date,
     start_time: start.time,
-    // Fim no dia seguinte com hora MENOR que a de início é evento atravessando a meia-noite, e
-    // agora cabe no modelo (shared/eventTime.ts). Antes a hora de fim era jogada fora aqui: uma
-    // reunião 23:00→00:30 vinda do Google virava um evento das 23:00 sem fim nenhum, em silêncio.
-    // O que segue virando null é o que realmente não cabe: mais de ~24h.
+    // An end on the next day with a time EARLIER than the start is an event crossing midnight, and it now fits the
+    // model (shared/eventTime.ts). Previously the end time was thrown away here: a 23:00→00:30 meeting coming from
+    // Google silently became a 23:00 event with no end at all. What still becomes null is what really does not fit:
+    // more than ~24h.
     end_time:
       end && (end.date === start.date || (end.date === addDays(start.date, 1) && crossesMidnight(start.time, end.time)))
         ? end.time
@@ -346,18 +346,19 @@ async function deleteGoogleEvent(token: string, connection: GoogleConnectionRow,
     throw googleApiError("delete", response.status, response.data);
 }
 
-/** Instante de um carimbo do nosso banco OU do Google, em ms UTC (NaN quando não dá pra ler).
+/**
+ * Instant of a timestamp from our database OR from Google, in UTC ms (NaN when unreadable).
  *
- *  Existem DOIS formatos convivendo na mesma coluna: o SQLite grava `datetime('now')` como
- *  "2026-08-11 22:47:24" (espaço, sem fuso — mas é UTC) e as rotas que atualizam gravam ISO com
- *  Z ("2026-08-12T00:00:00.000Z"). `Date.parse` lê o primeiro como hora LOCAL, então em fuso
- *  negativo ele "acontece" horas depois do que realmente aconteceu — e uma edição recente parecia
- *  MAIS VELHA que o último sync. O efeito era o silêncio: a alteração simplesmente não subia pro
- *  Google, sem erro nenhum. Normalizar aqui conserta a comparação inteira de uma vez. */
+ *  There are TWO formats coexisting in the same column: SQLite writes `datetime('now')` as "2026-08-11 22:47:24"
+ *  (space, no time zone, but it is UTC) and the routes that update write ISO with Z ("2026-08-12T00:00:00.000Z").
+ *  `Date.parse` reads the first as LOCAL time, so in a negative time zone it "happens" hours later than it really
+ *  did, and a recent edit looked OLDER than the last sync. The effect was silence: the change simply never went up
+ *  to Google, with no error at all. Normalizing here fixes the whole comparison at once.
+ */
 function instante(valor: string | null | undefined): number {
   if (!valor) return Number.NaN;
   const texto = valor.trim();
-  // já tem fuso declarado (Z ou ±hh:mm)? confia. Senão, é carimbo nosso: UTC.
+  // already has a declared time zone (Z or ±hh:mm)? trust it. Otherwise it is our timestamp: UTC.
   const temFuso = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(texto);
   return Date.parse(temFuso ? texto : `${texto.replace(" ", "T")}Z`);
 }
@@ -368,7 +369,7 @@ function newer(left: string | null | undefined, right: string | null | undefined
   return Number.isFinite(a) && Number.isFinite(b) ? a > b : Date.parse(left ?? "") > Date.parse(right ?? "");
 }
 
-/** Erros que só uma nova autorização do Google consegue resolver. */
+/** Errors that only a new Google authorization can resolve. */
 export function googleCalendarNeedsReconnect(error: string | null | undefined): boolean {
   if (!error) return false;
   return (
@@ -379,8 +380,8 @@ export function googleCalendarNeedsReconnect(error: string | null | undefined): 
 }
 
 /**
- * Lease por conta: cron, foco da aba e uma escrita local podem pedir sync juntos. Sem esta trava,
- * duas execuções enxergam o mesmo evento ainda sem vínculo e publicam duas cópias no Google.
+ * Per-account lease: cron, tab focus and a local write may request a sync together. Without this lock, two runs see
+ * the same event still unlinked and publish two copies to Google.
  */
 async function requestSync(env: Env, userId: string): Promise<{ connection_generation: number } | null> {
   return env.DB.prepare(
@@ -452,8 +453,8 @@ export async function runGoogleCalendarSync(
   userId: string,
   options: { respectBackoff?: boolean } = {},
 ): Promise<GoogleSyncResult> {
-  // A retomada automática respeita o próximo horário calculado após uma falha. A ação explícita
-  // de "Atualizar agora" continua podendo tentar de novo: é uma escolha informada da pessoa.
+  // Automatic retry respects the next time computed after a failure. The explicit "Atualizar agora" action can
+  // still try again: it is an informed choice by the person.
   if (options.respectBackoff) {
     const paused = await env.DB.prepare("SELECT next_attempt_at FROM google_calendar_connections WHERE user_id = ?1")
       .bind(userId)
@@ -476,15 +477,15 @@ export async function runGoogleCalendarSync(
       .bind(connection.source_id, userId)
       .first();
     if (!source) throw new Error("google_source_missing");
-    // O fuso da conta entra nos DOIS sentidos, e por isso o antigo `|| "UTC"` era grave:
-    //   • no push ele vira o `timeZone` do evento no Google — que a API EXIGE em evento
-    //     recorrente, porque é NELE que a série é expandida. Mandar UTC não "aproxima": grava
-    //     recorrência errada no calendário da pessoa, num sistema que não é nosso pra desfazer.
-    //   • no pull ele decide a hora de parede que gravamos e vai parar em
-    //     `agenda_events.time_zone` (linhas ~483 e ~519) — ou seja, UTC virava um fuso
-    //     PERSISTIDO que a pessoa nunca escolheu, e o CONTRACTS §7 proíbe reinterpretar depois.
-    // Sem fuso válido não há sync possível em nenhuma direção. Falhar aqui é visível
-    // (vira `last_error` → campo `error` do GET); escrever errado lá fora, não.
+    // The account's time zone goes BOTH ways, which is why the old `|| "UTC"` was serious:
+    //   • on push it becomes the `timeZone` of the Google event, which the API REQUIRES on recurring events,
+    //     because the series is expanded IN it. Sending UTC does not "approximate": it writes wrong recurrence into
+    //     the person's calendar, in a system that is not ours to undo.
+    //   • on pull it decides the wall time we store and ends up in `agenda_events.time_zone` (lines ~483 and ~519),
+    //     so UTC became a PERSISTED time zone the person never chose, and CONTRACTS §7 forbids reinterpreting it
+    //     later.
+    // Without a valid time zone no sync is possible in either direction. Failing here is visible (becomes
+    // `last_error`, then the `error` field of the GET); writing wrong data out there is not.
     const savedTimeZone =
       (
         await env.DB.prepare("SELECT time_zone FROM users WHERE id = ?1")
@@ -513,7 +514,7 @@ export async function runGoogleCalendarSync(
     );
 
     for (const remote of listed.events) {
-      if (!remote.id || remote.recurringEventId) continue; // instância/exceção; o mestre é a identidade da série
+      if (!remote.id || remote.recurringEventId) continue; // instance/exception; the master is the series identity
       let link = linksByGoogle.get(remote.id);
       const hintedLocal = remote.extendedProperties?.private?.eutimea_event_id;
       if (!link && hintedLocal && locals.has(hintedLocal)) {
@@ -692,7 +693,7 @@ export async function runGoogleCalendarSync(
               local.updated_at,
             )
             .run();
-          // Uma edição local concorrente vence: não avançamos o link sobre dado que não aplicamos.
+          // A concurrent local edit wins: we do not advance the link over data we did not apply.
           if ((changed.meta.changes ?? 0) > 0) {
             await env.DB.prepare(
               `UPDATE google_calendar_event_links SET google_etag = ?1, local_synced_at = ?2,
@@ -706,7 +707,7 @@ export async function runGoogleCalendarSync(
       }
     }
 
-    // Estado atual depois do pull: envia criações, edições locais e tombstones que não vieram no delta.
+    // Current state after the pull: sends creations, local edits and tombstones that did not come in the delta.
     const [freshEvents, freshLinks] = await env.DB.batch<EventRow | LinkRow>([
       env.DB.prepare("SELECT * FROM agenda_events WHERE user_id = ?1 AND source_id = ?2").bind(
         userId,
@@ -799,7 +800,7 @@ export async function runGoogleCalendarSync(
   return result;
 }
 
-/** Cron: mantém mudanças feitas no Google chegando mesmo quando a pessoa não abriu o app. */
+/** Cron: keeps changes made in Google arriving even when the person has not opened the app. */
 export async function runAllGoogleCalendarSyncs(env: Env): Promise<void> {
   if (!googleCalendarConfigured(env)) return;
   const rows = await env.DB.prepare(

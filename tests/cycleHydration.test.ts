@@ -10,7 +10,7 @@ import type { CycleSyncDocument, CycleSyncPage, CycleSyncPull, CycleSyncOperatio
 
 Object.defineProperty(globalThis, "navigator", { configurable: true, value: {} });
 
-describe("ROTINA-001: hidratação autorizada de atividades e ocorrências", () => {
+describe("ROTINA-001: authorized hydration of activities and occurrences", () => {
   let h: Harness, owner: TestUser, member: TestUser, stranger: TestUser;
   beforeAll(async () => {
     h = await makeHarness({ CONTENT_KEK: Buffer.alloc(32, 27).toString("base64") });
@@ -125,7 +125,7 @@ describe("ROTINA-001: hidratação autorizada de atividades e ocorrências", () 
       ).results,
     };
   }
-  it("cursor anterior ao convite recebe itens, três marcas e tombstones; desfazer/refazer usa a versão recebida e a mesma chave", async () => {
+  it("a cursor older than the invite receives items, three checks and tombstones; undo/redo uses the received version and the same key", async () => {
     const { source, items, keys } = await fixture(),
       deviceId = randomUUID(),
       t = transport(member, 1);
@@ -204,7 +204,7 @@ describe("ROTINA-001: hidratação autorizada de atividades e ocorrências", () 
     ).toEqual({ n: 1 });
     await store.close();
   }, 60_000);
-  it("legado sem marcador conserva rascunhos, fila 503, dependências e envio congelado após recibo perdido; retry tem um recibo", async () => {
+  it("a legacy without a marker keeps drafts, 503 queue, dependencies and frozen send after a lost receipt; retry has one receipt", async () => {
     const { source, items } = await fixture(),
       deviceId = randomUUID();
     const prior = await request(member, "/cycle/sync/pull", { after: 0, limit: 100 });
@@ -273,7 +273,7 @@ describe("ROTINA-001: hidratação autorizada de atividades e ocorrências", () 
     again.db.close();
     await store.close();
   }, 60_000);
-  it("revogação durante páginas e após hidratação remove acesso e marcador; reentrada recupera itens e marcas", async () => {
+  it("revocation during pages and after hydration removes access and marker; rejoining recovers items and checks", async () => {
     const { source, items, keys } = await fixture(),
       t = transport(member, 1),
       deviceId = randomUUID();
@@ -317,7 +317,7 @@ describe("ROTINA-001: hidratação autorizada de atividades e ocorrências", () 
     expect((await store.sources()).find((s) => s.id === source.id)?.items).toHaveLength(4);
     await store.close();
   }, 60_000);
-  it("interrupção e reabertura repetem a leitura sem resetar cursor; revisões além do limite chegam no delta seguinte", async () => {
+  it("interruption and reopening repeat the read without resetting the cursor; revisions beyond the limit arrive in the next delta", async () => {
     const { source, items, keys } = await fixture(),
       t = transport(member, 1),
       deviceId = randomUUID();
@@ -376,7 +376,7 @@ describe("ROTINA-001: hidratação autorizada de atividades e ocorrências", () 
     expect(t.calls.some((q) => q.after >= bound && q.until === undefined)).toBe(true);
     await store.close();
   }, 60_000);
-  it("dono mantém dados; terceiro não recebe conteúdo nem escreve; fonte não-cycle fica fora", async () => {
+  it("the owner keeps data; a third party receives no content and writes nothing; a non-cycle source stays out", async () => {
     const { source, items } = await fixture(),
       own = await openCycleLocal({ userId: owner.id, deviceId: randomUUID(), transport: transport(owner).value });
     await own.sync();
@@ -412,7 +412,7 @@ describe("ROTINA-001: hidratação autorizada de atividades e ocorrências", () 
     expect((await s.sources()).some((value) => value.id === nonCycle.id)).toBe(false);
     await s.close();
   }, 60_000);
-  it("revisão concorrente continua em conflito e recuperação compartilhada conserva intenção, sucessora e recibos", async () => {
+  it("a concurrent revision stays in conflict and shared recovery keeps intent, successor and receipts", async () => {
     const { source, keys } = await fixture();
     await grant(source.id);
     const t = transport(member),

@@ -1,4 +1,4 @@
-/* Faixa no fluxo do documento (nunca fixa): empurra o conteúdo em vez de cobrir navegação. */
+/* Strip in the document flow (never fixed): pushes the content instead of covering navigation. */
 .banner {
   display: flex;
   align-items: center;

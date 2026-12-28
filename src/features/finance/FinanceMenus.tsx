@@ -36,7 +36,7 @@ function useFinanceMenu(aberto: boolean, fechar: () => void) {
     };
   }, [aberto, fechar]);
   const escolher = (acao: () => void) => {
-    // O item será desmontado. O diálogo deve capturar o botão permanente como retorno de foco.
+    // The item will be unmounted. The dialog must capture the permanent button as focus return.
     ref.current?.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')?.focus();
     fechar();
     acao();

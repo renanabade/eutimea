@@ -23,7 +23,7 @@
   margin: 0.55rem 0 0;
   line-height: 1.5;
 }
-/* Abas do Progresso: Sequência, Amigos, Estatísticas. O desenho vem de components/tabs.module.css. */
+/* Progress tabs: Streak, Friends, Statistics. The design comes from components/tabs.module.css. */
 .tabs {
   margin: var(--space-4) 0;
 }
@@ -47,7 +47,7 @@
   background: var(--material-surface);
   box-shadow: var(--shadow-card);
 }
-/* Progresso: a sequência no topo, depois Estatísticas e Histórico, cada bloco com o seu título. */
+/* Progress: the streak at the top, then Statistics and History, each block with its title. */
 .blockTitle {
   margin: var(--space-6) 0 0;
   font-family: var(--font-display);
@@ -259,7 +259,7 @@
   opacity: 0.5;
 }
 
-/* Intensidade (mês e ano): quatro degraus do acento sobre o fundo, e um anel no dia com o Ritmo completo. */
+/* Intensity (month and year): four accent steps over the background, and a ring on days with the full Rhythm. */
 .monthDay[data-level="0"],
 .year i[data-level="0"],
 .legend i[data-level="0"] {
@@ -375,7 +375,7 @@
   margin-left: var(--space-3);
 }
 
-/* Barras horizontais */
+/* Horizontal bars */
 .bars {
   display: grid;
   gap: 0.55rem;
@@ -425,7 +425,7 @@
   margin-top: 0;
 }
 
-/* Práticas */
+/* Practices */
 .habits {
   display: grid;
   margin: 0;
@@ -523,7 +523,7 @@
   max-width: 40rem;
 }
 
-/* Versão compacta (onboarding): cabe numa coluna estreita, sem depender da largura da tela. */
+/* Compact version (onboarding): fits a narrow column, without depending on screen width. */
 .compact {
   display: grid;
   gap: var(--space-4);
@@ -602,14 +602,14 @@
   }
 }
 
-/* Nome da ferramenta como atalho para a tela dela. */
+/* Tool name as a shortcut to its screen. */
 .barLink {
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-/* Padrões da rotina: cartões curtos; a prévia sem Premium é um esqueleto borrado, sem dado real. */
+/* Routine patterns: short cards; the preview without Premium is a blurred skeleton, with no real data. */
 .insights {
   margin: var(--space-5) 0 var(--space-5);
 }

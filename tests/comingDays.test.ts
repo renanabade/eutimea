@@ -1,4 +1,4 @@
-// tests/comingDays.test.ts — "Próximos dias": o que entra, até quando, e com a mesma chave da página de origem.
+// tests/comingDays.test.ts: "Próximos dias": what gets in, until when, and with the same key as the source page.
 import { describe, expect, it } from "vitest";
 import { comingCandidates, getItemsForDate } from "../shared/engines";
 import type { Source, SourceItem } from "../shared/types";
@@ -8,8 +8,8 @@ const item = (id: string, payload: Record<string, unknown>, hidden = false) =>
 const day = new Date(2026, 11, 27);
 const ids = (source: Source, items: SourceItem[]) => comingCandidates(source, items, day).map((line) => line.item_id);
 
-describe("próximos dias", () => {
-  it("tarefa entra pelo prazo, de amanhã até 14 dias", () => {
+describe("coming days", () => {
+  it("a task enters by its due date, from tomorrow up to 14 days", () => {
     const tasks = { id: "t", type: "tasks", hidden: false, config: {} } as unknown as Source;
     expect(
       ids(tasks, [
@@ -27,7 +27,7 @@ describe("próximos dias", () => {
     ).toEqual(["amanha", "limite", "para-depois"]);
   });
 
-  it("Estudos entra só com prova ou entrega, pelo período da data da prova", () => {
+  it("Studies enters only with an exam or assignment, by the period of the exam date", () => {
     const planner = {
       id: "p",
       type: "planner",
@@ -51,7 +51,7 @@ describe("próximos dias", () => {
       item("sem-disciplina", { date: "2027-01-05", exam: true }),
     ];
     expect(ids(planner, items)).toEqual(["prova", "proximo-semestre", "sem-disciplina"]);
-    // Entregar antes vale para o próprio dia: a chave é a mesma que o Hoje usa quando a data chega.
+    // Handing in early counts for the day itself: the key is the same Today uses when the date arrives.
     expect(comingCandidates(planner, items, day)[0]!.source_key).toBe(
       getItemsForDate(planner, items, new Date(2026, 11, 29))[0]!.source_key,
     );

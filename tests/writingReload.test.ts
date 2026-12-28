@@ -70,7 +70,7 @@ afterEach(async () => {
   vi.clearAllMocks();
 });
 
-it("adota título e corpo local hidratados antes da edição e salva usando o corpo recuperado", async () => {
+it("adopts the hydrated local title and body before editing and saves using the recovered body", async () => {
   io.pages = [{ ...page, title: "Título local recuperado", body: "Corpo local recuperado" }];
   await act(async () => root.render(createElement(WritingPage)));
   expect(host.querySelector("textarea")!.value).toBe("Título local recuperado");
@@ -82,7 +82,7 @@ it("adota título e corpo local hidratados antes da edição e salva usando o co
   expect(io.checkpoint).toHaveBeenCalledWith({ title: "Título editado", body: "Corpo local recuperado" });
 });
 
-it("não adota dados recebidos depois de digitar, inclusive após confirmação da própria escrita", async () => {
+it("does not adopt received data after typing, including after confirmation of its own write", async () => {
   const saved = deferred();
   io.checkpoint.mockReturnValueOnce(saved.promise);
   await act(async () => editTitle("Título em edição"));
@@ -97,7 +97,7 @@ it("não adota dados recebidos depois de digitar, inclusive após confirmação 
   expect(host.querySelector(".wr-doc")!.textContent).toBe("Corpo sintético");
 });
 
-it("protege a primeira tecla imediatamente e só libera após confirmar a última edição", async () => {
+it("protects the first keystroke immediately and releases only after confirming the last edit", async () => {
   const first = deferred(),
     last = deferred();
   io.checkpoint.mockReturnValueOnce(first.promise).mockReturnValueOnce(last.promise);
@@ -113,7 +113,7 @@ it("protege a primeira tecla imediatamente e só libera após confirmar a últim
   expect(reload()).toBe(false);
 });
 
-it("mantém a proteção após falha local e libera quando a edição seguinte salva", async () => {
+it("keeps the protection after a local failure and releases it when the next edit saves", async () => {
   const failed = deferred(),
     next = deferred();
   io.checkpoint.mockReturnValueOnce(failed.promise).mockReturnValueOnce(next.promise);

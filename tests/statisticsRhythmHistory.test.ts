@@ -13,7 +13,7 @@ beforeAll(async () => {
   h = await makeHarness({ CONTENT_KEK });
   owner = await h.createUser("History owner");
   other = await h.createUser("History other");
-  // As marcas são de dias passados: a conta existe desde antes deles (dia anterior à conta é recusado).
+  // The checks are from past days: the account has existed since before them (a day before the account is refused).
   await h.db
     .prepare("UPDATE users SET created_at = '2020-01-01 00:00:00' WHERE id IN (?1, ?2)")
     .bind(owner.id, other.id)

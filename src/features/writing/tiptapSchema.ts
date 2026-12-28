@@ -1,11 +1,11 @@
-// src/features/writing/tiptapSchema.ts — o schema do Caderno. Único lugar do app que monta a
-// lista de extensões do Tiptap, pra `tiptapBridge.ts` (puro) e o `Editor` usarem exatamente o
-// MESMO schema — divergir os dois reintroduziria o problema que a troca de motor existe pra
-// matar: estrutura que passa num lado e quebra no outro.
+// src/features/writing/tiptapSchema.ts: the Notebook schema. The only place in the app that builds the list of
+// Tiptap extensions, so that `tiptapBridge.ts` (pure) and `Editor` use exactly the SAME schema: diverging the two
+// would reintroduce the problem the engine switch exists to kill: structure that passes on one side and breaks on
+// the other.
 //
-// Cada node/mark aqui tem correspondência 1:1 com um `kind`/campo de `richtext.ts` (Block/Inline).
-// Nada a mais: Underline, por exemplo, o StarterKit liga por padrão e nosso modelo não tem —
-// desligado de propósito, senão o schema aceitaria uma marca que a ponte não sabe salvar.
+// Each node/mark here has a 1:1 correspondence with a `kind`/field of `richtext.ts` (Block/Inline). Nothing more:
+// Underline, for example, StarterKit turns on by default and our model does not have it: turned off on purpose,
+// otherwise the schema would accept a mark the bridge cannot save.
 
 import { getSchema, mergeAttributes, Node } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
@@ -13,8 +13,10 @@ import TaskItem from "@tiptap/extension-task-item";
 import TaskList from "@tiptap/extension-task-list";
 import { PAGE_GLYPH_PATHS } from "./PageGlyph";
 
-/** Um atalho para outra página do próprio Caderno. O conteúdo salvo guarda só o ID: o rótulo é
- * resolvido pela tela que abriu o Caderno, portanto renomear a filha não exige regravar cada mãe. */
+/**
+ * A shortcut to another page of the Notebook itself. The saved content stores only the ID: the label is resolved by
+ * the screen that opened the Notebook, so renaming the child does not require rewriting every parent.
+ */
 export const PageReference = Node.create({
   name: "pageReference",
   group: "block",
@@ -66,8 +68,10 @@ export const PageReference = Node.create({
   },
 });
 
-/** Imagem privada do Caderno (CONTRACTS §20): o documento guarda só o id; a imagem vem do Worker,
- *  com o acesso da página. Sem `src` arbitrário: colar uma imagem externa não cria este nó. */
+/**
+ * Private Notebook image (CONTRACTS §20): the document stores only the id; the image comes from the Worker, with
+ * the page's access. No arbitrary `src`: pasting an external image does not create this node.
+ */
 export const NoteImage = Node.create({
   name: "noteImage",
   group: "block",
@@ -102,43 +106,45 @@ export const NoteImage = Node.create({
 
 export const TIPTAP_EXTENSIONS = [
   StarterKit.configure({
-    underline: false, // sem par no Inline (bold/em/strike/code/href) — não inventar capacidade
-    heading: { levels: [1, 2, 3] }, // mdToBlocks só entende #/##/### (CONTRACTS: 3 níveis)
+    underline: false, // no counterpart in Inline (bold/em/strike/code/href): do not invent capability
+    heading: { levels: [1, 2, 3] }, // mdToBlocks only understands #/##/### (CONTRACTS: 3 levels)
     link: {
-      openOnClick: false, // navegação é decisão da UI, não do schema
-      autolink: false, // autolink duplicaria a regra de URL solta que já mora em richtext.ts
+      openOnClick: false, // navigation is a UI decision, not the schema's
+      autolink: false, // autolink would duplicate the bare URL rule that already lives in richtext.ts
       defaultProtocol: "https",
     },
-    // O StarterKit v3 liga isto por padrão: se o documento termina em título, lista, citação ou
-    // bloco de código, ele GRAVA um parágrafo vazio no fim assim que a superfície recebe o foco.
-    // A intenção é boa (um lugar pra clicar e continuar escrevendo), mas o efeito medido é ruim:
-    // (1) é uma mudança de comportamento que ninguém pediu — hoje, em produção, abrir uma página
-    // e clicar nela não muda uma vírgula do texto; (2) o parágrafo é uma EDIÇÃO de verdade, então
-    // o autosave grava e o `updated_at` sobe: a página passa a aparecer no topo de "as mexidas por
-    // último" (o buscador do Caderno e a Prateleira de Áreas) por ter sido apenas LIDA. O app
-    // mentindo sobre o que a pessoa fez é pior do que a falta do atalho. Se o "clicar embaixo pra
-    // continuar" for desejado, é decisão de UI — entra pela porta da Fase 2, julgada em tela.
+    // StarterKit v3 turns this on by default: if the document ends in a heading, list, quote or code block, it
+    // WRITES an empty paragraph at the end as soon as the surface receives focus. The intention is good (a place to
+    // click and keep writing), but the measured effect is bad: (1) it is a behavior change nobody asked for: today,
+    // in production, opening a page and clicking it does not change a comma of the text; (2) the paragraph is a
+    // real EDIT, so autosave writes and `updated_at` goes up: the page starts appearing at the top of "recently
+    // edited" (the Notebook search and the Areas shelf) for having only been READ. An app lying about what the
+    // person did is worse than lacking the shortcut. If "click below to continue" is wanted, it is a UI decision:
+    // it comes in through the Phase 2 door, judged on screen.
     trailingNode: false,
   }),
   TaskList,
-  TaskItem.configure({ nested: false }), // nosso Block "li" não tem nível — ver tiptapBridge.ts
+  TaskItem.configure({ nested: false }), // our Block "li" has no level: see tiptapBridge.ts
   PageReference,
   NoteImage,
 ];
 
-/** Schema puro (prosemirror-model), sem EditorView e sem DOM — o que permite validar estrutura em
- *  teste Node comum, sem happy-dom. */
+/**
+ * Pure schema (prosemirror-model), without EditorView and without DOM, which allows validating structure in a plain
+ * Node test, without happy-dom.
+ */
 export const tiptapSchema = getSchema(TIPTAP_EXTENSIONS);
 
-/** A validação de verdade. ARMADILHA MEDIDA: `schema.nodeFromJSON(json)` sozinho NÃO valida a
- *  expressão de conteúdo do node — ele só reconstrói a árvore a partir do JSON, aceitando
- *  quietamente um `<blockquote>` com TEXTO solto dentro (sem `<paragraph>`), que o schema declara
- *  como `block+`. Quem valida é `.check()`, chamado à parte. Sem este helper, escrever
- *  `nodeFromJSON(doc)` num `try/catch` "prova" que o schema aceitou uma estrutura que ele na
- *  verdade nunca examinou — foi o que aconteceu na primeira versão do teste desta ponte: 57 casos
- *  verdes que não provavam nada sobre estrutura, só sobre parsing de JSON. */
+/**
+ * The real validation. MEASURED TRAP: `schema.nodeFromJSON(json)` alone does NOT validate the node's content
+ * expression: it only rebuilds the tree from the JSON, quietly accepting a `<blockquote>` with loose TEXT inside
+ * (without `<paragraph>`), which the schema declares as `block+`. What validates is `.check()`, called separately.
+ * Without this helper, writing `nodeFromJSON(doc)` in a `try/catch` "proves" the schema accepted a structure it
+ * actually never examined: that is what happened in the first version of this bridge's test: 57 green cases that
+ * proved nothing about structure, only about JSON parsing.
+ */
 export function parseAndValidate(doc: unknown) {
   const node = tiptapSchema.nodeFromJSON(doc);
-  node.check(); // lança Error se algum node não bater com o content-expression do schema
+  node.check(); // throws Error if any node does not match the schema's content expression
   return node;
 }

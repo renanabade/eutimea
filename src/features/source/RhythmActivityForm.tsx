@@ -33,7 +33,7 @@ export function RhythmActivityForm({
   suggestions = [],
   everyDay = false,
 }: {
-  /** Começa com todos os dias escolhidos: no primeiro hábito, um toque a menos até criar. */
+  /** Starts with all days selected: for the first habit, one tap less until creating. */
   everyDay?: boolean;
   onAdd: (draft: ActivityDraft) => Promise<ActivityReceipt>;
   onConfirmed?: (receipt: ActivityReceipt) => void;
@@ -62,7 +62,7 @@ export function RhythmActivityForm({
   const [failed, setFailed] = useState(false);
   const busy = useRef(false);
   const week = weekdayOrderFrom(useWeekStart());
-  // No primeiro hábito (Hoje e Ritmo vazios, já marcado para todo dia) os dias e o horário ficam recolhidos numa linha.
+  // On the first habit (Today and Rhythm empty, already set to every day) days and time are collapsed into one row.
   const compactDays = !!everyDay;
   const submit = async () => {
     if (!ready || !draft.title.trim() || !draft.days.length || busy.current) return;

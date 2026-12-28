@@ -27,9 +27,11 @@ import java.time.ZoneId
 
 /**
  * The device's own reminders, built from the widget snapshot so they work with the app closed:
- * rhythm reminders at each practice's "Lembrar às", tasks at their time on their day, the day summary (counts only),
+ * rhythm reminders at each practice's "Lembrar às", tasks at their time on their day, the day summary (counts
+ * only),
  * check-ins in the morning, afternoon and evening naming the next open practice of that period, a note
- * when the day is complete, and a ladder of notices after days away that stops by itself. Calendar reminders stay with the app's LocalNotifications (nativeNotifications.ts).
+ * when the day is complete, and a ladder of notices after days away that stops by itself. Calendar reminders stay
+ * with the app's LocalNotifications (nativeNotifications.ts).
  * Every alarm checks the snapshot again when it fires: a practice marked anywhere stays silent.
  */
 object Notifier {
@@ -221,9 +223,9 @@ object Notifier {
         val first = open.first()
         val n = open.size
         val streak = snapshot.rhythm?.streak?.current ?: 0
-        // Sequência da conta em risco (ARCHITECTURE §13): à noite, com o dia ainda sem crédito, o
-        // aviso diz isso no lugar do check-in; não soma outro. Uma marca feita depois do retrato
-        // (widget, notificação) conta como crédito.
+        // Account streak at risk (ARCHITECTURE §13): in the evening, with the day still uncredited, the
+        // notice says so in place of the check-in; it does not add another. A check made after the snapshot
+        // (widget, notification) counts as credit.
         val credited = snapshot.accountCreditedOn(day) || snapshot.rhythmOn(day).orEmpty().any { it.done }
         val (title, text) = if (period == "noite" && snapshot.accountStreak >= 1 && !credited) {
             snapshot.fill("riskTitle", "n" to snapshot.accountStreak) to snapshot.fill("riskBody", "practice" to first.title)

@@ -1,4 +1,4 @@
-/* picker: estilos com dono explícito; hooks de tema preservados. */
+/* picker: styles with an explicit owner; theme hooks preserved. */
 
 :where(.page):where(:global([data-source-type="picker"])) :global(.src-picker) {
   display: flex;

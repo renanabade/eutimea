@@ -1,21 +1,19 @@
-// worker/auth/password.ts — hash de senha com PBKDF2 (Web Crypto, disponível no Workers).
-// Sem dependência nativa (bcrypt não roda no workerd). Formato armazenado em
-// auth_identities.secret: `pbkdf2$<iters>$<saltB64>$<hashB64>`.
+// worker/auth/password.ts: password hash with PBKDF2 (Web Crypto, available in Workers). No native dependency
+// (bcrypt does not run on workerd). Format stored in auth_identities.secret: `pbkdf2$<iters>$<saltB64>$<hashB64>`.
 
-// PBKDF2-HMAC-SHA256. O workerd (Cloudflare Workers) TRAVA em 100k iterações — pedir mais
-// lança NotSupportedError em RUNTIME na produção (o miniflare local aceita 600k, o que
-// mascarava o bug: registro passava no dev e dava 500 no deploy). 100k é o TETO da
-// plataforma pra PBKDF2 (abaixo dos 600k da OWASP; pra mais custo é trocar de KDF, NUNCA
-// subir este número — subir re-quebra o registro em produção). O custo fica gravado em
-// cada hash, então verify é por-hash e senhas de custo diferente ainda verificam
-// (needsRehash re-hasheia no próximo login).
+// PBKDF2-HMAC-SHA256. workerd (Cloudflare Workers) CAPS at 100k iterations: asking for more throws
+// NotSupportedError at RUNTIME in production (local miniflare accepts 600k, which hid the bug: registration passed
+// in dev and gave 500 on deploy). 100k is the platform CEILING for PBKDF2 (below OWASP's 600k; for more cost,
+// switch KDF, NEVER raise this number, raising it breaks registration in production again). The cost is stored in
+// each hash, so verify is per hash and passwords with a different cost still verify (needsRehash rehashes on the
+// next login).
 const ITERATIONS = 100_000;
 const KEY_LEN = 32; // bytes
 const HASH = "SHA-256";
 
-// Hash "fantasma" com o custo atual. Rodar um verify contra ele quando o e-mail não
-// existe iguala o tempo de resposta e não vaza existência de conta por latência
-// (timing enumeration). Valores aleatórios fixos — nunca correspondem a senha alguma.
+// "Phantom" hash with the current cost. Running a verify against it when the email does not exist equalizes
+// response time and does not leak account existence through latency (timing enumeration). Fixed random values: they
+// never match any password.
 export const DUMMY_SECRET = "pbkdf2$100000$05THsHw82xjkFQOQ1nbjjg==$2kMqr7rTV+tKg60Ky83gssuRRA6fRna4N1U8xDuk/Bo=";
 
 function toB64(buf: ArrayBuffer): string {
@@ -36,7 +34,7 @@ export async function hashPassword(password: string): Promise<string> {
   return `pbkdf2$${ITERATIONS}$${toB64(salt.buffer)}$${toB64(hash)}`;
 }
 
-/** Comparação em tempo ~constante para o hash derivado. */
+/** ~Constant-time comparison for the derived hash. */
 export async function verifyPassword(password: string, stored: string): Promise<boolean> {
   const parts = stored.split("$");
   if (parts.length !== 4 || parts[0] !== "pbkdf2") return false;
@@ -50,7 +48,7 @@ export async function verifyPassword(password: string, stored: string): Promise<
   return diff === 0;
 }
 
-/** Hash desatualizado (formato inválido ou custo abaixo do atual) → re-hashear no login. */
+/** Outdated hash (invalid format or cost below the current one): rehash on login. */
 export function needsRehash(stored: string): boolean {
   const parts = stored.split("$");
   return parts.length !== 4 || parts[0] !== "pbkdf2" || Number(parts[1]) < ITERATIONS;

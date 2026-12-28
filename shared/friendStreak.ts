@@ -1,9 +1,9 @@
-// shared/friendStreak.ts — A SEQUÊNCIA JUNTOS (ARCHITECTURE.md §13), como a Friend Streak do
-// Duolingo: dias seguidos em que os dois contaram o dia. Núcleo puro.
+// shared/friendStreak.ts: THE SHARED STREAK (ARCHITECTURE.md §13), like Duolingo's Friend Streak:
+// consecutive days on which both counted the day. Pure core.
 //
-// A regra: conta para trás a partir de ontem (hoje entra se os dois já contaram; hoje aberto não
-// quebra). Um dia em que algum dos dois não contou encerra a sequência juntos, mesmo que seja
-// descanso de um deles: a sequência juntos é um combinado diário, mais estrita que a de cada um.
+// The rule: count backwards from yesterday (today counts if both already counted; an open today does not
+// break it). A day on which either of the two did not count ends the shared streak, even if it is a rest
+// day for one of them: the shared streak is a daily agreement, stricter than each person's own.
 
 function shiftDay(day: string, amount: number): string {
   const date = new Date(`${day}T12:00:00Z`);

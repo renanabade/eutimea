@@ -1,15 +1,15 @@
-// tests/d1Conformance.test.ts — o D1 rápido dos testes tem que se comportar como o D1 de verdade.
+// tests/d1Conformance.test.ts: the tests' fast D1 must behave like the real D1.
 //
-// O harness passou a rodar sobre `node:sqlite` porque cada query pelo Miniflare custava ~56ms de
-// transporte entre processos — não de SQL. É um atalho legítimo e é também o tipo de atalho que
-// destrói a confiança na suíte inteira se ele mentir em algum detalhe.
+// The harness moved to run on `node:sqlite` because each query through Miniflare cost ~56ms of transport between
+// processes, not of SQL. It is a legitimate shortcut and also the kind that destroys trust in the whole suite if it
+// lies in some detail.
 //
-// Então a MESMA bateria roda nos dois motores e os resultados são comparados. O que se compara não
-// é "passou": é o valor devolvido, o tipo do valor, a contagem de mudanças, o que acontece quando
-// dá erro e se um lote falho desfaz o que já tinha gravado.
+// So the SAME battery runs on both engines and the results are compared. What is compared is not "it passed": it is
+// the returned value, the value type, the change count, what happens on error and whether a failed batch undoes
+// what it had written.
 //
-// Se divergir, o certo é consertar o adaptador — ou, se não der, apagar o atalho. Nunca afrouxar
-// esta comparação. `EUT_TEST_D1=miniflare` devolve o D1 real para qualquer suíte.
+// If they diverge, the right thing is to fix the adapter, or, if that fails, delete the shortcut. Never loosen this
+// comparison. `EUT_TEST_D1=miniflare` returns the real D1 for any suite.
 
 import { describe, expect, it } from "vitest";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
@@ -36,7 +36,7 @@ CREATE TABLE filho (id TEXT PRIMARY KEY, pai TEXT NOT NULL REFERENCES pais(id) O
 CREATE UNIQUE INDEX filho_valor ON filho(valor);
 `;
 
-/** A bateria: tudo que o worker faz com o D1, e os cantos onde um adaptador costuma mentir. */
+/** The battery: everything the worker does with D1, and the corners where an adapter usually lies. */
 async function bateria(db: any) {
   const passos: Record<string, unknown> = {};
   const capturar = async (nome: string, f: () => Promise<unknown>) => {
@@ -64,7 +64,7 @@ async function bateria(db: any) {
   await capturar("all.ordenado", () => db.prepare("SELECT id, nome, n, r, nulo FROM pais ORDER BY id").all());
   await capturar("all.vazio", () => db.prepare("SELECT * FROM pais WHERE 0").all());
 
-  // tipos: inteiro grande, real, NULL e o 0/1 que faz as vezes de booleano
+  // types: large integer, real, NULL and the 0/1 standing in for boolean
   await capturar("tipos", () =>
     db.prepare("SELECT 9007199254740991 AS grande, 1.25 AS real_, NULL AS nada, 1 AS verdade, 0 AS falso").first(),
   );
@@ -75,7 +75,7 @@ async function bateria(db: any) {
   );
   await capturar("delete.changes", () => db.prepare("DELETE FROM pais WHERE id = ?").bind("p2").run());
 
-  // erros: NOT NULL, UNIQUE e chave estrangeira precisam falhar dos DOIS lados
+  // errors: NOT NULL, UNIQUE and foreign key must fail on BOTH sides
   await capturar("erro.notNull", () => db.prepare("INSERT INTO pais (id, nome) VALUES (?, NULL)").bind("p3").run());
   await capturar("erro.fk", () => db.prepare("INSERT INTO filho (id, pai) VALUES (?, ?)").bind("f1", "fantasma").run());
   await capturar("insert.filho", () =>
@@ -86,7 +86,7 @@ async function bateria(db: any) {
   );
   await capturar("erro.undefined", async () => db.prepare("SELECT ?").bind(undefined).first());
 
-  // batch: resultado por statement, e ATOMICIDADE quando um deles falha
+  // batch: result per statement, and ATOMICITY when one of them fails
   await capturar("batch.ok", () =>
     db.batch([
       db.prepare("INSERT INTO pais (id, nome) VALUES (?, ?)").bind("b1", "B1"),
@@ -100,10 +100,10 @@ async function bateria(db: any) {
       db.prepare("INSERT INTO pais (id, nome) VALUES (?, NULL)").bind("b3"),
     ]),
   );
-  // o b2 do lote falho NÃO pode ter sobrado
+  // the failed batch's b2 must NOT have been left behind
   await capturar("batch.rollback", () => db.prepare("SELECT id FROM pais WHERE id IN ('b1','b2') ORDER BY id").all());
 
-  // cascade de FK, que é o que o app usa para não deixar órfão
+  // FK cascade, which the app uses to avoid orphans
   await capturar("cascade", async () => {
     await db.prepare("DELETE FROM pais WHERE id = ?").bind("p1").run();
     return db.prepare("SELECT count(*) AS n FROM filho").first();
@@ -112,8 +112,10 @@ async function bateria(db: any) {
   return passos;
 }
 
-/** `meta` traz duração e contadores de leitura que variam por execução e por motor; o que precisa
- *  bater é `changes`. `last_row_id` também varia (o adaptador usa rowid; o D1 nem sempre expõe). */
+/**
+ * `meta` brings duration and read counters that vary per run and per engine; what must match is `changes`.
+ * `last_row_id` also varies (the adapter uses rowid; D1 does not always expose it).
+ */
 function comparavel(v: unknown): unknown {
   if (Array.isArray(v)) return v.map(comparavel);
   if (v && typeof v === "object") {
@@ -126,7 +128,7 @@ function comparavel(v: unknown): unknown {
       };
     }
     if ("ERRO" in o) {
-      // a mensagem exata difere entre motores; o que importa é a CLASSE do erro
+      // the exact message differs between engines; what matters is the CLASS of the error
       const m = String(o.ERRO);
       const classe = /NOT NULL/i.test(m)
         ? "NOT NULL"
@@ -144,8 +146,8 @@ function comparavel(v: unknown): unknown {
   return v;
 }
 
-describe("D1 dos testes · o atalho tem que se comportar como o real", () => {
-  it("a mesma bateria produz os mesmos resultados no Miniflare e no node:sqlite", async () => {
+describe("test D1 · the shortcut must behave like the real one", () => {
+  it("the same battery produces the same results on Miniflare and node:sqlite", async () => {
     const real = await bateria(await d1Real());
     const rapido = await bateria(new D1SobreSqlite() as any);
 
@@ -156,7 +158,7 @@ describe("D1 dos testes · o atalho tem que se comportar como o real", () => {
     }
   }, 180_000);
 
-  it("os tipos voltam iguais — número é número, nulo é nulo", async () => {
+  it("types come back equal: number is number, null is null", async () => {
     const real = await bateria(await d1Real());
     const rapido = await bateria(new D1SobreSqlite() as any);
     const tiposDe = (v: any) =>
@@ -166,23 +168,20 @@ describe("D1 dos testes · o atalho tem que se comportar como o real", () => {
   }, 180_000);
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Concorrência, isolamento e rollback.
+// Concurrency, isolation and rollback.
 //
-// A bateria acima roda uma operação por vez, e por isso deixou passar um defeito real: o `batch`
-// do adaptador abria a transação e então dava `await` a cada instrução do lote. O `await` cede o
-// event loop, então um segundo `batch` entrava no `BEGIN` com a transação do primeiro ainda
-// aberta. Medido, dois lotes simultâneos de duas linhas cada:
+// The battery above runs one operation at a time, and so let a real defect through: the adapter's `batch` opened
+// the transaction and then `await`ed each statement of the batch. The `await` yields the event loop, so a second
+// `batch` entered `BEGIN` with the first's transaction still open. Measured, two simultaneous batches of two rows
+// each:
 //
-//   node:sqlite  → 1 aceito, 1 rejeitado ("cannot start a transaction within a transaction"),
-//                  2 linhas no fim
-//   Miniflare    → 2 aceitos, 4 linhas no fim
+//   node:sqlite → 1 accepted, 1 rejected ("cannot start a transaction within a transaction"),
+//                  2 rows at the end
+//   Miniflare → 2 accepted, 4 rows at the end
 //
-// Isso é defeito do ambiente de testes, não do produto — mas é exatamente o tipo de divergência que
-// tornaria a suíte rápida inútil como evidência para os fluxos de sincronização, que são feitos de
-// escrita concorrente. A reprodução vivia só em `qa-artifacts/` (pasta ignorada pelo Git); mora
-// aqui agora.
-// ─────────────────────────────────────────────────────────────────────────────
+// That is a test environment defect, not a product one, but it is exactly the kind of divergence that would make
+// the fast suite useless as evidence for the sync flows, which are made of concurrent writes. The reproduction
+// lived only in `qa-artifacts/` (a folder ignored by Git); it lives here now.
 
 async function bateriaConcorrente(db: any) {
   const passos: Record<string, unknown> = {};
@@ -194,33 +193,33 @@ async function bateriaConcorrente(db: any) {
       db.prepare("INSERT INTO lote (id, n) VALUES (?, 2)").bind(b),
     ]);
 
-  // dois lotes disparados juntos: os dois têm que entrar inteiros
+  // two batches fired together: both must get in whole
   const dois = await Promise.allSettled([lote("a", "b"), lote("c", "d")]);
   passos["dois lotes simultâneos"] = dois.map((r) => r.status);
   passos["linhas depois deles"] = (await db.prepare("SELECT id FROM lote ORDER BY id").all()).results;
 
-  // um lote que falha no meio não pode levar o lote vizinho junto
+  // a batch failing midway cannot take the neighboring batch with it
   const misto = await Promise.allSettled([
     lote("e", "f"),
     db.batch([
       db.prepare("INSERT INTO lote (id, n) VALUES (?, 1)").bind("g"),
-      db.prepare("INSERT INTO lote (id, n) VALUES (?, 2)").bind("e"), // colide: PRIMARY KEY
+      db.prepare("INSERT INTO lote (id, n) VALUES (?, 2)").bind("e"), // collides: PRIMARY KEY
     ]),
     lote("h", "i"),
   ]);
   passos["lote do meio falha"] = misto.map((r) => r.status);
-  // 'g' não pode ter sobrado, e os lotes vizinhos não podem ter sido desfeitos
+  // 'g' must not be left, and the neighboring batches must not have been undone
   passos["linhas no fim"] = (await db.prepare("SELECT id FROM lote ORDER BY id").all()).results;
 
-  // escrita simples concorrendo com um lote continua valendo
+  // a simple write competing with a batch still counts
   await Promise.all([db.prepare("INSERT INTO lote (id, n) VALUES ('j', 9)").run(), lote("k", "l")]);
   passos["solta + lote"] = await db.prepare("SELECT count(*) AS n FROM lote").first();
 
   return passos;
 }
 
-describe("D1 dos testes · concorrência, isolamento e rollback", () => {
-  it("dois lotes simultâneos se comportam igual nos dois motores", async () => {
+describe("test D1 · concurrency, isolation and rollback", () => {
+  it("two simultaneous batches behave the same on both engines", async () => {
     const real = await bateriaConcorrente(await d1Real());
     const rapido = await bateriaConcorrente(new D1SobreSqlite() as any);
     for (const k of Object.keys(real)) {
@@ -229,21 +228,18 @@ describe("D1 dos testes · concorrência, isolamento e rollback", () => {
   }, 180_000);
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Encerramento do harness.
+// Harness shutdown.
 //
-// Este caso existe por um defeito que só o D1 REAL mostrava, e que derrubou 99 arquivos de teste
-// com os testes passando e o teardown falhando: o `db` do Miniflare é um stub para o processo
-// workerd, e depois de `mf.dispose()` ele fica ENVENENADO. Tocar em qualquer propriedade dele —
-// inclusive perguntar se existe um `close` — lança. Uma versão do `dispose` do harness fazia
-// `await mf.dispose()` e só então `db.close?.()`.
+// This case exists because of a defect only the REAL D1 showed, which took down 99 test files with the tests
+// passing and teardown failing: Miniflare's `db` is a stub for the workerd process, and after `mf.dispose()` it is
+// POISONED. Touching any property of it, including asking whether a `close` exists, throws. One version of the
+// harness `dispose` did `await mf.dispose()` and only then `db.close?.()`.
 //
-// O motor rápido nunca chega perto disso: ele não tem stub nenhum. É o tipo de divergência que
-// justifica o portão do D1 real existir.
-// ─────────────────────────────────────────────────────────────────────────────
+// The fast engine never gets close to this: it has no stub. It is the kind of divergence that justifies the real D1
+// gate existing.
 
-describe("harness · encerrar não pode explodir", () => {
-  it("o stub do Miniflare fica envenenado depois do dispose — tocar nele lança", async () => {
+describe("harness · shutting down must not blow up", () => {
+  it("the Miniflare stub is poisoned after dispose: touching it throws", async () => {
     const mf = new Miniflare(
       convertV4MiniflareOptions({
         workers: [
@@ -259,19 +255,19 @@ describe("harness · encerrar não pode explodir", () => {
     await db.exec("CREATE TABLE t (a INT);");
     await mf.dispose();
 
-    // não é paranoia: é o comportamento que derrubou os 99 arquivos
+    // not paranoia: it is the behavior that took down the 99 files
     expect(() => db.close?.()).toThrow(/poisoned/i);
   }, 60_000);
 
-  it("o adaptador local fecha sem reclamar, e fechar duas vezes não quebra", () => {
+  it("the local adapter closes without complaint, and closing twice does not break", () => {
     const db = new D1SobreSqlite();
     db.close();
     expect(() => db.close()).not.toThrow();
   });
 
-  it("dispose do harness real termina limpo no motor em uso", async () => {
-    // roda sob os DOIS portões: `npm test` cobre o SQLite, `npm run test:d1` cobre o Miniflare.
-    // É o mesmo teste; o que muda é quem responde por baixo.
+  it("disposing the real harness finishes cleanly on the engine in use", async () => {
+    // runs under BOTH gates: `npm test` covers SQLite, `npm run test:d1` covers Miniflare. It is the same test;
+    // what changes is who answers underneath.
     const { makeHarness } = await import("./helpers/worker");
     const h = await makeHarness();
     await expect(h.dispose()).resolves.toBeUndefined();

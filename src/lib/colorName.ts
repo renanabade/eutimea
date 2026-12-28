@@ -1,5 +1,5 @@
-// Nome da cor para leitor de tela (#90 B12). As cores das Áreas e calendários são tokens
-// (`--cat-1`…`--cat-7`) cujo tom muda com o tema; o nome sai da cor resolvida agora, não do token.
+// Color name for screen readers (#90 B12). Area and calendar colors are tokens (`--cat-1`…`--cat-7`) whose tone
+// changes with the theme; the name comes from the color resolved now, not from the token.
 export type ColorNameKey = "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "purple" | "pink" | "gray";
 
 function rgbOf(value: string): [number, number, number] | null {
@@ -18,7 +18,7 @@ function rgbOf(value: string): [number, number, number] | null {
   return rgb ? [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])] : null;
 }
 
-/** Faixa de matiz da cor (hex ou rgb). Pouca saturação vira cinza. */
+/** Hue band of the color (hex or rgb). Low saturation becomes gray. */
 export function colorNameKey(value: string): ColorNameKey | null {
   const rgb = rgbOf(value);
   if (!rgb) return null;
@@ -48,7 +48,7 @@ export function colorNameKey(value: string): ColorNameKey | null {
                 : "pink";
 }
 
-/** Resolve `var(--token)` no documento e devolve a chave do nome. */
+/** Resolves `var(--token)` in the document and returns the name key. */
 export function resolvedColorNameKey(color: string): ColorNameKey | null {
   if (typeof document === "undefined") return null;
   const token = /^var\((--[\w-]+)\)$/.exec(color)?.[1];
@@ -56,7 +56,7 @@ export function resolvedColorNameKey(color: string): ColorNameKey | null {
   return colorNameKey(value);
 }
 
-/** "Cor 3, verde": a posição continua e o nome vem da cor do tema atual. */
+/** "Color 3, green": the position stays and the name comes from the current theme's color. */
 export function swatchLabel(t: (key: string) => string, color: string, index: number): string {
   const name = resolvedColorNameKey(color);
   return `${t("areas.color")} ${index + 1}${name ? `, ${t(`color.${name}`)}` : ""}`;

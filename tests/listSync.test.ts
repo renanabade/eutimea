@@ -2,9 +2,9 @@ import { afterAll, describe, expect, it } from "vitest";
 import { makeHarness, type Harness, type TestUser } from "./helpers/worker";
 import { randomUUID } from "node:crypto";
 
-describe("protocolo dedicado da Lista do dia", () => {
+describe("dedicated protocol for the daily List", () => {
   let h: Harness, user: TestUser;
-  it("é idempotente, detecta conflito e não aceita chave fora do contrato diário", async () => {
+  it("is idempotent, detects conflicts and does not accept a key outside the daily contract", async () => {
     h = await makeHarness();
     user = await h.createUser("Lista sync");
     const source = (

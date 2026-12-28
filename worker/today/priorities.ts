@@ -1,5 +1,5 @@
-// worker/today/priorities.ts — a operação de domínio das prioridades do dia (shared/todayPriorities.ts).
-// Identidade sempre da sessão; cada chave precisa apontar para uma fonte que a pessoa acessa.
+// worker/today/priorities.ts: the domain operation for the day's priorities (shared/todayPriorities.ts). Identity
+// always from the session; each key must point to a source the person has access to.
 import { parseKey } from "../../shared/keys";
 import type { TodayPriorities } from "../../shared/todayPriorities";
 import { sourceAccess } from "../lib/access";
@@ -33,7 +33,7 @@ export async function saveTodayPriorities(
     }
     if (!(await sourceAccess(db, sourceId, userId))) return { ok: false, error: "not_found" };
   }
-  // A mais nova vence; uma escolha antiga que chega depois (fila offline) não desfaz a nova.
+  // The newest wins; an old choice that arrives later (offline queue) does not undo the new one.
   const row = await db
     .prepare(
       `INSERT INTO today_priorities(user_id, local_date, keys_json, client_updated_at) VALUES (?1, ?2, ?3, ?4)

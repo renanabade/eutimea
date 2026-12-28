@@ -271,7 +271,7 @@ it("shares background and pagehide with in-flight creation and flushes the lates
   await ack(1);
   expect(server).toHaveLength(1);
   expect(server[0]!.body).toBe("Saída");
-  // visibilitychange = fetch comum (confirmação); pagehide/unload = keepalive.
+  // visibilitychange = ordinary fetch (confirmation); pagehide/unload = keepalive.
   expect(requests.some((r) => r.body.keepalive === true)).toBe(true);
   expect(requests.some((r) => r.body.remote === true)).toBe(true);
 });

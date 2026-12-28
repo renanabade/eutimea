@@ -1,7 +1,7 @@
-// src/components/GlobalSearch.tsx — busca em todo o app (Ctrl/⌘K, barra lateral ou lupa do celular).
-// Procura só no que o cliente já tem decifrado: destinos do app, fontes, Áreas e itens das fontes
-// (Caderno e Leitura saíram na reforma, shared/retiredTools.ts). Nada vai ao servidor e
-// nenhum texto da pessoa passa por t(). Abrir um resultado só navega; não grava nada.
+// src/components/GlobalSearch.tsx: app-wide search (Ctrl/⌘K, sidebar or the mobile magnifier). Searches only what
+// the client already has decrypted: app destinations, sources, Areas and source items (Notebook and Reading were
+// removed in the redesign, shared/retiredTools.ts). Nothing goes to the server and no text written by the person
+// goes through t(). Opening a result only navigates; it writes nothing.
 
 import { displaySourceTitle } from "@/lib/sourceTitle";
 import { useDeferredValue, useEffect, useId, useMemo, useState } from "react";
@@ -29,12 +29,15 @@ interface Result {
 const PER_GROUP = 6;
 const GROUPS: Group[] = ["go", "places", "items"];
 
-/** Texto secundário só quando diz algo além do título ("Compras" sob "Mercado", não "Estudos" sob "Estudos"). */
+/**
+ * Secondary text only when it says something beyond the title ("Shopping" under "Market", not "Studies" under
+ * "Studies").
+ */
 function distinct(detail: string, title: string): string | undefined {
   return foldSimple(detail.trim()) === foldSimple(title.trim()) ? undefined : detail;
 }
 
-/** 0 = começa com o termo (por palavra), 1 = contém, -1 = não casa. */
+/** 0 = starts with the term (by word), 1 = contains, -1 = no match. */
 function rank(text: string, folded: string): number {
   const value = foldSimple(text);
   const at = value.indexOf(folded);
@@ -42,7 +45,7 @@ function rank(text: string, folded: string): number {
   return at === 0 || /\s/.test(value[at - 1] ?? "") ? 0 : 1;
 }
 
-/** Atalho global e montagem: a camada só carrega dados enquanto está aberta. */
+/** Global shortcut and mounting: the layer only loads data while open. */
 export function GlobalSearch() {
   const open = useUIStore((s) => s.searchOpen);
   const setOpen = useUIStore((s) => s.setSearchOpen);
@@ -61,7 +64,7 @@ export function GlobalSearch() {
 
 function SearchDialog({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
-  // O atalho de teclado só vale onde há teclado e mouse; no celular a dica não diz nada.
+  // The keyboard shortcut only applies where there is a keyboard and mouse; on mobile the hint says nothing.
   const hasKeyboard = useMediaQuery("(hover: hover) and (pointer: fine)");
   const navigate = useNavigate();
   const ref = useModalA11y<HTMLDivElement>(onClose);
@@ -150,7 +153,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
         .sort((a, b) => a.score - b.score || a.title.localeCompare(b.title))
         .slice(0, PER_GROUP),
     );
-    // `go` muda a cada render, mas só depende da navegação.
+    // `go` changes on every render, but depends only on navigation.
   }, [deferred, sources, categories, t]);
 
   useEffect(() => {

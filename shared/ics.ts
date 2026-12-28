@@ -1,6 +1,6 @@
-// shared/ics.ts — leitura e escrita do subconjunto interoperável de iCalendar usado pela Agenda.
-// A Agenda guarda tempo de parede local (CONTRACTS §7). Instantes UTC/TZID de um arquivo externo
-// são convertidos para o fuso da conta; valores "flutuantes" continuam com a hora escrita no ICS.
+// shared/ics.ts: reading and writing of the interoperable iCalendar subset used by the Calendar.
+// The Calendar stores local wall-clock time (CONTRACTS §7). UTC/TZID instants from an external file
+// are converted to the account's time zone; "floating" values keep the time written in the ICS.
 
 import type { RecurrenceInput } from "./schemas";
 import { formatRrule, parseRrule, type Recurrence } from "./recurrence";
@@ -14,7 +14,7 @@ export type IcsIssueCode =
 
 export interface IcsModification {
   original_date: string;
-  /** Dia novo, quando a ocorrência foi movida (DTSTART diferente do RECURRENCE-ID). */
+  /** New day, when the occurrence was moved (DTSTART different from RECURRENCE-ID). */
   date?: string;
   title: string;
   start_time: string | null;
@@ -36,9 +36,9 @@ export interface ParsedIcsEvent {
   exclusions: string[];
   modifications: IcsModification[];
   issues: IcsIssueCode[];
-  /** lembrete lido do VALARM, aproximado pra escolha mais próxima. null = o evento não tinha. */
+  /** reminder read from VALARM, rounded to the nearest choice. null = the event had none. */
   remind_days: RemindDays | null;
-  /** STATUS:CANCELLED no mestre: a série inteira foi cancelada na origem. */
+  /** STATUS:CANCELLED on the master: the whole series was cancelled at the source. */
   cancelled?: true;
 }
 
@@ -53,32 +53,29 @@ export interface IcsExportEvent {
   recurrence: RecurrenceInput | null;
   exclusions?: string[];
   modifications?: IcsModification[];
-  /** lembrete: antecedência em dias (VALARM/TRIGGER). Ausente/null = evento sem lembrete. */
+  /** reminder: lead time in days (VALARM/TRIGGER). Absent/null = event without reminder. */
   remind_days?: RemindDays | null;
   /**
-   * Fuso IANA em que a hora foi escrita (`agenda_events.time_zone`). Ausente/null = o evento é
-   * flutuante e sai sem TZID — o caso dos eventos legados, que o CONTRACTS §7 manda não
-   * reinterpretar. Dia inteiro nunca leva fuso.
+   * IANA time zone the time was written in (`agenda_events.time_zone`). Absent/null = the event is
+   * floating and goes out without TZID: the case of legacy events, which CONTRACTS §7 says not to
+   * reinterpret. All-day never carries a time zone.
    */
   time_zone?: string | null;
 }
 
-// ---------------------------------------------------------------------------
-// VALARM — o lembrete no formato que Google/Apple/Outlook falam entre si (RFC 5545).
+// VALARM: the reminder in the format Google/Apple/Outlook speak to each other (RFC 5545).
 //
-// Guardar o lembrete como VALARM (e não numa extensão X- nossa) é o que faz ele SOBREVIVER à
-// mudança de app: exporta daqui e o lembrete chega lá; volta de lá e chega aqui.
+// Storing the reminder as VALARM (and not in an X- extension of ours) is what makes it SURVIVE a
+// change of app: export from here and the reminder arrives there; come back from there and it arrives here.
 //
-// O que NÃO atravessa: a hora do disparo. O eutimea manda o e-mail de manhã no fuso da conta,
-// enquanto o TRIGGER do padrão é um deslocamento a partir do início do evento. Então o que
-// viaja é a ANTECEDÊNCIA EM DIAS, e um alarme alheio de "15 minutos antes" chega aqui como
-// "no dia" — a escolha mais próxima do que se pode honrar. Aproximar e dizer que aproxima é
-// melhor do que fingir precisão que o produto não tem.
-// ---------------------------------------------------------------------------
+// What does NOT cross over: the firing time. eutimea sends the email in the morning in the account's time
+// zone, while the standard TRIGGER is an offset from the event start. So what travels is the LEAD TIME IN
+// DAYS, and someone else's "15 minutes before" alarm arrives here as "on the day", the closest choice that
+// can be honored. Approximating and saying so is better than faking precision the product does not have.
 
 const DURATION_RE = /^([+-])?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/i;
 
-/** Segundos de antecedência de um TRIGGER. Negativo = DEPOIS do início (não vira lembrete). */
+/** Lead seconds of a TRIGGER. Negative = AFTER the start (does not become a reminder). */
 function triggerLeadSeconds(value: string): number | null {
   const m = DURATION_RE.exec(value.trim());
   if (!m) return null;
@@ -89,21 +86,21 @@ function triggerLeadSeconds(value: string): number | null {
     Number(h ?? 0) * 3_600 +
     Number(min ?? 0) * 60 +
     Number(s ?? 0);
-  // "-P1D" = um dia ANTES (antecedência positiva pra nós); "P1D" = depois do início.
+  // "-P1D" = one day BEFORE (positive lead for us); "P1D" = after the start.
   return sign === "-" ? total : -total;
 }
 
-/** TRIGGER → a escolha mais próxima que o produto oferece (0/1/2 dias), ou null se não serve. */
+/** TRIGGER → the nearest choice the product offers (0/1/2 days), or null if none fits. */
 export function remindDaysFromTrigger(value: string | null | undefined): RemindDays | null {
   if (!value) return null;
   const lead = triggerLeadSeconds(value);
-  if (lead === null || lead < 0) return null; // alarme depois do início: não é lembrete daqui
-  if (lead < 12 * 3_600) return 0; // até 12 h antes ≈ "no dia"
+  if (lead === null || lead < 0) return null; // alarm after the start: not a reminder here
+  if (lead < 12 * 3_600) return 0; // up to 12 h before ≈ "on the day"
   if (lead < 36 * 3_600) return 1;
-  return 2; // qualquer coisa mais longe entra no maior que oferecemos
+  return 2; // anything further goes into the largest we offer
 }
 
-/** A antecedência escolhida no formato TRIGGER. "No dia" vira o gatilho do próprio início. */
+/** The chosen lead time in TRIGGER format. "On the day" becomes the trigger at the start itself. */
 export function triggerFromRemindDays(days: RemindDays): string {
   return days === 0 ? "-PT0S" : `-P${days}D`;
 }
@@ -184,7 +181,7 @@ function formattedParts(date: Date, timeZone: string): { date: string; time: str
   return { date: `${get("year")}-${get("month")}-${get("day")}`, time: `${get("hour")}:${get("minute")}` };
 }
 
-/** Converte uma hora civil em `sourceZone` num instante. A iteração cobre offsets e horário de verão. */
+/** Converts a civil time in `sourceZone` into an instant. The iteration covers offsets and daylight saving time. */
 function zonedLocalToInstant(y: number, mo: number, d: number, h: number, mi: number, sourceZone: string): Date {
   const wanted = Date.UTC(y, mo - 1, d, h, mi);
   let instant = wanted;
@@ -222,7 +219,7 @@ function parseDateValue(
     try {
       return { ...formattedParts(zonedLocalToInstant(y, mo, d, h, mi, sourceZone), targetTimeZone), allDay: false };
     } catch {
-      /* TZID desconhecido: preserva o tempo de parede abaixo. */
+      /* Unknown TZID: preserves the wall time below. */
     }
   }
   return { date: `${ys}-${mos}-${ds}`, time: `${hs}:${mis}`, allDay: false };
@@ -266,10 +263,10 @@ function baseFromRaw(raw: RawEvent, targetTimeZone: string): ParsedIcsEvent {
   if (!title) issues.push("missing_title");
   if (!start) issues.push("invalid_start");
   if (!supported) issues.push("unsupported_recurrence");
-  // Um DTEND em outra data nem sempre é evento de vários dias. São DOIS casos legítimos:
-  //   • dia inteiro, onde o DTEND do RFC é EXCLUSIVO (termina no dia seguinte por definição);
-  //   • evento com horário que atravessa a meia-noite, ex. 23:00 → 00:30 do dia seguinte.
-  // O resto continua fora: sem coluna de data-fim, o produto não representa mais que ~24h.
+  // A DTEND on another date is not always a multi-day event. There are TWO legitimate cases:
+  //   • all day, where the RFC DTEND is EXCLUSIVE (ends the next day by definition);
+  //   • timed event crossing midnight, e.g. 23:00 → 00:30 the next day.
+  // The rest stays out: without an end-date column, the product cannot represent more than ~24h.
   if (start && end && end.date !== start.date) {
     const nextDay = end.date === addIsoDays(start.date, 1);
     const allDayRange = start.allDay && end.allDay && nextDay;
@@ -296,9 +293,9 @@ function baseFromRaw(raw: RawEvent, targetTimeZone: string): ParsedIcsEvent {
     modifications: [],
     issues,
     ...(prop(raw, "STATUS")?.value.toUpperCase() === "CANCELLED" ? { cancelled: true as const } : {}),
-    // O leitor de VEVENT não abre sub-blocos, então as linhas do VALARM chegam como props do
-    // próprio evento — o TRIGGER é achado direto. Só o PRIMEIRO conta: o produto tem um
-    // lembrete por evento, e um .ics com três alarmes não vira três e-mails aqui.
+    // The VEVENT reader does not open sub-blocks, so the VALARM lines arrive as props of the
+    // event itself: the TRIGGER is found directly. Only the FIRST counts: the product has one
+    // reminder per event, and an .ics with three alarms does not become three emails here.
     remind_days: remindDaysFromTrigger(prop(raw, "TRIGGER")?.value),
   };
 }
@@ -358,15 +355,15 @@ function recurrenceLine(recurrence: RecurrenceInput): string {
 }
 
 /**
- * O parâmetro TZID que acompanha DTSTART/DTEND/EXDATE/RECURRENCE-ID de um evento com horário.
+ * The TZID parameter that accompanies DTSTART/DTEND/EXDATE/RECURRENCE-ID of a timed event.
  *
- * Sem ele, o valor é "hora flutuante" (RFC 5545 §3.3.5): cada cliente lê no fuso de quem abre, e
- * o compromisso muda de hora ao atravessar a fronteira. Era o que o eutimea exportava — o tipo
- * nem carregava o fuso, então todo evento saía flutuante.
+ * Without it, the value is "floating time" (RFC 5545 §3.3.5): each client reads it in the zone of whoever
+ * opens it, and the appointment changes time when crossing a border. That is what eutimea exported: the type
+ * did not even carry the zone, so every event went out floating.
  *
- * As QUATRO propriedades precisam do MESMO parâmetro. EXDATE e RECURRENCE-ID identificam uma
- * ocorrência por igualdade com o DTSTART expandido; se uma leva TZID e a outra não, o cliente não
- * casa as duas e a exclusão vira uma ocorrência fantasma que ninguém consegue apagar.
+ * All FOUR properties need the SAME parameter. EXDATE and RECURRENCE-ID identify an
+ * occurrence by equality with the expanded DTSTART; if one carries TZID and the other does not, the client
+ * cannot match them and the exclusion becomes a ghost occurrence nobody can delete.
  */
 function tzidParam(timeZone: string | null | undefined): string {
   return timeZone ? `;TZID=${timeZone}` : "";
@@ -382,9 +379,9 @@ function dateLines(
     ];
   const tz = tzidParam(event.time_zone);
   const lines = [`DTSTART${tz}:${compactDateTime(event.date, event.start_time ?? "00:00")}`];
-  // O DTEND cai no dia SEGUINTE quando o evento atravessa a meia-noite. Usar `event.date` fixo
-  // aqui mandava um evento 21:00→06:00 terminando às 06:00 do MESMO dia, ou seja, quinze horas
-  // antes de começar — o leitor do outro lado corrige na marra ou descarta.
+  // DTEND falls on the NEXT day when the event crosses midnight. Using a fixed `event.date`
+  // here sent a 21:00→06:00 event ending at 06:00 of the SAME day, that is, fifteen hours
+  // before starting: the reader on the other side fixes it by force or discards it.
   if (event.end_time) {
     lines.push(
       `DTEND${tz}:${compactDateTime(endDateOf(event.date, event.start_time, event.end_time), event.end_time)}`,
@@ -409,14 +406,14 @@ export function serializeIcs(
     "PRODID:-//eutimea//Agenda//EN",
     "CALSCALE:GREGORIAN",
     `X-WR-CALNAME:${escapeText(calendarName)}`,
-    // Link de assinatura (#75): o app do outro lado busca de novo a cada hora.
+    // Subscription link (#75): the app on the other side fetches it again every hour.
     ...(options.feed ? ["REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H"] : []),
   ];
 
-  // Todo TZID usado no arquivo EXIGE seu VTIMEZONE (RFC 5545 §3.2.19): não existe "referenciar
-  // pelo nome IANA e deixar o cliente resolver". Emitir TZID pelado seria pior do que a hora
-  // flutuante de antes — cliente estrito cai em UTC e a hora fica errada em SILÊNCIO. Os blocos
-  // vêm antes dos VEVENT, que é onde todo leitor espera achá-los.
+  // Every TZID used in the file REQUIRES its VTIMEZONE (RFC 5545 §3.2.19): there is no "reference
+  // by IANA name and let the client resolve it". Emitting a bare TZID would be worse than the previous
+  // floating time: a strict client falls back to UTC and the time is SILENTLY wrong. The blocks come
+  // before the VEVENTs, which is where every reader expects them.
   const zones = [
     ...new Set(events.filter((event) => !event.all_day && event.time_zone).map((event) => event.time_zone!)),
   ].sort();
@@ -426,8 +423,8 @@ export function serializeIcs(
       .map((date) => Number(date.slice(0, 4)))
       .filter((year) => Number.isInteger(year) && year > 1900);
     const fromYear = Math.min(now.getUTCFullYear(), ...years);
-    // Margem à frente porque série sem `until` é expandida pelo cliente indefinidamente: sem
-    // observância cobrindo o futuro, ele fica sem regra na próxima virada de horário de verão.
+    // Margin ahead because a series without `until` is expanded by the client indefinitely: without
+    // an observance covering the future, it has no rule at the next daylight saving transition.
     const toYear = Math.max(now.getUTCFullYear(), ...years) + 5;
     for (const zone of zones) {
       const block = vtimezoneBlock(zone, fromYear, toYear);
@@ -451,9 +448,9 @@ export function serializeIcs(
           `EXDATE${tzidParam(event.time_zone)}:${event.exclusions.map((date) => compactDateTime(date, event.start_time ?? "00:00")).join(",")}`,
         );
     }
-    // VALARM por último dentro do VEVENT (ordem que os leitores esperam). DISPLAY em vez de
-    // EMAIL: o e-mail é COISA NOSSA, feita pelo cron com o endereço da conta; anunciar ACTION
-    // EMAIL exigiria ATTENDEE e faria o outro app tentar mandar e-mail no nosso lugar.
+    // VALARM last inside VEVENT (the order readers expect). DISPLAY instead of
+    // EMAIL: the email is OURS, done by the cron with the account's address; announcing ACTION
+    // EMAIL would require ATTENDEE and make the other app try to send email in our place.
     if (event.remind_days != null) {
       lines.push(
         "BEGIN:VALARM",
@@ -472,7 +469,7 @@ export function serializeIcs(
         event.all_day
           ? `RECURRENCE-ID;VALUE=DATE:${compactDate(modification.original_date)}`
           : `RECURRENCE-ID${tzidParam(event.time_zone)}:${compactDateTime(modification.original_date, event.start_time ?? "00:00")}`,
-        // a ocorrência modificada herda o fuso da SÉRIE: é a mesma hora de parede, num dia só
+        // the modified occurrence inherits the SERIES time zone: it is the same wall-clock time, on one day only
         `SUMMARY:${escapeText(modification.title)}`,
         ...dateLines({
           ...modification,

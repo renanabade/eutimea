@@ -1,5 +1,5 @@
-// shared/schemas.ts — Zod para TODO body de API (ARCHITECTURE §3).
-// Mutações são ESTREITAS (CONTRACTS §10): nada de "gravar o estado inteiro".
+// shared/schemas.ts: Zod for EVERY API body (ARCHITECTURE §3).
+// Mutations are NARROW (CONTRACTS §10): no "save the whole state".
 
 import { z } from "zod";
 import { isoDateStr } from "./dateSchema";
@@ -26,11 +26,10 @@ export const sourceTypeSchema = z.enum([
   "shopping",
 ]);
 
-// --- lista de compras (payload do item) ----------------------------------------------
-// Item da lista: `title` é o nome do produto (DADO do usuário, CONTRACTS §8). O payload guarda
-// preço e quantidade — também DADO, nunca i18n. Regras (travadas com o autor 2026-07-06):
-// preço ≥ 0 (aceita centavos) e quantidade INTEIRA ≥ 1. Tetos em shared/limits.ts barram
-// estouro/abuso do campo. O worker valida isto quando a fonte é `shopping`.
+// --- shopping list (item payload) ---
+// List item: `title` is the product name (user DATA, CONTRACTS §8). The payload stores price and quantity, which
+// are also DATA, never i18n. Rules: price ≥ 0 (cents accepted) and WHOLE quantity ≥ 1. Ceilings in shared/limits.ts
+// stop overflow/abuse of the field. The worker validates this when the source is `shopping`.
 export const shoppingItemPayloadSchema = z.object({
   preco: z.number().min(0).max(SHOPPING_MAX_PRICE),
   qtde: z.number().int().min(1).max(SHOPPING_MAX_QTY),
@@ -39,15 +38,15 @@ export type ShoppingItemPayload = z.infer<typeof shoppingItemPayloadSchema>;
 
 export const occurrenceGranularitySchema = z.enum(["date", "week", "identity"]);
 
-// --- conclusão (o coração) -----------------------------------------------------------
-// Marcar a partir do Today, calendário ou página-fonte escreve a MESMA source_key.
+// --- completion (the heart) ---
+// Checking from Today, calendar or the source page writes the SAME source_key.
 export const toggleCompletionSchema = z.object({
   source_key: z.string().min(1).max(512),
   done: z.boolean(),
 });
 export type ToggleCompletion = z.infer<typeof toggleCompletionSchema>;
 
-// --- segunda flag, ortogonal (reading_list highlight etc.) ---------------------------
+// --- second flag, orthogonal (reading_list highlight etc.) ---
 export const setFlagSchema = z.object({
   source_key: z.string().min(1).max(512),
   flag: z.string().min(1).max(64),
@@ -55,7 +54,7 @@ export const setFlagSchema = z.object({
 });
 export type SetFlag = z.infer<typeof setFlagSchema>;
 
-// --- categorias / pastas -------------------------------------------------------------
+// --- categories / folders ---
 export const createCategorySchema = z.object({
   name: z.string().min(1).max(120),
   parent_id: z.string().nullable().optional(),
@@ -70,9 +69,9 @@ export const updateCategorySchema = patchSchema(createCategorySchema).extend({
 });
 export type UpdateCategory = z.infer<typeof updateCategorySchema>;
 
-// Teto de tamanho dos campos JSON livres (config/payload): impede uma conta autenticada de inflar
-// o D1 com blobs gigantes por linha (até 200 fontes × 500 itens). 16 KB serializado é folgado pra
-// qualquer config real (moment do ritmo, freq, entries de treino…) e barra o abuso de armazenamento.
+// Size ceiling for free JSON fields (config/payload): stops an authenticated account from inflating D1 with giant
+// blobs per row (up to 200 sources × 500 items). 16 KB serialized is ample for any real config (rhythm moment,
+// freq, workout entries…) and blocks storage abuse.
 const boundedJson = z
   .record(z.string(), z.unknown())
   .refine((v) => JSON.stringify(v).length <= 16_384, { message: "payload_too_large" });
@@ -93,7 +92,7 @@ export const updateSourceSchema = patchSchema(createSourceSchema).extend({
   archived: z.boolean().optional(),
   position: z.number().int().optional(),
   hidden: z.boolean().optional(),
-  // mover a fonte entre ROTINAS (perfis): null = Rotina 1 (base); string = uma rotina do usuário.
+  // move the source between ROUTINES (profiles): null = Routine 1 (base); string = one of the user's routines.
   scenario_id: z.string().min(1).max(64).nullable().optional(),
 });
 export type UpdateSource = z.infer<typeof updateSourceSchema>;
@@ -102,7 +101,7 @@ const plannerDisciplineSchema = z.object({
   key: z.string().min(1).max(64),
   label: z.string().min(1).max(80),
   color: z.string().min(1).max(32),
-  // Período (semestre) a que a disciplina pertence; ausente = vale em todos.
+  // Term (semester) the subject belongs to; absent = applies to all.
   period: z.string().min(1).max(64).optional(),
 });
 const plannerDaySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -122,8 +121,10 @@ const plannerClassSchema = z.object({
   room: z.string().max(80),
 });
 
-/** Operações estreitas do config do Estudos. O cliente nunca devolve o blob inteiro; o Worker
- * aplica a intenção sobre a versão mais nova e protege a gravação com config_version. */
+/**
+ * Narrow operations on the Studies config. The client never sends back the whole blob; the Worker applies the
+ * intent over the newest version and protects the write with config_version.
+ */
 export const plannerConfigMutationSchema = z.discriminatedUnion("op", [
   z.object({
     op: z.literal("set_study"),
@@ -141,7 +142,8 @@ export const plannerConfigMutationSchema = z.discriminatedUnion("op", [
     period: z.string().min(1).max(64).nullable().optional(),
   }),
   z.object({ op: z.literal("delete_discipline"), key: z.string().min(1).max(64) }),
-  // adopt_unassigned: as disciplinas ainda sem período entram neste (o primeiro período de quem já tinha Estudos).
+  // adopt_unassigned: subjects still without a term join this one (the first term of someone who already had
+  // Studies).
   z.object({ op: z.literal("add_period"), period: plannerPeriodSchema, adopt_unassigned: z.boolean().optional() }),
   z.object({
     op: z.literal("update_period"),
@@ -174,8 +176,10 @@ const timetableSlotSchema = z.object({
 const timetableCycleDaysSchema = z.union([z.literal(7), z.literal(14), z.literal(21), z.literal(28)]);
 const timetableCycleAnchorSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
-/** Uma grade é capacidade da fonte. Estudos mantém suas operações próprias de matéria;
- * Rotina e a fonte Grade usam estas intenções estreitas sobre o mesmo config. */
+/**
+ * A timetable is a capability of the source. Studies keeps its own subject operations; Routine and the Timetable
+ * source use these narrow intents over the same config.
+ */
 export const timetableConfigMutationSchema = z.discriminatedUnion("op", [
   z.object({ op: z.literal("set_cycle"), days: timetableCycleDaysSchema, anchor: timetableCycleAnchorSchema }),
   z.object({ op: z.literal("add_slot"), slot: timetableSlotSchema }),
@@ -188,7 +192,7 @@ export const timetableConfigMutationSchema = z.discriminatedUnion("op", [
 ]);
 export type TimetableConfigMutation = z.infer<typeof timetableConfigMutationSchema>;
 
-// Cria uma fonte a partir de um template (shared/templates.ts): nasce com estrutura + itens.
+// Creates a source from a template (shared/templates.ts): born with structure + items.
 export const fromTemplateSchema = z.object({
   request_id: z.string().uuid().optional(),
   template_id: z.string().min(1).max(120),
@@ -207,30 +211,30 @@ export const updateItemSchema = z.object({
 });
 export type UpdateItem = z.infer<typeof updateItemSchema>;
 
-// --- itens de fonte (quick-add do híbrido: append na fonte) --------------------------
+// --- source items (hybrid quick-add: append to the source) ---
 export const addItemSchema = z.object({
   request_id: z.string().uuid().optional(),
-  // título pode nascer VAZIO: o "mudar divisão" do treino (N28) cria a sessão NOVA sem nome —
-  // quem treina nomeia depois (mesmo pacto do seed-workout, cujo session.title já é sem min).
-  // Os quick-adds (ritmo/tarefas/compras) seguem barrando vazio no cliente, então nada regride.
+  // title may start EMPTY: the workout "change split" (N28) creates the NEW session without a name; whoever trains
+  // names it later (same pact as seed-workout, whose session.title already has no min). The quick-adds
+  // (rhythm/tasks/shopping) still block empty input on the client, so nothing regresses.
   title: z.string().max(280),
   kind: z.string().max(32).optional(),
-  payload: boundedJson.optional(), // ex: {"moment":"manha"} no ritmo
+  payload: boundedJson.optional(), // e.g. {"moment":"manha"} in the rhythm
   assignee_id: z.string().min(1).max(64).nullable().optional(),
 });
 export type AddItem = z.infer<typeof addItemSchema>;
 
-// Semeadura ATÔMICA + IDEMPOTENTE do treino recém-criado (setup guiado "como você treina?"):
-// todas as sessões + a config final (modo + granularidade) numa transação só, no worker. Repetir
-// a chamada (retry de rede, duplo-clique) NÃO duplica — a guarda é config.setup === "pending".
-// (Antes o cliente fazia um POST por sessão + um PATCH de config: falha no meio + retry duplicava.)
+// ATOMIC + IDEMPOTENT seeding of a newly created workout (guided "how do you train?" setup): all sessions + the
+// final config (mode + granularity) in a single transaction, on the worker. Repeating the call (network retry,
+// double click) does NOT duplicate: the guard is config.setup === "pending". (Before, the client made one POST per
+// session + one config PATCH: a failure midway + retry duplicated.)
 export const seedWorkoutSchema = z.object({
   mode: z.enum(["fixed", "sequence"]),
-  modality: z.string().max(24).optional(), // gym | running | swimming | cycling | team | other — decide o registro
+  modality: z.string().max(24).optional(), // gym | running | swimming | cycling | team | other: decides the log
   sessions: z
     .array(
       z.object({
-        // título pode nascer VAZIO: o setup semeia só a estrutura (as letras), quem treina nomeia depois.
+        // title may start EMPTY: setup seeds only the structure (the letters), whoever trains names them later.
         title: z.string().max(280),
         focus: z.string().max(280).optional(),
         dow: z.array(z.number().int().min(0).max(6)).max(7).optional(),
@@ -240,12 +244,12 @@ export const seedWorkoutSchema = z.object({
 });
 export type SeedWorkout = z.infer<typeof seedWorkoutSchema>;
 
-// --- calendário (agenda) -------------------------------------------------------------
-// Recorrência espelha shared/recurrence.ts (RRULE-like materializada em memória, CONTRACTS §7).
+// --- calendar ---
+// Recurrence mirrors shared/recurrence.ts (RRULE-like, materialized in memory, CONTRACTS §7).
 //
-// Validação REAL, não só de formato (auditoria de Agenda): o regex sozinho aceitava "2026-13-45"
-// e "25:99" — datas/horas impossíveis que viravam eventos corrompidos. Aqui o mês/dia/hora têm
-// que existir de fato; e `end > start` / `until >= início` são conferidos no superRefine.
+// REAL validation, not just format: the regex alone accepted "2026-13-45" and "25:99", impossible dates/times that
+// became corrupted events. Here month/day/time must actually exist; `end > start` / `until >= start` are checked in
+// superRefine.
 function isRealTime(s: string): boolean {
   const m = /^(\d{2}):(\d{2})$/.exec(s);
   if (!m) return false;
@@ -264,7 +268,7 @@ export const recurrenceSchema = z.object({
   byDays: z.array(z.number().int().min(0).max(6)).optional(),
   until: isoDateStr.optional(),
   count: z.number().int().min(1).max(1000).optional(),
-  // Aditivos (#75): regras de .ics e do Google ("2ª terça do mês", "dia 15", "em março").
+  // Additive (#75): rules from .ics and Google ("2nd Tuesday of the month", "day 15", "in March").
   byWeekdayNth: z
     .array(z.object({ day: z.number().int().min(0).max(6), nth: z.number().int().min(-5).max(5) }))
     .max(7)
@@ -300,16 +304,16 @@ export const createEventSchema = z
     all_day: z.boolean().optional(),
     tone: z.string().max(40).nullable().optional(),
     recurrence: recurrenceSchema.nullable().optional(),
-    // lembrete por e-mail: antecedência em dias (0/1/2). null = sem lembrete, que é o normal.
+    // email reminder: lead time in days (0/1/2). null = no reminder, which is the normal case.
     remind_days: z
       .union([z.literal(0), z.literal(1), z.literal(2)])
       .nullable()
       .optional(),
   })
   .superRefine((v, ctx) => {
-    // `end_time < start_time` NÃO é erro: é evento que atravessa a meia-noite (plantão, virada de
-    // ano, show que acaba 00:30). A RFC 5545 §3.6.1 só exige fim posterior ao início no INSTANTE,
-    // nunca na mesma data. O que continua inválido é duração zero — ver shared/eventTime.ts.
+    // `end_time < start_time` is NOT an error: it is an event crossing midnight (night shift, New Year's Eve, a
+    // show ending at 00:30). RFC 5545 §3.6.1 only requires the end to be after the start as an INSTANT, never on
+    // the same date. What remains invalid is zero duration: see shared/eventTime.ts.
     if (!v.all_day && isEmptyRange(v.start_time, v.end_time))
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["end_time"], message: "empty_range" });
     if (v.recurrence?.until && v.recurrence.until < v.date)
@@ -332,7 +336,7 @@ export const updateEventSchema = z
     all_day: z.boolean().optional(),
     tone: z.string().max(40).nullable().optional(),
     recurrence: recurrenceSchema.nullable().optional(),
-    // lembrete por e-mail: antecedência em dias (0/1/2). null = sem lembrete, que é o normal.
+    // email reminder: lead time in days (0/1/2). null = no reminder, which is the normal case.
     remind_days: z
       .union([z.literal(0), z.literal(1), z.literal(2)])
       .nullable()
@@ -346,32 +350,32 @@ export const updateEventSchema = z
   });
 export type UpdateEvent = z.infer<typeof updateEventSchema>;
 
-// Exceção por ocorrência: "este dia" vs "a série". cancel some o dia; modify sobrescreve campos.
+// Per-occurrence exception: "this day" vs "the series". cancel removes the day; modify overrides fields.
 export const createExceptionSchema = z
   .object({
     series_id: z.string().min(1),
     original_date: isoDateStr,
     action: z.enum(["cancel", "modify"]),
-    payload: boundedJson.optional(), // overrides p/ modify (title/time/tone/date)
+    payload: boundedJson.optional(), // overrides for modify (title/time/tone/date)
   })
   .superRefine((v, ctx) => {
-    // A data nova de "Este dia" é um dia válido; o resto do payload segue livre e limitado.
+    // The new date of "This day" must be a valid day; the rest of the payload stays free and bounded.
     const date = (v.payload as { date?: unknown } | undefined)?.date;
     if (date !== undefined && !isoDateStr.safeParse(date).success)
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["payload", "date"], message: "invalid_date" });
   });
 export type CreateException = z.infer<typeof createExceptionSchema>;
 
-// Importar/exportar Agenda: o arquivo sempre volta ao Worker no commit, em vez de confiar na
-// prévia que veio do cliente. Assim seleção e conflitos são recalculados contra o estado atual.
+// Calendar import/export: the file always goes back to the Worker on commit, instead of trusting the preview that
+// came from the client. This way selection and conflicts are recomputed against the current state.
 export const agendaIcsPreviewSchema = z.object({
   source_id: z.string().min(1),
   content: z.string().min(1).max(2_000_000),
 });
 export type AgendaIcsPreviewInput = z.infer<typeof agendaIcsPreviewSchema>;
 
-// O link público que a pessoa cola. O crivo de host/esquema mora em shared/calendarLink.ts —
-// aqui só se garante que é texto de tamanho de endereço, e não um arquivo disfarçado de URL.
+// The public link the person pastes. The host/scheme filter lives in shared/calendarLink.ts; here we only ensure it
+// is text of address size, not a file disguised as a URL.
 export const agendaIcsFetchSchema = z.object({
   source_id: z.string().min(1),
   url: z.string().min(1).max(2048),
@@ -400,14 +404,13 @@ export const agendaIcsExportSchema = z
   });
 export type AgendaIcsExportInput = z.infer<typeof agendaIcsExportSchema>;
 
-// --- Assistente de Rotina -------------------------------------------------------------
-// O histórico completo pertence à conversa persistida. O servidor ainda limita a oito mensagens
-// o contexto de cada inferência; IDs de usuário não fazem parte do contrato recebido do cliente.
-// Teto de uma mensagem: cabe uma lista longa colada de uma vez (uma biblioteca de ~300 livros),
-// não um livro inteiro. O limite antigo (4 mil) cortava a colagem de 80 livros SEM AVISO — o
-// navegador apenas descarta o excedente do `maxLength`, então a pessoa via a lista chegar pela
-// metade e não tinha como saber por quê. O histórico acompanha: ele recebe de volta a mensagem
-// que a pessoa acabou de mandar, e um teto menor lá derrubaria o turno seguinte com 400.
+// --- Routine Assistant ---
+// The full history belongs to the persisted conversation. The server still limits the context of each inference to
+// eight messages; user IDs are not part of the contract received from the client. Ceiling of one message: fits a
+// long list pasted at once (a library of ~300 books), not a whole book. The old limit (4 thousand) cut a paste of
+// 80 books WITHOUT WARNING: the browser just drops whatever exceeds `maxLength`, so the person saw the list arrive
+// halved and had no way to know why. The history follows along: it receives back the message the person just sent,
+// and a lower ceiling there would break the next turn with a 400.
 export const ASSISTANT_MESSAGE_MAX_LENGTH = 12_000;
 
 export const assistantChatSchema = z.object({
@@ -424,14 +427,14 @@ export const assistantChatSchema = z.object({
     )
     .max(8)
     .default([]),
-  // Contexto de leitura do aparelho: serve apenas para projetar "hoje" e nunca atualiza a conta.
+  // Device reading context: only used to project "today" and never updates the account.
   viewer_tz: z.string().trim().min(1).max(64).refine(isValidTimeZone, "invalid_time_zone").optional(),
-  // Idioma da chrome atual: ancora a resposta, mas não altera dados nem preferências da conta.
+  // Language of the current chrome: anchors the response, but does not change account data or preferences.
   locale: z.string().trim().min(2).max(16).optional(),
 });
 export type AssistantChatInput = z.infer<typeof assistantChatSchema>;
 
-// --- "Escrever": árvore pasta→página (migrations/0004) -------------------------------
+// --- "Writing": folder→page tree (migrations/0004) ---
 export const noteKindSchema = z.enum(["folder", "page"]);
 
 export const createNotePageSchema = z.object({
@@ -444,10 +447,10 @@ export const createNotePageSchema = z.object({
 });
 export type CreateNotePage = z.infer<typeof createNotePageSchema>;
 
-// Autosave manda `body`; renomear manda `title`; mover/ordenar manda parent_id/position.
-// Cifra (0019): os campos _enc viajam ao lado do claro — durante a migração os dois coexistem
-// na linha, e o `enc` só vira 1 no commit (depois do round-trip verificado). Tetos maiores que
-// os do claro por causa da expansão de base64 (ver nota em "cifra em repouso" abaixo).
+// Autosave sends `body`; renaming sends `title`; moving/reordering sends parent_id/position. Encryption (0019): the
+// _enc fields travel alongside the plaintext: during the migration both coexist in the row, and `enc` only becomes
+// 1 on commit (after the verified round-trip). Ceilings larger than the plaintext ones because of base64 expansion
+// (see the note in "encryption at rest" below).
 export const updateNotePageSchema = z.object({
   category_id: z.string().min(1).max(64).nullable().optional(),
   source_id: z.string().min(1).max(64).nullable().optional(),
@@ -460,12 +463,12 @@ export const updateNotePageSchema = z.object({
 });
 export type UpdateNotePage = z.infer<typeof updateNotePageSchema>;
 
-// --- cifra em repouso, fase 1 (migrations/0019) --------------------------------------
-// O worker guarda e devolve BLOBS: envelope da master key (embrulhada por senha e por recovery
-// code) e chave de escopo embrulhada pela MK. Ele nunca decifra nada — por isso os limites são
-// de TAMANHO, não de forma. Ciphertext em base64 infla (~×1,37 sobre bytes, e bytes podem ser
-// ×2–4 sobre chars em UTF-8): os campos _enc precisam de teto próprio, MUITO maior que o claro.
-const envelopeString = z.string().min(1).max(4000); // JSON v1 (kdf+iv+ct) folgado
+// --- encryption at rest, phase 1 (migrations/0019) ---
+// The worker stores and returns BLOBS: the master key envelope (wrapped by password and by recovery code) and the
+// scope key wrapped by the MK. It never decrypts anything, so the limits are on SIZE, not shape. Base64 ciphertext
+// inflates (~×1.37 over bytes, and bytes can be ×2–4 over chars in UTF-8): the _enc fields need their own ceiling,
+// MUCH larger than the plaintext one.
+const envelopeString = z.string().min(1).max(4000); // JSON v1 (kdf+iv+ct) with slack
 
 export const putUserKeysSchema = z.object({
   mk_wrapped_pw: envelopeString,
@@ -473,23 +476,22 @@ export const putUserKeysSchema = z.object({
 });
 export type PutUserKeys = z.infer<typeof putUserKeysSchema>;
 
-// estado da conta: 'off' (claro), 'migrating' (claro e cifrado coexistem), 'on' (só cifrado)
+// account state: 'off' (plaintext), 'migrating' (plaintext and encrypted coexist), 'on' (encrypted only)
 export const encStateSchema = z.enum(["off", "migrating", "on"]);
 export type EncState = z.infer<typeof encStateSchema>;
 
 export const putEncStateSchema = z.object({ enc_state: encStateSchema });
 
 export const putContentKeySchema = z.object({
-  scope: z.string().min(1).max(80), // fase 1: "notes"; futuro: "source:<id>"
+  scope: z.string().min(1).max(80), // phase 1: "notes"; future: "source:<id>"
   wrapped_key: envelopeString,
 });
 export type PutContentKey = z.infer<typeof putContentKeySchema>;
 
-// POST /writing/enc/commit — CAS por hash do texto claro (CHECKLIST_CIFRA, falha #10). O cliente
-// manda, por página, o hash do claro que ele CIFROU; o worker só apaga o claro daquela linha se o
-// hash bater com o que está gravado NESTE instante — ver shared/plainHash.ts pro porquê. Hex de
-// SHA-256 (32 bytes) = sempre 64 chars; teto do array acompanha LIMITS.notePages (não dá pra pedir
-// mais páginas do que uma conta pode ter).
+// POST /writing/enc/commit: CAS by hash of the plaintext (CHECKLIST_CIFRA, failure #10). The client sends, per
+// page, the hash of the plaintext it ENCRYPTED; the worker only erases that row's plaintext if the hash matches
+// what is stored at THIS instant: see shared/plainHash.ts for why. SHA-256 hex (32 bytes) = always 64 chars; the
+// array ceiling follows LIMITS.notePages (you cannot ask for more pages than an account can have).
 export const encCommitSchema = z.object({
   pages: z
     .array(
@@ -508,7 +510,7 @@ export type EncCommit = z.infer<typeof encCommitSchema>;
 export { CURRENCY_CODES, currencySchema } from "./currency";
 export type { Currency } from "./currency";
 
-// Contratos financeiros vivem no módulo compartilhado; estes nomes mantêm os imports existentes.
+// Finance contracts live in the shared module; these names keep the existing imports.
 export {
   FINANCE_CATEGORIES,
   FINANCE_PERIODS,
@@ -542,7 +544,7 @@ export type {
   UpdateTransaction,
 } from "./finance/contracts";
 
-// --- perfil do usuário ---------------------------------------------------------------
+// --- user profile ---
 const regionSchema = z
   .string()
   .trim()
@@ -575,24 +577,28 @@ export const updateMeSchema = z
     rhythm_celebrations_hidden: z.boolean().optional(),
     friends_hidden: z.boolean().optional(),
     nudge_push_off: z.boolean().optional(),
-    week_start: weekStartSchema, // null = automático (idioma/região); 0 = domingo, 1 = segunda…
-    // Fuso da conta: fonte única de eventos, Hoje, Ritmo, Estatísticas e cotas. Só se troca por aqui;
-    // o aparelho preenche uma vez, no cadastro ou numa conta antiga ainda sem fuso.
+    week_start: weekStartSchema, // null = automatic (language/region); 0 = Sunday, 1 = Monday…
+    // Account time zone: single source for events, Today, Rhythm, Statistics and quotas. Changed only through here;
+    // the device fills it once, at sign-up or on an old account still without a time zone.
     time_zone: z.string().trim().min(1).max(64).refine(isValidTimeZone, "invalid_time_zone").optional(),
   })
   .strict();
 export type UpdateMe = z.infer<typeof updateMeSchema>;
 
-/** Contexto técnico do aparelho. Não é uma preferência escolhida em Ajustes: o client o
- * reenvia ao abrir/retomar a sessão para o cron saber o último fuso conhecido da pessoa. */
+/**
+ * Technical context of the device. Not a preference chosen in Settings: the client resends it on opening/resuming
+ * the session so the cron knows the person's last known time zone.
+ */
 export const deviceContextSchema = z.object({
   region: regionSchema,
   time_zone: timeZoneSchema,
 });
 export type DeviceContext = z.infer<typeof deviceContextSchema>;
 
-/** Progresso de primeiro uso gravado NA CONTA (não no navegador): fim do onboarding e dicas de
- * primeira visita dispensadas. Só acrescenta; nada aqui desfaz um marco. */
+/**
+ * First-use progress stored ON THE ACCOUNT (not in the browser): end of onboarding and dismissed first-visit tips.
+ * Only adds; nothing here undoes a milestone.
+ */
 export const HINT_KEY_PATTERN = /^[a-z][a-z0-9-]{0,39}$/;
 export const accountProgressSchema = z
   .object({
@@ -603,19 +609,19 @@ export const accountProgressSchema = z
   .refine((value) => value.onboarded === true || value.hint_seen !== undefined, { message: "nothing_to_update" });
 export type AccountProgress = z.infer<typeof accountProgressSchema>;
 
-// --- canal de sugestões (beta) -------------------------------------------------------
-// O texto é DADO do usuário (CONTRACTS §8): armazenado verbatim, nunca vira chave i18n.
-// trim + min(1) barra envio vazio/só-espaços; max protege o campo (shared/limits.ts).
+// --- suggestion channel (beta) ---
+// The text is user DATA (CONTRACTS §8): stored verbatim, never becomes an i18n key. trim + min(1) blocks
+// empty/whitespace-only submissions; max protects the field (shared/limits.ts).
 export const createSuggestionSchema = z.object({
   text: z.string().trim().min(1).max(SUGGESTION_MAX_LENGTH),
 });
 export type CreateSuggestion = z.infer<typeof createSuggestionSchema>;
 
-// --- auth (MVP: password) ------------------------------------------------------------
+// --- auth (MVP: password) ---
 
-// As ~40 senhas mais comuns (listas públicas de vazamentos + variantes pt-BR). Curta de
-// propósito: barra o chute nº 1 de qualquer atacante sem virar um "medidor de força" chato
-// — o feedback visual fica na UI. Comparação em minúsculas cobre "Password" etc.
+// The ~40 most common passwords (public leak lists + pt-BR variants). Short on purpose: blocks any attacker's first
+// guess without becoming an annoying "strength meter"; visual feedback stays in the UI. Lowercase comparison covers
+// "Password" etc.
 const COMMON_PASSWORDS = new Set([
   "12345678",
   "123456789",
@@ -659,8 +665,8 @@ const COMMON_PASSWORDS = new Set([
   "flamengo1",
 ]);
 
-// SÓ para registro e redefinição — o loginSchema fica intocado para não trancar pra fora
-// quem criou conta antes desta regra existir.
+// ONLY for sign-up and reset: loginSchema stays untouched so as not to lock out people who created an account
+// before this rule existed.
 export const passwordSchema = z
   .string()
   .min(8, "weak_password")
@@ -702,59 +708,60 @@ export type AppleLogin = z.infer<typeof appleLoginSchema>;
 export const appleLinkSchema = z.object({ password: z.string().min(8).max(256) });
 
 export const registerSchema = loginSchema.extend({
-  password: passwordSchema, // conta NOVA já nasce sem senha de lista de vazamento
+  password: passwordSchema, // a NEW account never starts with a password from a leak list
   display_name: z.string().min(1).max(80).optional(),
   region: regionSchema,
   time_zone: timeZoneSchema,
   week_start: weekStartSchema,
   hour_cycle: hourCycleSchema,
   date_format: dateFormatSchema,
-  locale: z.enum(["pt", "en", "es", "fr", "it", "de"]).optional(), // idioma detectado no cliente; ausente → 'en' no worker
-  turnstile_token: z.string().optional(), // captcha: exigido pelo worker SÓ se TURNSTILE_SECRET_KEY existir
+  locale: z.enum(["pt", "en", "es", "fr", "it", "de"]).optional(), // language detected on the client; absent → 'en' in the worker
+  turnstile_token: z.string().optional(), // captcha: required by the worker ONLY if TURNSTILE_SECRET_KEY exists
 });
 export type Register = z.infer<typeof registerSchema>;
 
-// Lista de espera do app de celular (/app). Um campo obrigatório (e-mail, que é o aviso do
-// lançamento), duas escolhas de uma batida (sistema e canal de contato) e UM campo livre — nada
-// além disso: cada campo a mais faz gente desistir e é um dado a mais guardado sem precisar.
+// Waitlist for the mobile app (/app). One required field (email, which is how the launch is announced), two one-tap
+// choices (system and contact channel) and ONE free field, nothing more: each extra field makes people give up and
+// is one more piece of data stored without need.
 export const waitlistSchema = z.object({
-  // `.trim()` antes do `.email()`: em celular, colar o endereço traz espaço junto com frequência,
-  // e recusar por causa de um espaço invisível é a pior recusa que existe.
+  // `.trim()` before `.email()`: on phones, pasting the address often brings a space along, and rejecting over an
+  // invisible space is the worst rejection there is.
   email: z.string().trim().email().max(254),
-  // OPCIONAL na porta (migração 0044): a pergunta "qual celular?" mudou pra tela de confirmação,
-  // depois do envio. Ela ajuda a decidir qual loja vem primeiro, mas não é necessária pra avisar
-  // ninguém — e cobrar uma decisão a mais antes do envio custa gente que não termina.
+  // OPTIONAL at the door (migration 0044): the "which phone?" question moved to the confirmation screen, after
+  // submission. It helps decide which store comes first, but is not needed to notify anyone, and asking for one
+  // more decision before submitting costs people who do not finish.
   platform: z.enum(["android", "ios", "both"]).optional(),
-  // POR ONDE falar com a pessoa. 'email' é o padrão (o de cima já basta); os outros abrem o campo
-  // `contact`. Existe porque e-mail sozinho é canal fraco — cai no spam, ninguém abre.
+  // HOW to reach the person. 'email' is the default (the one above is enough); the others open the `contact` field.
+  // It exists because email alone is a weak channel: it lands in spam, nobody opens it.
   contact_channel: z.enum(["email", "whatsapp", "instagram", "telegram"]).optional(),
-  // O número/perfil do canal escolhido. Texto livre curto — DADO DELA (CONTRACTS §8): nunca passa
-  // por t(), nunca é interpretado nem "corrigido", só guardado como veio.
+  // The number/profile of the chosen channel. Short free text, THE PERSON'S DATA (CONTRACTS §8): never goes through
+  // t(), is never interpreted or "fixed", only stored as received.
   contact: z.string().trim().max(120).optional(),
   locale: z.enum(["pt", "en", "es", "fr", "it", "de"]).optional(),
-  turnstile_token: z.string().optional(), // captcha: exigido pelo worker SÓ se TURNSTILE_SECRET_KEY existir
+  turnstile_token: z.string().optional(), // captcha: required by the worker ONLY if TURNSTILE_SECRET_KEY exists
 });
 export type Waitlist = z.infer<typeof waitlistSchema>;
 
-/** O complemento que a tela de CONFIRMAÇÃO manda: só o sistema, para uma linha que já existe.
- *  Nunca cria linha nenhuma (o worker só faz UPDATE), então não vale como porta dos fundos pra
- *  entrar na lista sem captcha. */
+/**
+ * The complement the CONFIRMATION screen sends: only the system, for an existing row. Never creates a row (the
+ * worker only does UPDATE), so it is not a back door into the list without captcha.
+ */
 export const waitlistPlatformSchema = z.object({
   email: z.string().trim().email().max(254),
   platform: z.enum(["android", "ios", "both"]),
 });
 export type WaitlistPlatform = z.infer<typeof waitlistPlatformSchema>;
 
-// Reset de senha em 2 passos: pedir o link (só email) e confirmar (token do link + senha
-// nova, que já nasce sob a régua do passwordSchema).
+// Password reset in 2 steps: request the link (email only) and confirm (link token + new password, which already
+// falls under passwordSchema).
 export const resetRequestSchema = z.object({
   email: z.string().email().max(254),
 });
 export type ResetRequest = z.infer<typeof resetRequestSchema>;
 
-// Cifra (CHECKLIST_CIFRA PR1): mesma guarda opcional-mas-obrigada-pelo-worker do troca-de-senha
-// logado, aqui pro caminho de "esqueci a senha" (o cliente destranca a MK antiga com o RECOVERY
-// CODE, não a senha — que a pessoa não tem mais — e manda o envelope novo junto).
+// Encryption (CHECKLIST_CIFRA PR1): same guard (optional but required by the worker) as the logged-in password
+// change, here for the "forgot password" path (the client unlocks the old MK with the RECOVERY CODE, not the
+// password, which the person no longer has, and sends the new envelope along).
 export const resetConfirmSchema = z.object({
   token: z.string().min(1).max(256),
   password: passwordSchema,
@@ -763,15 +770,15 @@ export const resetConfirmSchema = z.object({
 });
 export type ResetConfirm = z.infer<typeof resetConfirmSchema>;
 
-// Fatia A do reset com recovery code: quando /confirm barra em 422 keys_rewrap_required, o
-// cliente pede o envelope mk_wrapped_rc autenticado pelo próprio TOKEN do link (a pessoa não
-// tem sessão nesse fluxo) pra abrir a MK com o recovery code em mãos.
+// Slice A of reset with recovery code: when /confirm rejects with 422 keys_rewrap_required, the client requests the
+// mk_wrapped_rc envelope authenticated by the link TOKEN itself (the person has no session in this flow) to open
+// the MK with the recovery code in hand.
 export const resetKeysSchema = z.object({
   token: z.string().min(1).max(256),
 });
 export type ResetKeys = z.infer<typeof resetKeysSchema>;
 
-// Reset por código (app, #82): o código de seis dígitos só vale junto do e-mail da conta.
+// Reset by code (app, #82): the six-digit code is only valid together with the account email.
 export const resetCodeKeysSchema = z.object({
   email: z.string().trim().email().max(254),
   code: z.string().regex(/^\d{6}$/),
@@ -784,14 +791,14 @@ export const resetCodeConfirmSchema = resetCodeKeysSchema.extend({
 });
 export type ResetCodeConfirm = z.infer<typeof resetCodeConfirmSchema>;
 
-// Trocar a senha LOGADO: confere a atual e grava a nova (sob a régua do passwordSchema).
-// current_password é só min(1) — não passa pela régua de senha comum, pra não trancar quem
-// criou conta antes dela existir; o que valida é o verifyPassword contra o hash real.
+// Change password while LOGGED IN: checks the current one and stores the new one (under passwordSchema).
+// current_password is only min(1): it does not go through the common password rule, so as not to lock out accounts
+// created before it existed; what validates is verifyPassword against the real hash.
 //
-// Cifra (CHECKLIST_CIFRA PR1): mk_wrapped_pw/mk_wrapped_rc são OPCIONAIS aqui — conta sem cifra
-// (a maioria hoje) nunca os manda e nada muda pra ela. Quem TEM chave é obrigado pelo worker
-// (guarda 422 keys_rewrap_required em worker/routes/auth.ts): senha nova sem envelope novo
-// deixaria o conteúdo cifrado ilegível pra sempre (a KEK antiga não abre mais nada).
+// Encryption (CHECKLIST_CIFRA PR1): mk_wrapped_pw/mk_wrapped_rc are OPTIONAL here: an account without encryption
+// (most today) never sends them and nothing changes for it. Whoever HAS a key is required by the worker (422
+// keys_rewrap_required guard in worker/routes/auth.ts): a new password without a new envelope would leave the
+// encrypted content unreadable forever (the old KEK opens nothing else).
 export const changePasswordSchema = z.object({
   current_password: z.string().min(1).max(256),
   new_password: passwordSchema,
@@ -799,36 +806,38 @@ export const changePasswordSchema = z.object({
   mk_wrapped_rc: envelopeString.optional(),
 });
 
-// Apagar conta é IRREVERSÍVEL → re-autentica com a senha atual (um cookie roubado não basta).
-// Opcional no schema porque contas sem identidade de senha não teriam o que conferir; a rota
-// exige quando existe senha.
+// Deleting an account is IRREVERSIBLE → re-authenticates with the current password (a stolen cookie is not enough).
+// Optional in the schema because accounts without a password identity would have nothing to check; the route
+// requires it when there is a password.
 export const deleteAccountSchema = z.object({
   current_password: z.string().min(1).max(256).optional(),
 });
 export type ChangePassword = z.infer<typeof changePasswordSchema>;
 
-// Confirmação de e-mail: o token viaja no link /verificar?token=... (auth_tokens purpose='verify').
+// Email confirmation: the token travels in the /verificar?token=... link (auth_tokens purpose='verify').
 export const verifyConfirmSchema = z.object({
   token: z.string().min(1).max(256),
 });
 export type VerifyConfirm = z.infer<typeof verifyConfirmSchema>;
 
-// Cadastro por senha só cria a sessão depois deste código. O link antigo acima continua
-// existindo para confirmações já emitidas e para a tela de ajustes.
+// Password sign-up only creates the session after this code. The old link above still exists for confirmations
+// already issued and for the settings screen.
 export const signupVerifyConfirmSchema = z.object({
   email: z.string().trim().email().max(254),
   code: z.string().regex(/^\d{6}$/),
 });
 export type SignupVerifyConfirm = z.infer<typeof signupVerifyConfirmSchema>;
 
-/** Pedir de novo o código de desbloqueio (entrada por senha pausada). Confirmar usa o mesmo
- *  formato do código de cadastro: { email, code }. */
+/**
+ * Request the unlock code again (password sign-in paused). Confirming uses the same format as the sign-up code: {
+ * email, code }.
+ */
 export const unlockRequestSchema = z.object({ email: z.string().trim().email().max(254) });
 export type UnlockRequest = z.infer<typeof unlockRequestSchema>;
 
-// ── ROTINAS TROCÁVEIS (perfis de rotina) ──────────────────────────────────────
-// Criar uma rotina: nome + como ela COMEÇA (blank = do zero, duplicate = clona a atual). `today`
-// materializa datas relativas (planner) ao clonar.
+// ── SWITCHABLE ROUTINES (routine profiles) ──
+// Creating a routine: name + how it STARTS (blank = from scratch, duplicate = clones the current one). `today`
+// materializes relative dates (planner) when cloning.
 export const createScenarioSchema = z.object({
   name: z.string().min(1).max(60),
   mode: z.enum(["blank", "duplicate"]),
@@ -842,6 +851,6 @@ export type CreateScenario = z.infer<typeof createScenarioSchema>;
 export const renameScenarioSchema = z.object({ name: z.string().min(1).max(60) });
 export type RenameScenario = z.infer<typeof renameScenarioSchema>;
 
-// Trocar a rotina ATIVA. null volta pra "Rotina 1" implícita.
+// Switch the ACTIVE routine. null goes back to the implicit "Routine 1".
 export const setActiveScenarioSchema = z.object({ scenario_id: z.string().min(1).max(64).nullable() });
 export type SetActiveScenario = z.infer<typeof setActiveScenarioSchema>;

@@ -1,16 +1,16 @@
-// shared/duoWeek.ts — O DESAFIO DA SEMANA EM DUPLA (ARCHITECTURE.md §13). Núcleo puro.
+// shared/duoWeek.ts: THE WEEKLY DUO CHALLENGE (ARCHITECTURE.md §13). Pure core.
 //
-// A regra, inteira:
+// The whole rule:
 //
-//   • A semana vai de segunda a domingo, no fuso de quem olha.
-//   • Um dia conta para a dupla quando os dois contaram o dia (a mesma regra da sequência).
-//   • Com 5 dias assim com um mesmo amigo, o desafio se completa uma vez naquela semana e rende
-//     30 XP para a conta. Vale um por semana, com quantos amigos for; completo, não volta atrás.
+//   • The week runs Monday to Sunday, in the viewer's time zone.
+//   • A day counts for the duo when both counted the day (same rule as the streak).
+//   • With 5 such days with the same friend, the challenge completes once that week and yields
+//     30 XP to the account. Only one per week, however many friends; once complete, it does not revert.
 
 export const DUO_DAYS = 5;
 export const DUO_REWARD_XP = 30;
 
-/** Dias da semana em que os dois contaram o dia. */
+/** Weekdays on which both counted the day. */
 export function duoDays(mine: ReadonlySet<string>, theirs: ReadonlySet<string>, weekDays: readonly string[]): number {
   return weekDays.filter((day) => mine.has(day) && theirs.has(day)).length;
 }

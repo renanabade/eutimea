@@ -1,7 +1,7 @@
 import { afterEach, expect, it } from "vitest";
 import { makeHarness, type Harness } from "./helpers/worker";
 
-// #74: retenção por abertura do app, contas internas por regra e marcos do funil, sem dado pessoal.
+// #74: retention by app open, internal accounts by rule and funnel milestones, with no personal data.
 let h: Harness;
 afterEach(async () => {
   await h?.dispose();
@@ -12,10 +12,10 @@ const events = (userId: string, event: string) =>
     .prepare("SELECT COUNT(*) AS n FROM product_metric_events WHERE user_id=?1 AND event=?2")
     .bind(userId, event)
     .first<{ n: number }>("n");
-// Abrir o app é o GET /me do boot; o PATCH /device-context só sai quando falta região ou fuso.
+// Opening the app is the boot's GET /me; PATCH /device-context only goes out when region or time zone is missing.
 const open = (token: string) => h.request(token, "GET", "/api/auth/me");
 
-it("abrir o app grava last_seen_on e um app_open por dia, e marca a conta interna pelo domínio", async () => {
+it("opening the app writes last_seen_on and one app_open per day, and marks the internal account by domain", async () => {
   h = await makeHarness({ INTERNAL_EMAIL_DOMAINS: "eutimea.com,interno.test" });
   const user = await h.createUser("Equipe sintética");
   await h.db
@@ -38,7 +38,7 @@ it("abrir o app grava last_seen_on e um app_open por dia, e marca a conta intern
   expect(await h.db.prepare("SELECT is_internal FROM users WHERE id=?1").bind(outside.id).first("is_internal")).toBe(0);
 });
 
-it("o primeiro item gera first_item_created uma vez, e nada é gravado com a coleta desligada", async () => {
+it("the first item generates first_item_created once, and nothing is written with collection off", async () => {
   h = await makeHarness();
   const user = await h.createUser("Pessoa sintética");
   const source = (
@@ -66,7 +66,7 @@ it("o primeiro item gera first_item_created uma vez, e nada é gravado com a col
   ).toBe(0);
 });
 
-it("só o mod liga e desliga a flag de conta interna por user_id", async () => {
+it("only the mod turns the internal account flag on and off by user_id", async () => {
   h = await makeHarness();
   const mod = await h.createUser("Mod sintético"),
     target = await h.createUser("Alvo sintético");

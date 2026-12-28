@@ -1,13 +1,15 @@
-// src/lib/store.ts — estado de UI pequeno e global (Zustand). NUNCA estado de "done" aqui:
-// conclusão é espelho do servidor por chave (CONTRACTS §1). Isto guarda só preferências/chrome.
+// src/lib/store.ts: small global UI state (Zustand). NEVER "done" state here: completion mirrors the server by key
+// (CONTRACTS §1). This only holds preferences/chrome.
 
 import { create } from "zustand";
 import type { ColorMode, Locale } from "@shared/types";
 import { applyTheme, normalizeTheme } from "@/theme/applyTheme";
 import i18n, { APP_LOCALES, appliedLocale, bootLocale, detectLocale, i18nReady, loadLocale } from "@/i18n";
 
-/** Chave local do aviso de tema perdido. Mora aqui, junto das outras `eut:*`, e não no guard —
- *  o guard importa o store, e a volta faria ciclo. */
+/**
+ * Local key of the lost theme notice. It lives here, next to the other `eut:*`, and not in the guard: the guard
+ * imports the store, and the reverse would create a cycle.
+ */
 export const THEME_LOST_KEY = "eut:theme_lost";
 
 const readThemeLost = (): string | null => {
@@ -21,42 +23,52 @@ const readThemeLost = (): string | null => {
 interface UIState {
   theme: string;
   colorMode: ColorMode;
-  /** Idioma APLICADO: o catálogo está carregado e a interface já fala esta língua. É o que o
-   *  seletor mostra, o que vai para `eut:locale` e o que `<html lang>` reflete. */
+  /**
+   * APPLIED language: the catalog is loaded and the interface already speaks it. It is what the selector shows,
+   * what goes to `eut:locale` and what `<html lang>` reflects.
+   */
   locale: Locale;
-  /** Idioma pedido cujo catálogo ainda está chegando (null = nada em andamento). */
+  /** Requested language whose catalog is still arriving (null = nothing in progress). */
   pendingLocale: Locale | null;
-  /** Idioma pedido cujo catálogo não carregou (503, offline). A interface segue em `locale`. */
+  /** Requested language whose catalog did not load (503, offline). The interface stays in `locale`. */
   localeError: Locale | null;
   activeCategoryId: string | null;
-  /** O Assistente é uma camada sobre o app (popup no desktop, tela cheia no mobile), não uma
-   * rota — abrir não muda a URL nem tira a pessoa de onde ela está. */
+  /**
+   * The Assistant is a layer over the app (popup on desktop, full screen on mobile), not a route: opening it does
+   * not change the URL or take the person from where they are.
+   */
   assistantOpen: boolean;
-  /** Busca global (Ctrl/⌘K): camada sobre o app, como o Assistente; não muda a rota. */
+  /** Global search (Ctrl/⌘K): a layer over the app, like the Assistant; does not change the route. */
   searchOpen: boolean;
-  /** Abre a escolha de assinatura sem obrigar a pessoa a gastar os usos gratuitos primeiro. */
+  /** Opens the subscription choice without forcing the person to spend the free uses first. */
   assistantCheckoutOpen: boolean;
-  /** A pessoa acabou de voltar do Checkout da Stripe. O webhook que libera o plano é assíncrono e
-   * costuma chegar DEPOIS do redirecionamento — sem esta marca, quem pagou reabria o app na mesma
-   * tela de "assinar" e concluía que o pagamento falhou. Enquanto ela vale, a tela espera. */
+  /**
+   * The person has just returned from Stripe Checkout. The webhook that unlocks the plan is asynchronous and
+   * usually arrives AFTER the redirect: without this mark, whoever paid reopened the app on the same "subscribe"
+   * screen and concluded the payment failed. While it holds, the screen waits.
+   */
   assistantCheckoutReturn: boolean;
-  /** O Assistente está gerando uma resposta agora — o anel da barra/nav respira mais fundo. */
+  /** The Assistant is generating a response now: the ring in the bar/nav breathes deeper. */
   assistantWorking: boolean;
-  /** Conversas com execução do Assistente em andamento que o app acompanha mesmo com o painel
-   *  fechado, para avisar quando terminar. Só ids (sessionStorage), nunca texto. */
+  /**
+   * Conversations with an Assistant run in progress that the app follows even with the panel closed, to notify when
+   * it finishes. Only ids (sessionStorage), never text.
+   */
   assistantWatch: string[];
-  /** Algo terminou ou espera a pessoa enquanto ela estava em outra tela: ponto no ícone. */
+  /** Something finished or awaits the person while they were on another screen: dot on the icon. */
   assistantAttention: boolean;
-  /** Qual tema Premium a conta acabou de perder (fim do plano), ou null. Mora AQUI, e não num
-   *  `useState` de Ajustes, porque quem escreve é o guard do tema — que só decide depois que
-   *  `useAuth` e `usePremium` respondem, ou seja, sempre depois do primeiro render de qualquer
-   *  tela. Semeado uma vez, o aviso nunca chegava a aparecer na visita em que importa. */
+  /**
+   * Which Premium theme the account has just lost (end of plan), or null. It lives HERE, not in a `useState` in
+   * Settings, because the writer is the theme guard, which only decides after `useAuth` and `usePremium` respond,
+   * that is, always after the first render of any screen. Seeded once, the notice never showed on the visit that
+   * matters.
+   */
   themeLost: string | null;
   setTheme: (theme: string) => void;
   setColorMode: (mode: ColorMode) => void;
-  /** Pede um idioma; resolve true só quando ele foi aplicado e salvo neste aparelho. */
+  /** Requests a language; resolves true only when it was applied and saved on this device. */
   setLocale: (locale: Locale) => Promise<boolean>;
-  /** Tenta de novo o idioma que falhou, sem passar por outro idioma. */
+  /** Retries the language that failed, without going through another language. */
   retryLocale: () => Promise<boolean>;
   dismissLocaleError: () => void;
   setActiveCategory: (id: string | null) => void;
@@ -79,11 +91,13 @@ function persistLocale(locale: Locale) {
   try {
     localStorage.setItem(LOCALE_KEY, locale);
   } catch {
-    /* sem storage: vale só nesta página */
+    /* no storage: applies only on this page */
   }
 }
-/** Só a escolha mais recente pode mexer no estado de idioma: uma resposta lenta de um pedido
- *  antigo não volta a tela, o seletor nem o `eut:locale` para trás. */
+/**
+ * Only the most recent choice may touch the language state: a slow response from an old request does not roll back
+ * the screen, the selector or `eut:locale`.
+ */
 let localeRequest = 0;
 
 const ASSISTANT_WATCH_KEY = "eut:assistant:watch";
@@ -99,16 +113,16 @@ function writeAssistantWatch(ids: string[]) {
   try {
     sessionStorage.setItem(ASSISTANT_WATCH_KEY, JSON.stringify(ids));
   } catch {
-    /* sem storage: vale só nesta página */
+    /* no storage: applies only on this page */
   }
 }
 
 export const useUIStore = create<UIState>((set, get) => ({
   theme: normalizeTheme(localStorage.getItem("eut:theme")),
   colorMode: (localStorage.getItem("eut:color_mode") as ColorMode) ?? "auto",
-  // mesma fonte do i18n (escolha salva > navegador/sistema > inglês) — evita o seletor destacar
-  // "Português" num navegador inglês enquanto a UI já está em inglês (inconsistência do #89).
-  // O boot do i18n corrige para o idioma de fato aplicado (ver o fim do arquivo).
+  // same source as i18n (saved choice > browser/system > English): prevents the selector from highlighting
+  // "Português" in an English browser while the UI is already in English (inconsistency of #89). The i18n boot
+  // corrects it to the language actually applied (see the end of the file).
   locale: (localStorage.getItem(LOCALE_KEY) as Locale) ?? detectLocale(),
   pendingLocale: null,
   localeError: null,
@@ -138,7 +152,7 @@ export const useUIStore = create<UIState>((set, get) => ({
       set({ pendingLocale: null, localeError: null });
       return true;
     }
-    // Pendente, sem fingir a troca: seletor, `eut:locale` e `<html lang>` ficam no idioma atual.
+    // Pending, without faking the switch: selector, `eut:locale` and `<html lang>` stay on the current language.
     set({ pendingLocale: locale, localeError: null });
     try {
       await loadLocale(locale);
@@ -147,10 +161,10 @@ export const useUIStore = create<UIState>((set, get) => ({
       return false;
     }
     if (!latest()) return false;
-    await i18n.changeLanguage(locale); // troca a chrome da UI em runtime
+    await i18n.changeLanguage(locale); // switches the UI chrome at runtime
     const applied = appliedLocale() === locale;
-    // Se outro pedido chegou enquanto este aplicava, a tela já está neste idioma: o estado acompanha
-    // o que está aplicado, mas o pendente/erro pertencem ao pedido mais novo.
+    // If another request arrived while this one was applying, the screen is already in this language: the state
+    // follows what is applied, but pending/error belong to the newer request.
     if (applied) {
       persistLocale(locale);
       set({ locale });
@@ -195,22 +209,22 @@ export const useUIStore = create<UIState>((set, get) => ({
   },
   setAssistantAttention: (assistantAttention) => set({ assistantAttention }),
   setThemeLost: (themeLost) => {
-    // o localStorage é durabilidade (o aviso sobrevive a um reload), não a fonte que a tela lê.
+    // localStorage is durability (the notice survives a reload), not the source the screen reads.
     try {
       if (themeLost) localStorage.setItem(THEME_LOST_KEY, themeLost);
       else localStorage.removeItem(THEME_LOST_KEY);
     } catch {
-      /* sem storage: o aviso vale só nesta sessão, que já basta */
+      /* no storage: the notice applies only in this session, which is enough */
     }
     set({ themeLost });
   },
 }));
 
-// Boot: o store passa a refletir o idioma que o i18n conseguiu aplicar. Se o catálogo pedido (rota
-// da landing, escolha salva ou aparelho) não carregou, a interface abre em inglês e a falha fica
-// visível para tentar de novo. Nada é gravado aqui: a rota /pt, /en, /es só exibe a landing.
+// Boot: the store now reflects the language i18n managed to apply. If the requested catalog (landing route, saved
+// choice or device) did not load, the interface opens in English and the failure stays visible for retrying.
+// Nothing is saved here: the /pt, /en, /es route only displays the landing.
 void i18nReady.then(() => {
-  if (localeRequest !== 0) return; // a pessoa já escolheu algo depois do boot
+  if (localeRequest !== 0) return; // the person already chose something after boot
   const wanted = bootLocale.toLowerCase().split("-")[0];
   const locale = appliedLocale();
   useUIStore.setState({
@@ -220,14 +234,14 @@ void i18nReady.then(() => {
   });
 });
 
-// 2026-09-03 · DENSIDADE E VOZ TIPOGRÁFICA SAÍRAM. Eram preferências de aparelho que ninguém
-// pedia e que dobravam a superfície visual a manter. Esconder o seletor não bastaria: quem já
-// tinha escolhido ficaria preso numa aparência sem controle. As chaves antigas são apagadas uma
-// vez, aqui — depois disso não há nada a normalizar, porque não há mais o que ler.
+// 2026-09-03 · DENSITY AND TYPOGRAPHIC VOICE LEFT. They were device preferences nobody asked for that doubled the
+// visual surface to maintain. Hiding the selector would not be enough: whoever had already chosen would be stuck in
+// an appearance with no control. The old keys are deleted once, here; after that there is nothing to normalize,
+// because there is nothing left to read.
 for (const morta of ["eut:density", "eut:font"]) {
   try {
     localStorage.removeItem(morta);
   } catch {
-    /* sem storage: nada a limpar */
+    /* no storage: nothing to clear */
   }
 }

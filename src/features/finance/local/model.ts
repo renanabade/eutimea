@@ -31,7 +31,7 @@ function defined<T extends object>(data: T): T {
 }
 
 const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
-// D1 entrega UTC com espaço; intenções locais podem usar ISO com milissegundos.
+// D1 returns UTC with a space; local intents may use ISO with milliseconds.
 const timestamp = (at: string) => Date.parse(at.includes("T") ? at : `${at.replace(" ", "T")}Z`);
 const created = (a: { created_at: string }, b: { created_at: string }) =>
   timestamp(a.created_at) - timestamp(b.created_at);
@@ -40,15 +40,16 @@ const orderBooks = (a: Data<"book">, b: Data<"book">) =>
 const nextPosition = (items: { position: number }[]) =>
   items.reduce((max, item) => Math.max(max, item.position), items[0]?.position ?? 0) + 1;
 
-/** Projeção otimista, nunca confirmação de commit: versões são apenas as já conhecidas
- * (zero identifica criação só local). O servidor continua autoritativo para regras,
- * autorização, limites e concorrência. Aqui não há SQL, acesso nem direitos de plano.
+/**
+ * Optimistic projection, never commit confirmation: versions are only those already known (zero identifies a
+ * local-only creation). The server remains authoritative for rules, authorization, limits and concurrency. There is
+ * no SQL, access or plan entitlements here.
  *
- * Escritas validam por padrão. Replay de intenções já aceitas usa validate:false para
- * tolerar vínculos remotos alterados. Só o principal pode ser restaurado pelo before-doc;
- * a fila conserva a intenção mesmo se não houver fallback suficiente para projetá-la.
- * Resolver o padrão após exclusão local usa os livros restantes; criação implícita
- * de um padrão e seus IDs pertencem ao servidor e prevalecem na confirmação canônica. */
+ * Writes validate by default. Replay of already accepted intents uses validate:false to tolerate changed remote
+ * links. Only the principal can be restored by the before-doc; the queue keeps the intent even if there is not
+ * enough fallback to project it. Resolving the default after a local deletion uses the remaining books; implicit
+ * creation of a default and its IDs belong to the server and prevail on canonical confirmation.
+ */
 export function applyLocalChange(
   documents: FinanceSyncDocument[],
   change: FinanceLocalChange,
@@ -93,8 +94,8 @@ export function applyLocalChange(
     if (!account || account.book_id !== book || (payment && account.kind === "card")) fail("account_not_found");
   };
   const meta = { id: change.id, version: current?.version ?? 0, deleted: false as const };
-  // Um pull pode entregar o create antes de recuperar seu recibo perdido. Reaplicar
-  // a intenção preserva metadados canônicos de criação/ordem, sem duplicar o recurso.
+  // A pull may deliver the create before recovering its lost receipt. Reapplying the intent preserves canonical
+  // creation/order metadata, without duplicating the resource.
   const createdAt = current && !current.deleted ? current.data.created_at : at;
 
   switch (change.type) {
@@ -153,7 +154,7 @@ export function applyLocalChange(
       }
       data.institution = data.institution || null;
       data.statements ??= [];
-      // Leitura/PATCH do servidor conservam campos de cartão antigos; só create limpa.
+      // Server read/PATCH keep old card fields; only create cleans them.
       if (change.type === "account.create" && data.kind !== "card") {
         data.last4 = data.limit_cents = data.closing_day = data.due_day = data.pay_from_id = null;
         data.statements = [];
@@ -264,8 +265,8 @@ export function applyLocalChange(
               deletedAccounts.has(doc.data.account_id) ||
               (doc.data.dest_account_id !== null && deletedAccounts.has(doc.data.dest_account_id))));
         if (remove) put({ resource: doc.resource, id: doc.id, version: doc.version, deleted: true, data: null });
-        // account.delete limpa estes apontamentos explícitos; book.delete usa as FKs
-        // de contas/lançamentos e remove as assinaturas cujo book_id é o livro apagado.
+        // account.delete clears these explicit references; book.delete uses the account/entry FKs and removes the
+        // subscriptions whose book_id is the deleted book.
         else if (resource === "account" && doc.resource === "account" && doc.data.pay_from_id === change.id) {
           put({ ...doc, data: { ...doc.data, pay_from_id: null } });
         } else if (resource === "account" && doc.resource === "subscription" && doc.data.account_id === change.id) {
@@ -284,8 +285,10 @@ export function applyLocalChange(
   return all();
 }
 
-/** Mesma seleção/ordenação do overview HTTP; a adoção legada é apenas projetada.
- * Não cria livro padrão nem altera os documentos recebidos durante uma leitura. */
+/**
+ * Same selection/ordering as the HTTP overview; legacy adoption is only projected. Creates no default book and does
+ * not change the received documents during a read.
+ */
 export function localOverview(
   documents: FinanceSyncDocument[],
   query: { book?: string | null; month?: string | null } = {},
@@ -325,7 +328,7 @@ export function localOverview(
     }));
   let selectedTransactions = history;
   if (month) {
-    // Mantém a aceitação YYYY-MM da API, inclusive seu tratamento de 00/13.
+    // Keeps the API's YYYY-MM acceptance, including its handling of 00/13.
     const [year, m] = month.split("-").map(Number);
     const end = `${m >= 12 ? `${year + 1}-01` : `${year}-${String(m + 1).padStart(2, "0")}`}-01`;
     selectedTransactions = history.filter((t) => t.occurred_on >= `${month}-01` && t.occurred_on < end);

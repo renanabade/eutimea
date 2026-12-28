@@ -1,4 +1,4 @@
-/* Folha do "Compartilhar para o eutimea". Escopo próprio: a Sheet vai para o body. */
+/* "Share to eutimea" sheet. Own scope: the Sheet goes into the body. */
 .sheet {
   display: grid;
   gap: var(--space-4);

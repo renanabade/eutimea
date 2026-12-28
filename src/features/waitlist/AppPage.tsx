@@ -1,12 +1,12 @@
-// src/features/waitlist/AppPage.tsx — página pública /app.
+// src/features/waitlist/AppPage.tsx: public /app page.
 //
-// A pergunta que ela responde é simples: "cadê o app pra Android e iPhone?". Os apps nativos
-// estão em desenvolvimento; o produto que existe hoje é a versão web, que funciona no navegador
-// do celular. A página mostra isso sem vender PWA como substituto do app nativo e mantém a lista
-// de espera como caminho secundário para quem quer ser avisado quando as lojas chegarem.
+// The question it answers is simple: "where is the Android and iPhone app?". The native apps are in development;
+// the product that exists today is the web version, which works in the phone browser. The page shows that without
+// selling a PWA as a replacement for the native app and keeps the waitlist as a secondary path for those who want
+// to be told when the stores arrive.
 //
-// Sem contador de inscritos, fila, contagem regressiva ou urgência artificial. Fora do router
-// (o router só monta logado — CONTRACTS §11): navegação por <a href>.
+// No signup counter, queue, countdown or artificial urgency. Outside the router (the router only mounts when logged
+// in, CONTRACTS §11): navigation via <a href>.
 
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -19,28 +19,28 @@ import { useResolvedMode } from "@/theme/useResolvedMode";
 import { StoreButtons } from "@/components/StoreButtons";
 import "./waitlist.css";
 
-// Mesmo regime do cadastro (src/features/auth/LoginPage.tsx): a chave real trava no domínio, então
-// localhost usa a chave de TESTE pública da Cloudflare pro widget funcionar no dev.
+// Same regime as sign-up (src/features/auth/LoginPage.tsx): the real key is locked to the domain, so localhost uses
+// Cloudflare's public TEST key for the widget to work in dev.
 const TURNSTILE_TEST_KEY = "1x00000000000000000000AA";
 const IS_LOCALHOST =
   typeof window !== "undefined" && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname);
 const TURNSTILE_SITE_KEY = IS_LOCALHOST ? TURNSTILE_TEST_KEY : import.meta.env.VITE_TURNSTILE_SITE_KEY;
 
-// POR ONDE falar com a pessoa. Existe porque e-mail sozinho é canal fraco: cai no spam, fica sem
-// resposta, e um aviso de lançamento que ninguém abre não avisou ninguém. Em vez de um campo livre
-// "Instagram ou WhatsApp", a pessoa escolhe o canal e o campo que aparece é só aquele.
+// WHERE to reach the person. It exists because email alone is a weak channel: it lands in spam, goes unanswered,
+// and a launch notice nobody opens has notified nobody. Instead of a free "Instagram or WhatsApp" field, the person
+// picks the channel and only that field shows.
 const CHANNELS = ["whatsapp", "instagram", "telegram", "email"] as const;
 type Channel = (typeof CHANNELS)[number];
 
-/** Teclado por canal. `email` não tem campo — o e-mail já foi pedido acima. */
+/** Keyboard per channel. `email` has no field: the email was already asked above. */
 const CHANNEL_INPUT: Record<Exclude<Channel, "email">, { type: string; inputMode: "tel" | "text" }> = {
   whatsapp: { type: "tel", inputMode: "tel" },
   instagram: { type: "text", inputMode: "text" },
   telegram: { type: "text", inputMode: "text" },
 };
 
-// Lista de espera do iPhone desligada na reforma: /app mostra só Android e web, sem "em breve".
-// Quando o selo da App Store entrar (launchFlags), a lista perde o sentido; religue só se for preciso.
+// iPhone waitlist turned off in the redesign: /app shows only Android and web, with no "coming soon". When the App
+// Store badge goes in (launchFlags), the list loses its purpose; turn it back on only if needed.
 const IOS_WAITLIST = false;
 
 export function AppPage() {
@@ -66,7 +66,7 @@ export function AppPage() {
     try {
       await api.post("/waitlist", {
         email: email.trim(),
-        // O app Android já está no Google Play: a lista é só de quem espera o iPhone.
+        // The Android app is already on Google Play: the list is only for those waiting for the iPhone.
         platform: "ios",
         contact_channel: channel,
         contact: channel === "email" ? undefined : contact.trim() || undefined,
@@ -93,7 +93,7 @@ export function AppPage() {
         <span className="ap-wordmark">eutimea</span>
       </header>
 
-      {/* PRIMEIRA TELA — mostra o produto que existe hoje e deixa claro que as lojas vêm depois. */}
+      {/* FIRST SCREEN: shows the product that exists today and makes clear the stores come later. */}
       <section className="ap-hero">
         <div className="ap-copy">
           <h1 className="ap-title">{t("app.title")}</h1>
@@ -122,7 +122,7 @@ export function AppPage() {
         </figure>
       </section>
 
-      {/* Caminho secundário: quem chegou aqui quer ser avisado quando os apps nativos saírem. */}
+      {/* Secondary path: whoever got here wants to be told when the native apps ship. */}
       {IOS_WAITLIST && (
         <section className="ap-wait" id="avisar">
           <div className="ap-wait-head">

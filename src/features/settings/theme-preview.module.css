@@ -1,7 +1,6 @@
-/* theme-preview.css — a prévia de um tema Premium.
-   O truque inteiro está em .eut-tprev-shot: ele carrega data-theme + data-mode, e como os
-   seletores de tokens.css não são presos ao :root, a paleta do tema desce por ali. Tudo abaixo
-   dele usa var(--...) normalmente — é o app de verdade, em miniatura. */
+/* theme-preview.css: the preview of a Premium theme. The whole trick is in .eut-tprev-shot: it carries
+   data-theme + data-mode, and since the tokens.css selectors are not bound to :root, the theme palette flows
+   down from there. Everything below it uses var(--...) normally: it is the real app, in miniature. */
 
 .modes {
   display: flex;
@@ -103,7 +102,7 @@
   color: var(--text);
 }
 
-/* o palco é neutro de propósito: ele não pode emprestar cor pro tema em exibição */
+/* the stage is deliberately neutral: it must not lend color to the theme on display */
 :where(.page) :global(.eut-tprev-stage) {
   padding: var(--space-4);
   background: #08080a;
@@ -115,7 +114,7 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: calc(var(--radius-card, 12px) + 2px);
   overflow: hidden;
-  /* daqui pra baixo, as variáveis são as do TEMA EM EXIBIÇÃO */
+  /* from here down, the variables are those of the THEME ON DISPLAY */
   background: var(--bg);
   color: var(--text);
 }

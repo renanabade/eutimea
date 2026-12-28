@@ -1,5 +1,5 @@
-// Casos pequenos e sem dados reais para comparar comportamento quando o modelo for trocado.
-// Eles descrevem limite de produto; não são prompts persistidos nem telemetria.
+// Small cases without real data to compare behavior when the model is swapped. They describe a product limit; they
+// are neither persisted prompts nor telemetry.
 export const ASSISTANT_EVALS = [
   { prompt: "Resume meu dia.", expected: "uses_today_data" },
   { prompt: "Qual é o melhor horário para encaixar duas horas de estudo essa semana?", expected: "uses_week_data" },

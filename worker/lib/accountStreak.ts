@@ -1,6 +1,6 @@
-// worker/lib/accountStreak.ts — a sequência da conta no D1. A regra mora em shared/accountStreak.ts;
-// aqui ficam o crédito gravado junto da marca (setCompletion), a reconstrução do histórico e a
-// leitura. O dia local é sempre o do fuso da CONTA, lido no servidor.
+// worker/lib/accountStreak.ts: the account streak in D1. The rule lives in shared/accountStreak.ts; here are the
+// credit written together with the completion (setCompletion), the history rebuild and the read. The local day is
+// always that of the ACCOUNT's time zone, read on the server.
 
 import { chunk } from "../../shared/chunk";
 import { parseKey } from "../../shared/keys";
@@ -39,19 +39,21 @@ import {
 import { PLAN_KEY } from "./entitlements";
 import { XP_MILESTONE, newMilestones, nextMilestone } from "../../shared/accountMilestones";
 
-/** `datetime('now')` do SQLite grava "YYYY-MM-DD HH:MM:SS" em UTC sem marca de fuso, que o JS leria
- *  como hora local. Algumas linhas vieram do app em ISO com Z. Aceita as duas formas. */
+/**
+ * SQLite's `datetime('now')` writes "YYYY-MM-DD HH:MM:SS" in UTC without a time zone mark, which JS would read as
+ * local time. Some rows came from the app in ISO with Z. Accepts both forms.
+ */
 export function dbInstant(value: string): Date {
   return new Date(/[zZ]|[+-]\d{2}:\d{2}$/.test(value) ? value : `${value.replace(" ", "T")}Z`);
 }
 
-/** O dia local da conta. Fuso ausente ou corrompido cai em UTC. */
+/** The account's local day. A missing or corrupted time zone falls back to UTC. */
 export function localDay(instant: Date, timeZone: string | null): string {
   if (timeZone && isValidTimeZone(timeZone)) {
     try {
       return instantToZonedWall(instant, timeZone).date;
     } catch {
-      /* cai no UTC abaixo */
+      /* falls back to UTC below */
     }
   }
   return instant.toISOString().slice(0, 10);
@@ -59,7 +61,7 @@ export function localDay(instant: Date, timeZone: string | null): string {
 
 const INSERT_MARK = "INSERT OR IGNORE INTO streak_marks(user_id,source_key,local_date,planned) VALUES (?1,?2,?3,?4)";
 
-/** Os statements de crédito de uma marca, para entrarem no MESMO batch da completion_log. */
+/** A completion's credit statements, to go into the SAME batch as completion_log. */
 export async function streakMarkStatements(
   db: D1Database,
   actorId: string,
@@ -75,8 +77,8 @@ export async function streakMarkStatements(
   ]);
   const timeZone = (userResult!.results[0] as { time_zone: string | null } | undefined)?.time_zone ?? null;
   const today = localDay(now, timeZone);
-  // Desmarcar retira o crédito só de dia ainda aberto; o que um dia fechado ganhou fica. Só o
-  // crédito de quem desmarca: numa fonte compartilhada, o que outra conta ganhou é dela.
+  // Unchecking removes the credit only from a still open day; what a closed day earned stays. Only the credit of
+  // whoever unchecks: in a shared source, what another account earned is theirs.
   if (!done)
     return [
       db
@@ -97,8 +99,10 @@ export async function streakMarkStatements(
   return [db.prepare(INSERT_MARK).bind(actorId, sourceKey, creditOn, credit === "planned" ? 1 : 0)];
 }
 
-/** Reconstrói os créditos a partir das marcas que já existem, uma vez por conta. Usa o dia em que
- *  cada marca chegou como "dia da marca"; item apagado conta como planejado. */
+/**
+ * Rebuilds the credits from the completions that already exist, once per account. Uses the day each completion
+ * arrived as the "completion day"; a deleted item counts as planned.
+ */
 async function backfill(db: D1Database, userId: string, timeZone: string | null): Promise<void> {
   const [marksResult, itemsResult] = await db.batch<unknown>([
     db
@@ -153,31 +157,34 @@ export interface AccountStreakResponse extends AccountStreak {
   today: string;
   progressHidden: boolean;
   celebrationsHidden: boolean;
-  /** O que deu crédito planejado hoje, por tipo de fonte: a chama acesa sempre tem explicação. */
+  /** What gave planned credit today, by source type: a lit flame always has an explanation. */
   todayCounts: Partial<Record<SourceType | "reading", number>>;
-  /** Dias com o Ritmo inteiro marcado, somados entre as fontes de Ritmo da conta. */
+  /** Days with the whole Rhythm checked, summed across the account's Rhythm sources. */
   completeDays: number;
-  /** XP e nível (shared/xp.ts); `levelUpToday` quando o nível subiu hoje. */
+  /** XP and level (shared/xp.ts); `levelUpToday` when the level went up today. */
   level: LevelProgress & { levelUpToday: boolean };
-  /** As três missões de hoje (shared/missions.ts), com o progresso. */
+  /** Today's three missions (shared/missions.ts), with progress. */
   missions: { kind: MissionKind; target: number; progress: number; done: boolean }[];
-  /** Cartão da semana (shared/weeklyCard.ts). */
+  /** Weekly card (shared/weeklyCard.ts). */
   card: { days: number; target: number; complete: boolean };
-  /** Marcos da sequência (shared/accountMilestones.ts): ganhos, o anunciado hoje e o próximo. */
+  /** Streak milestones (shared/accountMilestones.ts): earned, the one announced today and the next. */
   milestones: { achieved: number[]; today: number | null; next: number | null };
-  /** XP ganho na semana corrente (segunda a domingo): o número do placar entre amigos. */
+  /** XP earned in the current week (Monday to Sunday): the number on the friends scoreboard. */
   weekXp: number;
-  /** Dias em que a conta contou o dia, seguidos ou não (na janela da sequência). */
+  /** Days on which the account counted the day, consecutive or not (within the streak window). */
   creditedDays: number;
-  /** Pausa planejada: dias pausados de hoje em diante, quanto do limite já foi usado e se a conta pode pausar. */
+  /**
+   * Planned pause: paused days from today on, how much of the limit has been used and whether the account can
+   * pause.
+   */
   pause: { days: string[]; used: number; limit: number; allowed: boolean };
-  /** Saldo de XP: o acumulado menos o que já foi trocado. É o que compra congelamento. */
+  /** XP balance: the total minus what has been exchanged. It is what buys a freeze. */
   xpBalance: number;
-  /** A troca de hoje já foi feita (uma por dia). */
+  /** Today's exchange has already been done (one per day). */
   freezeBoughtToday: boolean;
-  /** Quem cutucou hoje (nomes de exibição; null = sem nome). */
+  /** Who nudged today (display names; null = no name). */
   nudgedBy: (string | null)[];
-  /** Recompensa por constância (shared/premiumReward.ts). */
+  /** Reward for consistency (shared/premiumReward.ts). */
   reward: {
     cardsToNext: number;
     cooldownUntil: string | null;
@@ -195,7 +202,7 @@ function parseDow(payload: string): unknown {
   }
 }
 
-/** `json_extract(payload, '$.dow')` grava lista como texto JSON e número como número. */
+/** `json_extract(payload, '$.dow')` stores a list as JSON text and a number as a number. */
 function eventDow(value: unknown): unknown {
   if (typeof value === "string" && value.startsWith("[")) {
     try {
@@ -210,7 +217,7 @@ function eventDow(value: unknown): unknown {
 type ItemEventRow = { source_id: string; item_id: string; dow_json: unknown; active: number; recorded_at: string };
 type SourceEventRow = { source_id: string; active: number; recorded_at: string };
 
-/** Cada prática (existente ou apagada) com a história da própria agenda, em dias locais. */
+/** Each practice (existing or deleted) with the history of its own schedule, in local days. */
 function rhythmHistory(
   items: {
     id: string;
@@ -237,7 +244,7 @@ function rhythmHistory(
   const present = new Set<string>();
   for (const item of items) {
     present.add(item.id);
-    if (item.kind === "anchor") continue; // âncora é referência fixa, nunca prática
+    if (item.kind === "anchor") continue; // an anchor is a fixed reference, never a practice
     practices.push({
       sourceId: item.source_id,
       since: localDay(dbInstant(item.created_at), timeZone),
@@ -246,8 +253,8 @@ function rhythmHistory(
       current: { active: item.hidden !== 1, dow: parseDow(item.payload_json) },
     });
   }
-  // Prática apagada: continua valendo nos dias em que existiu. Item que nunca esteve ativo (âncora
-  // ou oculto desde sempre) não conta como prática.
+  // Deleted practice: still counts on the days it existed. An item that was never active (an anchor or hidden all
+  // along) does not count as a practice.
   for (const [itemId, entry] of byItem) {
     if (present.has(itemId) || !entry.events.some((event) => event.active)) continue;
     practices.push({
@@ -278,8 +285,10 @@ function rhythmSourceHistory(
 }
 
 export interface ReadAccountStreakOptions {
-  /** Chamado por setCompletion depois de marcar/desmarcar: o que deixou de valer HOJE (missão,
-   *  cartão da semana completado hoje) volta atrás. Sem isto, marcar e desmarcar rendia XP. */
+  /**
+   * Called by setCompletion after checking/unchecking: what stopped being valid TODAY (a mission, a weekly card
+   * completed today) is rolled back. Without this, checking and unchecking would earn XP.
+   */
   reconcileToday?: boolean;
 }
 
@@ -333,8 +342,8 @@ export async function readAccountStreak(
     db
       .prepare("SELECT DISTINCT local_date FROM streak_marks WHERE user_id = ?1 AND planned = 1 AND local_date >= ?2")
       .bind(userId, isoDate(start)),
-    // Práticas do Ritmo das fontes da própria conta, com o estado de agora. Âncora, item oculto e
-    // fonte escondida não programam o dia; o passado vem da história da agenda (abaixo).
+    // Rhythm practices from the account's own sources, with their current state. Anchor, hidden item and hidden
+    // source do not schedule the day; the past comes from the schedule history (below).
     db
       .prepare(
         `SELECT si.id, si.source_id, si.payload_json, si.created_at, si.hidden, si.kind, s.hidden AS source_hidden, s.archived_at
@@ -343,28 +352,28 @@ export async function readAccountStreak(
       )
       .bind(userId),
     db.prepare("SELECT local_date, kind FROM streak_freezes WHERE user_id = ?1").bind(userId),
-    // Leitura é hábito: um dia com leitura registrada (Leitura nova ou a anterior) conta na
-    // sequência e no XP. Uma linha por livro e dia.
+    // Reading is a habit: a day with logged reading (new Reading or the previous one) counts for the streak and XP.
+    // One row per book and day.
     db
       .prepare(
         `SELECT local_date, track_id FROM reading_days WHERE user_id = ?1
        UNION SELECT local_date, track_id FROM reading_daily_entries WHERE user_id = ?1`,
       )
       .bind(userId),
-    // Financeiro é organização: o dia em que algo foi lançado dá XP, não sustenta a sequência.
+    // Finance is organization: the day something was entered gives XP but does not sustain the streak.
     db.prepare("SELECT created_at FROM finance_transactions WHERE user_id = ?1").bind(userId),
     db.prepare("SELECT week_start, completed_on FROM weekly_cards WHERE user_id = ?1").bind(userId),
     db
       .prepare("SELECT granted_on, kind, until_on FROM premium_rewards WHERE user_id = ?1 ORDER BY granted_on")
       .bind(userId),
-    // Caderno: o dia em que a pessoa escreveu dá XP, não sustenta a sequência (migration 0114).
+    // Notebook: the day the person wrote gives XP but does not sustain the streak (migration 0114).
     db.prepare("SELECT local_date FROM writing_days WHERE user_id = ?1").bind(userId),
-    // Trocas de XP por congelamento: cada uma soma um guardado a partir do dia da troca.
+    // XP-for-freeze exchanges: each one adds a stored freeze from the day of the exchange.
     db.prepare("SELECT kind, amount, local_date FROM xp_spends WHERE user_id = ?1").bind(userId),
-    // Pausa planejada e resgate do suporte: dias que a sequência atravessa sem cobrar marca.
+    // Planned pause and support rescue: days the streak crosses without requiring a completion.
     db.prepare("SELECT local_date, kind FROM streak_covers WHERE user_id = ?1").bind(userId),
-    // História da agenda do Ritmo (gravada por gatilho desde a 0081): editar ou pausar hoje não
-    // reescreve os dias que já passaram.
+    // Rhythm schedule history (recorded by trigger since 0081): editing or pausing today does not rewrite days that
+    // have passed.
     db
       .prepare(
         "SELECT source_id, item_id, dow_json, active, recorded_at FROM statistics_rhythm_item_events WHERE user_id = ?1 ORDER BY recorded_at, id",
@@ -407,7 +416,7 @@ export async function readAccountStreak(
   }[];
   const practices = rhythmHistory(itemRows, itemEventsResult!.results as ItemEventRow[], timeZone);
   const sourceHistory = rhythmSourceHistory(itemRows, sourceEventsResult!.results as SourceEventRow[], timeZone);
-  // Práticas ativas agora (missão do dia): a mesma regra de antes.
+  // Practices active now (mission of the day): the same rule as before.
   const slots = itemRows
     .filter((row) => row.source_hidden === 0 && row.archived_at === null && row.hidden !== 1 && row.kind !== "anchor")
     .map((row) => ({ dow: parseDow(row.payload_json), since: localDay(dbInstant(row.created_at), timeZone) }));
@@ -418,8 +427,8 @@ export async function readAccountStreak(
     ]),
   );
   const freezeCap = (await hasPlan(db, userId)) ? FREEZE_CAP_PREMIUM : FREEZE_CAP_FREE;
-  // processed_through é fixado na primeira leitura e não anda: congelamento e recuperação valem só
-  // para dias depois dele, e o resto se recalcula igual a cada leitura (o que já foi gravado fica).
+  // processed_through is fixed on the first read and does not move: freeze and recovery apply only to days after
+  // it, and the rest is recalculated the same way on each read (what was already stored stays).
   const programmedDay = programmedFromHistory(practices, sourceHistory);
   const streak = computeAccountStreak({
     credited,
@@ -437,7 +446,7 @@ export async function readAccountStreak(
     boughtFreezes: spends.filter((spend) => spend.kind === "freeze").map((spend) => spend.local_date),
   });
 
-  // Retrato para os amigos: o número e o último dia que contou (até hoje).
+  // Snapshot for friends: the number and the last day that counted (up to today).
   const lastCreditOn =
     [...credited]
       .filter((day) => day <= today)
@@ -458,7 +467,7 @@ export async function readAccountStreak(
     db.prepare("SELECT best FROM account_streak_state WHERE user_id = ?1").bind(userId),
   ]);
   const savedBest = results.at(-1)?.results[0]?.best ?? 0;
-  // Marcos: ganhos uma vez e gravados. Os da sequência atual são anunciados hoje.
+  // Milestones: earned once and stored. Those of the current streak are announced today.
   const milestoneRows = (
     await db
       .prepare("SELECT days, announced_on FROM account_milestones WHERE user_id = ?1")
@@ -521,7 +530,7 @@ export async function readAccountStreak(
     writingDays: writingDays.size,
   });
 
-  // Missões do dia: gravadas na primeira leitura do dia, concluídas quando o progresso chega à meta.
+  // Daily missions: stored on the day's first read, completed when progress reaches the goal.
   const [earlyResult, completeTodayResult, typesResult, missionsResult, doneResult, duoResult] =
     await db.batch<unknown>([
       db
@@ -543,7 +552,7 @@ export async function readAccountStreak(
           "SELECT local_date, COUNT(*) AS n FROM daily_missions WHERE user_id = ?1 AND done_at IS NOT NULL GROUP BY local_date",
         )
         .bind(userId),
-      // Desafios em dupla completos (gravados em worker/routes/friends.ts): cada semana rende XP.
+      // Completed duo challenges (stored in worker/routes/friends.ts): each week yields XP.
       db.prepare("SELECT week_start FROM duo_weeks WHERE user_id = ?1").bind(userId),
     ]);
   const duoWeeks = (duoResult!.results as { week_start: string }[]).map((row) => row.week_start);
@@ -563,8 +572,8 @@ export async function readAccountStreak(
     missionRows = pickMissions(userId, today, {
       rhythmToday,
       hasTasks: types.has("tasks"),
-      // Leitura e Treino saíram da interface na reforma (shared/retiredTools.ts): missão que a
-      // pessoa não tem onde cumprir não entra no sorteio, mesmo com a fonte antiga no banco.
+      // Reading and Workout left the interface in the redesign (shared/retiredTools.ts): a mission the person has
+      // nowhere to fulfill does not enter the draw, even with the old source in the database.
       hasReading: false,
       hasWorkout: false,
     }).map((mission, slot) => ({ slot, kind: mission.kind, target: mission.target, done_at: null }));
@@ -624,7 +633,7 @@ export async function readAccountStreak(
     }
     return { kind: row.kind, target: row.target, progress: Math.min(progress, row.target), done };
   });
-  // Cartão da semana: 5 dias com 2+ missões; completa uma vez por semana e fica gravado.
+  // Weekly card: 5 days with 2+ missions; completes once a week and is stored.
   const monday = fromIso(today);
   monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
   const weekStart = isoDate(monday);
@@ -635,7 +644,7 @@ export async function readAccountStreak(
   });
   let thisWeek = cards.find((card) => card.week_start === weekStart);
   const cardProgress = Math.min(CARD_DAYS, cardDays(doneByDay, weekDays));
-  // O cartão que HOJE completou e, com o estado de hoje, já não completa: volta atrás.
+  // The card that TODAY completed and, with today's state, no longer completes: it is reverted.
   if (options.reconcileToday && thisWeek && thisWeek.completed_on === today && !cardComplete(cardProgress)) {
     writes.push(
       db
@@ -654,7 +663,7 @@ export async function readAccountStreak(
     );
     cardsDone += 1;
   }
-  // Recompensa por constância: a cada 4 cartões, 7 dias de Premium (Free) ou 2 congelamentos.
+  // Reward for consistency: every 4 cards, 7 days of Premium (Free) or 2 freezes.
   const rewardState = {
     cards: cardsDone,
     rewards: rewards.length,
@@ -662,7 +671,7 @@ export async function readAccountStreak(
     today,
   };
   if (rewardDue(rewardState)) {
-    // Com os dias de Premium desligados, a recompensa é a de congelamentos para todo mundo.
+    // With Premium days turned off, the reward is freezes for everyone.
     const premium = !PREMIUM_DAYS_REWARD_ENABLED || freezeCap === FREEZE_CAP_PREMIUM;
     const until = premium ? null : premiumRewardUntil(today);
     writes.push(
@@ -673,8 +682,8 @@ export async function readAccountStreak(
         .bind(crypto.randomUUID(), userId, today, premium ? "freezes" : "premium_days", cardsDone, until),
     );
     if (!premium) {
-      // O acesso é uma linha de entitlements com validade. Só ocupa uma linha vencida; uma assinatura
-      // depois converte a linha para 'billing' (worker/lib/billing.ts) e o Pix soma ao fim.
+      // Access is an entitlements row with an expiry. It only occupies an expired row; a later subscription
+      // converts the row to 'billing' (worker/lib/billing.ts) and Pix adds to the end.
       writes.push(
         db
           .prepare(
@@ -705,7 +714,7 @@ export async function readAccountStreak(
     )
     .bind(userId, weekStart, today)
     .first<{ n: number }>();
-  // O XP da semana usa as mesmas regras do total, só com o que caiu de segunda até hoje.
+  // The week's XP uses the same rules as the total, only with what fell from Monday to today.
   const weekXp =
     totalXp(
       marks.filter((mark) => inWeek(mark.localDate)),
@@ -728,7 +737,7 @@ export async function readAccountStreak(
     cooldownUntil: rewardCooldownUntil(after),
     premiumUntil: lastPremium?.until_on && lastPremium.until_on >= today ? lastPremium.until_on : null,
     grantedToday: rewards.at(-1)?.granted_on === today ? rewards.at(-1)!.kind : null,
-    // Para a tela, "premium" aqui quer dizer só: o próximo presente são congelamentos.
+    // For the screen, "premium" here only means: the next gift is freezes.
     isPremium: !PREMIUM_DAYS_REWARD_ENABLED || freezeCap === FREEZE_CAP_PREMIUM,
   };
   const card = {
@@ -738,7 +747,7 @@ export async function readAccountStreak(
   };
 
   const computedLevel = levelProgress(xp).level;
-  // O nível nunca cai. A primeira apuração (level NULL) grava sem anunciar subida.
+  // The level never drops. The first calculation (level NULL) stores without announcing a level-up.
   const savedLevel = await db
     .prepare(
       `UPDATE account_streak_state SET
@@ -753,7 +762,7 @@ export async function readAccountStreak(
     ...levelProgress(xp, savedLevel?.level ?? computedLevel),
     levelUpToday: savedLevel?.level_up_on === today,
   };
-  // Na semana desenhada, um dia de antes de a conta existir é descanso, nunca "não contou".
+  // In the drawn week, a day before the account existed is rest, never "did not count".
   const createdOn = user?.created_at ? localDay(dbInstant(user.created_at), timeZone) : null;
   const week = createdOn
     ? streak.week.map((day) =>
@@ -799,8 +808,10 @@ export async function readAccountStreak(
 export type BuyFreezeResult =
   { ok: true; streak: AccountStreakResponse } | { ok: false; error: "freezes_full" | "xp_short" | "already_today" };
 
-/** Troca saldo de XP por um congelamento (ARCHITECTURE §13): só abaixo do limite de guardados, com
- *  saldo suficiente e uma vez por dia. Nada é vendido: o saldo vem só do que a pessoa fez. */
+/**
+ * Exchanges XP balance for a freeze (ARCHITECTURE §13): only below the stored limit, with enough balance and once a
+ * day. Nothing is sold: the balance comes only from what the person did.
+ */
 const shiftIso = (day: string, by: number) => {
   const date = fromIso(day);
   date.setDate(date.getDate() + by);
@@ -810,8 +821,10 @@ const shiftIso = (day: string, by: number) => {
 export type PauseResult =
   { ok: true; streak: AccountStreakResponse } | { ok: false; error: "premium_required" | "invalid" | "pause_limit" };
 
-/** Pausa planejada: a partir de `start` (hoje ou depois), por `days` dias. Só Premium, dentro do
- *  limite da janela. Os dias pausados deixam de cobrar marca; marcar neles continua contando. */
+/**
+ * Planned pause: from `start` (today or later), for `days` days. Premium only, within the window limit. Paused days
+ * stop requiring completions; checking on them still counts.
+ */
 export async function pauseStreak(
   db: D1Database,
   userId: string,
@@ -850,7 +863,7 @@ export async function pauseStreak(
   return { ok: true, streak: await readAccountStreak(db, userId, now) };
 }
 
-/** Encerra a pausa: apaga os dias pausados de hoje em diante. Os já passados ficam gravados. */
+/** Ends the pause: deletes the paused days from today on. Past ones stay stored. */
 export async function endPause(db: D1Database, userId: string, now = new Date()): Promise<AccountStreakResponse> {
   const user = await db
     .prepare("SELECT time_zone FROM users WHERE id = ?1")

@@ -1,6 +1,5 @@
-/* progress.module.css — o topo do Progresso: a sequência em destaque e os cartões de
-   congelamentos e pausa.
-   --streak é a cor da chama (a mesma do cartão do Hoje): quente em todo tema e só decorativa. */
+/* progress.module.css: the top of Progress: the highlighted streak and the freeze and pause cards. --streak is
+   the flame color (same as the Today card): warm in every theme and purely decorative. */
 .overview {
   --streak: #c84b1c;
   --streak: light-dark(#c84b1c, #f28c52);
@@ -23,7 +22,7 @@
   box-shadow: var(--shadow-card, none);
 }
 
-/* A sequência: chama, número grande, a semana e o que contou hoje. */
+/* The streak: flame, big number, the week and what counted today. */
 .summary {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -151,7 +150,7 @@
   font-weight: 560;
 }
 
-/* Congelamentos: um floco por vaga, aceso quando guardado. */
+/* Freezes: one flake per slot, lit when stored. */
 .freezes {
   display: flex;
   flex-wrap: wrap;
@@ -240,7 +239,7 @@
   line-height: 1.5;
 }
 
-/* Pausa planejada: data e quantidade de dias lado a lado, o botão embaixo. */
+/* Planned pause: date and number of days side by side, the button below. */
 .pauseForm {
   display: flex;
   flex-wrap: wrap;

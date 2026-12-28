@@ -36,7 +36,7 @@ type DateProps = {
   ariaLabel?: string;
 };
 
-/** Data da conta. No Brasil o campo é dd/mm/aaaa, mesmo quando o navegador está em outro idioma. */
+/** Account date. In Brazil the field is dd/mm/yyyy, even when the browser is in another language. */
 export function LocalDateInput({
   value,
   onChange,
@@ -99,7 +99,7 @@ type TimeProps = {
   disabled?: boolean;
 };
 
-/** Horário da conta. No Brasil o campo é 24h, sem o seletor de AM/PM do navegador. */
+/** Account time. In Brazil the field is 24h, without the browser's AM/PM selector. */
 export function LocalTimeInput({ value, onChange, className, disabled }: TimeProps) {
   const prefs = useAccountTemporal();
   const [text, setText] = useState(value);

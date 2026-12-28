@@ -30,8 +30,8 @@ type Message = NativePurchaseFailure | "restore_empty" | "pendingExpired" | "sto
 const offline = () => typeof navigator !== "undefined" && navigator.onLine === false;
 
 /**
- * Oferta nativa mostra somente preços confirmados pela loja; direito vem sempre do Worker.
- * "Assinar" e "Restaurar" nunca somem: pendência, loja fora ou rede fora viram aviso e "Tentar novamente".
+ * The native offer shows only prices confirmed by the store; entitlement always comes from the Worker. "Subscribe"
+ * and "Restore" never disappear: pending state, store down or network down become a notice and "Try again".
  */
 export function NativePremiumCheckout({ onSuccess }: { onSuccess: () => void }) {
   const { i18n } = useTranslation();
@@ -46,11 +46,11 @@ export function NativePremiumCheckout({ onSuccess }: { onSuccess: () => void }) 
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState(false);
-  // O anual vem marcado: é o pacote mais vantajoso da oferta da loja.
+  // Annual comes preselected: it is the best-value package in the store offering.
   const [selected, setSelected] = useState<Cycle>("annual");
   const [message, setMessage] = useState<Message | null>(null);
   const [lastAction, setLastAction] = useState<Action | null>(null);
-  // O status do plano também tem prazo: sem resposta em 10 s, a tela segue para a loja.
+  // The plan status also has a deadline: with no answer in 10 s, the screen moves on to the store.
   const [billingSlow, setBillingSlow] = useState(false);
   useEffect(() => {
     if (!billing.isLoading) return;
@@ -87,7 +87,7 @@ export function NativePremiumCheckout({ onSuccess }: { onSuccess: () => void }) 
     };
   }, [user?.id, loadAttempt]);
 
-  // Com a rede de volta, a loja é consultada de novo sem exigir toque.
+  // When the network is back, the store is queried again without requiring a tap.
   useEffect(() => {
     if (offers || typeof window === "undefined") return;
     const reload = () => setLoadAttempt((value) => value + 1);
@@ -106,7 +106,7 @@ export function NativePremiumCheckout({ onSuccess }: { onSuccess: () => void }) 
     setPending(isPending);
     if (!isPending) return;
     let active = true;
-    // Reabrir reconcilia com a loja: sem compra ativa no RevenueCat, a pendência cai.
+    // Reopening reconciles with the store: with no active purchase in RevenueCat, the pending state is dropped.
     void syncNativePurchase(user.id, true)
       .then(async (result) => {
         if (!active) return;
@@ -185,9 +185,9 @@ export function NativePremiumCheckout({ onSuccess }: { onSuccess: () => void }) 
           : t.renewal}
     </p>
   );
-  // Sem os preços da loja a tela NUNCA fica vazia (#144, rejeição 2.1 no iPad): os dois planos, a
-  // regra de renovação, Termos, Privacidade, "Tentar novamente" e "Restaurar" aparecem sempre. O
-  // preço só vem da loja; enquanto ela não responde, a linha do plano diz isso.
+  // Without store prices the screen is NEVER empty (#144, 2.1 rejection on iPad): both plans, the renewal rule,
+  // Terms, Privacy, "Try again" and "Restore" always appear. The price only comes from the store; while it does not
+  // answer, the plan row says so.
   const shell = (status: string, waiting: boolean) => (
     <section className={styles.panel} aria-label={t.title}>
       <h3>{t.title}</h3>
@@ -230,7 +230,7 @@ export function NativePremiumCheckout({ onSuccess }: { onSuccess: () => void }) 
       {legal}
     </section>
   );
-  // Consultando a loja. O prazo de cada etapa (STORE_STEP_TIMEOUT_MS) garante que isto termina.
+  // Querying the store. Each step's deadline (STORE_STEP_TIMEOUT_MS) guarantees this finishes.
   if ((billing.isLoading && !billingSlow) || loading) return shell(t.loading, true);
   if (billing.data?.entitlement) return <p>{t.alreadyActive}</p>;
   if (!offers) return shell(t[loadFailed ? (offline() ? "offline" : "storeError") : "unavailable"], false);

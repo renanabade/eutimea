@@ -1,7 +1,7 @@
 import styles from "./source.module.css";
 import { displaySourceTitle } from "@/lib/sourceTitle";
 import "./share.css";
-// SourcePage: apresentação da fonte; operações continuam nos hooks compartilhados.
+// SourcePage: source presentation; operations stay in the shared hooks.
 import { useParams, useNavigate, Navigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { useSources, useSetSourceToday } from "@/lib/sources";
@@ -66,14 +66,14 @@ export function SourcePage() {
     } as const
   )[source.type as "list" | "shopping" | "rhythm"];
 
-  // O pool do Agora é gerido DENTRO do /now (BRIEF 2026-07-07); esta rota genérica virava
-  // tela morta com checkboxes sem ação — bookmark antigo cai no lugar certo.
-  // Ferramenta que saiu na reforma (shared/retiredTools.ts): link antigo cai no Hoje.
+  // NOW's pool is managed INSIDE /now (BRIEF 2026-07-07); this generic route became a dead screen with checkboxes
+  // with no action: an old bookmark lands in the right place. A tool removed in the redesign
+  // (shared/retiredTools.ts): an old link lands on Today.
   if (isRetiredSource(source)) return <Navigate to="/" replace />;
   if (source.type === "picker") return <Navigate to="/now" replace />;
 
-  // Fase 2 do fim do Editar (2026-07-25): nenhuma fonte recebe mais editMode — cada uma
-  // gerencia os próprios itens no lugar deles (✎/✕ na linha, disclosure pro estrutural).
+  // Phase 2 of removing Edit (2026-07-25): no source receives editMode anymore: each one manages its own items in
+  // place (✎/✕ on the row, disclosure for structural things).
   const renderBody = () => {
     switch (source.type) {
       case "list":
@@ -98,19 +98,20 @@ export function SourcePage() {
   };
 
   const shareable = (SHAREABLE_TYPES as string[]).includes(source.type);
-  const isShared = !!source.shared_role; // dono-com-membros ('owner') OU convidado ('member')
+  const isShared = !!source.shared_role; // owner with members ('owner') OR guest ('member')
   const canDuplicate = source.shared_role === "member" || !SOURCE_SINGLETON_TYPES.includes(source.type);
-  // toggle "no Hoje" (0013, teste geral): só nos tipos que o Hoje espelha (picker/note ficam fora)
+  // "in Today" toggle (0013, general test): only for the types Today mirrors (picker/note stay out)
   const mirrors = ["list", "tasks", "rhythm", "calendar", "shopping", "timetable", "planner"].includes(source.type);
   const inToday = !source.hide_today;
-  // O tipo só aparece acima do título quando diz algo novo ("Compras" sobre "Mercado", não "Treino" sobre "Treino").
+  // The type only appears above the title when it says something new ("Shopping" over "Mercado", not "Workout" over
+  // "Workout").
   const typeName = t(`source.type.${source.type}`);
   const typeLabel =
     typeName.trim().toLocaleLowerCase() === displaySourceTitle(source, t).trim().toLocaleLowerCase() ? "" : typeName;
 
   return (
     <div className={`${styles.page} eut-source-page`} data-source-type={source.type}>
-      {/* O Ritmo é destino da barra de navegação: não tem de onde voltar. */}
+      {/* The Rhythm is a navigation bar destination: there is nowhere to go back to. */}
       {source.type !== "rhythm" && (
         <AppBackButton fallbackTo={sourceBackFallback(source.category_ids)} className="src-back">
           <span className="src-back-arrow">←</span>
@@ -139,24 +140,24 @@ export function SourcePage() {
           )}
         </div>
         <div className="src-header-actions">
-          {/* Sorteio é NAVEGAÇÃO de conteúdo, como a Grade abaixo — e é ação da TELA, então mora
-              no cabeçalho (REGRAS_DE_TELA §2). Na barra de controle ele comia a largura da faixa
-              de seções, que ficava espremida em 121px mesmo numa tela de 1920px. O board entrega
-              o botão neste slot por portal; sem slot (nenhum quadro de Tarefas fora destas duas
-              rotas) ele volta sozinho pra barra. */}
+          {/* The Picker is content NAVIGATION, like the Timetable below, and it is a SCREEN action, so it lives
+             in the header (REGRAS_DE_TELA §2). In the control bar it ate the width of the section strip, which
+             was squeezed into 121px even on a 1920px screen. The board delivers the button into this slot
+             through a portal; without a slot (no Tasks board outside these two routes) it goes back to the bar
+             on its own. */}
           {source.type === "tasks" && <div id="tasks-hdr-draw" />}
-          {/* Consolidação (defeito #1, 390×844): "No Hoje"/"Compartilhar"/"Opções" eram
-              pílulas empilhando fileiras inteiras de chrome antes de qualquer conteúdo —
-              nenhuma delas é conteúdo, são estado/gestão da fonte. Igual ao resto do app desde o
-              fim do modo Editar (2026-07-25), gestão mora no ⋯ único; mesma régua nos 10 tipos. */}
-          {/* 0020: os dois LUGARES da fonte (Caderno / Tarefas), como ícones ao lado do ⋯: numa
-              fila própria empurravam o conteúdo para baixo. A porta de criar o vínculo vive só aqui. */}
+          {/* Consolidation (defect #1, 390×844): "In Today"/"Share"/"Options" were pills stacking whole rows of
+             chrome before any content: none of them is content, they are source state/management. As in the rest
+             of the app since the end of Edit mode (2026-07-25), management lives in the single ⋯; same rule
+             across the 10 types. */}
+          {/* 0020: the two PLACES of the source (Notebook / Tasks), as icons next to the ⋯: in their own row they
+             pushed the content down. The door to create the link lives only here. */}
           {!onboardingAction && <SourceLinks source={source} />}
           <ObjectMenu ariaLabel={t("source.options")}>
             {(close) => (
               <>
-                {/* "No Hoje" (teste geral 2026-07): você escolhe o que espelha no SEU Hoje —
-                    vale também pra fonte compartilhada (não mexe no Hoje do dono). */}
+                {/* "In Today" (general test 2026-07): you choose what mirrors into YOUR Today: also valid for a
+                   shared source (does not touch the owner's Today). */}
                 {mirrors && (
                   <button
                     type="button"
@@ -182,8 +183,8 @@ export function SourcePage() {
                       close();
                     }}
                   >
-                    {/* FB4: uma vez compartilhada (há membros), o item vira "Membros" p/ o dono
-                        também — gerir/remover deixa de se esconder atrás de "Compartilhar". */}
+                    {/* FB4: once shared (there are members), the item becomes "Members" for the owner too:
+                       manage/remove stops hiding behind "Share". */}
                     {isShared ? t("share.members") : t("share.share")}
                   </button>
                 )}
@@ -199,8 +200,8 @@ export function SourcePage() {
                 >
                   {t("source.options")}
                 </button>
-                {/* Gerir a fonte (nome, cor, Áreas, arquivar, excluir) por dentro dela, com o mesmo
-                    editor de Áreas: antes só dava para excluir indo até lá. */}
+                {/* Manage the source (name, color, Areas, archive, delete) from inside it, with the same editor
+                   as Areas: before, deleting was only possible by going there. */}
                 {source.shared_role !== "member" && (
                   <button
                     type="button"

@@ -32,8 +32,8 @@ export function DialogoLivro({
   const [moeda, setMoeda] = useState<Currency>((livro?.currency ?? user?.currency ?? "BRL") as Currency);
 
   const salvando = criar.isPending || atualizar.isPending;
-  // Editar o padrão sem digitar nome é legítimo: ele PODE continuar sem nome (a tela o chama de
-  // "Pessoal" no idioma de quem lê). Criar um novo sem nome, não — dois "Pessoal" na lista.
+  // Editing the default without typing a name is legitimate: it CAN remain unnamed (the screen calls it "Pessoal"
+  // in the reader's language). Creating a new one without a name is not: two "Pessoal" in the list.
   const podeSalvar = (!!livro || nome.trim().length > 0) && !salvando;
   const trocouMoeda = !!livro && moeda !== livro.currency;
 

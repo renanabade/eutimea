@@ -9,8 +9,8 @@ export type OfflineAssetsState = Readonly<{
   error: string | null;
 }>;
 
-// O aviso de versão nova só vale para quem já usou o app antes: na primeira execução (sem marca
-// guardada) grava a marca e não avisa. Lido uma vez por carregamento da página.
+// The new-version notice only applies to whoever has used the app before: on the first run (no stored mark) it
+// records the mark and does not notify. Read once per page load.
 const SEEN_KEY = "eut:assets-seen";
 const usedBefore = (() => {
   try {
@@ -21,7 +21,7 @@ const usedBefore = (() => {
     return false;
   }
 })();
-/** Pode mostrar "versão nova"? Só com uso anterior registrado neste navegador. */
+/** May it show "new version"? Only with previous use recorded in this browser. */
 export const canAnnounceUpdate = (): boolean => usedBefore;
 
 let state: OfflineAssetsState = { status: "idle", available: false, controlled: false, error: null };
@@ -104,9 +104,9 @@ export function registerOfflineAssets(): Promise<ServiceWorkerRegistration | nul
         refresh();
       });
       refresh();
-      // register() com o mesmo script não procura versão nova, e a checagem automática do
-      // navegador pode demorar: sem isto, quem voltava depois de um deploy seguia na versão
-      // guardada por várias visitas. Só o script do worker é baixado nesta checagem.
+      // register() with the same script does not look for a new version, and the browser's automatic check can take
+      // a while: without this, whoever came back after a deploy stayed on the stored version for several visits.
+      // Only the worker script is downloaded in this check.
       if (registration.active && !registration.installing && !registration.waiting)
         void registration.update().catch(() => undefined);
       return registration;

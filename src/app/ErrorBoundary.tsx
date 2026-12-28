@@ -1,8 +1,8 @@
-// src/app/ErrorBoundary.tsx — rede de segurança de ÚLTIMO recurso. Sem ela, qualquer erro de
-// render não-tratado (em QUALQUER tela, incluindo a landing) apaga a aba pra branco, sem saída.
-// Aqui vira uma tela calma com "recarregar", no tom da marca. Propositalmente NÃO depende do i18n
-// (o erro pode estar nele): textos por um mapa mínimo e estilos compartilhados com o estado 404,
-// idioma lido do localStorage que o resto do app já usa. Não substitui tratamento local — é o piso.
+// src/app/ErrorBoundary.tsx: LAST-resort safety net. Without it, any unhandled render error (on ANY screen,
+// including the landing) turns the tab blank with no way out. Here it becomes a calm screen with "reload", in the
+// brand's tone. It deliberately does NOT depend on i18n (the error may be in it): texts come from a minimal map and
+// styles are shared with the 404 state, with the language read from the localStorage the rest of the app already
+// uses. It does not replace local handling: it is the floor.
 import { Component, type ReactNode, type ErrorInfo } from "react";
 import "./globalStates.css";
 
@@ -27,13 +27,15 @@ function pickCopy() {
   try {
     lng = (localStorage.getItem("eut:locale") || document.documentElement.lang || "en").slice(0, 2);
   } catch {
-    /* localStorage pode falhar (modo privado) — cai no default */
+    /* localStorage can fail (private mode): falls back to the default */
   }
   return COPY[lng] ?? COPY.en;
 }
 
-/** A tela calma de erro com "Recarregar" (6 idiomas, sem depender do i18n). Também é o erro
- *  padrão das rotas: uma tela que não baixou cai aqui em vez de ficar carregando. */
+/**
+ * The calm error screen with "Reload" (6 languages, without depending on i18n). It is also the default route error:
+ * a screen that failed to download lands here instead of loading forever.
+ */
 export function ErrorFallback() {
   const c = pickCopy();
   return (
@@ -60,7 +62,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    // Sem telemetria (privacidade Nível A): só o console local do aparelho que quebrou.
+    // No telemetry (privacy Level A): only the local console of the device that broke.
     console.error("render error:", error, info.componentStack);
   }
 

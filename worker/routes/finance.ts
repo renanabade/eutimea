@@ -1,4 +1,4 @@
-// Contrato HTTP de Finanças. Regras, acesso e persistência vivem em worker/finance.
+// HTTP contract of Finance. Rules, access and persistence live in worker/finance.
 import { Hono, type Context } from "hono";
 import { zValidator } from "../lib/validator";
 import {
@@ -53,7 +53,7 @@ const errorStatus = {
   snapshot_changed: 409,
   resource_id_unavailable: 409,
   account_mismatch: 409,
-  // 422: a operação fica para revisão na fila offline, em vez de travar o envio como um 402.
+  // 422: the operation stays for review in the offline queue, instead of blocking the send like a 402.
   preview_limit: 422,
 } as const satisfies Record<FinanceErrorCode, number>;
 
@@ -61,7 +61,7 @@ financeRoutes.onError((error, c) => {
   if (error instanceof FinanceError) {
     return c.json({ error: error.code, ...error.details }, errorStatus[error.code]);
   }
-  // Cifra indisponível e falhas inesperadas mantêm o tratamento global do Worker.
+  // Encryption unavailable and unexpected failures keep the Worker's global handling.
   throw error;
 });
 
@@ -69,16 +69,16 @@ function context(c: Context<AppBindings>): FinanceContext {
   return { env: c.env, userId: c.var.userId };
 }
 
-// O dispositivo identifica a conta esperada; a sessão continua sendo a autoridade.
-// Uma troca de login entre /auth/me e o envio não pode escrever na conta nova.
+// The device identifies the expected account; the session remains the authority. A login switch between /auth/me
+// and the send cannot write to the new account.
 financeRoutes.use("*", async (c, next) => {
   const expected = c.req.header("X-Finance-Account");
   if (expected && expected !== c.var.userId) throw new FinanceError("account_mismatch");
   await next();
 });
 
-// GET nunca cria nada. O livro padrão vira linha na PRIMEIRA ESCRITA: toda rota que grava (e o
-// push do sync) o materializa antes, com o mesmo id que as leituras já devolviam.
+// GET never creates anything. The default book becomes a row on the FIRST WRITE: every writing route (and the sync
+// push) materializes it first, with the same id the reads already returned.
 const FINANCE_READS = new Set(["/sync/pull", "/sync/snapshot"]);
 financeRoutes.use("*", async (c, next) => {
   const path = new URL(c.req.url).pathname.replace(/^.*\/finance/, "");
@@ -110,7 +110,7 @@ financeRoutes.patch("/books/:id", zValidator("json", updateBookSchema), async (c
   return c.json({ book: await updateBook(context(c), c.req.param("id"), c.req.valid("json")) });
 });
 
-// Orçamento por categoria: fora do documento do livro na sincronização (clientes antigos).
+// Budget per category: outside the book document in sync (old clients).
 financeRoutes.get("/books/:id/budgets", async (c) => {
   return c.json({ budgets: await readBudgets(context(c), c.req.param("id")) });
 });

@@ -211,7 +211,7 @@ describe("billing + assistant entitlement", () => {
     expect(body).not.toContain("event: delta");
     expect(body).not.toContain("event: result");
     expect(body).toContain('event: error\ndata: {"error":"assistant_unavailable"}');
-    // uma inferência por rodada até o teto do loop (worker/lib/assistant.ts MAX_TOOL_ROUNDS)
+    // one inference per round up to the loop ceiling (worker/lib/assistant.ts MAX_TOOL_ROUNDS)
     expect(calls).toBe(8);
   });
 
@@ -238,8 +238,8 @@ describe("billing + assistant entitlement", () => {
 
     expect(result.status).toBe(200);
     const body = result.json as string;
-    // caminho rápido: uma inferência sem streaming (parser de SSE fica fora do caminho quente),
-    // mas a UI ainda recebe o texto como delta antes do result.
+    // fast path: one inference without streaming (the SSE parser stays out of the hot path), but the UI still
+    // receives the text as a delta before the result.
     expect(streamRequested).toBe(false);
     expect(body).toContain('event: delta\ndata: {"text":"Sua semana está tranquila."}');
     expect(body.indexOf("event: delta")).toBeLessThan(body.indexOf("event: result"));
@@ -287,7 +287,8 @@ describe("billing + assistant entitlement", () => {
     const run = vi.fn(async () => ({ choices: [{ message: { content: "Uma resposta útil.", tool_calls: [] } }] }));
     h = await makeHarness({ AI: { run }, ASSISTANT_V2: "1" });
     const user = await h.createUser();
-    // Conversa de antes da cota: o Free sem vagas no mês não escreve nela por nenhum caminho.
+    // A conversation from before the quota: a Free account with no slots left in the month cannot write in it by
+    // any path.
     const cid = crypto.randomUUID();
     await h.db
       .prepare("INSERT INTO assistant_conversations(id,user_id,title,created_at,updated_at) VALUES (?1,?2,'',?3,?3)")
@@ -1041,20 +1042,18 @@ describe("billing + assistant entitlement", () => {
   });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────────────────────
-// CONTRATO · quem pagou recebe acesso. Cada caso aqui nasceu de um caminho em que a Stripe
-// confirmava o dinheiro e o eutimea não abria a porta — o defeito mais caro que este módulo pode
-// ter, porque ele é invisível de dentro: o webhook responde 200, o log fica limpo, e só a pessoa
-// que pagou sabe que não entrou.
+// CONTRACT · whoever paid gets access. Each case here was born of a path where Stripe confirmed the money and
+// eutimea did not open the door, the most expensive bug this module can have, because it is invisible from inside:
+// the webhook answers 200, the log stays clean, and only the person who paid knows they did not get in.
 
-describe("CONTRATO · pagamento confirmado abre acesso", () => {
+describe("CONTRACT · confirmed payment grants access", () => {
   const secret = "whsec_test";
 
-  it("Pix pago DEPOIS de fechar o Checkout libera o acesso", async () => {
-    // Pix é método de notificação atrasada: quem fecha a aba e paga o QR mais tarde recebe
-    // `checkout.session.completed` com payment_status "unpaid" e a confirmação real vem em
-    // `checkout.session.async_payment_succeeded`. Tratar só o primeiro deixa a pessoa paga e
-    // trancada, sem nenhum erro em lugar nenhum.
+  it("Pix paid AFTER closing Checkout grants access", async () => {
+    // Pix is a delayed-notification method: whoever closes the tab and pays the QR later receives
+    // `checkout.session.completed` with payment_status "unpaid" and the real confirmation comes in
+    // `checkout.session.async_payment_succeeded`. Handling only the first leaves the person paid and locked out,
+    // with no error anywhere.
     h = await makeHarness({ STRIPE_WEBHOOK_SECRET: secret });
     const user = await h.createUser();
     const metadata = { eutimea_user_id: user.id, eutimea_access_days: "31" };
@@ -1093,10 +1092,10 @@ describe("CONTRATO · pagamento confirmado abre acesso", () => {
     });
   });
 
-  it("Pix renovado antes de vencer SOMA os dias em vez de apagar o que restava", async () => {
+  it("Pix renewed before expiry ADDS the days instead of erasing what remained", async () => {
     h = await makeHarness({ STRIPE_WEBHOOK_SECRET: secret });
     const user = await h.createUser();
-    // já pago e vigente: faltam ~20 dias
+    // already paid and current: ~20 days left
     await h.db
       .prepare(
         "INSERT INTO entitlements (id,user_id,key,source,expires_at) VALUES (?1,?2,'ai:assistant','billing_pix',datetime('now','+20 days'))",
@@ -1131,13 +1130,13 @@ describe("CONTRATO · pagamento confirmado abre acesso", () => {
       )
       .bind(user.id)
       .first<{ dias: number }>();
-    // 20 que restavam + 31 comprados. Sobrescrever com "hoje + 31" cobrava o mês e apagava 20 dias.
+    // 20 remaining + 31 bought. Overwriting with "today + 31" charged the month and erased 20 days.
     expect(row?.dias).toBeGreaterThanOrEqual(50);
   });
 
-  it("lê a data de renovação também no formato novo da Stripe (Basil), não só no campo antigo", async () => {
-    // A Stripe MOVEU current_period_end do topo da Subscription para cada item em 2025-03-31.
-    // Ler só o topo faz a data sumir de Ajustes sem erro nenhum no caminho.
+  it("reads the renewal date also in Stripe's new format (Basil), not only the old field", async () => {
+    // Stripe MOVED current_period_end from the top of the Subscription to each item on 2025-03-31. Reading only the
+    // top makes the date disappear from Settings with no error along the way.
     h = await makeHarness({ STRIPE_WEBHOOK_SECRET: secret });
     const user = await h.createUser();
     await h.db
@@ -1170,10 +1169,10 @@ describe("CONTRATO · pagamento confirmado abre acesso", () => {
     expect(status.current_period_end).toBe(new Date(1_800_000_000 * 1000).toISOString());
   });
 
-  it("quem ABRIU o Checkout e desistiu continua no plano grátis", async () => {
-    // A linha de billing_subscriptions nasce no CLIQUE de assinar (é onde o customer da Stripe
-    // fica guardado), não no pagamento. Lê-la direto fazia Ajustes trocar "Assinar" por
-    // "Gerenciar plano" numa conta que nunca pagou nada.
+  it("whoever OPENED Checkout and gave up stays on the free plan", async () => {
+    // The billing_subscriptions row is born at the CLICK to subscribe (that is where the Stripe customer is
+    // stored), not at payment. Reading it directly made Settings swap "Assinar" for "Gerenciar plano" on an account
+    // that never paid anything.
     h = await makeHarness();
     const user = await h.createUser();
     await h.db
@@ -1188,7 +1187,7 @@ describe("CONTRATO · pagamento confirmado abre acesso", () => {
     });
   });
 
-  it("quem pagou por Pix aparece como plano ativo, com a validade que comprou", async () => {
+  it("whoever paid by Pix appears as an active plan, with the validity they bought", async () => {
     h = await makeHarness();
     const user = await h.createUser();
     await h.db
@@ -1208,14 +1207,14 @@ describe("CONTRATO · pagamento confirmado abre acesso", () => {
   });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────────────────────
-// CONTRATO · a lista longa chega inteira. Caso real: uma lista de 80 livros colada de uma vez
-// morria em três lugares diferentes e em nenhum deles com um erro legível — o campo truncava em
-// 4 mil caracteres sem avisar, a tool de lote só aceitava 20 por chamada, e o orçamento de saída
-// do modelo cortava a chamada no meio.
+// CONTRACT · a long list arrives whole. Real case: a list of 80 books pasted at once died in three different places
+// and none with a readable error: the field truncated at 4 thousand characters without warning, the batch tool
+// accepted only 20 per call, and the model's output budget cut the call in the middle.
 
-/** Do tamanho de uma lista de verdade: título com subtítulo e autor, como sai de uma planilha ou
- *  de uma foto de estante — não um rótulo curto de fixture. */
+/**
+ * The size of a real list: title with subtitle and author, as it comes out of a spreadsheet or a shelf photo, not a
+ * short fixture label.
+ */
 function livros(n: number): string[] {
   return Array.from({ length: n }, (_, i) => {
     const k = String(i + 1).padStart(2, "0");
@@ -1223,8 +1222,8 @@ function livros(n: number): string[] {
   });
 }
 
-describe("CONTRATO · lista longa cabe em uma mensagem", () => {
-  it("grava os 80 livros numa ÚNICA chamada de lote", async () => {
+describe("CONTRACT · a long list fits in one message", () => {
+  it("saves all 80 books in a SINGLE batch call", async () => {
     const titulos = livros(80);
     let round = 0;
     h = await makeHarness({
@@ -1277,10 +1276,10 @@ describe("CONTRATO · lista longa cabe em uma mensagem", () => {
     expect(total?.n).toBe(80);
   });
 
-  it("dá ao modelo orçamento de saída para repetir uma lista longa numa tool call", async () => {
-    // A chamada de lote REPETE cada título na saída (~1,4 mil tokens em 80 livros) e o raciocínio
-    // do modelo avançado sai do MESMO bolso. Com o orçamento antigo o corte chegava no meio da
-    // tool call e o cadastro morria como resposta malformada, não como erro legível.
+  it("gives the model enough output budget to repeat a long list in one tool call", async () => {
+    // The batch call REPEATS each title in the output (~1.4k tokens for 80 books) and the advanced model's
+    // reasoning comes out of the SAME pocket. With the old budget the cut came in the middle of the tool call and
+    // the insert died as a malformed response, not as a readable error.
     const orcamentos: number[] = [];
     h = await makeHarness({
       AI: {

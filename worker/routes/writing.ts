@@ -1,6 +1,6 @@
-// worker/routes/writing.ts — "Escrever": CRUD da árvore pasta→página (note_pages).
-// Escopo user_id em todo query (CONTRACTS §9). A UI reusa a superfície de autosave do note;
-// aqui o body persiste direto na linha (PATCH com debounce do cliente).
+// worker/routes/writing.ts: "Writing": CRUD of the folder→page tree (note_pages). user_id scope in every query
+// (CONTRACTS §9). The UI reuses the note's autosave surface; here the body persists straight into the row (PATCH
+// with client-side debounce).
 
 import { Hono } from "hono";
 import { zValidator } from "../lib/validator";
@@ -17,7 +17,7 @@ import { creditWritingDay, writesBody } from "../writing/days";
 
 export const writingRoutes = new Hono<AppBindings>();
 
-// Imagens do Caderno (CONTRACTS §20): o corpo da página guarda só a referência `[[image:ID]]`.
+// Notebook images (CONTRACTS §20): the page body stores only the reference `[[image:ID]]`.
 writingRoutes.get("/images/:imageId", async (c) => {
   const image = await readNoteImage(c.env, c.var.userId, c.req.param("imageId"));
   if (!image) return c.json({ error: "not_found" }, 404);
@@ -50,24 +50,26 @@ export interface NotePageRow {
   body: string;
   position: number;
   updated_at: string;
-  category_id: string | null; // 0017: vínculo com uma Área (life-area). NULL = pasta solta.
-  source_id: string | null; // 0020: vínculo com uma FONTE (a porta de criar mora lá agora).
-  // 0019 (cifra em repouso): colunas PARALELAS. Durante a migração o claro e o cifrado coexistem;
-  // `enc=1` só depois do commit, e é o flag que manda no leitor (nunca adivinhar pelo conteúdo).
+  category_id: string | null; // 0017: link to an Area (life-area). NULL = loose folder.
+  source_id: string | null; // 0020: link to a SOURCE (the create door lives there now).
+  // 0019 (encryption at rest): PARALLEL columns. During the migration plaintext and ciphertext coexist; `enc=1`
+  // only after the commit, and the flag is what rules the reader (never guess from content).
   title_enc: string | null;
   body_enc: string | null;
   enc: number;
-  // 0042: QUEM criou a linha. NULL nas linhas antigas = o dono (era a única possibilidade).
-  // Só difere de user_id quando um convidado cria dentro de um galho compartilhado.
+  // 0042: WHO created the row. NULL in old rows = the owner (it was the only possibility). It differs from user_id
+  // only when a guest creates inside a shared branch.
   created_by: string | null;
-  // 0021: qual REGIME cifrou esta linha — 'e2e' (o cliente, com a própria chave; o Worker nunca
-  // decifra) ou 'server' (o Worker, com a DEK da conta — docs/ENCRYPTION.md). Só importa quando
-  // enc=1; nas linhas em claro (enc=0) é o valor-padrão da coluna e não significa nada.
+  // 0021: which REGIME encrypted this row: 'e2e' (the client, with its own key; the Worker never decrypts) or
+  // 'server' (the Worker, with the account DEK, docs/ENCRYPTION.md). Matters only when enc=1; in plaintext rows
+  // (enc=0) it is the column default and means nothing.
   enc_mode: "e2e" | "server";
 }
 
-/** O que vai no fio: o NotePage do contrato + o vínculo com a Área (0017) + os campos cifrados
- *  (0019). Fica LOCAL (não polui shared/types) — o cliente decifra e resolve a área. */
+/**
+ * What goes over the wire: the contract's NotePage + the Area link (0017) + the encrypted fields (0019). Kept LOCAL
+ * (does not pollute shared/types): the client decrypts and resolves the area.
+ */
 export type WireNotePage = NotePage & {
   category_id: string | null;
   source_id: string | null;
@@ -76,15 +78,16 @@ export type WireNotePage = NotePage & {
   enc: boolean;
 };
 
-/** Guarda do parent: precisa existir e ser do MESMO usuário. Sem a segunda metade dava pra
- * pendurar nó em conta ALHEIA — o GET filtra por user_id, então o nó "sumiria" pro dono e viraria
- * lixo inalcançável.
+/**
+ * Parent guard: it must exist and belong to the SAME user. Without the second half one could hang a node in SOMEONE
+ * ELSE's account: the GET filters by user_id, so the node would "vanish" for its owner and become unreachable
+ * garbage.
  *
- * O `AND kind = 'folder'` que existia aqui CAIU (2026-08-15). Ele guardava o modelo antigo
- * pasta→página; desde que a tela passou a criar tudo como `page` (nada nasce `folder`), ele
- * recusava com 422 exatamente a operação normal do Caderno — o "+" de uma linha da árvore. Página
- * dentro de página é o modelo agora, e o anti-ciclo do PATCH (wouldCycle) segue sendo o que
- * protege a árvore. */
+ * The `AND kind = 'folder'` that used to be here WAS DROPPED (2026-08-15). It guarded the old folder→page model;
+ * since the screen started creating everything as `page` (nothing is born `folder`), it rejected with 422 exactly
+ * the Notebook's normal operation, the "+" of a tree row. Page inside page is the model now, and the PATCH
+ * anti-cycle check (wouldCycle) is still what protects the tree.
+ */
 export async function isValidParent(db: D1Database, parentId: string, userId: string): Promise<boolean> {
   const row = await db
     .prepare("SELECT 1 FROM note_pages WHERE id = ?1 AND user_id = ?2")
@@ -93,8 +96,10 @@ export async function isValidParent(db: D1Database, parentId: string, userId: st
   return row !== null;
 }
 
-/** Vincular uma pasta a uma Área (0017) só vale se a categoria for do PRÓPRIO usuário (§9) — senão
- *  a pasta apontaria pra uma área de outra conta (vínculo fantasma, inalcançável). */
+/**
+ * Linking a folder to an Area (0017) is valid only if the category belongs to the user THEMSELVES (§9), otherwise
+ * the folder would point to an area of another account (ghost link, unreachable).
+ */
 async function isValidCategory(db: D1Database, categoryId: string, userId: string): Promise<boolean> {
   const row = await db
     .prepare("SELECT 1 FROM categories WHERE id = ?1 AND user_id = ?2")
@@ -103,20 +108,21 @@ async function isValidCategory(db: D1Database, categoryId: string, userId: strin
   return row !== null;
 }
 
-/** 0020: mesma guarda pro vínculo com a FONTE — só a fonte do próprio usuário (§9). */
+/** 0020: same guard for the link to the SOURCE: only the user's own source (§9). */
 async function isValidSource(db: D1Database, sourceId: string, userId: string): Promise<boolean> {
   const row = await db.prepare("SELECT 1 FROM sources WHERE id = ?1 AND user_id = ?2").bind(sourceId, userId).first();
   return row !== null;
 }
 
-/** Mover para si mesmo ou para um descendente criaria ciclo — a subárvore inteira se
- * desconecta da raiz e some do GET (o cliente aninha por parent_id a partir de NULL).
- * Subimos os ANCESTRAIS do novo parent (WITH RECURSIVE, que o D1/SQLite suporta): se o nó
- * movido aparece no caminho até a raiz, é ciclo.
- * UNION (não UNION ALL): deduplica e por isso TERMINA mesmo se o dado já contiver um ciclo
- * pré-guard (o PATCH antigo aceitava parent_id sem checagem) — senão a CTE gira até o D1
- * matar a query e um mover legítimo vira 500. O passo recursivo também filtra user_id
- * (CONTRACTS §9): correntes envenenadas com parent de outro usuário param na fronteira. */
+/**
+ * Moving into itself or into a descendant would create a cycle: the whole subtree disconnects from the root and
+ * disappears from the GET (the client nests by parent_id starting from NULL). We walk up the ANCESTORS of the new
+ * parent (WITH RECURSIVE, which D1/SQLite supports): if the moved node shows up on the path to the root, it is a
+ * cycle. UNION (not UNION ALL): deduplicates and therefore TERMINATES even if the data already contains a pre-guard
+ * cycle (the old PATCH accepted parent_id without checks), otherwise the CTE spins until D1 kills the query and a
+ * legitimate move becomes a 500. The recursive step also filters by user_id (CONTRACTS §9): poisoned chains with
+ * another user's parent stop at the boundary.
+ */
 export async function wouldCycle(
   db: D1Database,
   nodeId: string,
@@ -139,13 +145,13 @@ export async function wouldCycle(
   return row !== null;
 }
 
-/** Monta o objeto do FIO a partir da linha crua. No regime 'server' (0021) a cifra é um detalhe
- *  interno do Worker: decifra aqui com a DEK do DONO da linha (r.user_id — NUNCA de quem está
- *  pedindo, essencial no galho compartilhado) e devolve title/body em claro, com enc=false e
- *  title_enc/body_enc nulos — o cliente não sabe (nem precisa saber) que passou por cifra. Expor
- *  o ciphertext do servidor como se fosse e2e confundiria um futuro cliente e2e, que tentaria
- *  decifrá-lo com a PRÓPRIA chave e falharia (chaves de regimes diferentes nunca se misturam).
- *  No regime 'e2e' o comportamento é o de sempre: passa os blobs adiante sem tocar.
+/**
+ * Builds the WIRE object from the raw row. In the 'server' regime (0021) encryption is an internal Worker detail:
+ * it decrypts here with the DEK of the row's OWNER (r.user_id, NEVER the requester's, essential in a shared branch)
+ * and returns title/body in plaintext, with enc=false and title_enc/body_enc null: the client does not know (and
+ * need not know) it went through encryption. Exposing the server ciphertext as if it were e2e would confuse a
+ * future e2e client, which would try to decrypt it with its OWN key and fail (keys from different regimes never
+ * mix). In the 'e2e' regime the behavior is the usual one: it passes the blobs along untouched.
  */
 export async function toNotePage(
   env: Env,
@@ -162,20 +168,20 @@ export async function toNotePage(
   if (enc && r.enc_mode === "server") {
     const dek = await getOrCreateDek(db, env, r.user_id);
     if (dek) {
-      // cada campo decifra independente (payload/AAD por campo) — um pode faltar (nunca setado)
+      // each field decrypts independently (payload/AAD per field): one may be missing (never set)
       title = titleEnc ? await decryptField(titleEnc, dek, "note_pages", r.id, "title") : title;
       body = bodyEnc ? await decryptField(bodyEnc, dek, "note_pages", r.id, "body") : body;
       titleEnc = null;
       bodyEnc = null;
-      enc = false; // transparente pro cliente: do ponto de vista dele, isto é uma página em claro
+      enc = false; // transparent to the client: from its point of view, this is a plaintext page
     }
-    // dek === null (CONTENT_KEK removido depois de ter cifrado linhas — configuração incomum):
-    // não dá pra decifrar; devolve os campos como estão (title/body ficam vazios, title_enc/
-    // body_enc com o ciphertext) em vez de derrubar a request com 500.
+    // dek === null (CONTENT_KEK removed after rows were encrypted, an unusual configuration): cannot decrypt;
+    // return the fields as they are (title/body stay empty, title_enc/body_enc with the ciphertext) instead of
+    // failing the request with a 500.
   }
 
-  // Galho de OUTRA conta (sou convidado) — diferente de "minha página, com convidados" (role
-  // 'owner'), onde os vínculos abaixo continuam sendo meus e valem.
+  // Branch of ANOTHER account (I am a guest): different from "my page, with guests" (role 'owner'), where the links
+  // below are still mine and apply.
   const alheio = shared?.role === "member";
 
   return {
@@ -187,10 +193,10 @@ export async function toNotePage(
     body,
     position: r.position,
     updated_at: r.updated_at,
-    // 0017: o vínculo com a Área só faz sentido pro DONO (a categoria é dele). Num galho de OUTRA
-    // conta o category_id apontaria pra uma área que não é minha → não exponho (resolve pra nada).
+    // 0017: the Area link only makes sense for the OWNER (the category is theirs). In a branch of ANOTHER account,
+    // category_id would point to an area that is not mine → not exposed (resolves to nothing).
     category_id: alheio ? null : (r.category_id ?? null),
-    // 0020: mesmo pacto do category_id — num galho de OUTRA conta a fonte não é minha, não exponho.
+    // 0020: same pact as category_id: in a branch of ANOTHER account the source is not mine, not exposed.
     source_id: alheio ? null : (r.source_id ?? null),
     title_enc: titleEnc,
     body_enc: bodyEnc,
@@ -200,7 +206,7 @@ export async function toNotePage(
         ? {
             shared_role: "member" as const,
             ...(shared.root ? { shared_root: true } : {}),
-            // 0042: página que EU criei dentro do galho — é o que me autoriza a apagá-la.
+            // 0042: a page I created inside the branch: that is what authorizes me to delete it.
             ...(shared.mine ? { shared_mine: true } : {}),
           }
         : { shared_role: "owner" as const }
@@ -208,17 +214,17 @@ export async function toNotePage(
   };
 }
 
-// GET / — a árvore do usuário + os GALHOS compartilhados comigo (flat; o cliente aninha por
-// parent_id). Um galho compartilhado é o nó que outra conta dividiu comigo + TODA a subárvore
-// dele (subtree recursivo); marco a RAIZ do galho (shared_root) pra o cliente listá-la em
-// "Compartilhado comigo" — os descendentes vêm junto, sem a flag, e aninham normalmente sob ela.
+// GET /: the user's tree + the BRANCHES shared with me (flat; the client nests by parent_id). A shared branch is
+// the node another account shared with me + its WHOLE subtree (recursive subtree); the branch ROOT is marked
+// (shared_root) so the client lists it under "Compartilhado comigo"; the descendants come along, without the flag,
+// and nest normally under it.
 writingRoutes.get("/", async (c) => {
   const userId = c.var.userId;
   const mine = await c.env.DB.prepare("SELECT * FROM note_pages WHERE user_id = ?1 ORDER BY position, created_at")
     .bind(userId)
     .all<NotePageRow>();
 
-  // ids que EU sou membro direto (as raízes dos galhos que enxergo)
+  // ids I am a direct member of (the roots of the branches I see)
   const memberRows = await c.env.DB.prepare("SELECT note_page_id FROM note_page_members WHERE user_id = ?1")
     .bind(userId)
     .all<{ note_page_id: string }>();
@@ -226,7 +232,7 @@ writingRoutes.get("/", async (c) => {
 
   let sharedPages: WireNotePage[] = [];
   if (rootIds.size > 0) {
-    // subárvore: as raízes de membership + tudo abaixo (desce por parent_id). UNION dedup.
+    // subtree: the membership roots + everything below (descends by parent_id). UNION dedup.
     const sub = await c.env.DB.prepare(
       `WITH RECURSIVE subtree(id) AS (
          SELECT note_page_id FROM note_page_members WHERE user_id = ?1
@@ -241,24 +247,23 @@ writingRoutes.get("/", async (c) => {
     const inSet = new Set(sub.results.map((r) => r.id));
     sharedPages = await Promise.all(
       sub.results.map((r) =>
-        // raiz do galho = nó de membership cujo pai NÃO está no galho (o pai é do dono, invisível
-        // pra mim) — é o que ancora a seção "Compartilhado". Sub-pastas compartilhadas à parte
-        // também são raízes se o pai não veio no meu galho. toNotePage decifra com a DEK do
-        // DONO (r.user_id) — nunca a de quem está pedindo (essencial: eu não tenho DEK alheia).
+        // branch root = membership node whose parent is NOT in the branch (the parent belongs to the owner,
+        // invisible to me): it is what anchors the "Compartilhado" section. Sub-folders shared separately are also
+        // roots if the parent did not come in my branch. toNotePage decrypts with the OWNER's DEK (r.user_id),
+        // never the requester's (essential: I have no DEK of others).
         toNotePage(c.env, c.env.DB, r, {
           role: "member",
           root: rootIds.has(r.id) && !(r.parent_id && inSet.has(r.parent_id)),
-          mine: r.created_by === userId, // 0042: escrita minha dentro do caderno do outro
+          mine: r.created_by === userId, // 0042: my writing inside someone else's notebook
         }),
       ),
     );
   }
 
-  // As MINHAS páginas que têm convidados (a raiz de cada galho que eu dividi). Elas ganham
-  // shared_role='owner' — o significado que o campo sempre teve no contrato e que ninguém
-  // preenchia — pra a coluna poder juntá-las na seção "Compartilhado", como faz o Notion. Sem
-  // isto, o que eu divido fica misturado na minha árvore sem sinal nenhum: não há nenhum lugar
-  // no app que responda "o que é nosso?".
+  // MY pages that have guests (the root of each branch I shared). They get shared_role='owner', the meaning the
+  // field always had in the contract and nobody filled in, so the column can group them in the "Compartilhado"
+  // section, as Notion does. Without this, what I share is mixed into my tree with no sign at all: nowhere in the
+  // app answers "what is ours?".
   const meusCompartilhados = await c.env.DB.prepare(
     `SELECT DISTINCT m.note_page_id AS id FROM note_page_members m
      JOIN note_pages p ON p.id = m.note_page_id WHERE p.user_id = ?1`,
@@ -273,28 +278,28 @@ writingRoutes.get("/", async (c) => {
   return c.json({ pages: [...minePages, ...sharedPages] });
 });
 
-// POST / — cria pasta ou página
+// POST /: creates a folder or page
 writingRoutes.post("/", zValidator("json", createNotePageSchema), async (c) => {
   const userId = c.var.userId;
   const { kind, title, parent_id, body } = c.req.valid("json");
 
-  // 0017: o vínculo com a Área (category_id) NÃO está no schema estreito — chega no corpo cru
-  // (o zValidator descarta chaves que não conhece). Lê o corpo já parseado (Hono cacheia o json)
-  // e aceita só string; qualquer outra coisa = sem vínculo.
+  // 0017: the Area link (category_id) is NOT in the narrow schema: it arrives in the raw body (zValidator drops
+  // keys it does not know). Read the already parsed body (Hono caches the json) and accept only a string; anything
+  // else = no link.
   const raw = (await c.req.json().catch(() => ({}))) as { category_id?: unknown; source_id?: unknown };
   const categoryId = typeof raw.category_id === "string" ? raw.category_id : null;
-  // 0020: o vínculo com a FONTE viaja pelo mesmo caminho (corpo cru, guarda de posse abaixo).
+  // 0020: the SOURCE link travels the same way (raw body, ownership guard below).
   const sourceId = typeof raw.source_id === "string" ? raw.source_id : null;
 
-  // EM QUE ESPAÇO a página nasce. Quase sempre no meu; mas dentro de um galho que alguém dividiu
-  // comigo, ela nasce no espaço do DONO — senão ficaria pendurada numa árvore que não é a dele e
-  // sumiria para os dois (o GET do galho monta a subárvore a partir do user_id do dono).
+  // IN WHICH SPACE the page is born. Almost always in mine; but inside a branch someone shared with me, it is born
+  // in the OWNER's space, otherwise it would hang from a tree that is not theirs and vanish for both (the branch
+  // GET builds the subtree from the owner's user_id).
   //
-  // Até 2026-08-15 isto era `isValidParent(parent_id, userId)`, que exige o pai ser MEU: o
-  // convidado podia reescrever o corpo de uma página do galho, mas não acrescentar uma página nova
-  // ali dentro — e recebia 422 `invalid_parent`, o mesmo código de dado malformado. Num caderno
-  // que um casal divide, isso não se sustentava. `noteAccess` já sabe responder "sou dono, sou
-  // membro, ou não sou nada" — e continua fechando a porta para quem não tem acesso nenhum.
+  // Until 2026-08-15 this was `isValidParent(parent_id, userId)`, which requires the parent to be MINE: the guest
+  // could rewrite the body of a branch page but not add a new page inside it, and got 422 `invalid_parent`, the
+  // same code as malformed data. In a notebook a couple shares, that was untenable. `noteAccess` already knows how
+  // to answer "I am owner, I am member, or I am nothing", and still closes the door on anyone with no access at
+  // all.
   let ownerId = userId;
   if (parent_id != null) {
     const acesso = await noteAccess(c.env.DB, parent_id, userId);
@@ -303,9 +308,9 @@ writingRoutes.post("/", zValidator("json", createNotePageSchema), async (c) => {
   }
   const noGalhoDeOutro = ownerId !== userId;
 
-  // Vínculo com Área/Fonte é coisa do MEU espaço: pendurar a área do convidado numa página que
-  // vai morar na conta do dono criaria um vínculo fantasma (o dono não tem essa área). Dentro de
-  // galho alheio, a página nasce sem vínculo.
+  // Linking to an Area/Source belongs to MY space: hanging the guest's area on a page that will live in the owner's
+  // account would create a ghost link (the owner does not have that area). Inside someone else's branch, the page
+  // is born without a link.
   const linkCategoria = noGalhoDeOutro ? null : categoryId;
   const linkFonte = noGalhoDeOutro ? null : sourceId;
   if (linkCategoria != null && !(await isValidCategory(c.env.DB, linkCategoria, userId))) {
@@ -315,7 +320,7 @@ writingRoutes.post("/", zValidator("json", createNotePageSchema), async (c) => {
     return c.json({ error: "invalid_source" }, 422);
   }
 
-  // O teto é do DONO do espaço: é o caderno dele que cresce.
+  // The cap belongs to the OWNER of the space: it is their notebook that grows.
   const count = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM note_pages WHERE user_id = ?1")
     .bind(ownerId)
     .first<{ n: number }>();
@@ -329,12 +334,11 @@ writingRoutes.post("/", zValidator("json", createNotePageSchema), async (c) => {
 
   const id = crypto.randomUUID();
 
-  // 0021 · cifra obrigatória e sem cerimônia: se a cifra está ligada, toda página NOVA já nasce
-  // cifrada (regime 'server') — nunca guarda um instante de texto claro no banco. Sem CONTENT_KEK
-  // (dev local), dek é null e o caminho é o de sempre (claro, enc=0).
-  // A DEK é a do DONO da linha — é com ela que `toNotePage` vai decifrar depois (ele lê
-  // `r.user_id`, nunca quem pediu). Cifrar com a chave do convidado deixaria a página ilegível
-  // para os dois.
+  // 0021: mandatory encryption with no ceremony: if encryption is on, every NEW page is born encrypted ('server'
+  // regime) and no instant of plaintext is ever stored in the database. Without CONTENT_KEK (local dev), dek is
+  // null and the path is the usual one (plaintext, enc=0). The DEK is the row OWNER's: that is what `toNotePage`
+  // will decrypt with later (it reads `r.user_id`, never the requester). Encrypting with the guest's key would
+  // leave the page unreadable for both.
   const dek = await getOrCreateDek(c.env.DB, c.env, ownerId);
   const plainTitle = title ?? "";
   const plainBody = body ?? "";
@@ -349,9 +353,9 @@ writingRoutes.post("/", zValidator("json", createNotePageSchema), async (c) => {
     storeBody = "";
   }
 
-  // 0042 · created_by = QUEM escreveu, sempre (mesmo quando sou o dono — assim a coluna não fica
-  // pela metade e o leitor nunca precisa adivinhar). `user_id` continua respondendo de quem é o
-  // ESPAÇO; são perguntas diferentes desde que o convidado passou a poder criar aqui dentro.
+  // 0042: created_by = WHO wrote it, always (even when I am the owner, so the column is never half-filled and the
+  // reader never has to guess). `user_id` still answers whose SPACE it is; these have been different questions
+  // since a guest became able to create in here.
   const insertPage = c.env.DB.prepare(
     `INSERT INTO note_pages
        (id, user_id, parent_id, kind, title, body, position, category_id, source_id, title_enc, body_enc, enc, enc_mode, created_by)
@@ -377,32 +381,31 @@ writingRoutes.post("/", zValidator("json", createNotePageSchema), async (c) => {
 
   const row = await c.env.DB.prepare("SELECT * FROM note_pages WHERE id = ?1").bind(id).first<NotePageRow>();
   const page = await toNotePage(c.env, c.env.DB, row!);
-  // Quem criou dentro de galho alheio recebe a página já marcada como do galho: sem isso o
-  // cliente a guardaria no cache como "minha" até o próximo GET e a desenharia fora do lugar.
-  // `shared_mine` vai junto porque é o que autoriza o ⋯ com "Apagar" na linha recém-nascida —
-  // sem ele, a página só ganharia lixeira depois do próximo GET.
+  // Whoever creates inside someone else's branch receives the page already marked as part of the branch: without
+  // this the client would cache it as "mine" until the next GET and draw it in the wrong place. `shared_mine` goes
+  // along because it is what authorizes the ⋯ with "Apagar" on the newborn row; without it, the page would get its
+  // trash option only after the next GET.
   return c.json({ page: noGalhoDeOutro ? { ...page, shared_role: "member" as const, shared_mine: true } : page }, 201);
 });
 
-// POST /enc/commit — o ÚNICO lugar onde o texto claro sai do banco (0019). Só chega aqui depois
-// de o cliente ter exportado tudo em claro e conferido o round-trip de cada linha (§3 do plano).
-// Esvazia claro e liga `enc` apenas nas linhas que JÁ têm ciphertext; galho compartilhado fica
-// de fora (cifra + compartilhamento é fase 2), então o dono nunca perde acesso ao que dividiu.
+// POST /enc/commit: the ONLY place where plaintext leaves the database (0019). It is reached only after the client
+// has exported everything in plaintext and checked the round trip of each row (§3 of the plan). Empties the
+// plaintext and sets `enc` only on rows that ALREADY have ciphertext; a shared branch is left out (encryption +
+// sharing is phase 2), so the owner never loses access to what they shared.
 //
-// CAS por hash do texto claro (CHECKLIST_CIFRA, falha #10 — bug real que existia sem isso):
-// o cliente manda, por página, o hash do claro que ELE cifrou. Antes de apagar, recalculamos o
-// hash do que está gravado NESTE instante e só limpamos se bater — senão outro dispositivo pode
-// ter salvo uma versão nova em claro (enc ainda é 0, o PATCH comum aceita) DEPOIS que esta aba
-// cifrou uma versão velha, e o commit sem checagem apagaria a versão nova pra sempre. Linha que
-// não bate NÃO é limpa (fica claro+cifrado — estado íntegro, o leitor usa o claro) e volta em
-// `skipped_changed`; quem chama não declara a migração completa enquanto essa lista não for vazia.
-// Não usamos `updated_at` como CAS: o `datetime('now')` do SQLite tem granularidade de SEGUNDO, e
-// dois saves no mesmo segundo passariam batido — o hash do conteúdo é exato.
+// CAS by plaintext hash (real bug that existed without it): the client sends, per page, the hash of the plaintext
+// IT encrypted. Before erasing, we recompute the hash of what is stored at THIS instant and clear only if it
+// matches, otherwise another device may have saved a new plaintext version (enc is still 0, the regular PATCH
+// accepts it) AFTER this tab encrypted an old version, and an unchecked commit would erase the new version forever.
+// A row that does not match is NOT cleared (stays plaintext+ciphertext: a sound state, the reader uses the
+// plaintext) and comes back in `skipped_changed`; the caller does not declare the migration complete while that
+// list is not empty. We do not use `updated_at` as CAS: SQLite's `datetime('now')` has SECOND granularity, and two
+// saves in the same second would slip through; the content hash is exact.
 writingRoutes.post("/enc/commit", zValidator("json", encCommitSchema), async (c) => {
   const userId = c.var.userId;
   const { pages: requested } = c.req.valid("json");
 
-  // nós compartilhados: a raiz com membros e toda a subárvore dela
+  // shared nodes: the root with members and its whole subtree
   const shared = await c.env.DB.prepare(
     `WITH RECURSIVE sh(id) AS (
        SELECT m.note_page_id FROM note_page_members m
@@ -420,18 +423,18 @@ writingRoutes.post("/enc/commit", zValidator("json", encCommitSchema), async (c)
   const toCommit: string[] = [];
   const skippedChanged: string[] = [];
   for (const { id, plain_sha256 } of requested) {
-    if (skip.has(id)) continue; // galho compartilhado: nem tenta (não é "mudou", é fora do escopo)
+    if (skip.has(id)) continue; // shared branch: do not even try (not "changed", it is out of scope)
     const row = await c.env.DB.prepare(
       "SELECT title, body FROM note_pages WHERE id = ?1 AND user_id = ?2 AND title_enc IS NOT NULL",
     )
       .bind(id, userId)
       .first<{ title: string; body: string }>();
-    if (!row) continue; // não existe (mais) pra este usuário, ou ainda sem ciphertext — nada a comitar
+    if (!row) continue; // does not exist (anymore) for this user, or has no ciphertext yet: nothing to commit
     const hashAgora = await plainPairHash(row.title, row.body);
     if (hashAgora === plain_sha256) {
       toCommit.push(id);
     } else {
-      skippedChanged.push(id); // claro mudou depois que o cliente cifrou — preserva a versão nova
+      skippedChanged.push(id); // plaintext changed after the client encrypted: keep the new version
     }
   }
 
@@ -439,10 +442,9 @@ writingRoutes.post("/enc/commit", zValidator("json", encCommitSchema), async (c)
     await c.env.DB.batch(
       toCommit.map((id) =>
         c.env.DB.prepare(
-          // enc_mode = 'e2e' explícito (0021): esta rota é o caminho E2E — o cliente cifrou com a
-          // PRÓPRIA chave, o Worker nunca deve tentar decifrar isto (toNotePage só decifra
-          // enc_mode='server'). O default da coluna já cobre isto, mas explícito não confia em
-          // default silencioso pra uma decisão de segurança.
+          // explicit enc_mode = 'e2e' (0021): this route is the E2E path: the client encrypted with its OWN key,
+          // the Worker must never try to decrypt this (toNotePage only decrypts enc_mode='server'). The column
+          // default already covers it, but being explicit does not trust a silent default for a security decision.
           "UPDATE note_pages SET title = '', body = '', enc = 1, enc_mode = 'e2e' WHERE id = ?1 AND user_id = ?2 AND title_enc IS NOT NULL",
         ).bind(id, userId),
       ),
@@ -451,20 +453,19 @@ writingRoutes.post("/enc/commit", zValidator("json", encCommitSchema), async (c)
   return c.json({ ok: true, committed: toCommit.length, skipped_shared: skip.size, skipped_changed: skippedChanged });
 });
 
-// POST /enc/backfill — converte em lote as páginas AINDA em claro (enc=0) pro regime 'server'
-// (docs/ENCRYPTION.md, Fatia 2). Diferente do /enc/commit acima (regime e2e: o CLIENTE cifra e
-// só pede pro Worker apagar o claro), aqui é o WORKER quem lê o claro, cifra e grava — não precisa
-// de CAS por hash porque ele é o ÚNICO escritor de conteúdo (toda escrita nova já passa por
-// POST/PATCH acima, que já cifram na hora); uma linha tocada por outra requisição ENTRE o SELECT
-// e o UPDATE já está com enc=1 nesse instante, e a guarda `WHERE enc = 0` do UPDATE simplesmente
-// não acha a linha — sem corrida, sem perda. Retomável: processa um LOTE por chamada (contas
-// grandes precisam de várias chamadas; quem chama repete até `remaining` chegar a 0).
+// POST /enc/backfill: batch-converts the pages STILL plaintext (enc=0) to the 'server' regime (docs/ENCRYPTION.md,
+// Slice 2). Unlike /enc/commit above (e2e regime: the CLIENT encrypts and only asks the Worker to erase the
+// plaintext), here the WORKER reads the plaintext, encrypts and stores it. It needs no CAS by hash because it is
+// the ONLY writer of content (every new write already goes through POST/PATCH above, which encrypt right away); a
+// row touched by another request BETWEEN the SELECT and the UPDATE already has enc=1 at that instant, and the
+// UPDATE's `WHERE enc = 0` guard simply does not find the row: no race, no loss. Resumable: processes one BATCH per
+// call (large accounts need several calls; the caller repeats until `remaining` reaches 0).
 const BACKFILL_BATCH = 50;
 writingRoutes.post("/enc/backfill", async (c) => {
   const userId = c.var.userId;
 
   const dek = await getOrCreateDek(c.env.DB, c.env, userId);
-  if (!dek) return c.json({ error: "encryption_disabled" }, 422); // sem CONTENT_KEK — nada a fazer
+  if (!dek) return c.json({ error: "encryption_disabled" }, 422); // no CONTENT_KEK: nothing to do
 
   const batch = await c.env.DB.prepare("SELECT id, title, body FROM note_pages WHERE user_id = ?1 AND enc = 0 LIMIT ?2")
     .bind(userId, BACKFILL_BATCH)
@@ -474,8 +475,8 @@ writingRoutes.post("/enc/backfill", async (c) => {
   for (const row of batch.results) {
     const titleEnc = await encryptField(row.title, dek, "note_pages", row.id, "title");
     const bodyEnc = await encryptField(row.body, dek, "note_pages", row.id, "body");
-    // guarda WHERE enc = 0: se esta linha foi cifrada por OUTRA requisição nesse meio-tempo
-    // (ex.: um PATCH de autosave concorrente), o UPDATE não acha ninguém e não sobrescreve nada.
+    // WHERE enc = 0 guard: if this row was encrypted by ANOTHER request in the meantime (e.g. a concurrent autosave
+    // PATCH), the UPDATE matches nothing and overwrites nothing.
     const res = await c.env.DB.prepare(
       `UPDATE note_pages SET title = '', body = '', title_enc = ?1, body_enc = ?2, enc = 1, enc_mode = 'server'
        WHERE id = ?3 AND user_id = ?4 AND enc = 0`,
@@ -491,24 +492,24 @@ writingRoutes.post("/enc/backfill", async (c) => {
   return c.json({ converted, remaining: remaining?.n ?? 0 });
 });
 
-// PATCH /:id — atualiza (autosave manda body; renomear manda title; mover manda parent_id)
+// PATCH /:id: update (autosave sends body; rename sends title; move sends parent_id)
 writingRoutes.patch("/:id", zValidator("json", updateNotePageSchema), async (c) => {
   const userId = c.var.userId;
   const id = c.req.param("id");
   const body = c.req.valid("json");
 
-  // Acesso pelo NÓ (dono OU membro de galho compartilhado) — nunca `user_id = ?` inline (§9):
-  // pra um galho de outra conta, a linha é do DONO, e checar por mim daria not_found falso.
+  // Access by NODE (owner OR member of a shared branch), never inline `user_id = ?` (§9): for a branch of another
+  // account the row belongs to the OWNER, and checking by me would give a false not_found.
   const access = await noteAccess(c.env.DB, id, userId);
   if (!access) return c.json({ error: "not_found" }, 404);
-  // O convidado edita só CONTEÚDO (título/corpo); a ESTRUTURA do dono (mover/reordenar) é dele.
+  // The guest edits only CONTENT (title/body); the owner's STRUCTURE (move/reorder) is theirs.
   if (access.role === "member" && (body.parent_id !== undefined || body.position !== undefined)) {
     return c.json({ error: "forbidden" }, 403);
   }
-  const ownerId = access.ownerId; // as guardas de árvore e o UPDATE são no espaço do DONO
+  const ownerId = access.ownerId; // tree guards and the UPDATE are in the OWNER's space
 
-  // Mover (parent_id não-nulo): mesmo guarda do POST + anti-ciclo. parent_id null = raiz, sempre ok.
-  // (Só o dono chega aqui — o membro já foi barrado acima; ownerId === userId neste ramo.)
+  // Move (non-null parent_id): same guard as POST + anti-cycle. parent_id null = root, always ok. (Only the owner
+  // gets here: the member was already blocked above; ownerId === userId in this branch.)
   if (body.parent_id != null) {
     if (!(await isValidParent(c.env.DB, body.parent_id, ownerId))) {
       return c.json({ error: "invalid_parent" }, 422);
@@ -518,10 +519,10 @@ writingRoutes.patch("/:id", zValidator("json", updateNotePageSchema), async (c) 
     }
   }
 
-  // 0021 · regime 'server': o PATCH comum (autosave manda title/body em CLARO, sem saber que
-  // existe cifra) fica transparente — se a cifra está ligada, cifra aqui e nunca deixa o claro
-  // tocar o disco. Fica de FORA quando o payload já traz title_enc/body_enc explícito: isso é o
-  // caminho E2E antigo (guardado pra fase futura, docs/ENCRYPTION.md) e não se mistura com este.
+  // 0021: 'server' regime: the regular PATCH (autosave sends title/body in PLAINTEXT, unaware of encryption) stays
+  // transparent: if encryption is on, encrypt here and never let the plaintext touch disk. It is SKIPPED when the
+  // payload already brings explicit title_enc/body_enc: that is the old E2E path (kept for a future phase,
+  // docs/ENCRYPTION.md) and does not mix with this one.
   const plainContentTouched =
     (body.title !== undefined || body.body !== undefined) &&
     body.title_enc === undefined &&
@@ -531,23 +532,23 @@ writingRoutes.patch("/:id", zValidator("json", updateNotePageSchema), async (c) 
   let serverEncApplies = false;
 
   if (plainContentTouched) {
-    // a DEK é do DONO da linha (ownerId), nunca a de quem pede — um convidado editando um galho
-    // compartilhado cifra com a chave do dono, senão o próprio dono não conseguiria abrir depois.
+    // the DEK is the row OWNER's (ownerId), never the requester's: a guest editing a shared branch encrypts with
+    // the owner's key, otherwise the owner could not open it later.
     const dek = await getOrCreateDek(c.env.DB, c.env, ownerId);
     if (dek) {
       const current = await c.env.DB.prepare("SELECT title, body, enc, enc_mode FROM note_pages WHERE id = ?1")
         .bind(id)
         .first<{ title: string; body: string; enc: number; enc_mode: "e2e" | "server" }>();
-      // enc_mode='e2e' com enc=1 é o caminho antigo intocado (linha já migrada por /enc/commit) —
-      // nunca sobrescreve com cifra do servidor. Fora isso (enc=0, ou já enc=1/'server' de um
-      // PATCH anterior) segue o regime novo.
+      // enc_mode='e2e' with enc=1 is the old untouched path (row already migrated by /enc/commit): never overwrite
+      // it with server encryption. Otherwise (enc=0, or already enc=1/'server' from a previous PATCH) follow the
+      // new regime.
       if (current) {
         const isE2eRow = current.enc === 1 && current.enc_mode === "e2e";
         if (!isE2eRow) {
           serverEncApplies = true;
-          // campo tocado por este PATCH: cifra o valor NOVO. Campo NÃO tocado: se ainda está em
-          // claro na coluna (nunca foi cifrado), cifra o que já está lá — nunca deixar a linha
-          // "meio cifrada", onde `enc=1` mentiria sobre metade do conteúdo continuar em claro.
+          // field touched by this PATCH: encrypt the NEW value. Field NOT touched: if it is still plaintext in the
+          // column (never encrypted), encrypt what is already there; never leave the row "half encrypted", where
+          // `enc=1` would lie about half of the content still being plaintext.
           if (body.title !== undefined) serverEncTitle = await encryptField(body.title, dek, "note_pages", id, "title");
           else if (current.enc !== 1)
             serverEncTitle = await encryptField(current.title, dek, "note_pages", id, "title");
@@ -585,9 +586,9 @@ writingRoutes.patch("/:id", zValidator("json", updateNotePageSchema), async (c) 
       n++;
     }
   }
-  // 0019: cifrado entra AO LADO do claro (o claro só some no commit da migração, §3 do plano) —
-  // caminho E2E, intocado. Membro de galho compartilhado não cifra: chave por membro é fase
-  // futura, e cifrar aqui trancaria o galho pro próprio dono.
+  // 0019: ciphertext goes IN ALONGSIDE the plaintext (the plaintext only disappears at the migration commit, §3 of
+  // the plan): E2E path, untouched. A member of a shared branch does not encrypt: per-member keys are a future
+  // phase, and encrypting here would lock the branch out from the owner themselves.
   if (body.title_enc !== undefined || body.body_enc !== undefined) {
     if (access.role === "member") return c.json({ error: "forbidden" }, 403);
     if (body.title_enc !== undefined) {
@@ -616,21 +617,20 @@ writingRoutes.patch("/:id", zValidator("json", updateNotePageSchema), async (c) 
     `UPDATE note_pages SET ${sets.join(", ")} WHERE id = ?${n} AND user_id = ?${n + 1}`,
   ).bind(...vals, id, ownerId);
   await updatePage.run();
-  // Quem escreveu ganha o dia de escrita, mesmo num galho de outra conta (migration 0114).
+  // Whoever wrote gets the writing day, even in a branch of another account (migration 0114).
   if (writesBody(body)) await creditWritingDay(c.env.DB, userId);
 
   const row = await c.env.DB.prepare("SELECT * FROM note_pages WHERE id = ?1").bind(id).first<NotePageRow>();
   return c.json({ page: await toNotePage(c.env, c.env.DB, row!) });
 });
 
-// DELETE /:id — apaga nó (filhos caem por cascade self-referential, como em categories).
+// DELETE /:id: deletes a node (children fall by self-referential cascade, as in categories).
 //
-// O DONO apaga o que quiser no espaço dele. O CONVIDADO apaga só o que ELE MESMO criou
-// (created_by, 0042) e só enquanto essa página estiver VAZIA de filhas — porque o DELETE
-// cascateia, e uma página que ganhou conteúdo depois pode estar cheia de texto do dono; desfazer
-// a própria criação não pode virar uma porta pra levar junto o que é do outro. Fora isso, o
-// convidado não mexe na estrutura do dono: pra deixar o galho ele "sai" (DELETE /:id/members/:me),
-// que só solta a membership.
+// The OWNER deletes whatever they want in their space. The GUEST deletes only what THEY THEMSELVES created
+// (created_by, 0042) and only while that page has NO children, because the DELETE cascades, and a page that gained
+// content later may be full of the owner's text; undoing one's own creation cannot become a door to take the
+// other's stuff along. Beyond that, the guest does not touch the owner's structure: to leave the branch they
+// "leave" (DELETE /:id/members/:me), which only releases the membership.
 writingRoutes.delete("/:id", async (c) => {
   const userId = c.var.userId;
   const id = c.req.param("id");
@@ -647,18 +647,18 @@ writingRoutes.delete("/:id", async (c) => {
     if (kid) return c.json({ error: "forbidden" }, 403);
   }
 
-  // O escopo do DELETE é o DONO da linha (access.ownerId), não quem pediu: num galho
-  // compartilhado a linha é do dono, e `user_id = userId` não acharia nada.
+  // The DELETE scope is the row OWNER (access.ownerId), not the requester: in a shared branch the row belongs to
+  // the owner, and `user_id = userId` would find nothing.
   await c.env.DB.prepare("DELETE FROM note_pages WHERE id = ?1 AND user_id = ?2").bind(id, access.ownerId).run();
   return c.json({ deleted: true });
 });
 
-// ── COMPARTILHAR o nó (página/pasta) — espelha worker/routes/share.ts, unidade = note_pages ──
-// Convite por LINK (1 vivo por nó; recriar revoga o anterior). Só o dono convida/gere membros; o
-// membro só se vê e pode SAIR. Toda decisão passa por noteAccess (§9). Aceite/prévia vivem em
-// share.ts (/invites/:token) — o MESMO /invite:token das fontes resolve as duas tabelas.
+// --- SHARE the node (page/folder): mirrors worker/routes/share.ts, unit = note_pages ---
+// Invitation by LINK (1 live per node; recreating revokes the previous one). Only the owner invites/manages
+// members; a member only sees themselves and can LEAVE. Every decision goes through noteAccess (§9). Accept/preview
+// live in share.ts (/invites/:token): the SAME /invite:token of sources resolves both tables.
 
-/** POST /:id/invite — (re)cria o link do nó. Só o dono; qualquer nó (página OU pasta). */
+/** POST /:id/invite: (re)creates the node's link. Owner only; any node (page OR folder). */
 writingRoutes.post("/:id/invite", async (c) => {
   const userId = c.var.userId;
   const id = c.req.param("id");
@@ -685,7 +685,7 @@ writingRoutes.post("/:id/invite", async (c) => {
   return c.json({ token, expires_at: expires }, 201);
 });
 
-/** GET /:id/invite — o link vivo (se houver), pro painel do dono. */
+/** GET /:id/invite: the live link (if any), for the owner's panel. */
 writingRoutes.get("/:id/invite", async (c) => {
   const userId = c.var.userId;
   const id = c.req.param("id");
@@ -699,7 +699,7 @@ writingRoutes.get("/:id/invite", async (c) => {
   return c.json({ link: { token: row.token, expires_at: row.expires_at } });
 });
 
-/** DELETE /:id/invite — revoga o link (membros que já entraram continuam). */
+/** DELETE /:id/invite: revokes the link (members who already joined stay). */
 writingRoutes.delete("/:id/invite", async (c) => {
   const userId = c.var.userId;
   const id = c.req.param("id");
@@ -710,8 +710,10 @@ writingRoutes.delete("/:id/invite", async (c) => {
   return c.json({ deleted: true });
 });
 
-/** GET /:id/members — dono + convidados do nó. Nome de exibição, NUNCA e-mail. Visível a
- *  quem tem acesso (dono ou membro do galho). */
+/**
+ * GET /:id/members: owner + guests of the node. Display name, NEVER email. Visible to whoever has access (owner or
+ * branch member).
+ */
 writingRoutes.get("/:id/members", async (c) => {
   const userId = c.var.userId;
   const id = c.req.param("id");

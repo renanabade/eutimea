@@ -1,7 +1,7 @@
 import { useState } from "react";
-// src/features/statistics/ProgressOverview.tsx — o topo do Progresso (ARCHITECTURE §13): a sequência,
-// os congelamentos, que agem sozinhos, e a pausa planejada. XP, nível, missões, cartão da semana e
-// marcos saíram da interface em 2026-12-27; o servidor continua guardando o que cada conta ganhou.
+// src/features/statistics/ProgressOverview.tsx: the top of Progress (ARCHITECTURE §13): the streak, the freezes,
+// which act on their own, and the planned pause. XP, level, missions, weekly card and milestones were removed from
+// the interface on 2026-12-27; the server keeps storing what each account earned.
 
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -88,8 +88,10 @@ function Freezes({ data }: Data) {
   );
 }
 
-/** Pausa planejada sem Premium: o mesmo cartão, em prévia, abrindo o plano ali mesmo (na web o
- *  modal no anual; no app, a compra da loja). Só a partir do dia 7 ou com 5 dias seguidos. */
+/**
+ * Planned pause without Premium: the same card, in preview, opening the plan right there (on the web the modal on
+ * annual; in the app, the store purchase). Only from day 7 or with 5 days in a row.
+ */
 function PausePreview() {
   const { t } = useTranslation();
   const premium = usePremiumModal();
@@ -108,13 +110,13 @@ function PausePreview() {
   );
 }
 
-/** Pausa planejada: viagem ou doença não derrubam a sequência. */
+/** Planned pause: travel or illness do not break the streak. */
 function Pause({ data, stage }: Data & { stage: ProgressStage }) {
   const { t, i18n } = useTranslation();
   const temporal = useAccountTemporal();
   const pause = usePauseStreak();
   const info = data.pause;
-  // O Worker valida a pausa no fuso da conta e aceita início até 60 dias à frente.
+  // The Worker validates the pause in the account's time zone and accepts a start up to 60 days ahead.
   const today = useToday();
   const todayIso = isoDay(today);
   const lastStartIso = isoDay(addDays(today, 60));
@@ -194,7 +196,7 @@ function Pause({ data, stage }: Data & { stage: ProgressStage }) {
   );
 }
 
-/** Conta que ainda não tem nenhuma marca: sequência 0, melhor 0, sem XP nem dias de Ritmo. */
+/** Account with no check yet: streak 0, best 0, no XP nor Rhythm days. */
 export function progressIsBlank(data: AccountStreakResponse | undefined): boolean {
   return (
     !!data &&
@@ -224,7 +226,7 @@ export function ProgressOverview() {
   const { data } = useAccountStreak();
   const stage = useProgressStage(data);
   if (!data || data.progress_hidden || !stage) return null;
-  // Antes da primeira marca só o começo interessa: um zero, congelamento e pausa ainda não dizem nada.
+  // Before the first check only the start matters: a zero, freeze and pause say nothing yet.
   if (progressIsBlank(data))
     return (
       <div className={styles.overview}>

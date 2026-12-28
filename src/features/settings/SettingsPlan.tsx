@@ -22,7 +22,8 @@ import { settingsPlanText } from "@/i18n/settingsPlan";
 import styles from "./settings-plan.module.css";
 import { LegalLink } from "@/components/LegalLink";
 
-// Financeiro e Assistente saíram da vitrine na reforma de 2026-11; quem tem o direito no banco não perde nada.
+// Finance and the Assistant left the showcase in the 2026-11 redesign; whoever has the entitlement in the database
+// loses nothing.
 const FEATURES = ["themes", "statistics"] as const;
 const CHECKOUT_EVENT = "eut:settings-checkout";
 const checkoutMemory = new Map<string, string>();
@@ -80,12 +81,12 @@ function countryName(country: string, locale: string): string {
 
 function planLabel(data: BillingStatus | undefined, copy: ReturnType<typeof settingsPlanText>) {
   if (!data) return copy.unknown;
-  // Vitalício vigente vem antes de qualquer estado de assinatura (inclusive uma Stripe encerrada).
+  // An active lifetime plan comes before any subscription state (including a closed Stripe one).
   if (data.lifetime && planActive(data)) return copy.lifetime;
   if (data.cancel_at_period_end && planActive(data)) return copy.ending;
   if (data.status === "free") return copy.free;
   if (data.status === "incomplete_expired") return copy.expired;
-  // Assinatura da loja que venceu: o plano não volta sozinho; a pessoa assina de novo ou restaura.
+  // Expired store subscription: the plan does not come back on its own; the person subscribes again or restores.
   if (data.status === "expired") return copy.nativeExpired;
   return copy[data.status] ?? copy.unknown;
 }
@@ -104,7 +105,7 @@ function BillingFailure({ busy, retry }: { busy: boolean; retry: () => void }) {
 }
 
 /** Compact account summary, with the same status source as the full section. */
-/** Quanto o plano anual economiza sobre doze mensalidades, em % inteiro; 0 quando não economiza. */
+/** How much the annual plan saves over twelve monthly payments, in whole %; 0 when it saves nothing. */
 function annualSaving(price: { monthly: number; annual: number }): number {
   const full = price.monthly * 12;
   return full > 0 && price.annual < full ? Math.round((1 - price.annual / full) * 100) : 0;
@@ -244,7 +245,7 @@ export function SettingsPlan({ onOpenPremium }: { onOpenPremium: () => void }) {
     return () => window.clearInterval(timer);
   }, [state, billing.refetch]);
 
-  // A data do plano no fuso da conta (Ajustes), como o resto do app.
+  // The plan date in the account's time zone (Settings), like the rest of the app.
   const dateText = formatAccountDate(data?.current_period_end, i18n.language, accountZone);
   const owned = FEATURES.filter((feature) => data?.features[feature]);
 
@@ -334,9 +335,11 @@ export function SettingsPlan({ onOpenPremium }: { onOpenPremium: () => void }) {
 }
 
 /** Explicit offer shared by Settings and blocked theme previews, never an Assistant conversation. */
-/** O ciclo começa no anual (mais vantajoso e com os dias grátis na web). `inline`: aberto em contexto
- *  (Progresso, Estatísticas, marco), sem levar a pessoa para os Ajustes. No app nativo a compra é
- *  sempre a da loja (NativePremiumCheckout), nunca o pagamento da web. */
+/**
+ * The cycle starts on annual (better value and with the free days on the web). `inline`: opened in context
+ * (Progress, Statistics, milestone), without taking the person to Settings. In the native app the purchase is
+ * always the store's (NativePremiumCheckout), never the web payment.
+ */
 export function SettingsPremiumOffer({
   onClose,
   initialCycle = "annual",

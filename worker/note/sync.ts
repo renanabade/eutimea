@@ -266,8 +266,10 @@ async function applyNoteOperationOnce(env: Env, userId: string, operation: NoteS
   };
 }
 
-/** O trigger de comparação aborta o lote quando outra escrita passou entre a leitura da versão e o
- *  commit; isso é conflito, não erro 500. O lote inteiro é desfeito, então basta devolver o atual. */
+/**
+ * The comparison trigger aborts the batch when another write got in between reading the version and the commit;
+ * that is a conflict, not a 500 error. The whole batch is rolled back, so just return the current one.
+ */
 export async function applyNoteOperation(
   env: Env,
   userId: string,

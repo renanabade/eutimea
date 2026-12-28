@@ -54,7 +54,7 @@ function periodLabel(
   return `${formatDayMonth(dateFromIso(start), language, temporal)} – ${formatDayMonth(dateFromIso(end), language, temporal)}`;
 }
 
-/** Sem Premium, só os totais reais da própria conta: nenhum gráfico de exemplo dentro do app. */
+/** Without Premium, only the account's own real totals: no sample chart inside the app. */
 function Locked() {
   const { t, i18n } = useTranslation();
   const temporal = useAccountTemporal();
@@ -81,7 +81,7 @@ function Locked() {
   );
 }
 
-/** O plano abre ali mesmo (modal no anual na web; loja no app), sem levar aos Ajustes. */
+/** The plan opens right there (modal on annual on the web; store in the app), without going to Settings. */
 function PlanButton() {
   const { t } = useTranslation();
   const premium = usePremiumModal();
@@ -95,7 +95,7 @@ function PlanButton() {
   );
 }
 
-/** Prévia sem Premium na borda: só aparece quando a pessoa tenta sair dos últimos 7 dias. */
+/** Preview without Premium at the edge: only appears when the person tries to leave the last 7 days. */
 function PreviewLimit() {
   const { t } = useTranslation();
   return (
@@ -109,7 +109,7 @@ function PreviewLimit() {
   );
 }
 
-/** Conta sem nenhuma conclusão: diz de onde os números vêm e leva à ação que os gera. */
+/** Account with no completion: says where the numbers come from and leads to the action that generates them. */
 function Empty() {
   const { t } = useTranslation();
   return (
@@ -130,8 +130,10 @@ function Empty() {
 
 type ProgressTab = "overview" | "friends" | "stats";
 
-/** Progresso (reforma de 2026-11): abas para Sequência, Amigos e Estatísticas/Histórico.
- *  A rota continua /statistics para não quebrar links e o paywall da prévia. */
+/**
+ * Progress (2026-11 redesign): tabs for Streak, Friends and Statistics/History. The route stays /statistics so
+ * links and the preview paywall do not break.
+ */
 export function StatisticsPage() {
   const { t, i18n } = useTranslation();
   const temporal = useAccountTemporal();
@@ -169,7 +171,7 @@ export function StatisticsPage() {
   const previous = movePeriod(anchor, period, -1);
   const canPrevious = periodBounds(period, previous, weekStart).end >= addDays(today, -STATISTICS_HISTORY_DAYS);
   const locked = stats.error instanceof ApiError && stats.error.status === 402;
-  // Sem Premium a resposta é a janela dos últimos 7 dias: outro período ou semana é o limite.
+  // Without Premium the response is the window of the last 7 days: another period or week is the limit.
   const preview = !!stats.data?.preview;
   const [atLimit, setAtLimit] = useState(false);
   const choosePeriod = (value: StatisticsPeriod) => {
@@ -249,7 +251,7 @@ export function StatisticsPage() {
 
         {activeTab === "stats" && (
           <>
-            {/* Estatísticas abertas desde a primeira marca (R2-09): resumo, padrões em coleta e histórico. */}
+            {/* Statistics open from the first check on (R2-09): summary, patterns in collection and history. */}
             {!locked && (
               <div className={styles.toolbar}>
                 <div className={`${tabs.tabs} ${tabs.fill}`} role="group" aria-label={t("stats.period.label")}>

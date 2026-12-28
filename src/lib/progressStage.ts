@@ -1,12 +1,11 @@
-// src/lib/progressStage.ts — ESTÁGIO DO PROGRESSO NA PRIMEIRA SEMANA (R2-09). Em vez de esconder
-// nível, missões e estatísticas por 7 dias, o Progresso abre aos poucos, contado pelos dias em que a
-// conta contou (seguidos ou não):
+// src/lib/progressStage.ts: PROGRESS STAGE IN THE FIRST WEEK (R2-09). Instead of hiding level, missions and
+// statistics for 7 days, Progress opens gradually, counted by the days the account counted (consecutive or not):
 //
-//   • day1: até 1 dia contado. Nível e XP já aparecem; uma missão de boas-vindas.
-//   • day2: 2 dias. Uma missão do dia e a barra do dia no Ritmo do Hoje.
-//   • day3: de 3 a 6 dias. As 3 missões, o cartão da semana, os marcos e o convite de amigo.
-//   • graduated: 7 dias contados, ou 7 dias de conta com pelo menos 3 contados (a regra antiga,
-//     para nenhuma conta já aberta voltar atrás).
+// • day1: up to 1 counted day. Level and XP already show; one welcome mission.
+// • day2: 2 days. One daily mission and the day bar in Today's Rhythm.
+// • day3: 3 to 6 days. The 3 missions, the weekly card, the milestones and the friend invitation.
+// • graduated: 7 counted days, or 7 days of account with at least 3 counted (the old rule, so no already-open
+//   account goes backwards).
 import { useAuth } from "./auth";
 import type { AccountStreakResponse } from "./completion";
 
@@ -27,7 +26,7 @@ export function progressStage(countedDays: number, accountAgeDays: number): Prog
   return "day1";
 }
 
-/** Dias corridos desde a criação da conta; 0 quando a data não vem ou não é válida. */
+/** Calendar days since account creation; 0 when the date is missing or invalid. */
 export function accountAgeDays(createdAt: string | undefined | null, now = Date.now()): number {
   if (!createdAt) return 0;
   const created = new Date(
@@ -36,8 +35,10 @@ export function accountAgeDays(createdAt: string | undefined | null, now = Date.
   return Number.isNaN(created) ? 0 : Math.max(0, (now - created) / 86_400_000);
 }
 
-/** O estágio da conta a partir da resposta da sequência. Servidor antigo sem `credited_days`: vale a
- *  melhor sequência; quem já fez 7 seguidos está graduado. */
+/**
+ * The account stage from the streak response. Old server without `credited_days`: the best streak counts; whoever
+ * already did 7 in a row is graduated.
+ */
 export function stageFromStreak(
   data: AccountStreakResponse,
   createdAt: string | undefined | null,
@@ -52,9 +53,11 @@ export function useProgressStage(data: AccountStreakResponse | undefined): Progr
   return data ? stageFromStreak(data, user?.created_at) : null;
 }
 
-/** Quem vê o cartão da pausa planejada: Premium (completo), quem tem uma pausa ativa herdada de
- *  quando era Premium (só para encerrar, R2-34) e, em prévia, a conta grátis graduada ou com 5 dias
- *  seguidos. Nos outros casos o cartão não aparece. */
+/**
+ * Who sees the planned pause card: Premium (full), whoever has an active pause inherited from when they were
+ * Premium (only to end it, R2-34) and, as a preview, a graduated free account or one with 5 days in a row.
+ * Otherwise the card does not show.
+ */
 export function pauseCardMode(
   pause: AccountStreakResponse["pause"],
   stage: ProgressStage,

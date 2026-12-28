@@ -61,8 +61,8 @@ afterEach(async () => {
   io.ready = false;
 });
 
-describe("Caderno sem réplica local pronta", () => {
-  it("salva o último conteúdo por PATCH com debounce, sem passar pela réplica", async () => {
+describe("Notebook without a ready local replica", () => {
+  it("saves the latest content via PATCH with debounce, without going through the replica", async () => {
     vi.useFakeTimers();
     io.patch.mockImplementation(async (_path: string, data: { body: string }) => ({ page: { ...page, ...data } }));
     await mount();
@@ -82,7 +82,7 @@ describe("Caderno sem réplica local pronta", () => {
     expect(io.checkpoint).not.toHaveBeenCalled();
   });
 
-  it("desmontar com edição pendente envia o PATCH na hora", async () => {
+  it("unmounting with a pending edit sends the PATCH immediately", async () => {
     vi.useFakeTimers();
     io.patch.mockResolvedValue({ page });
     await mount();
@@ -96,7 +96,7 @@ describe("Caderno sem réplica local pronta", () => {
     );
   });
 
-  it("com a réplica pronta, o conteúdo vai para o checkpoint local", async () => {
+  it("with the replica ready, the content goes to the local checkpoint", async () => {
     io.ready = true;
     io.checkpoint.mockResolvedValue({ ...page, body: "Local" });
     await mount();

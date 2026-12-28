@@ -1,9 +1,9 @@
-// shared/engines.ts — getItemsForDate por MOTOR de fonte (ARCHITECTURE §5–6, CONTRACTS §1).
+// shared/engines.ts: getItemsForDate per source ENGINE (ARCHITECTURE §5–6, CONTRACTS §1).
 //
-// O Today é ESPELHO: para cada fonte não-oculta, o motor recomputa quais itens aparecem hoje e
-// devolve a CHAVE CANÔNICA de cada um (shared/keys.ts) — a marcação é por chave, nunca por estado
-// local. Tipos que não têm "item do dia" (reading_list, note, picker, calendar, timetable)
-// devolvem []; a grade é lida separadamente como informação, nunca como linha marcável.
+// Today is a MIRROR: for each non-hidden source, the engine recomputes which items appear today and
+// returns the CANONICAL KEY of each (shared/keys.ts): checking is by key, never by local
+// state. Kinds with no "item of the day" (reading_list, note, picker, calendar, timetable)
+// return []; the timetable is read separately as information, never as a checkable row.
 
 import type { Source, SourceItem } from "./types";
 import type { OccurrenceGranularity } from "./occurrence";
@@ -12,20 +12,20 @@ import { sourceKey } from "./keys";
 import { activePlannerPeriod, disciplineInPeriod, readDisciplinePeriods } from "./plannerConfig";
 import { taskCompletionKey, taskRecurrence, taskRecursOn } from "./taskRecurrence";
 
-/** Período do dia do ritmo — solto, SEM horário (CONTRACTS/ARCHITECTURE §6: anti-horário). */
+/** Rhythm period of the day: loose, with NO clock time (CONTRACTS/ARCHITECTURE §6: anti-schedule). */
 export type Moment = "manha" | "tarde" | "noite";
 export const MOMENTS: Moment[] = ["manha", "tarde", "noite"];
 
-/** Uma linha riscável que o Today renderiza (já com a chave de conclusão pronta). */
+/** A crossable row that Today renders (already with the completion key ready). */
 export interface TodayLine {
   source_key: string;
   item_id: string;
-  title: string; // dado do usuário — verbatim
-  moment?: Moment | null; // só no ritmo; null = sem período definido
-  time?: string | null; // ritmo: HORA opcional (anotação "HH:MM"), NUNCA agendamento — a Agenda é que agenda
+  title: string; // user data, verbatim
+  moment?: Moment | null; // Rhythm only; null = no period set
+  time?: string | null; // Rhythm: optional TIME ("HH:MM" note), NEVER scheduling; the Calendar does that
 }
 
-/** Granularidade efetiva: a do config, com fallback pelo tipo (CONTRACTS §3). */
+/** Effective granularity: the config's, with a fallback by kind (CONTRACTS §3). */
 export function granularityOf(source: Source): OccurrenceGranularity | null {
   const explicit = source.config.occurrence_granularity;
   if (explicit) return explicit;
@@ -34,37 +34,37 @@ export function granularityOf(source: Source): OccurrenceGranularity | null {
     case "cycle":
     case "planner":
     case "workout":
-      return "date"; // workout marca por dia (a "sessão"); ver shared/workout.ts
+      return "date"; // workout checks by day (the "session"); see shared/workout.ts
     case "rhythm":
       return "week";
     case "reading_list":
     case "shopping":
-      return "identity"; // shopping: "no carrinho" é por item, persistente — NUNCA reseta por data
+      return "identity"; // shopping: "in the cart" is per item and persistent, NEVER reset by date
     case "tasks":
-      // Regra padrão das tarefas antigas. Séries recorrentes optam por uma chave de data por item,
-      // sem trocar a granularidade da fonte inteira nem migrar os itens existentes.
+      // Default rule for old tasks. Recurring series opt into a per-item date key,
+      // without changing the granularity of the whole source or migrating existing items.
       return "identity";
     default:
-      return null; // picker, note, calendar e timetable não entram no Today por chave
+      return null; // picker, note, calendar and timetable do not enter Today by key
   }
 }
 
 const visible = (items: SourceItem[]) => items.filter((i) => !i.hidden).sort((a, b) => a.position - b.position);
 
-/** "HH:MM" de verdade? Qualquer outra coisa (lixo, vazio, ausente) conta como SEM hora. */
+/** Is it really "HH:MM"? Anything else (garbage, empty, absent) counts as NO time. */
 const HHMM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 export function rhythmTime(v: unknown): string {
   return typeof v === "string" && HHMM_RE.test(v) ? v : "";
 }
 
 /**
- * A que período do dia uma hora "HH:MM" pertence — a MESMA régua da Agenda (eventPeriod, em
- * src/features/today/day.ts): antes do meio-dia manhã, antes das 18h tarde, senão noite.
+ * Which period of the day an "HH:MM" time belongs to: the SAME scale as the Calendar (eventPeriod, in
+ * src/features/today/day.ts): before noon morning, before 18h afternoon, otherwise evening.
  *
- * Serve pra SUGERIR o período quando a pessoa anota uma hora, nunca pra impor: dava pra escolher
- * "manhã" e anotar 21:00, e as duas informações ficavam brigando na mesma linha (relato do autor,
- * 2026-08-05). A escolha manual continua vencendo — isto só preenche o que está vazio e, quando
- * discorda, oferece a troca em voz baixa.
+ * It serves to SUGGEST the period when the person notes a time, never to impose it: one could choose
+ * "morning" and note 21:00, and the two pieces of information clashed on the same row (2026-08-05).
+ * The manual choice still wins: this only fills what is empty and, when it disagrees,
+ * quietly offers the swap.
  */
 export function momentOfTime(hhmm: unknown): Moment | null {
   const t = rhythmTime(hhmm);
@@ -75,29 +75,29 @@ export function momentOfTime(hhmm: unknown): Moment | null {
   return "noite";
 }
 
-/** Posição do período na régua do dia. Sem período (ou lixo) vai por último — "quando der". */
+/** Position of the period on the day's scale. No period (or garbage) goes last: "whenever". */
 const MOMENT_RANK: Record<string, number> = { manha: 0, tarde: 1, noite: 2 };
 function momentRank(moment: unknown): number {
   return typeof moment === "string" && moment in MOMENT_RANK ? MOMENT_RANK[moment]! : 3;
 }
 
 /**
- * A ORDEM DO RITMO, uma só pro app inteiro: **período → horário ASC → posição**.
+ * THE RHYTHM ORDER, a single one for the whole app: **period → time ASC → position**.
  *
- *   1. manhã < tarde < noite < sem período. O período é a estrutura primária e NUNCA é achatado:
- *      ordenar tudo pela hora misturaria as três colunas num varal só.
- *   2. dentro do período, quem anotou hora vem antes, em ordem crescente;
- *   3. quem não anotou vem depois dos que anotaram;
- *   4. empate → o sort é estável e a lista já chega ordenada por `position`, então a ordem manual
- *      que a pessoa escolheu é preservada de graça.
+ *   1. morning < afternoon < evening < no period. The period is the primary structure and is NEVER flattened:
+ *      sorting everything by time would mix the three columns into one line.
+ *   2. within a period, those with a noted time come first, in ascending order;
+ *   3. those without come after those with one;
+ *   4. tie → the sort is stable and the list already arrives ordered by `position`, so the manual order
+ *      the person chose is preserved for free.
  *
- * NÃO transforma o ritmo em agenda: a hora continua sendo ANOTAÇÃO opcional (ARCHITECTURE §1 —
- * rotina sem horário fixo) e quem não anota nada não perde o lugar que escolheu.
+ * It does NOT turn the Rhythm into a calendar: the time remains an optional NOTE (ARCHITECTURE §1,
+ * routine without fixed times) and whoever notes nothing does not lose the place they chose.
  *
- * Por que existe com o período dentro: o Hoje já ordenava pela hora (2026-08-05, "8h e 10h criados
- * fora de ordem liam 10h antes de 8h"), mas a PÁGINA do Ritmo ordenava só por `position` — as duas
- * telas mostravam a mesma semana em ordens diferentes, e a matriz podia ler 22:00 acima de 07:00.
- * O comparador mora aqui, em shared/, exatamente pra não existir uma segunda régua.
+ * Why the period is included here: Today already sorted by time (2026-08-05, "8h and 10h created
+ * out of order read 10h before 8h"), but the Rhythm PAGE sorted only by `position`: the two
+ * screens showed the same week in different orders, and the matrix could read 22:00 above 07:00.
+ * The comparator lives here, in shared/, precisely so there is no second scale.
  */
 export function compareRhythmOrder(
   a: { moment?: unknown; time?: unknown },
@@ -112,37 +112,38 @@ export function compareRhythmOrder(
   if (ta && tb && ta !== tb) return ta < tb ? -1 : 1;
   if (ta && !tb) return -1;
   if (!ta && tb) return 1;
-  return 0; // empate: o sort estável preserva a ordem manual (position)
+  return 0; // tie: the stable sort preserves the manual order (position)
 }
 
 /**
- * `payload.dow` cai neste dia da semana?
+ * Does `payload.dow` fall on this weekday?
  *
- * UMA regra pro app inteiro (ritmo E ciclo): a lista `[1,3,5]` é "seg/qua/sex" numa tarefa só;
- * o escalar `1` é o formato legado (o form do ciclo gravava um dia); ausente/vazio = todo dia.
+ * ONE rule for the whole app (Rhythm AND cycle): the list `[1,3,5]` is "Mon/Wed/Fri" in a single task;
+ * the scalar `1` is the legacy format (the cycle form saved one day); absent/empty = every day.
  *
- * Antes o ciclo (Casa) só comparava escalar — "varrer seg/qua/sex" exigia criar "varrer" 3×, e o
- * usuário fugia pro Ritmo, que já aceitava lista. A matriz da Casa (H3) já desenhava 1 tarefa × 7
- * dias: a tela prometia o que o motor não entregava.
+ * Previously the cycle (Home) only compared scalars: "sweep Mon/Wed/Fri" required creating "sweep" 3 times, and
+ * the user fled to the Rhythm, which already accepted a list. The Home matrix (H3) already drew 1 task × 7
+ * days: the screen promised what the engine did not deliver.
  */
 export function hitsDow(d: unknown, dow: number): boolean {
-  if (d == null || d === "") return true; // sem dias = todo dia
-  if (Array.isArray(d)) return d.length === 0 || d.map(Number).includes(dow); // lista vazia idem
+  if (d == null || d === "") return true; // no days = every day
+  if (Array.isArray(d)) return d.length === 0 || d.map(Number).includes(dow); // empty list likewise
   return Number(d) === dow;
 }
 
 /**
- * Itens de UMA fonte que aparecem na data dada, já com source_key.
- * `items` deve conter só os itens daquela fonte.
+ * Items of ONE source that appear on the given date, already with source_key.
+ * `items` must contain only that source's items.
  */
 export function getItemsForDate(source: Source, items: SourceItem[], date: Date): TodayLine[] {
   if (source.hidden) return [];
 
   switch (source.type) {
-    // Tarefas do dia: cada item aparece hoje; chave por (data, item) → reset diário.
+    // Day's tasks: each item appears today; key by (date, item) → daily reset.
     case "list": {
       const occ = occurrenceKey("date", { date });
-      // Item avulso (payload.day) vale só no próprio dia: à meia-noite sai da tela, sem apagar dado.
+      // One-off item (payload.day) is valid only on its own day: at midnight it leaves the screen, without deleting
+      // data.
       const day = isoDate(date);
       return visible(items)
         .filter((it) => typeof it.payload?.day !== "string" || it.payload.day === day)
@@ -153,12 +154,12 @@ export function getItemsForDate(source: Source, items: SourceItem[], date: Date)
         }));
     }
 
-    // Ritmo semanal: O DIA TEM IDENTIDADE (DNA do firelink: getRotinaForDate = plano[dow]).
-    // Cada item pertence a dias da semana via payload.dow (array 0=dom..6=sáb; AUSENTE = todo
-    // dia; número único = legado kind "weekday", que agora é marcável). Chave por (semana+dow,
-    // item) → a marca de cada dia persiste a semana inteira (auditoria do não-feito) e reseta
-    // toda segunda. payload.moment (manhã/tarde/noite) agrupa no Hoje — nunca horário.
-    // Âncoras (kind "anchor") seguem como referência fixa: não viram checkbox.
+    // Weekly Rhythm: THE DAY HAS IDENTITY (firelink DNA: getRotinaForDate = plan[dow]).
+    // Each item belongs to weekdays via payload.dow (array 0=Sun..6=Sat; ABSENT = every
+    // day; single number = legacy kind "weekday", which is now checkable). Key by (week+dow,
+    // item) → each day's check persists the whole week (auditing what was not done) and resets
+    // every Monday. payload.moment (morning/afternoon/evening) groups on Today, never a clock time.
+    // Anchors (kind "anchor") remain a fixed reference: they do not become checkboxes.
     case "rhythm": {
       const dow = date.getDay();
       const occ = occurrenceKey("week", { date, dow });
@@ -178,17 +179,17 @@ export function getItemsForDate(source: Source, items: SourceItem[], date: Date)
               time,
             };
           })
-          // período → hora → posição, a MESMA régua da página do Ritmo (compareRhythmOrder)
+          // period → time → position, the SAME scale as the Rhythm page (compareRhythmOrder)
           .sort(compareRhythmOrder)
       );
     }
 
-    // Ciclo (cycle): rotina semanal que CICLA em N semanas (padrão 4). Cada item tem payload.dow
-    // (0=dom..6=sáb) e uma recorrência. payload.cycle aceita uma semana legada OU várias semanas
-    // explícitas; quando está vazio, payload.freq define um intervalo CONTÍNUO na linha do tempo.
-    // O intervalo nunca depende do tamanho do ciclo: quinzenal é sempre 2 semanas e a antiga chave
-    // "mensal" significa 4 semanas. Isso evita 8→8 e a quebra 13→1 de ciclos ímpares.
-    // "diaria"/"semanal" aparecem toda semana. Chave por (data, item) → marcação por dia.
+    // Cycle (cycle): weekly routine that CYCLES over N weeks (default 4). Each item has payload.dow
+    // (0=Sun..6=Sat) and a recurrence. payload.cycle accepts one legacy week OR several explicit
+    // weeks; when empty, payload.freq defines a CONTINUOUS interval on the timeline.
+    // The interval never depends on the cycle length: biweekly is always 2 weeks and the old
+    // "mensal" key means 4 weeks. This avoids 8→8 and the 13→1 break in odd cycles.
+    // "diaria"/"semanal" appear every week. Key by (date, item) → check per day.
     case "cycle": {
       const weeks = Math.max(1, Number(source.config.cycle_weeks ?? 4));
       const epochIso = typeof source.config.epoch === "string" ? source.config.epoch : CYCLE_EPOCH;
@@ -198,20 +199,20 @@ export function getItemsForDate(source: Source, items: SourceItem[], date: Date)
       return visible(items)
         .filter((it) => {
           const freq = typeof it.payload.freq === "string" ? it.payload.freq : "semanal";
-          // "Diária" aparece nos 7 dias: IGNORA o filtro de dow (auditoria #4 — antes caía num dia
-          // só, igual "semanal", e "tomar remédio · Diária" virava tarefa de um dia). Os demais
-          // (semanal/quinzenal/mensal) caem nos dias do item — que agora podem ser VÁRIOS
-          // (hitsDow: "varrer seg/qua/sex" é UMA tarefa, não três). A freq segue decidindo as
-          // SEMANAS; o dia decide os DIAS.
+          // "Diária" appears on all 7 days: it IGNORES the dow filter (before, it fell on a single
+          // day, like "semanal", and "take medicine · Diária" became a one-day task). The others
+          // (weekly/biweekly/monthly) fall on the item's days, which can now be SEVERAL
+          // (hitsDow: "sweep Mon/Wed/Fri" is ONE task, not three). freq still decides the
+          // WEEKS; the day decides the DAYS.
           if (freq !== "diaria" && !hitsDow(it.payload.dow, dow)) return false;
           const explicitWeeks = cycleWeeksOf(it.payload.cycle, weeks);
-          // Semanas explícitas vencem (compat: o formato antigo era um único número).
+          // Explicit weeks win (compat: the old format was a single number).
           if (explicitWeeks.length > 0) return explicitWeeks.includes(cycle);
-          // Sem semana explícita: o intervalo é absoluto, não reinicia na borda do ciclo.
+          // No explicit week: the interval is absolute and does not restart at the cycle boundary.
           const weekIndex = weeksSinceEpoch(date, epochIso);
           if (freq === "quinzenal") return positiveMod(weekIndex, 2) === 0;
           if (freq === "mensal") return positiveMod(weekIndex, 4) === 0;
-          return true; // diaria/semanal: toda semana
+          return true; // daily/weekly: every week
         })
         .map((it) => ({
           item_id: it.id,
@@ -220,12 +221,12 @@ export function getItemsForDate(source: Source, items: SourceItem[], date: Date)
         }));
     }
 
-    // Planner: itens fixados a uma DATA concreta (payload.date 'YYYY-MM-DD'); aparecem só nesse dia.
-    // Chave por (data, item) → marcação no dia. Disciplinas/cor/prazo são adorno de exibição.
+    // Planner: items pinned to a concrete DATE (payload.date 'YYYY-MM-DD'); they appear only that day.
+    // Key by (date, item) → check on that day. Subject/color/due date are display decoration.
     case "planner": {
       const today = isoDate(date);
       const occ = occurrenceKey("date", { date });
-      // Semestres: só as disciplinas do período em vigor chegam ao Hoje.
+      // Semesters: only the subjects of the current term reach Today.
       const period = activePlannerPeriod(source.config, today);
       const outside = new Set(
         readDisciplinePeriods(source.config)
@@ -241,17 +242,17 @@ export function getItemsForDate(source: Source, items: SourceItem[], date: Date)
         }));
     }
 
-    // Tarefas comuns: chave estável por item. Séries recorrentes: chave por data da ocorrência,
-    // mantendo a identidade do item como série e o histórico de cada conclusão em separado.
-    // Devolve só os ATIVOS (state ausente = "active"); arquivados/lixeira não compõem o dia.
-    // O Today mostra os ABERTOS (filtra os já-feitos via doneKeys na renderização).
+    // Regular tasks: stable key per item. Recurring series: key by occurrence date,
+    // keeping the item's identity as a series and the history of each completion separately.
+    // Returns only the ACTIVE ones (absent state = "active"); archived/trash do not make up the day.
+    // Today shows the OPEN ones (it filters those already done via doneKeys at render time).
     //
-    // DATA OPCIONAL (2026-07-29, `payload.date` 'YYYY-MM-DD'): a tarefa marcada pra semana que vem
-    // SAI do hoje até o dia chegar — era o verbo que faltava, e a razão de o card do Hoje despejar
-    // o quadro inteiro e cortar num teto arbitrário. Sem data continua entrando (o quadro é o lar
-    // do que não tem dia marcado): nada some de quem já usava. Data de hoje ou de antes vem
-    // PRIMEIRO, em ordem de data — quem marcou um dia ganha a frente de quem não marcou nenhum.
-    // Não existe "atrasada": uma data de ontem é só uma data que já passou, e segue aqui.
+    // OPTIONAL DATE (2026-07-29, `payload.date` 'YYYY-MM-DD'): a task dated for next week
+    // LEAVES today until the day arrives. It was the missing verb, and the reason the Today card dumped
+    // the whole board and cut it at an arbitrary cap. Without a date it still shows (the board is the home
+    // of what has no set day): nothing disappears for existing users. Today's date or earlier comes
+    // FIRST, in date order: whoever set a day gets ahead of whoever set none.
+    // There is no "overdue": yesterday's date is just a date that already passed, and it stays here.
     case "tasks": {
       const todayIso = isoDate(date);
       const dateOf = (it: SourceItem) => (typeof it.payload.date === "string" ? it.payload.date : "");
@@ -259,12 +260,12 @@ export function getItemsForDate(source: Source, items: SourceItem[], date: Date)
         typeof it.payload.deadline === "string" &&
         /^\d{4}-\d{2}-\d{2}$/.test(it.payload.deadline) &&
         it.payload.deadline <= todayIso;
-      // "Para depois" (payload.later) sai do Hoje até a pessoa trazer de volta; fixada no Hoje vence.
+      // "For later" (payload.later) leaves Today until the person brings it back; pinned on Today wins.
       return (
         visible(items)
           .filter((it) => (it.payload.state ?? "active") === "active")
-          // Prazo (payload.deadline) que chegou traz a tarefa para o Hoje, mesmo com "quando fazer"
-          // mais à frente ou deixada para depois: o prazo não espera.
+          // A deadline (payload.deadline) that has arrived brings the task to Today, even with "when to do"
+          // further ahead or left for later: the deadline does not wait.
           .filter((it) => it.payload.later !== true || it.payload.today === true || deadlineReached(it))
           .filter((it) => {
             if (taskRecurrence(it.payload)) return taskRecursOn(it.payload, todayIso);
@@ -277,7 +278,7 @@ export function getItemsForDate(source: Source, items: SourceItem[], date: Date)
             if (da && db) return da < db ? -1 : da > db ? 1 : 0;
             if (da) return -1;
             if (db) return 1;
-            return 0; // sem data dos dois lados: ordem do quadro (sort estável)
+            return 0; // no date on either side: board order (stable sort)
           })
           .map((it) => ({
             item_id: it.id,
@@ -287,34 +288,34 @@ export function getItemsForDate(source: Source, items: SourceItem[], date: Date)
       );
     }
 
-    // Sem item-do-dia por chave POR AQUI: browsable, mas entram no Today por caminho próprio.
-    // - calendar: suas linhas vivem em agenda_events (não em source_items).
-    // - workout: o "próximo" da rotação depende do completion_log (shared/workout.ts), que este
-    //   motor puro não recebe — o Today o trata como caso especial, igual a calendar/reading_list.
-    // - shopping: lista persistente (identity); o Today a trata como caso especial (card com a
-    //   soma), rendendo o preço/qtde que este motor de riscar simples não carrega.
+    // No keyed item-of-the-day THROUGH HERE: browsable, but they enter Today by their own path.
+    // - calendar: its rows live in agenda_events (not in source_items).
+    // - workout: the "next" of the rotation depends on completion_log (shared/workout.ts), which this
+    //   pure engine does not receive; Today treats it as a special case, like calendar/reading_list.
+    // - shopping: persistent list (identity); Today treats it as a special case (card with the
+    //   total), rendering price/quantity that this simple crossing-out engine does not carry.
     default:
       return [];
   }
 }
 
-/** Época do ciclo (uma SEGUNDA-feira) quando a fonte não define `config.epoch`. 2024-01-01 é segunda. */
+/** Cycle epoch (a MONDAY) when the source does not define `config.epoch`. 2024-01-01 is a Monday. */
 export const CYCLE_EPOCH = "2024-01-01";
 
-/** ISO ('YYYY-MM-DD') da segunda-feira da semana de `date` (local). */
+/** ISO ('YYYY-MM-DD') of the Monday of `date`'s week (local). */
 export function mondayIso(date: Date): string {
   const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); // 0=dom → recua 6; 1=seg → recua 0
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); // 0=Sun → back 6; 1=Mon → back 0
   return isoDate(d);
 }
 
-/** Semana do ciclo (1..weeks) em que `date` cai, contada em semanas inteiras desde `epochIso`. */
+/** Cycle week (1..weeks) that `date` falls in, counted in whole weeks since `epochIso`. */
 export function cycleOfDate(date: Date, epochIso: string, weeks: number): number {
   const wk = weeksSinceEpoch(date, epochIso);
   return (((wk % weeks) + weeks) % weeks) + 1;
 }
 
-/** Normaliza a seleção manual de semanas. Aceita o número legado e a lista nova, sem migrar dado. */
+/** Normalizes the manual week selection. Accepts the legacy number and the new list, without migrating data. */
 export function cycleWeeksOf(value: unknown, cycleLength: number): number[] {
   const raw = Array.isArray(value) ? value : value == null || value === "" ? [] : [value];
   return [...new Set(raw.map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= cycleLength))].sort(
@@ -322,14 +323,14 @@ export function cycleWeeksOf(value: unknown, cycleLength: number): number[] {
   );
 }
 
-/** Índice inteiro da semana na linha do tempo da fonte; zero é a semana da época. */
+/** Integer index of the week on the source timeline; zero is the epoch week. */
 function weeksSinceEpoch(date: Date, epochIso: string): number {
   return Math.floor(daysBetweenIso(epochIso, mondayIso(date)) / 7);
 }
 
 const positiveMod = (value: number, divisor: number): number => ((value % divisor) + divisor) % divisor;
 
-/** Dias inteiros entre duas datas ISO ('YYYY-MM-DD'), em horário local (meio-dia, livre de DST). */
+/** Whole days between two ISO dates ('YYYY-MM-DD'), in local time (noon, DST-free). */
 function daysBetweenIso(aIso: string, bIso: string): number {
   const MS = 86_400_000;
   const [ay, am, ad] = aIso.split("-").map(Number);
@@ -339,7 +340,7 @@ function daysBetweenIso(aIso: string, bIso: string): number {
   return Math.round((b - a) / MS);
 }
 
-/** True se a fonte contribui com algum card para o Today na data dada. */
+/** True if the source contributes any card to Today on the given date. */
 export function appearsToday(source: Source, items: SourceItem[], date: Date): boolean {
   return getItemsForDate(source, items, date).length > 0;
 }
@@ -352,9 +353,11 @@ export interface BehindLine {
   source_key: string;
 }
 
-/** "Ficou para trás": tarefas com data vencida e atividades de Estudos de dias passados (até
- *  `windowDays`, só do período em vigor). Ritmo, listas e Casa ficam de fora de propósito: são
- *  rotina que recomeça, e acumular o que passou viraria cobrança. Quem filtra o já feito é a tela. */
+/**
+ * "Ficou para trás": tasks with a past due date and Studies activities from past days (up to
+ *  `windowDays`, current term only). Rhythm, lists and Home are deliberately left out: they are
+ *  routine that starts over, and piling up what passed would become nagging. The screen filters out what is done.
+ */
 export function behindCandidates(source: Source, items: SourceItem[], date: Date, windowDays = 30): BehindLine[] {
   if (source.hidden) return [];
   const today = isoDate(date);
@@ -363,7 +366,7 @@ export function behindCandidates(source: Source, items: SourceItem[], date: Date
   if (source.type === "tasks") {
     return (
       visible(items)
-        // Fixada no Hoje fica no bloco do dia, não em "Ficou para trás", até concluir ou desafixar.
+        // Pinned on Today stays in the day block, not in "Ficou para trás", until completed or unpinned.
         .filter(
           (it) =>
             (it.payload.state ?? "active") === "active" &&
@@ -405,12 +408,14 @@ export function behindCandidates(source: Source, items: SourceItem[], date: Date
   return [];
 }
 
-/** Data de um item ainda por vir: `date` é o dia da prova, da entrega ou do prazo. */
+/** Date of an item still to come: `date` is the day of the exam, assignment or deadline. */
 export type ComingLine = BehindLine;
 
-/** "Próximos dias": provas e entregas de Estudos e tarefas com prazo, de amanhã até `windowDays`.
- *  Revisões, aulas e tarefas só com "quando fazer" ficam de fora: têm o próprio dia e encheriam o
- *  Hoje. A disciplina vale pelo período da data da prova. Quem filtra o já feito é a tela. */
+/**
+ * "Próximos dias": Studies exams and assignments and tasks with a deadline, from tomorrow up to `windowDays`.
+ *  Reviews, classes and tasks with only "when to do" are left out: they have their own day and would fill up
+ *  Today. The subject's term is that of the exam date. The screen filters out what is done.
+ */
 export function comingCandidates(source: Source, items: SourceItem[], date: Date, windowDays = 14): ComingLine[] {
   if (source.hidden) return [];
   const today = isoDate(date);

@@ -12,8 +12,8 @@ import {
 
 const at = (date: string, time = "12:00:00") => `${date}T${time}Z`;
 
-describe("semana das Estatísticas segue o início da semana da conta", () => {
-  it("domingo ou segunda, com a mesma regra do Calendário", () => {
+describe("the Statistics week follows the account's week start", () => {
+  it("Sunday or Monday, with the same rule as the Calendar", () => {
     expect(periodBounds("week", "2026-10-28", 0)).toMatchObject({ start: "2026-10-25", end: "2026-10-31" });
     expect(periodBounds("week", "2026-10-28", 1)).toMatchObject({ start: "2026-10-26", end: "2026-11-01" });
     expect(periodBounds("week", "2026-10-28")).toMatchObject({ start: "2026-10-26" });
@@ -43,7 +43,7 @@ const completion = (
   completed_at: at(day, time),
   active,
 });
-/** Chave de ocorrência do Ritmo: semana (segunda) + dia da semana (0 = domingo). */
+/** Rhythm occurrence key: week (Monday) + weekday (0 = Sunday). */
 const rhythmKey = (monday: string, dow: number, itemId = "habit") => `r|week-${monday}-dow-${dow}|${itemId}`;
 
 describe("personal statistics calculations", () => {
@@ -98,7 +98,8 @@ describe("personal statistics calculations", () => {
       tasks: 1,
     });
     expect(result.days.find((day) => day.date === "2026-09-08")).toMatchObject({ planned: null, performed: 1 });
-    // A taxa do Ritmo só divide o que foi feito nos dias com previsto: a prática de antes do registro fica de fora.
+    // The Rhythm rate only divides what was done on days with something expected: the practice from before the
+    // record is left out.
     expect(result).toMatchObject({ performed: 1, performed_planned: 0 });
     expect(result.tasks).toBe(1);
     expect(result.completions).toBe(2);
@@ -146,7 +147,8 @@ describe("personal statistics calculations", () => {
       itemEvents: [],
       completions,
     });
-    // Semana de 14 a 20, hoje é quarta (16): compara segunda a quarta com segunda a quarta anteriores.
+    // Week of 14 to 20, today is Wednesday (16): compares Monday through Wednesday with the previous Monday through
+    // Wednesday.
     expect(result.previous).toMatchObject({ day_count: 3, completions: 0 });
     expect(result.completions).toBe(2);
     expect(result.streaks.active).toEqual({ current: 4, best: 4 });
@@ -170,7 +172,7 @@ describe("personal statistics calculations", () => {
       completions,
     });
     const habit = result.habits.find((entry) => entry.item_id === "habit")!;
-    // Segundas 07 e 14 feitas; hoje (segunda 21) ainda não marcada não quebra a sequência.
+    // Mondays 07 and 14 done; today (Monday 21) not yet checked does not break the streak.
     expect(habit).toMatchObject({ streak: 2, best_streak: 2 });
     expect(result.streaks.rhythm.current).toBe(2);
     expect(result.weekdays[0]).toMatchObject({ dow: 1, performed: 2 });
@@ -239,8 +241,8 @@ describe("personal statistics calculations", () => {
   });
 });
 
-describe("prévia gratuita das Estatísticas (#90 A7)", () => {
-  it("cobre só os últimos 7 dias: marcas e sequências anteriores à janela não entram", async () => {
+describe("free preview of Statistics (#90 A7)", () => {
+  it("covers only the last 7 days: checks and streaks before the window do not count", async () => {
     const { statisticsPreviewRange } = await import("../shared/premium/limits");
     const range = statisticsPreviewRange("2026-09-20");
     expect(range).toEqual({ start: "2026-09-14", end: "2026-09-20" });

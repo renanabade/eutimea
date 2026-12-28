@@ -17,7 +17,7 @@ import { useAuth } from "@/lib/auth";
 import { displaySourceTitle } from "@/lib/sourceTitle";
 import { accountStartDay } from "@/features/source/rhythmWeek";
 
-/** Segunda-feira: uma linha com o que a semana passada rendeu, levando à revisão no Ritmo. */
+/** Monday: one line with what last week yielded, leading to the review in Rhythm. */
 function LastWeekReview({ source }: { source: SourceWithItems }) {
   const { t } = useTranslation();
   const today = useToday();
@@ -35,7 +35,7 @@ function LastWeekReview({ source }: { source: SourceWithItems }) {
   }).flat();
   if (planned.length === 0) return null;
   const doneCount = planned.filter((line) => done.has(line.source_key)).length;
-  // Semana sem nada feito não abre a segunda com um placar de falha: fica só o convite para rever.
+  // A week with nothing done does not open Monday with a failure scoreboard: only the invitation to review remains.
   if (doneCount === 0) {
     return (
       <p className="eut-rhythm-v2-review">
@@ -72,7 +72,7 @@ export function TodayRhythmV2({
   dayProgress = false,
 }: {
   source: SourceWithItems;
-  /** A partir do 2º dia contado (R2-09): barra do dia e "Dia perfeito". */
+  /** From the 2nd counted day on (R2-09): day bar and "Perfect day". */
   dayProgress?: boolean;
   lines: TodayLine[];
   isDone: (key: string) => boolean;
@@ -80,8 +80,8 @@ export function TodayRhythmV2({
   nowMoment?: Moment | null;
 }) {
   const { t } = useTranslation();
-  // Comemoração da marca (Energia, 2026-11-28): só a linha recém-marcada pula e solta faíscas;
-  // quem já abre marcado não anima.
+  // Check celebration (Energy, 2026-11-28): only the newly checked row jumps and throws sparks; a row that opens
+  // already checked does not animate.
   const [cheer, setCheer] = useState<string | null>(null);
   const cheerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
@@ -92,8 +92,8 @@ export function TodayRhythmV2({
   );
   const qc = useQueryClient();
   const toggle = (key: string, next: boolean) => {
-    // A sequência acende no toque (a marca chega ao servidor segundos depois) e apaga se a última
-    // prática de hoje for desmarcada.
+    // The streak lights up on tap (the check reaches the server seconds later) and goes out if the last practice of
+    // today is unchecked.
     if (next) setTodayCreditOptimistically(qc, isoDate(today), true);
     else if (!lines.some((line) => line.source_key !== key && isDone(line.source_key)))
       setTodayCreditOptimistically(qc, isoDate(today), false);
@@ -104,7 +104,7 @@ export function TodayRhythmV2({
     }
     onToggle(key, next);
   };
-  // Horário do lembrete de cada hábito ("Lembrar às"), para a linha do Hoje.
+  // Reminder time of each habit ("Remind me at"), for the Today row.
   const reminders = new Map(
     source.items.map(
       (item) =>
@@ -124,8 +124,8 @@ export function TodayRhythmV2({
             {displaySourceTitle(source, t)}
           </span>
         </span>
-        {/* Os dias completos moram aqui, no card de onde vêm: um dia completo é este Ritmo todo
-            marcado. No celular descem para uma fileira própria (completeDays.module.css). */}
+        {/* Complete days live here, in the card they come from: a complete day is this whole Rhythm checked. On
+           mobile they drop to their own row (completeDays.module.css). */}
         <CompleteDays sourceId={source.id} done={doneCount} total={lines.length} dayProgress={dayProgress} />
         <div className="eut-rhythm-v2-actions">
           <Link
@@ -154,9 +154,9 @@ export function TodayRhythmV2({
             const items = lines.filter((line) => line.moment === moment);
             const current = moment === nowMoment;
             const past = nowMoment != null && MOMENTS.indexOf(moment) < MOMENTS.indexOf(nowMoment);
-            // Madrugada (00h-06h) não é uma coluna própria — nowMoment vem null e as três ficavam
-            // sem nenhum sinal, como se o dia ainda não tivesse começado. A Manhã (1ª da grade) vira
-            // "a seguir": um aceno mais quieto que "agora", não uma segunda coluna corrente.
+            // Early hours (00h-06h) are not a column of their own: nowMoment comes back null and all three had no
+            // indication at all, as if the day had not started yet. Morning (1st in the grid) becomes "up next": a
+            // quieter hint than "now", not a second current column.
             const next = nowMoment == null && moment === MOMENTS[0];
             const settled = rhythmPeriodComplete(items, isDone);
             return (
@@ -207,7 +207,7 @@ export function TodayRhythmV2({
                           <span className="eut-rhythm-v2-copy">
                             <span className="eut-rhythm-v2-task">{line.title}</span>
                             {line.time && <span className="eut-rhythm-v2-time">{line.time}</span>}
-                            {/* Hábito com lembrete ligado: o horário do aviso aparece na linha, com o sino. */}
+                            {/* Habit with reminder on: the alert time shows on the row, with the bell. */}
                             {reminders.get(line.item_id) && (
                               <span
                                 className="eut-rhythm-v2-time eut-rhythm-v2-remind"
@@ -268,7 +268,7 @@ export function TodayRhythmV2({
                         <span className="eut-rhythm-v2-copy">
                           <span className="eut-rhythm-v2-task">{line.title}</span>
                           {line.time && <span className="eut-rhythm-v2-time">{line.time}</span>}
-                          {/* Hábito com lembrete ligado: o horário do aviso aparece na linha, com o sino. */}
+                          {/* Habit with reminder on: the alert time shows on the row, with the bell. */}
                           {reminders.get(line.item_id) && (
                             <span
                               className="eut-rhythm-v2-time eut-rhythm-v2-remind"
@@ -293,8 +293,8 @@ export function TodayRhythmV2({
           )}
         </div>
       )}
-      {/* O convite de lembrete vem depois do que há para marcar (AGENTS: o Hoje mostra primeiro o
-          que marcar, depois convites). Abrir o app no dia seguinte começa pelo hábito, não pela oferta. */}
+      {/* The reminder invitation comes after what there is to check (CONTRIBUTING: Today shows what to check
+         first, then invitations). Opening the app the next day starts with the habit, not the offer. */}
       <ReminderOffer />
     </section>
   );

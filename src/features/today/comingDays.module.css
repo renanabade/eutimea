@@ -71,7 +71,7 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-/* Celular estreito: a data desce para baixo do nome em vez de espremer o título. */
+/* Narrow phone: the date drops below the name instead of squeezing the title. */
 @media (max-width: 22rem) {
   .row {
     display: grid;

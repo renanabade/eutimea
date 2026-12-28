@@ -1,6 +1,6 @@
-// src/features/legal/SupportPage.tsx — /support, pública, sem sessão.
-// URL de suporte da App Store: tem que abrir deslogado. Mesma moldura de /privacy e /terms.
-// Inclui abertura pública de chamado estruturado + atalho para quem já está logado.
+// src/features/legal/SupportPage.tsx: /support, public, no session. App Store support URL: must open logged out.
+// Same frame as /privacy and /terms. Includes public opening of a structured ticket + a shortcut for those already
+// logged in.
 
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";

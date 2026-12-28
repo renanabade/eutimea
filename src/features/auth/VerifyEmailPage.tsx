@@ -1,6 +1,6 @@
-// src/features/auth/VerifyEmailPage.tsx — tela de /verify-email (link do e-mail de confirmação).
-// Pública (o link pode ser aberto deslogado): o AuthGate a monta antes do gate de sessão, como
-// o /reset-password. Confirma o token na montagem (um disparo) e mostra o resultado calmo.
+// src/features/auth/VerifyEmailPage.tsx: /verify-email screen (link from the confirmation email). Public (the link
+// may be opened signed out): AuthGate mounts it before the session gate, like /reset-password. Confirms the token
+// on mount (one shot) and shows the calm result.
 
 import { useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -22,7 +22,7 @@ export function VerifyEmailPage() {
     if (token) confirm.mutate({ token });
   }, [token, confirm]);
 
-  // sem token ou token recusado: o caminho é pedir outro em Ajustes (não dá pra retry aqui).
+  // no token or token refused: the way is to request another in Settings (cannot retry here).
   const dead = token === "" || isAuthError(confirm.error, "invalid_token");
 
   return (

@@ -1,9 +1,9 @@
-// CalendarFeedsPanel — "Publicar por link": os calendários do eutimea vistos em outros apps (#75).
+// CalendarFeedsPanel: "Publish by link": eutimea calendars seen in other apps (#75).
 //
-// Somente leitura para fora: o Google Agenda, o Apple Calendar ou o Outlook assinam o link e
-// mostram os eventos; quem edita é o eutimea. O link inteiro só existe na hora em que é gerado
-// (o servidor guarda o hash), então "Copiar" e "Abrir no app" aparecem logo depois de gerar, e
-// "Gerar novo link" fica ao lado de cada link para quando ele se perder ou vazar.
+// Read-only to the outside: Google Calendar, Apple Calendar or Outlook subscribe to the link and show the events;
+// editing is done in eutimea. The full link only exists at the moment it is generated (the server keeps the hash),
+// so "Copy" and "Open in app" appear right after generating, and "Generate new link" sits next to each link for
+// when it is lost or leaks.
 
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -161,7 +161,7 @@ export function CalendarFeedsPanel({ calendars }: { calendars: SourceWithItems[]
         <strong>{t("calendar.mode.readOnlyExport")}</strong>
       </p>
       <p className="eut-transfer-lede">{t("calendar.feeds.lede")}</p>
-      {/* O aviso fica sempre à vista, antes de gerar e ao lado dos links. */}
+      {/* The warning is always visible, before generating and next to the links. */}
       <p className="eut-transfer-privacy">{t("calendar.feeds.privacy")}</p>
 
       {(feeds.data?.feeds ?? []).map((feed) => (

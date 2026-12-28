@@ -1,7 +1,7 @@
-// src/components/Select.tsx — dropdown PRÓPRIO do site (substitui o <select> nativo, que no celular
-// puxa a roda/lista do iOS/Android, fora da estética da casa). Padrão listbox acessível: botão
-// (aria-haspopup) + popover (role=listbox) com teclado (setas/Enter/Esc/Home/End), foco gerenciado,
-// clique-fora fecha. Só tokens de tokens.css. Data/hora seguem nativos (decisão 2026-07-19c).
+// src/components/Select.tsx: the site's OWN dropdown (replaces the native <select>, which on mobile pulls up the
+// iOS/Android wheel/list, outside the house aesthetic). Accessible listbox pattern: button (aria-haspopup) +
+// popover (role=listbox) with keyboard (arrows/Enter/Esc/Home/End), managed focus, click outside closes. Only
+// tokens from tokens.css. Date/time stay native (decision 2026-07-19c).
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -42,7 +42,7 @@ export function Select({
   const selectedIdx = options.findIndex((o) => o.value === value);
   const current = selectedIdx >= 0 ? options[selectedIdx] : undefined;
 
-  // clique fora fecha
+  // click outside closes
   useEffect(() => {
     if (!open) return;
     const onDoc = (e: PointerEvent) => {
@@ -52,7 +52,7 @@ export function Select({
     return () => document.removeEventListener("pointerdown", onDoc);
   }, [open]);
 
-  // ao abrir: posiciona o item selecionado como ativo, foca a lista, decide abrir p/ cima ou baixo
+  // on open: makes the selected item active, focuses the list, decides whether to open up or down
   useLayoutEffect(() => {
     if (!open) return;
     setActive(selectedIdx >= 0 ? selectedIdx : 0);

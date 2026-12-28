@@ -1,5 +1,5 @@
-// src/lib/api.ts — cliente fino da API /api/*. Mutações estreitas + invalidação alvo
-// ficam nos hooks de feature (CONTRACTS §10), não aqui.
+// src/lib/api.ts: thin client of the /api/* API. Narrow mutations + targeted invalidation live in the feature hooks
+// (CONTRACTS §10), not here.
 import { sessionEpoch } from "./sessionEpoch";
 
 export class ApiError extends Error {
@@ -12,7 +12,7 @@ export class ApiError extends Error {
   }
 }
 
-/** A AuthGate escuta este evento para desmontar dados autenticados quando a sessao acaba. */
+/** AuthGate listens to this event to unmount authenticated data when the session ends. */
 export const UNAUTHORIZED_EVENT = "eut:unauthorized";
 
 const PUBLIC_AUTH_PATHS = [
@@ -30,8 +30,10 @@ function reportExpiredSession(path: string, status: number, epoch: number): void
   if (typeof window !== "undefined") window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
 }
 
-/** Extrai o código do erro. Rotas devolvem {error:"codigo"}; o zValidator (400) devolve
- *  o ZodError inteiro — o código (ex.: weak_password) vive em error.issues[0].message. */
+/**
+ * Extracts the error code. Routes return {error:"code"}; zValidator (400) returns the whole ZodError: the code
+ * (e.g. weak_password) lives in error.issues[0].message.
+ */
 function errorCode(err: unknown): string | undefined {
   if (typeof err === "string") return err;
   if (err && typeof err === "object" && "issues" in err) {
@@ -54,8 +56,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const body = (await res.json().catch(() => ({}))) as { error?: unknown };
     throw new ApiError(res.status, errorCode(body.error) ?? res.statusText);
   }
-  // 204/205 não têm corpo — `res.json()` estouraria (era o que fazia o botão de onboarding do
-  // Assistente falhar em silêncio). Rotas `<void>` caem aqui.
+  // 204/205 have no body: `res.json()` would blow up (it was what made the Assistant onboarding button fail
+  // silently). `<void>` routes fall here.
   if (res.status === 204 || res.status === 205) return undefined as T;
   return (await res.json()) as T;
 }
@@ -76,38 +78,43 @@ async function requestText(path: string, init?: RequestInit): Promise<string> {
   return res.text();
 }
 
-/** true quando o erro é a falha fechada da cifra (docs/ENCRYPTION.md, item B): a cifra é
- *  obrigatória (ou esta conta já tem conteúdo cifrado) e a chave não está disponível AGORA — o
- *  Worker devolve 503 em vez de campo vazio, exatamente pra impedir "achei que perdi tudo".
- *  Mensagem pronta em `common.err.encrypted_content_unavailable` (i18n, paridade nos 6 idiomas) —
- *  quem exibir isto na tela decide COMO (banner/inline), essa parte de UI ainda não foi desenhada. */
+/**
+ * true when the error is the encryption's fail-closed (docs/ENCRYPTION.md, item B): encryption is mandatory (or
+ * this account already has encrypted content) and the key is not available NOW: the Worker returns 503 instead of
+ * an empty field, precisely to prevent "I thought I lost everything". Ready message in
+ * `common.err.encrypted_content_unavailable` (i18n, parity in the 6 languages): whoever shows this on screen
+ * decides HOW (banner/inline), that UI part has not been designed yet.
+ */
 export function isEncryptedContentUnavailable(error: unknown): boolean {
   return error instanceof ApiError && error.status === 503 && error.message === "encrypted_content_unavailable";
 }
 
-/** 403 das funções que só abrem com e-mail confirmado (worker/middleware/requireVerifiedEmail.ts).
- *  NÃO passa pelo authError.ts: aquele é o vocabulário das telas de login/cadastro, e um código
- *  fora da lista dele cai no genérico "não deu certo, tente de novo" — que põe a pessoa repetindo
- *  pra sempre uma ação que nunca vai funcionar. E NÃO pode ser 401: o request() dispara o
- *  UNAUTHORIZED_EVENT em 401, e a AuthGate desmontaria a sessão dizendo "você não está logado",
- *  que é mentira. */
+/**
+ * 403 of functions that only open with a confirmed email (worker/middleware/requireVerifiedEmail.ts). Does NOT go
+ * through authError.ts: that is the vocabulary of the login/signup screens, and a code outside its list falls into
+ * the generic "that did not work, try again", which puts the person repeating forever an action that will never
+ * work. And it CANNOT be 401: request() fires UNAUTHORIZED_EVENT on 401, and AuthGate would unmount the session
+ * saying "you are not logged in", which is a lie.
+ */
 export function isEmailNotVerified(error: unknown): boolean {
   return error instanceof ApiError && error.status === 403 && error.message === "email_not_verified";
 }
 
-/** Envio de despedida: sai enquanto a página está MORRENDO (F5, aba fechando, app sendo recolhido).
+/**
+ * Farewell send: goes out while the page is DYING (F5, tab closing, app being dismissed).
  *
- *  Um `fetch` comum é CANCELADO junto com o documento — foi exatamente essa a fresta contra o
- *  "nunca se perde texto": quem digitava e dava F5 dentro dos 700ms do autosave perdia o trecho.
- *  `keepalive` é o que autoriza o navegador a terminar o envio depois que a página já foi.
+ * A regular `fetch` is CANCELED along with the document: that was exactly the crack against "text is never lost":
+ * whoever typed and hit F5 within the 700ms of autosave lost the stretch. `keepalive` is what authorizes the
+ * browser to finish sending after the page is gone.
  *
- *  DUAS VERDADES DESCONFORTÁVEIS, ditas aqui pra ninguém confiar demais nisto:
- *  1. O corpo é limitado a ~64KB pela especificação. Um texto muito longo não cabe — por isso
- *     quem chama grava PRIMEIRO pelo caminho normal no `visibilitychange` (que dispara ANTES do
- *     fechamento, com a página ainda viva, e deixa um fetch comum completar). Aqui é o último
- *     instante, não o plano principal — ver `useSaveOnExit` em lib/saveOnExit.ts.
- *  2. Não existe resposta pra ler: a aba já foi. Erro aqui é silencioso por natureza, não por
- *     desleixo — não há tela onde mostrá-lo. */
+ * TWO UNCOMFORTABLE TRUTHS, stated here so nobody trusts this too much:
+ *  1. The body is limited to ~64KB by the specification. A very long text does not fit, which is why the caller
+ *     saves FIRST through the normal path on `visibilitychange` (which fires BEFORE closing, with the page still
+ *     alive, and lets a regular fetch complete). Here is the last instant, not the main plan: see `useSaveOnExit`
+ *     in lib/saveOnExit.ts.
+ *  2. There is no response to read: the tab is gone. An error here is silent by nature, not by neglect: there is no
+ *     screen to show it on.
+ */
 export function sendOnExit(method: "POST" | "PATCH", path: string, body: unknown): void {
   try {
     void fetch(`/api${path}`, {
@@ -119,8 +126,8 @@ export function sendOnExit(method: "POST" | "PATCH", path: string, body: unknown
       body: JSON.stringify(body),
     }).catch(() => {});
   } catch {
-    // corpo grande demais pro keepalive: o navegador recusa na hora. Nada a fazer daqui — o
-    // caminho do `visibilitychange` (fetch comum) é quem cobre o texto longo.
+    // body too large for keepalive: the browser refuses immediately. Nothing to do from here: the
+    // `visibilitychange` path (regular fetch) is what covers long text.
   }
 }
 

@@ -168,7 +168,7 @@ one-line `fetch`.
 - Losing the plan **deletes nothing**: boot falls back to `tinta`, Settings explains it in one line, and the choice comes
   back by itself when the right does.
 
-Tests: `temasPremium.test.ts`, `themeClaims.test.ts`, `entitlements.test.ts`.
+Tests: `premiumThemes.test.ts`, `themeClaims.test.ts`, `entitlements.test.ts`.
 
 ## 16. Sign-up, safe retries and billing
 

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Android 12+: a abertura do sistema anima o símbolo. Com "remover animações" ele aparece parado. -->
+    <!-- Android 12+: the system launch animates the symbol. With "remove animations" it appears still. -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
         <item name="android:windowSplashScreenBackground">@color/splash_background</item>

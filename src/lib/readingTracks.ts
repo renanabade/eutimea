@@ -18,8 +18,10 @@ export interface ReadingTrack {
   daily_entries: number;
 }
 
-/** Tracks usam a mesma fila cifrada de Leituras. Enquanto a réplica está pronta, cada ação é
- * projetada localmente e preservada para o próximo sync; o HTTP continua só como fallback. */
+/**
+ * Tracks use the same encrypted queue as Reading. While the replica is ready, each action is projected locally and
+ * preserved for the next sync; HTTP remains only as a fallback.
+ */
 export function useReadingTracks(sourceId: string) {
   const qc = useQueryClient(),
     { runtime } = useReadingConnection(),

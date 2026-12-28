@@ -188,7 +188,7 @@
   outline: 2px solid var(--accent);
   outline-offset: 4px;
 }
-/* semanas anteriores: só leitura */
+/* previous weeks: read-only */
 .check:has(input:disabled),
 .check input:disabled {
   cursor: default;
@@ -196,7 +196,7 @@
 .check:has(input:disabled):hover span {
   border-color: var(--text-muted);
 }
-/* Dia que ainda não chegou (ou de antes da conta): o círculo fica apagado e tracejado. */
+/* A day that has not arrived yet (or before the account): the circle is dimmed and dashed. */
 .check[data-locked="true"] span {
   border-style: dashed;
   opacity: 0.45;
@@ -391,8 +391,8 @@
   }
 }
 @container weekly-rhythm (max-width: 45rem) {
-  /* Uma fileira de dias no topo vale para todas as práticas; antes cada prática repetia
-     "Seg 28 … Dom 4". Colunas iguais às das linhas mantêm o alinhamento. */
+  /* A single row of days at the top serves all practices; before, each practice repeated "Mon 28 … Sun 4".
+     Columns equal to those of the rows keep the alignment. */
   .weekHead {
     grid-template-columns: minmax(0, 1fr);
     padding: 0 0 var(--space-2);
@@ -433,7 +433,7 @@
     text-align: left;
     margin: 0;
   }
-  /* A semana e as setas dividem a linha no celular: as setas embaixo custavam uma fileira inteira. */
+  /* The week and the arrows share the line on a phone: arrows below cost a whole row. */
   .weekHeadRow {
     flex-direction: row;
     flex-wrap: wrap;
@@ -451,7 +451,7 @@
   }
 }
 
-/* Abaixo de sete colunas de 44px as linhas rolam de lado: cada dia volta a levar o próprio rótulo. */
+/* Below seven 44px columns the rows scroll sideways: each day carries its own label again. */
 @container weekly-rhythm (max-width: 19.24rem) {
   .weekHead {
     display: none;
@@ -474,8 +474,8 @@
   }
 }
 
-/* Padrão do Hoje (2026-10-08): a semana é um cartão translúcido também no celular, em vez de
-   linhas soltas no fundo. Vem por último. */
+/* Today style (2026-10-08): the week is a translucent card on a phone too, instead of loose rows on the
+   background. Comes last. */
 .week {
   border: 1px solid color-mix(in srgb, var(--material-border) 72%, transparent);
   border-radius: var(--today-card-radius);
@@ -493,8 +493,8 @@
   }
 }
 
-/* Tela bem estreita (320px): os sete dias cabem na largura, em vez de o sábado ficar atrás de uma
-   rolagem lateral que ninguém procura. A célula fica com ~36px de largura e 44px de altura. */
+/* Very narrow screen (320px): the seven days fit the width, instead of Saturday being behind a sideways scroll
+   nobody looks for. The cell is about 36px wide and 44px tall. */
 @media (max-width: 380px) {
   .dayHead,
   .dayStrip {

@@ -1,11 +1,11 @@
-// src/features/tasks/sectionId.ts — id opaco de seção de Tarefas, gerado no CLIENTE (0025,
-// docs/ENCRYPTION.md). Mesmo padrão de ShelfManager (src/features/source/SourcePage.tsx) pra
-// estantes de Livros: o cliente cria o id, o servidor reaproveita tal como veio — nunca troca por
-// outro. É isso que torna "renomear" seguro (o id não muda, só o rótulo) e evita órfão (o item
-// aponta pro id, que sobrevive a qualquer edição do nome).
+// src/features/tasks/sectionId.ts: opaque id of a Tasks section, generated on the CLIENT (0025,
+// docs/ENCRYPTION.md). Same pattern as ShelfManager (src/features/source/SourcePage.tsx) for Books shelves: the
+// client creates the id, the server reuses it as it came and never swaps it. That is what makes "rename" safe (the
+// id does not change, only the label) and avoids orphans (the item points to the id, which survives any edit of the
+// name).
 //
-// Compartilhado entre TasksBoard.tsx (cria/apaga seção no quadro) e SourceLinks.tsx (cria a seção
-// "de bandeja" ao vincular uma fonte às Tarefas) — as duas precisam gerar o MESMO formato de id.
+// Shared between TasksBoard.tsx (creates/deletes a section on the board) and SourceLinks.tsx (creates the "tray"
+// section when linking a source to Tasks): both need to generate the SAME id format.
 
 export interface TaskSection {
   id: string;

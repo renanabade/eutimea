@@ -1,7 +1,7 @@
 import { FirstActionGuide } from "@/features/onboarding/FirstActionGuide";
-// src/features/tasks/TasksPage.tsx — rota /tasks. Acha-ou-cria a fonte `tasks` PRIMÁRIA e mostra
-// o board em página cheia; a porta mobile é "A fazer" em Áreas. Fontes `tasks` extras continuam
-// vivendo em Áreas e abrem via /source/$id — são quadros distintos, sem chrome duplo.
+// src/features/tasks/TasksPage.tsx: /tasks route. Finds or creates the PRIMARY `tasks` source and shows the
+// full-page board; the mobile door is "To do" in Areas. Extra `tasks` sources keep living in Areas and open via
+// /source/$id: they are distinct boards, without double chrome.
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -22,8 +22,8 @@ export function TasksPage() {
   const creating = useRef(false);
   const [shareOpen, setShareOpen] = useState(false);
 
-  // a aba /tasks é o quadro PRÓPRIO da rotina ATIVA — um quadro compartilhado comigo abre pela
-  // página da fonte, e o quadro de OUTRA rotina não é este (./primary.ts conta a história).
+  // the /tasks tab is the ACTIVE routine's OWN board: a board shared with me opens through the source page, and
+  // ANOTHER routine's board is not this one (./primary.ts tells the story).
   const taskSource = primaryTaskSource(sources.data, activeScenario);
 
   useEffect(() => {
@@ -69,17 +69,17 @@ export function TasksPage() {
 
   return (
     <div className={`${styles.page} tasks-page`} data-empty={taskSource.items.length === 0 ? "1" : undefined}>
-      {/* topo com Compartilhar (#6): a to-do canônica agora se compartilha daqui — antes o botão só
-          existia na página de fonte, dando a impressão de "só Casa". `tasks` já é compartilhável. */}
+      {/* top with Share (#6): the canonical to-do is now shared from here: before, the button only existed on the
+         source page, giving the impression of "only Home". `tasks` is already shareable. */}
       <div className="tasks-page-topbar">
         <div className="tasks-page-heading">
           <h1 className="tasks-page-title eut-type-page-title">{displaySourceTitle(taskSource, t)}</h1>
         </div>
-        {/* Ações da TELA moram no cabeçalho, em pílula (REGRAS_DE_TELA §2). O sorteio é ação de
-            tela e vivia lá embaixo, no meio dos FILTROS — misturava dois papéis e, pior, comia a
-            largura da barra de controle: a faixa de seções ficava espremida em 121px mesmo numa
-            tela de 1920px. O board entrega o botão aqui por portal (o slot só existe nesta rota;
-            em /source/$id o board segue com o botão na barra, onde não há cabeçalho próprio). */}
+        {/* SCREEN actions live in the header, as pills (REGRAS_DE_TELA §2). The Picker is a screen action and
+           lived down there, among the FILTERS: it mixed two roles and, worse, ate the width of the control bar:
+           the section strip was squeezed into 121px even on a 1920px screen. The board delivers the button here
+           through a portal (the slot only exists on this route; in /source/$id the board keeps the button in the
+           bar, where there is no own header). */}
         <div className="tasks-page-meta">
           <div className="tasks-hdr-actions">
             <div id="tasks-hdr-draw" />

@@ -1,5 +1,5 @@
-// worker/founder/emails.ts — os e-mails das três ondas do Lote Fundador, com o texto aprovado.
-// Texto literal: mudar uma vírgula aqui é mudar a copy. `{LINK}` vira o link de descadastro.
+// worker/founder/emails.ts: the emails of the three waves of the Founder Batch, with the approved text. Literal
+// text: changing a comma here changes the copy. `{LINK}` becomes the unsubscribe link.
 
 export type FounderWave = 1 | 2 | 3;
 export type FounderLang = "pt" | "en";
@@ -120,7 +120,7 @@ export function founderWaveEmail(
   return { subject: tpl.subject, text: tpl.body.replace("{LINK}", link) };
 }
 
-/** users.locale pt* → português; o resto → inglês. */
+/** users.locale pt* → Portuguese; everything else → English. */
 export function founderLang(locale: string | null | undefined): FounderLang {
   return (locale ?? "").toLowerCase().startsWith("pt") ? "pt" : "en";
 }

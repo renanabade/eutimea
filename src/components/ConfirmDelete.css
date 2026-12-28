@@ -1,11 +1,11 @@
-/* ConfirmDelete — confirmação inline de 2 toques. Wrapper some do layout (o ✕ herda a posição
-   do site); só a variante ancorada (passando wrapClassName no CSS do site) reintroduz uma caixa. */
+/* ConfirmDelete: inline two-tap confirmation. The wrapper vanishes from the layout (the ✕ inherits the site's
+   position); only the anchored variant (passing wrapClassName in the site's CSS) reintroduces a box. */
 .eut-cd {
   display: contents;
 }
 
-/* Gatilho em texto ("Apagar", "Apagar conta…"): botão secundário calmo com a cor de perigo.
-   Sem esta base ele herdava o estilo cru do navegador em toda tela que não o reestilizava. */
+/* Text trigger ("Delete", "Delete account…"): calm secondary button with the danger color. Without this base it
+   inherited the raw browser style on every screen that did not restyle it. */
 .eut-cd-text {
   display: inline-flex;
   align-items: center;
@@ -39,10 +39,10 @@
   flex-wrap: wrap;
   max-width: 100%;
 }
-/* A pergunta QUEBRA quando precisa. Ela era `white-space: nowrap` — o que serve para
-   "Apagar?" e mente para qualquer pergunta longa: dentro do painel do ⋯ (largura fixa de 20rem),
-   uma pergunta como "Apagar a página e tudo dentro (3 itens)?" virava uma linha só, mais larga
-   que a caixa, e vazava. Curta continua numa linha porque cabe — não é o nowrap que segurava. */
+/* The question WRAPS when needed. It was `white-space: nowrap`, which works for "Delete?" and fails for any long
+   question: inside the ⋯ panel (fixed width of 20rem), a question like "Delete the page and everything inside (3
+   items)?" became a single line, wider than the box, and overflowed. A short one stays on one line because it
+   fits: nowrap was not what held it. */
 .eut-cd-q {
   min-width: 0;
   font-size: var(--fs-caption);
@@ -69,8 +69,8 @@
   border-color: var(--accent);
   color: var(--text);
 }
-/* .danger = perigo. --tone-urgente é a cor de perigo de cada tema; --urgent é o farol de prazo e
-   em temas monocromáticos vira cinza, o que fazia a confirmação parecer um botão qualquer. */
+/* .danger = danger. --tone-urgente is each theme's danger color; --urgent is the deadline beacon and turns gray
+   in monochrome themes, which made the confirmation look like any button. */
 .eut-cd-yes.danger {
   color: var(--tone-urgente, var(--urgent));
   border-color: var(--tone-urgente, var(--urgent));

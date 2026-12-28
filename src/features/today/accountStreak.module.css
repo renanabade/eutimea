@@ -1,9 +1,9 @@
-/* accountStreak.module.css — a sequência da conta: o selo na linha do título do Hoje, e a semana
-   em pontos (usada no Progresso e na comemoração). */
+/* accountStreak.module.css: the account streak: the badge on the Today title line, and the week in dots (used in
+   Progress and in the celebration). */
 
-/* O selo da sequência no Hoje: chama e número na linha do título, como o contador do Duolingo.
-   Apagado (cinza, chama vazada) até o dia contar; aceso em laranja depois. --streak é a cor da
-   chama, quente em todo tema e só decorativa (o número diz o mesmo). */
+/* The streak badge on Today: flame and number on the title line, like Duolingo's counter. Unlit (gray, hollow
+   flame) until the day counts; lit orange afterwards. --streak is the flame color, warm in every theme and
+   purely decorative (the number says the same thing). */
 .badge {
   --streak: #c84b1c;
   --streak: light-dark(#c84b1c, #f28c52);
@@ -66,15 +66,15 @@
   }
 }
 
-/* No celular o título fica em cima da data: o selo se alinha ao meio da linha do título. */
+/* On mobile the title sits above the date: the badge aligns to the middle of the title line. */
 @media (max-width: 600px) {
   .badge {
     margin-top: 0.2rem;
   }
 }
 
-/* A linha especial do dia (primeira semana, recuperação, amigo, marco): texto simples embaixo do
-   título, sem caixa. Ocupa a fileira inteira do cabeçalho. */
+/* The special line of the day (first week, recovery, friend, milestone): plain text below the title, no box.
+   Takes the whole header row. */
 .line {
   flex-basis: 100%;
   order: 3;
@@ -105,8 +105,8 @@
   line-height: 1;
   color: var(--text-muted);
 }
-/* Energia (2026-11-28): um círculo de 26px por dia. Contado = laranja da chama com ✓ branco;
-   hoje em aberto = anel laranja; congelado = azul-gelo com ❄; futuro = anel cinza. */
+/* Energy (2026-11-28): a 26px circle per day. Counted = flame orange with white ✓; today still open = orange
+   ring; frozen = ice blue with ❄; future = gray ring. */
 .day i {
   width: 26px;
   height: 26px;
@@ -175,7 +175,7 @@
   }
 }
 
-/* Esqueleto enquanto a sequência carrega: o selo vazio, com a mesma largura de um número curto. */
+/* Skeleton while the streak loads: the empty badge, with the same width as a short number. */
 .badge[data-loading="1"] {
   pointer-events: none;
 }

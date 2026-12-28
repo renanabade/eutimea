@@ -54,8 +54,10 @@ export function readPeriods(config: Record<string, unknown>): PlannerPeriod[] {
     .map((period) => ({ ...period, label: typeof period.label === "string" ? period.label : period.id }));
 }
 
-/** Período em vigor no dia: o que contém a data; senão o último já começado; senão o próximo.
- *  Sem períodos, null: a fonte funciona como sempre funcionou. */
+/**
+ * Term in effect on the day: the one containing the date; else the last one already started; else the next.
+ *  With no terms, null: the source works as it always has.
+ */
 export function activePlannerPeriod(config: Record<string, unknown>, day: string): PlannerPeriod | null {
   const periods = readPeriods(config).sort((a, b) => a.start.localeCompare(b.start));
   return (
@@ -66,7 +68,7 @@ export function activePlannerPeriod(config: Record<string, unknown>, day: string
   );
 }
 
-/** Chave e período de cada disciplina, sem os textos. */
+/** Key and term of each subject, without the texts. */
 export function readDisciplinePeriods(config: Record<string, unknown>): { key: string; period?: string }[] {
   return readDisciplines(config).map((d) => ({
     key: d.key,
@@ -74,12 +76,12 @@ export function readDisciplinePeriods(config: Record<string, unknown>): { key: s
   }));
 }
 
-/** A disciplina vale no período? Disciplina sem período vale em todos. */
+/** Is the subject valid in the term? A subject with no term is valid in all. */
 export function disciplineInPeriod(discipline: { period?: unknown }, period: PlannerPeriod | null): boolean {
   return !period || typeof discipline.period !== "string" || discipline.period === period.id;
 }
 
-/** Aulas e horários de uma data: o ciclo decide o dia, e disciplina de outro período fica de fora. */
+/** Classes and times of a date: the cycle decides the day, and a subject of another term is left out. */
 export function timetableForDate(config: Record<string, unknown>, date: Date): TimetableSlot[] {
   const period = activePlannerPeriod(config, isoDate(date));
   const outside = new Set(
@@ -133,8 +135,10 @@ function appendClass(
   return { ok: true, config: { ...config, classes: [...classes, nextSlot] } };
 }
 
-/** Aplica uma intenção estreita sobre o config mais novo lido do banco. Não conhece HTTP nem D1,
- * por isso a mesma regra é testada sem mock e pode ser repetida depois de conflito otimista. */
+/**
+ * Applies a narrow intent over the newest config read from the database. It knows neither HTTP nor D1,
+ * so the same rule is tested without mocks and can be replayed after an optimistic conflict.
+ */
 export function mutatePlannerConfig(
   config: Record<string, unknown>,
   mutation: PlannerConfigMutation,
@@ -218,7 +222,7 @@ export function mutatePlannerConfig(
       return { ok: true, config: { ...config, periods: periods.map((entry) => (entry.id === id ? next : entry)) } };
     }
     case "delete_period":
-      // As disciplinas do período voltam a valer em todos: nada some por apagar o período.
+      // The term's subjects apply to all again: nothing disappears because the term was deleted.
       return {
         ok: true,
         config: {

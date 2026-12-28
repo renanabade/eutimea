@@ -54,8 +54,8 @@ afterEach(async () => {
   host.remove();
 });
 
-describe("compatibilidade i18next 26.x + react-i18next 15 nos 6 idiomas (T1 A1.2)", () => {
-  it("inicializa com fallback em inglês, interpolação e pluralização (incluindo zero em pt)", async () => {
+describe("i18next 26.x + react-i18next 15 compatibility in the 6 languages", () => {
+  it("initializes with English fallback, interpolation and pluralization (including zero in pt)", async () => {
     const enBundle = loadLocaleBundle("en");
     const ptBundle = loadLocaleBundle("pt");
     const instance = createInstance();
@@ -107,7 +107,7 @@ describe("compatibilidade i18next 26.x + react-i18next 15 nos 6 idiomas (T1 A1.2
   });
 
   it.each(APP_LOCALES)(
-    "smoke em %s: carrega dicionário completo, interpola, pluraliza e renderiza traduções longas",
+    "smoke in %s: loads the full dictionary, interpolates, pluralizes and renders long translations",
     async (locale) => {
       const bundle = loadLocaleBundle(locale);
       const enBundle = loadLocaleBundle("en");

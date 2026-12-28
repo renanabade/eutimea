@@ -115,8 +115,8 @@ async function snapshotEncryptedTables(namespace: string) {
   }
 }
 
-describe("recuperação comum das réplicas", () => {
-  it("confirma o recibo e libera as operações que dependiam dele", () => {
+describe("ordinary replica recovery", () => {
+  it("confirms the receipt and releases the operations that depended on it", () => {
     const successor: Pending = { ...blocked, operationId: "next", problem: null, dependsOn: "old", wire: null };
     const queue = [{ entry: structuredClone(blocked) }, { entry: successor }];
     const changed = acknowledgeReplicaReceipt(queue, "old", 4);
@@ -125,7 +125,7 @@ describe("recuperação comum das réplicas", () => {
     expect(queue[1].entry).toMatchObject({ dependsOn: null, baseVersion: 4 });
   });
 
-  it("compara a intenção e cria uma nova operação baseada na versão sincronizada", async () => {
+  it("compares the intent and creates a new operation based on the synced version", async () => {
     const review = await buildReplicaRecoveryReview({
       queue: [blocked],
       documents: [canonical],
@@ -151,7 +151,7 @@ describe("recuperação comum das réplicas", () => {
     expect(plan.removeOperationId).toBe("old");
   });
 
-  it("descarta só a alteração escolhida e libera a sucessora", async () => {
+  it("discards only the chosen change and releases the successor", async () => {
     const successor: Pending = {
       ...blocked,
       operationId: "next",
@@ -184,7 +184,7 @@ describe("recuperação comum das réplicas", () => {
     expect(plan.updates[0]).toMatchObject({ operationId: "next", dependsOn: null, baseVersion: 3, problem: null });
   });
 
-  it("revalida conta e versão antes de persistir a decisão", async () => {
+  it("revalidates account and version before persisting the decision", async () => {
     let authenticated = 0,
       pulled = 0,
       committed: unknown = null;
@@ -217,8 +217,8 @@ describe("recuperação comum das réplicas", () => {
   });
 });
 
-describe("exclusão e recuperação de Tarefas com/sem Web Locks (T3c)", () => {
-  it("serializa chamadas intra-contexto em runTaskExclusive, libera após exceção e respeita namespaces", async () => {
+describe("Tasks deletion and recovery with/without Web Locks (T3c)", () => {
+  it("serializes intra-context calls in runTaskExclusive, releases after an exception and respects namespaces", async () => {
     vi.stubGlobal("navigator", {});
     try {
       const observed: string[] = [];
@@ -251,7 +251,7 @@ describe("exclusão e recuperação de Tarefas com/sem Web Locks (T3c)", () => {
     ["navigator sem locks", {}],
     ["navigator.locks sem request", { locks: {} }],
   ])(
-    "falha fechado na recuperação quando Web Locks falta (%s), sem autenticar, sem pull e sem mutar IndexedDB",
+    "fails closed on recovery when Web Locks is missing (%s), without authenticating, without pull and without mutating IndexedDB",
     async (_label, nav) => {
       vi.stubGlobal("navigator", nav);
       const userId = crypto.randomUUID(),
@@ -302,7 +302,7 @@ describe("exclusão e recuperação de Tarefas com/sem Web Locks (T3c)", () => {
     },
   );
 
-  it("rejeita recuperação em duas instâncias compartilhando o mesmo IndexedDB sem Web Locks, preservando outbox", async () => {
+  it("rejects recovery in two instances sharing the same IndexedDB without Web Locks, preserving the outbox", async () => {
     vi.stubGlobal("navigator", {});
     const userId = crypto.randomUUID(),
       deviceId = crypto.randomUUID();
@@ -352,7 +352,7 @@ describe("exclusão e recuperação de Tarefas com/sem Web Locks (T3c)", () => {
     }
   });
 
-  it("com Web Locks suportado, revisa e resolve conflito preservando outbox em falha, token stale e concorrência", async () => {
+  it("with Web Locks supported, reviews and resolves a conflict preserving the outbox on failure, stale token and concurrency", async () => {
     const { locks, requested } = createMutexWebLocks();
     vi.stubGlobal("navigator", { locks });
     const userId = crypto.randomUUID(),
@@ -420,7 +420,7 @@ describe("exclusão e recuperação de Tarefas com/sem Web Locks (T3c)", () => {
     }
   });
 
-  it("usa a API Web Locks em runTaskExclusive quando disponível", async () => {
+  it("uses the Web Locks API in runTaskExclusive when available", async () => {
     const request = vi.fn(async (_name: string, run: () => Promise<number>) => run());
     vi.stubGlobal("navigator", { locks: { request } });
     try {

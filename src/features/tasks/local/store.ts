@@ -39,8 +39,8 @@ export type PendingTaskChange = {
 const resourceOf = (change: TaskLocalChange) => change.type.split(".")[0] as TaskSyncResource;
 const keyOf = (change: TaskLocalChange) => taskResourceKey(resourceOf(change), change.id);
 
-// Sem Web Locks, serializa operações do mesmo namespace apenas neste contexto JS (write/sync).
-// Outras abas não compartilham este Map: recuperação sensível exige Web Locks nativo (fail-closed).
+// Without Web Locks, serializes operations of the same namespace only within this JS context (write/sync). Other
+// tabs do not share this Map: sensitive recovery requires native Web Locks (fail-closed).
 const fallbackTaskLocks = new Map<string, Promise<void>>();
 export async function runTaskExclusive<T>(name: string, action: () => Promise<T>): Promise<T> {
   const locks = globalThis.navigator?.locks;
@@ -78,8 +78,8 @@ export async function openTaskLocal(options: { userId: string; deviceId: string;
     meta = db.table<MetaRow, string>("meta");
   let closed = false;
   let synchronization: Promise<void> | undefined;
-  // Itens editados neste aparelho há pouco. Um pull que os troca por uma versão que não é recibo
-  // nosso avisa "Atualizado em outro aparelho" (#90 B4). O último a salvar continua vencendo.
+  // Items edited on this device recently. A pull that replaces them with a version that is not our receipt warns
+  // "Updated on another device" (#90 B4). The last to save still wins.
   const recent = new Map<string, number>();
   const RECENT_MS = 10 * 60_000;
   const lock = <T>(fn: () => Promise<T>) => runTaskExclusive(`${namespace}:local`, fn);
@@ -345,7 +345,7 @@ export async function openTaskLocal(options: { userId: string; deviceId: string;
           (doc) => taskResourceKey(doc.resource, doc.id) === key,
         ) ?? null;
     } catch {
-      /* A fonte removida continua revisável, mas não pode ser recriada em silêncio. */
+      /* The removed source remains reviewable, but cannot be silently recreated. */
     }
     const digest = await crypto.subtle.digest(
       "SHA-256",
@@ -478,9 +478,9 @@ export async function openTaskLocal(options: { userId: string; deviceId: string;
       check();
       if ((await transport.authenticate()) !== options.userId) throw new TaskLocalError("account_mismatch");
       await pullAll();
-      // Sem nada enviado, o pull inicial já basta: um segundo pull por carga era só custo (#90 B6).
+      // With nothing sent, the initial pull is enough: a second pull per load was just cost (#90 B6).
       const start = await checkpoint(),
-        resumed = start.until !== undefined || !!start.snapshot; // janela retomada: o delta seguinte vem já
+        resumed = start.until !== undefined || !!start.snapshot; // resumed window: the next delta comes right away
       let pushed = false;
       while (await pushOne()) {
         pushed = true;

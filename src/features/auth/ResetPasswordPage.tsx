@@ -1,9 +1,9 @@
-// src/features/auth/ResetPasswordPage.tsx — tela de /reset-password (link do e-mail de reset).
-// Renderizada DESLOGADO pelo AuthGate (o router só existe com sessão — CONTRACTS §11),
-// por isso navegação aqui é window.location, nunca TanStack Router.
+// src/features/auth/ResetPasswordPage.tsx: /reset-password screen (link from the reset email). Rendered SIGNED OUT
+// by AuthGate (the router only exists with a session, CONTRACTS §11), so navigation here is window.location, never
+// TanStack Router.
 //
-// Estados: formulário de senha nova → sucesso ("senha redefinida" + caminho pro login) |
-// token morto (ausente/expirado/usado) → mensagem calma + pedir outro link ali mesmo.
+// States: new password form → success ("password reset" + way to login) | dead token (missing/expired/used) → calm
+// message + request another link right there.
 
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -33,20 +33,19 @@ export function ResetPasswordPage() {
   const confirm = useResetConfirm();
   const fieldErrors = useFieldErrors<"password" | "confirm">();
 
-  // token vem do link do e-mail (/reset-password#token=...); lido uma vez, fora do render loop.
+  // the token comes from the email link (/reset-password#token=...); read once, outside the render loop.
   const token = useMemo(() => readLinkToken(), []);
 
-  // sem token na URL ou token recusado pelo server: o retry não ajuda — o caminho é outro link.
+  // no token in the URL or token refused by the server: retrying does not help, the way is another link.
   const tokenDead = token === "" || isAuthError(confirm.error, "invalid_token");
 
-  // Cifra em repouso (CHECKLIST_CIFRA, Fatia A): a conta tem chave — a senha nova sozinha não
-  // basta (re-embrulhar a MK é obrigatório, guarda no worker). O token NÃO foi queimado (a guarda
-  // roda antes do consumo — worker/routes/authReset.ts), então a pessoa resolve aqui mesmo, sem
-  // pedir outro link: digita o recovery code, o cliente reabre a MK e reenvia o /confirm com o
-  // envelope novo.
+  // Encryption at rest (CHECKLIST_CIFRA, Slice A): the account has a key, so the new password alone is not enough
+  // (re-wrapping the MK is mandatory, guard in the worker). The token was NOT burned (the guard runs before
+  // consumption, worker/routes/authReset.ts), so the person solves it right here, without requesting another link:
+  // they type the recovery code, the client reopens the MK and resends /confirm with the new envelope.
   const needsRecovery = isAuthError(confirm.error, "keys_rewrap_required");
 
-  // validação inline (CHECKLIST S1/OB4): dispara aqui, nunca no balão nativo do browser.
+  // inline validation (CHECKLIST S1/OB4): fires here, never in the browser's native bubble.
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (
@@ -112,7 +111,7 @@ export function ResetPasswordPage() {
                   onChange={(e) => {
                     setPassword(e.target.value);
                     fieldErrors.clear("password");
-                    fieldErrors.clear("confirm"); // a senha mudou: o "não confere" de antes pode não valer mais
+                    fieldErrors.clear("confirm"); // the password changed: the earlier "does not match" may no longer apply
                   }}
                   aria-invalid={!!fieldErrors.get("password")}
                   aria-describedby={describedBy("password", fieldErrors.get("password"))}
@@ -125,8 +124,8 @@ export function ResetPasswordPage() {
             <FieldError field="password" error={fieldErrors.get("password")} />
             <PasswordStrength password={password} />
 
-            {/* confirmação da senha nova: no reset você define uma senha às cegas (não há "senha
-                atual" de rede), então repetir protege de erro de digitação. Segue o `show` de cima. */}
+            {/* confirmation of the new password: on reset you set a password blind (there is no network "current
+               password"), so repeating it protects against typos. Follows the `show` above. */}
             <label className="eut-login-field">
               <span className="eut-login-label">{t("auth.passwordConfirm")}</span>
               <input
@@ -155,8 +154,8 @@ export function ResetPasswordPage() {
             {confirm.isPending ? t("common.loading") : t("auth.resetSubmit")}
           </button>
 
-          {/* revelado só quando a conta tem cifra e a senha nova sozinha não bastou (422
-              keys_rewrap_required) — explica o PORQUÊ em voz calma antes de pedir o código. */}
+          {/* revealed only when the account has encryption and the new password alone was not enough (422
+             keys_rewrap_required): explains WHY in a calm voice before asking for the code. */}
           {needsRecovery && (
             <RecoveryCodeStep
               token={token}
@@ -171,13 +170,15 @@ export function ResetPasswordPage() {
   );
 }
 
-/** Passo do recovery code (CHECKLIST_CIFRA, Fatia A) — só aparece quando o /confirm barrou em
- *  422 keys_rewrap_required: a conta tem conteúdo cifrado e a senha nova sozinha não abre a MK.
- *  Busca o envelope mk_wrapped_rc (autenticado pelo TOKEN do link, sem sessão), abre a MK com o
- *  recovery code digitado, re-embrulha com a senha nova e devolve o envelope pronto pro /confirm.
+/**
+ * Recovery code step (CHECKLIST_CIFRA, Slice A): only appears when /confirm refused with 422 keys_rewrap_required:
+ * the account has encrypted content and the new password alone does not open the MK. Fetches the mk_wrapped_rc
+ * envelope (authenticated by the link TOKEN, no session), opens the MK with the typed recovery code, re-wraps it
+ * with the new password and returns the ready envelope to /confirm.
  *
- *  Vive DENTRO do <form> de cima (mesmo card) — por isso é um <div>, não outro <form> aninhado;
- *  o botão é type="button" e o Enter no campo dispara a mesma submissão. */
+ * It lives INSIDE the <form> above (same card), so it is a <div>, not another nested <form>; the button is
+ * type="button" and Enter in the field fires the same submission.
+ */
 function RecoveryCodeStep({
   token,
   password,
@@ -186,7 +187,7 @@ function RecoveryCodeStep({
 }: {
   token: string;
   password: string;
-  /** true enquanto o /confirm de cima está em voo (depois que já mandamos o envelope). */
+  /** true while the /confirm above is in flight (after we have already sent the envelope). */
   busy: boolean;
   onRecovered: (mkWrappedPw: string) => void;
 }) {
@@ -207,9 +208,9 @@ function RecoveryCodeStep({
       const newEnvelope = await wrapMasterKey(mk, { password });
       onRecovered(JSON.stringify(newEnvelope));
     } catch (err) {
-      // EutCryptoError cobre TANTO alfabeto inválido QUANTO código certo-porém-errado (a falha de
-      // autenticação do GCM no unwrap não distingue os dois, e não deveria — não é bug, é a pessoa
-      // ter digitado errado). invalid_token: o link expirou/foi usado enquanto ela digitava.
+      // EutCryptoError covers BOTH an invalid alphabet AND a well-formed but wrong code (the GCM authentication
+      // failure on unwrap does not tell the two apart, and should not: not a bug, the person typed it wrong).
+      // invalid_token: the link expired or was used while they were typing.
       if (err instanceof EutCryptoError) setError("bad_code");
       else if (err instanceof ApiError && err.message === "invalid_token") setError("dead");
       else setError("generic");
@@ -268,8 +269,10 @@ function RecoveryCodeStep({
   );
 }
 
-/** Sub-formulário de "pedir outro link" — vive dentro da tela do token morto, pra
- *  resolver ali mesmo sem mandar a pessoa caçar o caminho de volta. */
+/**
+ * "Request another link" subform: lives inside the dead token screen, to solve it right there without sending the
+ * person hunting for the way back.
+ */
 function RequestAnotherLink() {
   const { t } = useTranslation();
   const [email, setEmail] = useState("");
@@ -311,7 +314,7 @@ function RequestAnotherLink() {
             fieldErrors.clear("email");
           }}
           onBlur={(e) => {
-            // dica quieta no blur — sem gatilho pra vazio (esse aviso é só no submit)
+            // quiet hint on blur, no trigger for empty (that warning is only on submit)
             if (isEmailIncomplete(e.target.value)) fieldErrors.validate({ email: "email" });
           }}
           aria-invalid={!!fieldErrors.get("email")}

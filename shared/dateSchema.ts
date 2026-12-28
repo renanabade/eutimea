@@ -1,5 +1,5 @@
-// shared/dateSchema.ts — validação de data usada por Agenda e Finanças.
-// Mantém a checagem de calendário em UTC e a mensagem invalid_date dos schemas originais.
+// shared/dateSchema.ts: date validation used by Calendar and Finance.
+// Keeps the UTC calendar check and the invalid_date message of the original schemas.
 import { z } from "zod";
 
 function isRealDate(s: string): boolean {

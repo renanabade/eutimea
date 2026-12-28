@@ -3,9 +3,9 @@ import { makeHarness, type Harness, type TestUser } from "./helpers/worker";
 import { randomUUID } from "node:crypto";
 import { sourceKey } from "../shared/keys";
 
-describe("protocolo offline de Leituras", () => {
+describe("Readings offline protocol", () => {
   let h: Harness, user: TestUser;
-  it("preserva livro, conclusão e estado lendo agora com retry idempotente", async () => {
+  it("preserves book, completion and reading-now state with idempotent retry", async () => {
     h = await makeHarness();
     user = await h.createUser("Reading sync");
     const source = (
@@ -59,7 +59,7 @@ describe("protocolo offline de Leituras", () => {
       true,
     );
   }, 30_000);
-  it("fila track, Li hoje e progresso com recibos idempotentes", async () => {
+  it('track queue, "I read today" and progress with idempotent receipts', async () => {
     const source = (
       await h.request(user.token, "POST", "/api/sources", { type: "reading_list", title: "Offline", category_ids: [] })
     ).json.source;

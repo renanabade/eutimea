@@ -1,28 +1,29 @@
-// worker/lib/assistantWritePolicy.ts — QUEM AUTORIZA A ESCRITA É O WORKER.
+// worker/lib/assistantWritePolicy.ts: THE WORKER IS WHAT AUTHORIZES THE WRITE.
 //
-// Até esta rodada, a autorização de mutação era, na prática, um campo do JSON que o próprio modelo
-// devolvia: `mode === "write" && explicit_write`. O classificador é bom nisso, mas a consequência
-// arquitetural é que uma frase que apenas CONTÉM uma estrutura — uma grade colada, o horário de
-// outra pessoa, um texto importado — podia ser lida como ordem de persistir. E "conteúdo colado não
-// é ordem" é justamente a fronteira que o produto não pode errar.
+// Before this, mutation authorization was, in practice, a field of the JSON the model itself returned: `mode ===
+// "write" && explicit_write`. The classifier is good at that, but the architectural consequence is that a sentence
+// that merely CONTAINS a structure (a pasted timetable, someone else's schedule, imported text) could be read as an
+// order to persist. And "pasted content is not an order" is precisely the boundary the product cannot get wrong.
 //
-// O que muda: o modelo continua INTERPRETANDO (é o que modelos fazem bem) e passa a ter de mostrar
-// a EVIDÊNCIA — o trecho do turno atual que constitui o pedido. O Worker não refaz a semântica com
-// regex; ele confere três coisas determinísticas:
+// What changes: the model still INTERPRETS (which models do well) and now has to show the EVIDENCE: the excerpt of
+// the current turn that constitutes the request. The Worker does not redo the semantics with regex; it checks three
+// deterministic things:
 //
-//   1. a evidência EXISTE no turno atual (não foi inventada, não veio do histórico, não veio de
-//      dentro do conteúdo colado sendo tratado como instrução);
-//   2. o SUJEITO do pedido é a própria pessoa — "o horário do Ryan" não autoriza escrever na conta
-//      de quem enviou;
-//   3. quando não há evidência, existe um caminho de CONFIRMAÇÃO: uma resposta afirmativa curta a
-//      uma pergunta que o próprio Assistente fez no turno anterior.
+//   1. the evidence EXISTS in the current turn (not invented, not taken from history, not taken from inside pasted
+//      content being treated as an instruction);
+//   2. the SUBJECT of the request is the person themselves: "Ryan's schedule" does not authorize writing to the
+//      sender's account;
+//   3. when there is no evidence, there is a CONFIRMATION path: a short affirmative answer to a question the
+//      Assistant itself asked in the previous turn.
 //
-// O léxico de afirmação e o de verbo de mutação andam nos SEIS idiomas ao mesmo tempo (mesma razão
-// de worker/lib/assistantLanguage.ts): a pessoa escreve no idioma que quiser, independente da tela.
+// The affirmation and mutation-verb lexicons cover the SIX languages at once (same reason as
+// worker/lib/assistantLanguage.ts): the person writes in whatever language they want, regardless of the screen.
 
-/** Normalização para COMPARAR texto, nunca para guardar. Tira acento, caixa e pontuação para que
- *  uma citação correta não seja recusada por causa de vírgula ou maiúscula — mas continua exigindo
- *  as MESMAS palavras, na mesma ordem, dentro do turno atual. */
+/**
+ * Normalization for COMPARING text, never for storing. Strips accents, case and punctuation so a correct quote is
+ * not rejected over a comma or capital letter, but still requires the SAME words, in the same order, within the
+ * current turn.
+ */
 export function normalizeForEvidence(text: string): string {
   return text
     .normalize("NFD")
@@ -32,9 +33,10 @@ export function normalizeForEvidence(text: string): string {
     .trim();
 }
 
-/** A citação é real? Substring da mensagem normalizada. Citação vazia, de uma palavra irrelevante
- *  ou ausente do turno não vale — o objetivo é provar que o pedido está no texto que a pessoa
- *  acabou de escrever. */
+/**
+ * Is the quote real? A substring of the normalized message. A quote that is empty, a single irrelevant word or
+ * absent from the turn does not count: the goal is to prove the request is in the text the person just wrote.
+ */
 export function evidenceIsInTurn(message: string, quote: string | undefined): boolean {
   if (!quote) return false;
   const needle = normalizeForEvidence(quote);
@@ -42,9 +44,11 @@ export function evidenceIsInTurn(message: string, quote: string | undefined): bo
   return normalizeForEvidence(message).includes(needle);
 }
 
-/** Verbos de pedido de alteração nos seis idiomas. NÃO é o portão — é a rede de segurança para o
- *  dia em que o classificador devolver a classificação sem a citação (modelo trocado, resposta
- *  truncada). Sem ela, uma omissão do provedor trancaria a escrita do produto inteiro. */
+/**
+ * Change-request verbs in the six languages. This is NOT the gate: it is the safety net for the day the classifier
+ * returns the classification without the quote (model swapped, truncated response). Without it, a provider omission
+ * would lock writing for the whole product.
+ */
 const MUTATION_VERBS = [
   // pt
   "cri(?:e|a|ar)",
@@ -86,17 +90,17 @@ const MUTATION_VERBS = [
   "ponha",
   "pass(?:a|e|ar)",
   "junta(?:r)?",
-  // "par(?:e|ar)" e NÃO "par(?:a|e|ar)": "para" é preposição em quase toda frase em português, e
-  // um verbo que casa com preposição transforma o léxico num sim para tudo.
+  // "par(?:e|ar)" and NOT "par(?:a|e|ar)": "para" is a preposition in almost every Portuguese sentence, and a verb
+  // that matches a preposition turns the lexicon into a yes for everything.
   "par(?:e|ar)",
   "tir(?:a|e|ar)",
   "antecip(?:a|e|ar)",
   "reagend(?:a|e|ar)",
   "termin(?:a|e|ar)",
   "complet(?:a|e|ar)",
-  // ORGANIZAR é pedido de escrita, e faltava: "organiza meu semestre" é a frase da jornada
-  // acadêmica inteira, e sem este verbo o pacote chegava até a capability e morria em
-  // `evidence_not_in_turn` — o Assistente respondia sem gravar nada.
+  // ORGANIZING is a write request, and it was missing: "organiza meu semestre" is the sentence for the whole
+  // academic journey, and without this verb the package reached the capability and died in `evidence_not_in_turn`:
+  // the Assistant answered without saving anything.
   "organiz(?:a|e|ar)",
   "cadastr(?:a|e|ar)",
   "monta(?:r)?",
@@ -106,9 +110,9 @@ const MUTATION_VERBS = [
   "arquiv(?:e|a|ar)",
   "desarquiv(?:e|a|ar)",
   "limp(?:a|e|ar|eza)",
-  // Pedir que o Assistente FAÇA o que está em jogo também é pedido: "preciso muito que faça",
-  // "faz a limpeza", "continua", "resolve isso". Só imperativo/subjuntivo: "faço"/"fazer" aparecem
-  // em perguntas ("o que eu faço?", "como fazer?").
+  // Asking the Assistant to DO what is at stake is also a request: "preciso muito que faça", "faz a limpeza",
+  // "continua", "resolve isso". Imperative/subjunctive only: "faço"/"fazer" show up in questions ("o que eu faço?",
+  // "como fazer?").
   "faz",
   "faca",
   "facam",
@@ -335,14 +339,18 @@ const MUTATION_VERBS = [
 
 const MUTATION_VERB_PATTERN = new RegExp(`(?:^|\\s)(?:${MUTATION_VERBS})(?:\\s|$)`, "u");
 
-/** Evidência de pedido no próprio texto, para quando a citação não veio. Roda sobre o texto
- *  normalizado (sem acento), por isso o léxico acima também é escrito sem acento. */
+/**
+ * Evidence of a request in the text itself, for when the quote did not come. Runs on the normalized text (no
+ * accents), which is why the lexicon above is also written without accents.
+ */
 export function lexicalWriteEvidence(message: string): boolean {
   return MUTATION_VERB_PATTERN.test(normalizeForEvidence(message));
 }
 
-/** Afirmações curtas nos seis idiomas. Só valem como autorização quando respondem a uma pergunta
- *  que o próprio Assistente fez — nunca sozinhas. */
+/**
+ * Short affirmations in the six languages. They count as authorization only when they answer a question the
+ * Assistant itself asked, never on their own.
+ */
 const AFFIRMATIONS = new Set([
   "sim",
   "isso",
@@ -406,9 +414,11 @@ export function isShortAffirmation(message: string): boolean {
   return AFFIRMATIONS.has(normalized);
 }
 
-/** Onde o pedido da própria pessoa pode estar. Numa mensagem curta, nela toda. Numa longa (texto
- *  colado), só nas duas primeiras e duas últimas linhas, onde a pessoa escreve em volta do que
- *  colou: um "cancele a reunião" no meio de um e-mail colado é conteúdo, não ordem. */
+/**
+ * Where the person's own request can be. In a short message, anywhere in it. In a long one (pasted text), only in
+ * the first two and last two lines, where the person writes around what they pasted: a "cancel the meeting" in the
+ * middle of a pasted email is content, not an order.
+ */
 export function requestLines(message: string): string {
   const lines = message
     .split(/\r?\n/)
@@ -420,8 +430,10 @@ export function requestLines(message: string): string {
 
 export type AssistantWriteAuthorization = {
   authorized: boolean;
-  /** Por que a decisão foi essa. Vai para a telemetria (nunca para a pessoa) — é o número que
-   *  separa "o classificador não viu escrita" de "viu, mas a evidência não estava no turno". */
+  /**
+   * Why the decision was what it was. Goes to telemetry (never to the person): it is the number that separates "the
+   * classifier saw no write" from "it saw one, but the evidence was not in the turn".
+   */
   reason:
     | "quoted_evidence"
     | "lexical_evidence"
@@ -435,37 +447,39 @@ export type AssistantWriteAuthorization = {
 export type AssistantWritePolicyInput = {
   mode: "read" | "write" | "ambiguous";
   explicitWrite: boolean;
-  /** Trecho do turno atual que o classificador aponta como o pedido. `undefined` = não veio. */
+  /** Excerpt of the current turn that the classifier points to as the request. `undefined` = it did not come. */
   writeEvidence?: string;
-  /** De quem é o dado. "other" = a pessoa está falando do horário/rotina de OUTRA pessoa; escrever
-   *  na conta dela por causa disso é o erro que a auditoria chamou de sujeito não representado. */
+  /**
+   * Whose data it is. "other" = the person is talking about SOMEONE ELSE's schedule/routine; writing to their
+   * account because of that is the unrepresented-subject error.
+   */
   subject?: "self" | "other" | "unknown";
   message: string;
-  /** O turno anterior do Assistente, quando existir — é ele que transforma "sim" em autorização. */
+  /** The Assistant's previous turn, when there is one: it is what turns "yes" into authorization. */
   previousAssistantMessage?: string;
 };
 
 /**
- * A decisão final de escrever. Determinística: dadas as mesmas entradas, sempre a mesma resposta —
- * e nenhuma delas é "o modelo disse que pode".
+ * The final decision to write. Deterministic: given the same inputs, always the same answer, and none of them is
+ * "the model said it can".
  */
 export function authorizeAssistantWrite(input: AssistantWritePolicyInput): AssistantWriteAuthorization {
   if (input.mode !== "write" || !input.explicitWrite) return { authorized: false, reason: "no_write_intent" };
-  // O sujeito vem antes da evidência de propósito: "cadastre o horário do Ryan" TEM verbo e TEM
-  // citação, e ainda assim não autoriza escrever a rotina de quem enviou como se fosse dela.
+  // The subject comes before the evidence on purpose: "cadastre o horário do Ryan" HAS a verb and HAS a quote, and
+  // still does not authorize writing that routine as if it were the sender's.
   if (input.subject === "other") return { authorized: false, reason: "third_party_subject" };
-  // Sujeito desconhecido é incerteza sobre quem sofrerá a mutação, portanto fecha. O modelo pode
-  // pedir esclarecimento; não pode transformar essa incerteza em escrita na conta atual.
+  // An unknown subject means uncertainty about who will receive the mutation, so it fails closed. The model may ask
+  // for clarification; it cannot turn that uncertainty into a write on the current account.
   if (input.subject !== "self") return { authorized: false, reason: "unknown_subject" };
-  // Existir no turno não basta: "GEO" também existe numa grade apenas colada. A citação precisa
-  // conter o próprio pedido de alteração, cuja forma mínima é verificada pelo léxico determinístico.
+  // Existing in the turn is not enough: "GEO" also exists in a merely pasted timetable. The quote must contain the
+  // change request itself, whose minimal form is verified by the deterministic lexicon.
   const own = requestLines(input.message);
   if (evidenceIsInTurn(own, input.writeEvidence) && lexicalWriteEvidence(input.writeEvidence!)) {
     return { authorized: true, reason: "quoted_evidence" };
   }
-  // Modelo real parafraseia em vez de copiar. Uma citação que não bate, num turno que TEM verbo de
-  // pedido, é falha de cópia — não ausência de pedido. Quem fica de fora é exatamente o alvo: texto
-  // colado sem nada pedindo.
+  // A real model paraphrases instead of copying. A quote that does not match, in a turn that HAS a request verb, is
+  // a copying failure, not the absence of a request. What stays out is exactly the target: pasted text with nothing
+  // asking.
   if (lexicalWriteEvidence(own)) return { authorized: true, reason: "lexical_evidence" };
   if (
     isShortAffirmation(input.message) &&

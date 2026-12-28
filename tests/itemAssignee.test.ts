@@ -9,8 +9,8 @@ afterAll(async () => {
   await h.dispose();
 });
 
-describe("responsável opcional por item", () => {
-  it("aceita apenas participantes e limpa a atribuição quando alguém sai", async () => {
+describe("optional assignee per item", () => {
+  it("accepts only participants and clears the assignment when someone leaves", async () => {
     const owner = await h.createUser("Dona");
     const member = await h.createUser("Bia");
     const stranger = await h.createUser("Fora");

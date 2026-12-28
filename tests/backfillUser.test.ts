@@ -1,11 +1,11 @@
-// tests/backfillUser.test.ts — backfillUser (worker/lib/backfill.ts) como UNIDADE, sem HTTP e sem
-// infraestrutura de Workflow (docs/ENCRYPTION.md, item D da revisão de segurança pré-produção).
-// Prova exatamente o que o Workflow (worker/workflows/cryptoBackfill.ts) precisa que a função
-// PURA garanta, já que o Workflow em si só dá pra provar contra a Cloudflare real:
-//   • converte todas as tabelas de Classe C legadas de uma conta;
-//   • é IDEMPOTENTE (rodar de novo depois de completo não acha mais nada, não duplica);
-//   • é RETOMÁVEL (lote pequeno + várias chamadas convergem no mesmo resultado final que uma
-//     chamada só faria, sem pular nem duplicar linha).
+// tests/backfillUser.test.ts: backfillUser (worker/lib/backfill.ts) as a UNIT, without HTTP and without Workflow
+// infrastructure (docs/ENCRYPTION.md, item D of the pre-production security review). Proves exactly what the
+// Workflow (worker/workflows/cryptoBackfill.ts) needs the PURE function to guarantee, since the Workflow itself can
+// only be proven against real Cloudflare:
+//   • converts all legacy Class C tables of an account;
+//   • is IDEMPOTENT (running again after completion finds nothing more, duplicates nothing);
+//   • is RESUMABLE (small batch + several calls converge to the same final result a single call would, without
+//     skipping or duplicating a row).
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { randomBytes } from "node:crypto";
@@ -15,7 +15,7 @@ import type { Env } from "../worker/env";
 
 const KEK = randomBytes(32).toString("base64");
 
-describe("backfillUser · unidade (sem HTTP)", () => {
+describe("backfillUser · unit (without HTTP)", () => {
   let h: Harness;
   beforeAll(async () => {
     h = await makeHarness({ CONTENT_KEK: KEK });
@@ -26,7 +26,7 @@ describe("backfillUser · unidade (sem HTTP)", () => {
 
   const env = () => ({ CONTENT_KEK: KEK }) as Env;
 
-  it("sem CONTENT_KEK nesta chamada, devolve { disabled: true } e não toca o banco", async () => {
+  it("without CONTENT_KEK in this call, returns { disabled: true } and does not touch the database", async () => {
     const user = await h.createUser("SemChaveUnidade");
     await h.db
       .prepare("INSERT INTO categories (id, user_id, name, position) VALUES (?1,?2,?3,0)")
@@ -43,7 +43,7 @@ describe("backfillUser · unidade (sem HTTP)", () => {
     expect(row!.enc, "não deveria ter mudado nada sem KEK").toBe(0);
   });
 
-  it("converte TODAS as tabelas de Classe C legadas de uma conta numa chamada", async () => {
+  it("converts ALL legacy Class C tables of an account in one call", async () => {
     const user = await h.createUser("UnidadeCompleta");
     const ids = {
       note: crypto.randomUUID(),
@@ -94,7 +94,7 @@ describe("backfillUser · unidade (sem HTTP)", () => {
     }
   });
 
-  it("é IDEMPOTENTE: rodar de novo depois de completo não converte nada a mais", async () => {
+  it("is IDEMPOTENT: running again after completion converts nothing more", async () => {
     const user = await h.createUser("Idempotente2");
     await h.db
       .prepare("INSERT INTO categories (id, user_id, name, position) VALUES (?1,?2,?3,0)")
@@ -118,7 +118,7 @@ describe("backfillUser · unidade (sem HTTP)", () => {
     expect(n!.n, "não duplicou linha nenhuma").toBe(1);
   });
 
-  it("é RETOMÁVEL: várias chamadas em sequência convergem no MESMO resultado final", async () => {
+  it("is RESUMABLE: several calls in sequence converge to the SAME final result", async () => {
     const user = await h.createUser("Retomavel");
     const ids: string[] = [];
     const stmts = [];
@@ -133,9 +133,9 @@ describe("backfillUser · unidade (sem HTTP)", () => {
     }
     await h.db.batch(stmts);
 
-    // chama repetidamente (simula o loop do Workflow, sem depender do tamanho do lote interno de
-    // 50 — aqui só 12 linhas, então já converge numa chamada, mas o padrão "repete até remaining
-    // zerar" é o mesmo contrato que uma conta MAIOR do que o lote exigiria).
+    // calls repeatedly (simulates the Workflow loop, without depending on the internal batch size of 50: only 12
+    // rows here, so it already converges in one call, but the "repeat until remaining is zero" pattern is the same
+    // contract an account LARGER than the batch would require).
     let totalConverted = 0;
     for (let round = 0; round < 5; round++) {
       const r = await backfillUser(h.db, env(), user.id);

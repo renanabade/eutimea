@@ -1,11 +1,11 @@
 import type { SourceWithItems } from "./sources";
 
-/** Coleção da Agenda: propriedade muda permissões, não presença na grade. */
+/** Calendar collection: ownership changes permissions, not presence in the grid. */
 export function calendarSourcesForAgenda(sources: SourceWithItems[]): SourceWithItems[] {
   return sources.filter((source) => source.type === "calendar").sort((a, b) => a.position - b.position);
 }
 
-/** Assento único do Hoje agrega calendários próprios e compartilhados que prometeram aparecer. */
+/** Today's single seat aggregates own and shared calendars that promised to appear. */
 export function calendarSourcesForToday(
   sources: SourceWithItems[],
   include: (source: SourceWithItems) => boolean = () => true,

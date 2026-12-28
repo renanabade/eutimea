@@ -1,7 +1,7 @@
-// src/features/workout/useConcludeSession.ts — CONCLUSÃO ÚNICA do treino. A página do treino e o
-// card do Hoje concluem por aqui: a marca da sessão vai pela operação comum de conclusão e, na
-// primeira conclusão do dia, a ficha executada é gravada (shared/workout.ts · SHEET_FLAG). Desmarcar
-// não apaga a foto: o que foi feito naquele dia continua registrado se a pessoa concluir de novo.
+// src/features/workout/useConcludeSession.ts: SINGLE workout CONCLUSION. The workout page and the Today card
+// conclude through here: the session check goes through the common completion operation and, on the first
+// conclusion of the day, the executed plan is saved (shared/workout.ts · SHEET_FLAG). Unchecking does not delete
+// the snapshot: what was done that day stays recorded if the person concludes again.
 import { sourceKey } from "@shared/keys";
 import { encodeExecutedEntry, executedSheet, loadKey, SHEET_FLAG, type WorkoutEntry } from "@shared/workout";
 import { useItemFlags, useSetFlag, useToggleCompletion } from "@/lib/completion";

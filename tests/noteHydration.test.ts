@@ -10,7 +10,7 @@ import type { NoteSyncPage, NoteSyncPull } from "../shared/note/sync";
 
 Object.defineProperty(globalThis, "navigator", { configurable: true, value: {} });
 
-describe("NOTA-001: hidratação autorizada sem reset da réplica", () => {
+describe("NOTA-001: authorized hydration without resetting the replica", () => {
   let h: Harness, owner: TestUser, member: TestUser, stranger: TestUser;
   beforeAll(async () => {
     h = await makeHarness({ CONTENT_KEK: Buffer.alloc(32, 19).toString("base64") });
@@ -79,7 +79,7 @@ describe("NOTA-001: hidratação autorizada sem reset da réplica", () => {
     });
     db.close();
   }
-  it("cursor anterior ao convite recebe corpos antigos em várias páginas; recarga não duplica nem repete hidratação", async () => {
+  it("a cursor older than the invitation receives old bodies across several pages; reload neither duplicates nor repeats hydration", async () => {
     const { source, items } = await fixture(),
       deviceId = randomUUID(),
       t = transport(member);
@@ -155,7 +155,7 @@ describe("NOTA-001: hidratação autorizada sem reset da réplica", () => {
     expect((await ownStore.sources()).find((s) => s.id === source.id)?.items).toHaveLength(5);
     await ownStore.close();
   }, 60_000);
-  it("recupera checkpoint antigo já afetado; 503 de envio e resposta perdida preservam fila, recibo e IDs", async () => {
+  it("recovers an old checkpoint already affected; send 503 and lost response preserve queue, receipt and IDs", async () => {
     const { source, items } = await fixture(),
       deviceId = randomUUID();
     const prior = await request(member, "/note/sync/pull", { after: 0, limit: 100 });
@@ -209,7 +209,7 @@ describe("NOTA-001: hidratação autorizada sem reset da réplica", () => {
     ).toEqual({ n: 1 });
     await store.close();
   }, 60_000);
-  it("revogação entre páginas não entrega conteúdo posterior; novo ingresso hidrata novamente; estranho e não-note ficam fora", async () => {
+  it("revocation between pages does not deliver later content; rejoining hydrates again; strangers and non-notes stay out", async () => {
     const { source, items } = await fixture(),
       t = transport(member),
       deviceId = randomUUID();
@@ -261,7 +261,7 @@ describe("NOTA-001: hidratação autorizada sem reset da réplica", () => {
     expect((await store.sources()).some((s) => s.id === nonNote.id)).toBe(false);
     await store.close();
   }, 60_000);
-  it("retoma hidratação interrompida sem avançar o cursor da releitura; alteração e exclusão além de until chegam no delta seguinte", async () => {
+  it("resumes interrupted hydration without advancing the reread cursor; a change and a deletion beyond until arrive in the next delta", async () => {
     const { source, items } = await fixture(),
       t = transport(member),
       deviceId = randomUUID();

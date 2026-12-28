@@ -1,11 +1,11 @@
-// src/features/planner/PlannerView.tsx — fonte `planner` (Estudos), redesenho "Matérias + linha do tempo"
-// (Direção A escolhida pelo autor, 2026-07-14). Conserta os 3 problemas dos testadores:
-//  • MATÉRIA = só nome + cor (o "Nota de prazo" críptico saiu; prazos moram nas ATIVIDADES). (#8)
-//  • CADASTRO ESPERTO: o quê · matéria · quando · tipo + REPETIÇÃO (uma vez / toda semana / a cada N /
-//    REVISÃO ESPAÇADA D+1…D+30) → gera as datas de uma vez (shared/planner.ts). Mata o cadastro manual. (#8)
-//  • UNIVERSAL: "enquadrar como" prova/curso/semestre/autoestudo/livro — sem travar num país. (#16)
-//  • VISÃO: timeline por dia ⇄ CALENDÁRIO (mês). (#12)
-// Motor intacto: cada data é um item do planner (payload.date); nada de tabela/coluna nova.
+// src/features/planner/PlannerView.tsx: `planner` source (Studies), "Subjects + timeline" redesign (Direction A,
+// chosen 2026-07-14). Fixes the 3 problems testers had:
+//  • SUBJECT = just name + color (the cryptic "deadline note" is gone; deadlines live in ACTIVITIES). (#8)
+//  • SMART ENTRY: what · subject · when · type + REPETITION (once / weekly / every N / SPACED REVIEW D+1…D+30) →
+//    generates the dates in one go (shared/planner.ts). Kills manual entry. (#8)
+//  • UNIVERSAL: "frame as" exam/course/term/self-study/book, without being tied to one country. (#16)
+//  • VIEW: timeline by day ⇄ CALENDAR (month). (#12)
+// Engine untouched: each date is a planner item (payload.date); no new table or column.
 
 import { MuteToggle } from "@/components/MuteToggle";
 import { muteKey } from "@shared/notificationMutes";
@@ -88,7 +88,7 @@ function studyPeriodLabel(study: StudyPreferences, t: (k: string) => string): st
 
 type StudyUpdate = StudyPreferences | ((current: StudyPreferences) => StudyPreferences);
 
-/** Dia curto no formato da conta, para etiquetas e linhas. */
+/** Short day in the account's format, for labels and rows. */
 function useShortDay(): (iso: string) => string {
   const { i18n } = useTranslation();
   const temporal = useAccountTemporal();
@@ -102,12 +102,12 @@ function daysUntil(iso: string, today: Date): number {
   return Math.round((a.getTime() - b.getTime()) / 86_400_000);
 }
 
-// Configuração rara e concreta: como a pessoa chama as divisões do plano e o nome livre do período.
+// Rare and concrete setting: what the person calls the plan's divisions and the free-form term name.
 //
-// Foco preso (a11y): o painel flutua sobre o resto da tela (position: absolute, planner.css)
-// — sem trava, Tab escapava pra trás dele. `PlanMenuPanel` só monta enquanto o menu está
-// aberto, então `useModalA11y` captura o botão "···" como gatilho, prende o Tab dentro do
-// painel e devolve o foco a ele ao fechar (mesmo padrão de AreaShared/EventDialog).
+// Focus trap (a11y): the panel floats over the rest of the screen (position: absolute, planner.css): without a
+// trap, Tab escaped behind it. `PlanMenuPanel` only mounts while the menu is open, so `useModalA11y` captures the
+// "···" button as the trigger, keeps Tab inside the panel and returns focus to it on close (same pattern as
+// AreaShared/EventDialog).
 function PlanMenu({
   study,
   setStudy,
@@ -254,8 +254,8 @@ function StudySettings({
 }
 
 export function PlannerView({ source }: { source: SourceWithItems }) {
-  // fase 2 do fim do Editar (2026-07-25): reagendar/renomear/apagar itens datados vira
-  // DISCLOSURE quieta; ferramentas de matéria vivem no próprio card, sempre.
+  // phase 2 of removing Edit (2026-07-25): rescheduling/renaming/deleting dated items becomes a quiet DISCLOSURE;
+  // subject tools live on the card itself, always.
   const [manage, setManage] = useState(false);
   const { t, i18n } = useTranslation();
   const temporal: TemporalPreferences = useAccountTemporal();
@@ -271,8 +271,8 @@ export function PlannerView({ source }: { source: SourceWithItems }) {
     ? (source.config.disciplines as Discipline[])
     : [];
   const discByKey = useMemo(() => new Map(allDisciplines.map((d) => [d.key, d])), [allDisciplines]);
-  // SEMESTRES: a tela mostra um período por vez (o em vigor, salvo escolha); disciplina sem
-  // período vale em todos, e quem nunca criou período vê tudo como antes.
+  // TERMS: the screen shows one term at a time (the current one, unless chosen); a subject without a term counts in
+  // all of them, and whoever never created a term sees everything as before.
   const periods = readPeriods(source.config).sort((a, b) => a.start.localeCompare(b.start));
   const [periodChoice, setPeriodChoice] = useState<string | null>(null);
   const [newPeriod, setNewPeriod] = useState(false),
@@ -305,18 +305,17 @@ export function PlannerView({ source }: { source: SourceWithItems }) {
   const [adding, setAdding] = useState(false);
   const [editingItem, setEditingItem] = useState<SourceItem | null>(null);
 
-  // GRADE DA SEMANA (2026-08-13) — os horários fixos do semestre. O Estudos sabia em que DIA
-  // estudar e nunca soube A QUE HORAS é a aula. A grade mora na config (shared/timetable.ts) e é
-  // editada DENTRO da matéria: um só lugar de edição, e a grade é a leitura visual disso.
+  // WEEK TIMETABLE (2026-08-13): the term's fixed class times. Studies knew which DAY to study and never knew WHAT
+  // TIME class is. The timetable lives in the config (shared/timetable.ts) and is edited INSIDE the subject: a
+  // single place to edit, and the timetable is the visual reading of it.
   const classes = readClasses(source.config).filter((slot) => !outsidePeriod.has(slot.discipline));
-  // mesma ordem de semana do Calendário: domingo nos EUA, segunda no resto.
+  // same week order as the Calendar: Sunday in the US, Monday elsewhere.
   const weekStart = useWeekStart();
   const weekOrder = useMemo(() => weekdayOrderFrom(weekStart), [weekStart]);
   const [classesOf, setClassesOf] = useState<string | null>(null);
-  // célula da grade que a pessoa tocou (dia + período) — a segunda via de criação
+  // timetable cell the person tapped (day + period): the second path to creation
   const [newIn, setNewIn] = useState<{ weekday: number; moment: Moment } | null>(null);
-  // Trocar de Estudos, de visão ou de período fecha o painel aberto: ele falava do contexto
-  // anterior (#90 B14).
+  // Switching Studies, view or term closes the open panel: it was about the previous context (#90 B14).
   useEffect(() => {
     setAdding(false);
     setEditingItem(null);
@@ -334,8 +333,8 @@ export function PlannerView({ source }: { source: SourceWithItems }) {
   });
 
   /**
-   * Via da GRADE: a matéria pode nascer junto com o horário. Uma gravação só — criar a matéria
-   * numa chamada e a aula em outra deixaria a grade meio-feita se a segunda falhasse.
+   * TIMETABLE path: the subject can be born together with the class time. A single write: creating the subject in
+   * one call and the class in another would leave the timetable half-done if the second failed.
    */
   const createFromGrade = async (input: {
     disciplineKey: string;
@@ -366,7 +365,7 @@ export function PlannerView({ source }: { source: SourceWithItems }) {
     });
   };
 
-  /** "Nova disciplina" direto do cadastro de atividade: dá para começar pelo plano vazio. */
+  /** "New subject" straight from the activity form: you can start from an empty plan. */
   const createDiscipline = async (name: string): Promise<string> => {
     const discipline: Discipline = inShownPeriod({
       key: "d" + Math.random().toString(36).slice(2, 8),
@@ -378,8 +377,8 @@ export function PlannerView({ source }: { source: SourceWithItems }) {
   };
 
   const setStudy = (update: StudyUpdate) => {
-    // Atualiza a referência antes da rede: dois blurs rápidos compõem entre si mesmo antes do
-    // React Query devolver a primeira resposta.
+    // Updates the reference before the network: two quick blurs compose on each other even before React Query
+    // returns the first response.
     const next = typeof update === "function" ? update(studyDraftRef.current) : update;
     studyDraftRef.current = next;
     setStudyDraft(next);
@@ -395,9 +394,9 @@ export function PlannerView({ source }: { source: SourceWithItems }) {
   const keyOf = (dateIso: string, id: string) => sourceKey(source.id, dateIso, id);
   const isDone = (dateIso: string, id: string) => doneKeys?.has(keyOf(dateIso, id)) ?? false;
 
-  // veredito da mesa (2026-07-26): criação ESTRUTURADA (o quê·matéria·quando·repetição) ganha
-  // superfície própria — bottom-sheet no toque, painel de borda no desktop. Um campo (matéria
-  // nova) continua in-flow. A lista de referência fica visível atrás do scrim leve.
+  // design verdict (2026-07-26): STRUCTURED creation (what·subject·when·repetition) gets its own surface: bottom
+  // sheet on touch, edge panel on desktop. A single field (new subject) stays in-flow. The reference list stays
+  // visible behind the light scrim.
   const cadastroSheet = adding ? (
     <Sheet className={styles.page} label={t("source.planner.newActivity")} onClose={() => setAdding(false)}>
       <SmartCadastro
@@ -410,8 +409,8 @@ export function PlannerView({ source }: { source: SourceWithItems }) {
         onCreateDiscipline={canConfigure ? createDiscipline : undefined}
         onCancel={() => setAdding(false)}
         onCreate={async (what, discipline, exam, startIso, mode, weekdays, everyN) => {
-          // As mesmas datas que o botão contou: a série é cortada na prova já cadastrada desta
-          // matéria (revisar depois dela é ruído no Hoje). Sem prova, a série sai inteira.
+          // The same dates the button counted: the series is cut at this subject's already registered exam
+          // (reviewing after it is noise in Today). With no exam, the whole series goes out.
           const dates = studySeriesDates(startIso, { mode, weekdays, everyN }, items, discipline);
           if (mode === "spaced") {
             await addItem.mutateAsync({ title: what, kind: "study", payload: { date: dates[0], discipline, exam } });
@@ -431,8 +430,8 @@ export function PlannerView({ source }: { source: SourceWithItems }) {
     </Sheet>
   ) : null;
 
-  // A GRADE e suas duas portas de edição. Fica num só lugar porque aparece nas duas telas:
-  // na página cheia e no estado vazio — é por ela que dá pra começar sem ter matéria nenhuma.
+  // The TIMETABLE and its two edit doors. It lives in one place because it appears on both screens: on the full
+  // page and in the empty state, since it is how you can start without any subject.
   const openDisc = canConfigure && classesOf ? (discByKey.get(classesOf) ?? null) : null;
   const timetable =
     !canConfigure && classes.length === 0 ? null : (
@@ -490,9 +489,9 @@ export function PlannerView({ source }: { source: SourceWithItems }) {
       </>
     );
 
-  // Fonte recém-criada: a GRADE vem primeiro, igual à página cheia. Montar a grade é o
-  // primeiro gesto de quem chega no começo do semestre — deixar o herói na frente empurrava
-  // a grade pro fim da rolagem e escondia a via de entrada.
+  // Newly created source: the TIMETABLE comes first, same as the full page. Building it is the first gesture of
+  // someone arriving at the start of the term: leaving the hero in front pushed the timetable to the bottom of the
+  // scroll and hid the entry path.
   if (disciplines.length === 0 && items.length === 0) {
     return (
       <div className={`${styles.page} pl`}>
@@ -602,7 +601,7 @@ export function PlannerView({ source }: { source: SourceWithItems }) {
     );
   }
 
-  // "agora" de uma matéria = a próxima atividade não-feita (de hoje em diante)
+  // a subject's "now" = the next not-done activity (today onwards)
   const discNow = (key: string): string | null => {
     const nxt = items
       .filter(
@@ -622,13 +621,13 @@ export function PlannerView({ source }: { source: SourceWithItems }) {
     if (d === 1) return t("source.planner.dayTomorrow");
     return formatCalendarDay(dateFromIso(iso), i18n.language, temporal);
   };
-  // G1 (refino): fim do countdown "faltam X dias" e do rótulo "atrasado" (placar/culpa). Sobra só a
-  // proximidade calma — hoje/amanhã; para o resto, a data (badge) já diz quando, sem contagem.
+  // G1 (refinement): end of the "X days left" countdown and of the "overdue" label (scoreboard/guilt). Only calm
+  // proximity remains: today/tomorrow; for the rest, the date (badge) already says when, without counting.
   const dueSoon = (d: number): string =>
     d === 0 ? t("source.planner.dueToday") : d === 1 ? t("source.planner.dueTomorrow") : "";
 
-  // FE1: a data de ORIGEM de uma revisão que ficou pra trás — informação, nunca culpa. Sem "há N
-  // dias", sem "atrasado": um dia-da-semana quando é recente ("de sexta"), a data quando é antigo.
+  // FE1: the ORIGINAL date of a review left behind: information, never guilt. No "N days ago", no "overdue": a
+  // weekday when recent ("from Friday"), the date when old.
   const originWhen = (iso: string): string => {
     const target = dateFromIso(iso);
     if (daysUntil(iso, today) >= -6) {
@@ -639,7 +638,7 @@ export function PlannerView({ source }: { source: SourceWithItems }) {
     return formatCalendarShort(target, i18n.language, temporal);
   };
 
-  // atividades (não-prova) de hoje em diante, agrupadas por dia
+  // activities (non-exam) from today onwards, grouped by day
   const upcoming = items
     .filter((it) => !it.payload.exam && strOf(it.payload.date) && daysUntil(strOf(it.payload.date), today) >= 0)
     .map((it) => ({ it, iso: strOf(it.payload.date) }))
@@ -691,9 +690,9 @@ export function PlannerView({ source }: { source: SourceWithItems }) {
     );
   };
 
-  // FE1: revisões que ficaram pra trás (data no passado, ainda não feitas). O mecanismo que o app
-  // criou — a repetição espaçada — não some mais: ganha um lugar quieto, "Para retomar", marcável
-  // como qualquer outra. Sem vermelho, sem "atrasado", sem contagem de dias.
+  // FE1: reviews left behind (past date, not yet done). The mechanism the app created, spaced repetition, no longer
+  // vanishes: it gets a quiet place, "To pick back up", checkable like any other. No red, no "overdue", no day
+  // counting.
   const resume = items
     .filter((it) => {
       const d = strOf(it.payload.date);
@@ -783,11 +782,11 @@ export function PlannerView({ source }: { source: SourceWithItems }) {
         />
       )}
 
-      {/* GRADE DA SEMANA — a visão prioritária: é o esqueleto do semestre e o que a pessoa
-          olha todo dia. Vem antes das matérias, e dá pra criar matéria direto dela. */}
+      {/* WEEK TIMETABLE: the priority view: it is the skeleton of the term and what the person looks at every
+         day. Comes before subjects, and you can create a subject straight from it. */}
       {timetable}
 
-      {/* MATÉRIAS & TÓPICOS — só nome + cor */}
+      {/* SUBJECTS & TOPICS: just name + color */}
       <MateriaSection
         disciplines={disciplines}
         unitLabel={unitLabel}
@@ -803,7 +802,7 @@ export function PlannerView({ source }: { source: SourceWithItems }) {
         periods={periods}
       />
 
-      {/* NOVA ATIVIDADE — abre a superfície própria (o botão fica; a lista não é empurrada) */}
+      {/* NEW ACTIVITY: opens its own surface (the button stays; the list is not pushed) */}
       <button type="button" className="pl-addbtn" onClick={() => setAdding(true)}>
         + {t("source.planner.newActivity")}
       </button>
@@ -830,7 +829,7 @@ export function PlannerView({ source }: { source: SourceWithItems }) {
         </Sheet>
       )}
 
-      {/* PRÓXIMOS DIAS — timeline ⇄ calendário */}
+      {/* NEXT DAYS: timeline ⇄ calendar */}
       <section className="pl-sec">
         <div className="pl-sec-head">
           <div className="pl-sec-label" role="heading" aria-level={2}>
@@ -874,8 +873,8 @@ export function PlannerView({ source }: { source: SourceWithItems }) {
         )}
       </section>
 
-      {/* PARA RETOMAR (FE1) — as revisões que ficaram pra trás, num lugar calmo. Nunca sumiram do app
-          que as criou; só esperam, sem cobrança. Marcáveis como qualquer revisão (mesma chave). */}
+      {/* TO PICK BACK UP (FE1): reviews left behind, in a calm place. They never vanished from the app that
+         created them; they just wait, without pressure. Checkable like any review (same key). */}
       {resume.length > 0 && (
         <section className="pl-sec">
           <div className="pl-sec-label" role="heading" aria-level={2}>
@@ -888,7 +887,7 @@ export function PlannerView({ source }: { source: SourceWithItems }) {
         </section>
       )}
 
-      {/* PROVAS & ENTREGAS */}
+      {/* EXAMS & ASSIGNMENTS */}
       {deadlines.length > 0 && (
         <section className="pl-sec">
           <div className="pl-sec-label" role="heading" aria-level={2}>
@@ -936,7 +935,7 @@ export function PlannerView({ source }: { source: SourceWithItems }) {
         </section>
       )}
 
-      {/* gestão dos itens datados (reagendar/renomear/apagar) — disclosure quieta */}
+      {/* managing dated items (reschedule/rename/delete): quiet disclosure */}
       <button type="button" className="eut-more-toggle" aria-expanded={manage} onClick={() => setManage((v) => !v)}>
         {t("source.planner.manageHead")}
       </button>
@@ -956,7 +955,7 @@ export function PlannerView({ source }: { source: SourceWithItems }) {
   );
 }
 
-// ── MATÉRIAS (só nome + cor) ────────────────────────────────────────────────
+// -- SUBJECTS (just name + color) --
 function PeriodForm({
   t,
   first,
@@ -1057,7 +1056,7 @@ function MateriaSection({
   onOpenClasses: (k: string) => void;
 }) {
   const [newName, setNewName] = useState("");
-  const matTeach = useLearned("planner-materia"); // 2c: o explicador da matéria se aposenta e volta no "?"
+  const matTeach = useLearned("planner-materia"); // 2c: the subject explainer retires and comes back on "?"
   const add = (e: FormEvent) => {
     e.preventDefault();
     const l = newName.trim();
@@ -1072,7 +1071,7 @@ function MateriaSection({
         <div className="pl-sec-label" role="heading" aria-level={2}>
           {unitLabel === t("source.planner.unit.discipline") ? t("source.planner.disciplines") : unitLabel}
         </div>
-        {/* 2c: o explicador lateral se aposenta e volta pelo "?" (fim do explicador sempre à mostra). */}
+        {/* 2c: the side explainer retires and comes back via "?" (end of the always-visible explainer). */}
         {matTeach.teaching && <span className="pl-sec-note">{t("source.planner.materiaNote")}</span>}
         {matTeach.learned && (
           <button
@@ -1182,11 +1181,11 @@ function MateriaCard({
           {t("source.planner.materiaNowLabel")}: <span>{now}</span>
         </span>
       )}
-      {/* G1 (refino): fim da barra + "X de Y" da matéria — placar viola a alma. A matéria mostra o
-          que está EM CURSO (pl-materia-now), conteúdo, não medidor. */}
+      {/* G1 (refinement): end of the subject's bar + "X of Y": a scoreboard goes against the product's soul. The
+         subject shows what is IN PROGRESS (pl-materia-now), content, not a meter. */}
       {canConfigure && (
         <div className="pl-materia-tools">
-          {/* horários fixos da matéria — sempre visível (nunca só-no-hover: no toque não existe hover) */}
+          {/* the subject's fixed times: always visible (never hover-only: there is no hover on touch) */}
           <button
             type="button"
             className="pl-materia-classes"
@@ -1196,7 +1195,7 @@ function MateriaCard({
             {t("source.planner.classesLabel")}
             {classCount > 0 && <b> {classCount}</b>}
           </button>
-          {/* Semestres: mover a disciplina de período; "todos" a deixa valer em qualquer um. */}
+          {/* Terms: move the subject between terms; "all" leaves it valid in any of them. */}
           {periods.length > 1 && (
             <select
               className={styles.periodSelect}
@@ -1235,8 +1234,8 @@ function MateriaCard({
   );
 }
 
-// ── CADASTRO ESPERTO ────────────────────────────────────────────────────────
-/** Valor do item "Criar" no seletor de disciplina; nunca é gravado como chave. */
+// ── SMART ENTRY ──
+/** Value of the "Create" item in the subject selector; never stored as a key. */
 const NEW_DISCIPLINE = "__new__";
 
 function SmartCadastro({
@@ -1456,10 +1455,10 @@ function SmartCadastro({
   );
 }
 
-// ── GRADE DA SEMANA ─────────────────────────────────────────────────────────
-// A leitura visual dos horários fixos: dias em coluna, períodos em linha — a MESMA régua de
-// manhã/tarde/noite do resto do app. Aqui não se edita: o horário é da matéria, e ter dois
-// lugares de edição é ter dois horários que um dia discordam.
+// -- WEEK TIMETABLE --
+// The visual reading of the fixed times: days in columns, periods in rows: the SAME morning/afternoon/evening scale
+// as the rest of the app. No editing here: the time belongs to the subject, and having two places to edit means
+// having two times that will disagree someday.
 function TimetableSection({
   classes,
   discByKey,
@@ -1481,19 +1480,18 @@ function TimetableSection({
   onOpenClasses?: (k: string) => void;
   onAddInCell?: (weekday: number, moment: Moment) => void;
 }) {
-  // Período sem nenhuma aula não vira faixa vazia — quem não tem aula à noite não precisa
-  // olhar todo dia pra uma linha "noite" em branco. Grade ainda vazia mostra os três, senão
-  // não haveria onde tocar pra começar.
+  // A period with no classes does not become an empty band: someone without evening classes does not need to look
+  // at a blank "evening" row every day. An empty timetable shows all three, otherwise there would be nowhere to tap
+  // to start.
   const moments = classMomentsForGrid(classes, Boolean(onAddInCell));
 
-  // Celular: a grade de 7 colunas NÃO cabe. Ela media 808px de largura mínima dentro de 370 e
-  // virava um trilho de rolagem LATERAL — quatro dias da semana escondidos atrás de um gesto que
-  // ninguém adivinha numa página que rola pra baixo (a mesma queixa que tirou a faixa de seções
-  // de Tarefas em 2026-08-17). Aqui a semana vira: os sete dias como chips à vista (cabem: 7×46px
-  // em 390), e embaixo o dia escolhido na vertical. Nenhum dia fica escondido, e o conteúdo da
-  // célula ganha a largura da tela em vez de 6.75rem espremidos.
-  // A grade pede 50.5rem; antes de chegar nessa largura ela já vira colunas estreitas demais
-  // para um título legível. A semana vertical entra ANTES de qualquer palavra virar letras.
+  // Phone: the 7-column grid does NOT fit. It measured 808px of minimum width inside 370 and became a SIDEWAYS
+  // scroll track: four weekdays hidden behind a gesture nobody guesses on a page that scrolls down (the same
+  // complaint that removed the section strip from Tasks on 2026-08-17). Here the week turns: the seven days as
+  // visible chips (they fit: 7×46px in 390), and below, the chosen day vertically. No day is hidden, and the cell
+  // content gets the screen width instead of a squeezed 6.75rem. The grid needs 50.5rem; before reaching that width
+  // the columns are already too narrow for a readable title. The vertical week kicks in BEFORE any word turns into
+  // single letters.
   const narrow = useMediaQuery("(max-width: 53rem)");
   const hoje = new Date().getDay();
   const [diaAberto, setDiaAberto] = useState<number>(() => (weekOrder.includes(hoje) ? hoje : (weekOrder[0] ?? 0)));
@@ -1526,7 +1524,7 @@ function TimetableSection({
           </div>
         );
       })}
-      {/* a célula é a porta: tocar aqui cria a aula (e a matéria, se ainda não existe) */}
+      {/* the cell is the door: tapping here creates the class (and the subject, if it does not exist yet) */}
       {onAddInCell && (
         <button
           type="button"
@@ -1609,9 +1607,9 @@ function TimetableSection({
   );
 }
 
-// ── CRIAR PELA GRADE: a matéria pode nascer junto com o horário ──────────────
-// A outra via de entrada. Quem está montando o semestre pensa "terça de manhã tem Cálculo",
-// não "primeiro cadastro a matéria, depois volto e digo a hora".
+// -- CREATE VIA TIMETABLE: the subject can be born together with the time --
+// The other way in. Someone building the term thinks "Tuesday morning is Calculus", not "first I register the
+// subject, then come back and say the time".
 function GradeCellForm({
   disciplines,
   unitLabel,
@@ -1639,7 +1637,7 @@ function GradeCellForm({
   }) => Promise<void>;
   onCancel: () => void;
 }) {
-  // hora sugerida pelo período da célula tocada — palpite óbvio, editável antes de salvar
+  // time suggested by the tapped cell's period: obvious guess, editable before saving
   const START_OF: Record<Moment, string> = { manha: "08:00", tarde: "14:00", noite: "19:00" };
   const END_OF: Record<Moment, string> = { manha: "10:00", tarde: "16:00", noite: "21:00" };
   const [disciplineKey, setDisciplineKey] = useState("");
@@ -1740,7 +1738,7 @@ function GradeCellForm({
   );
 }
 
-// ── HORÁRIOS DE UMA MATÉRIA (a única porta de edição da grade) ──────────────
+// -- TIMES OF A SUBJECT (the only edit door of the timetable) --
 function ClassEditor({
   discipline,
   slots,
@@ -1771,7 +1769,7 @@ function ClassEditor({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
 
-  // Nome do dia no idioma da conta, sem chave nova: 2024-01-07 foi um domingo.
+  // Day name in the account's language, without a new key: 2024-01-07 was a Sunday.
   const dayName = (wd: number) =>
     new Intl.DateTimeFormat(localeWithRegion(language, temporal.region), {
       weekday: "long",
@@ -1798,8 +1796,8 @@ function ClassEditor({
   return (
     <div className="pl-cad">
       <div className="pl-cad-head">{discipline.label}</div>
-      {/* A lista existe desde o primeiro horário — vazia, ela mostra que é uma LISTA que cresce.
-          Sem isso o formulário sozinho parecia aceitar um horário só (relato do autor). */}
+      {/* The list exists from the first time slot: empty, it shows it is a LIST that grows. Without this, the
+         form alone seemed to accept only one time slot. */}
       <p className="pl-cad-spaced-explain">{t("source.planner.classesHint")}</p>
 
       {ordered.length === 0 ? (
@@ -1868,7 +1866,7 @@ function ClassEditor({
   );
 }
 
-// ── CALENDÁRIO (mês) ────────────────────────────────────────────────────────
+// -- CALENDAR (month) --
 function CalendarMonth({
   items,
   discByKey,
@@ -1977,7 +1975,7 @@ function CalendarMonth({
   );
 }
 
-// ── GESTÃO (Editar): reagendar/renomear/apagar itens ────────────────────────
+// -- MANAGEMENT (Edit): reschedule/rename/delete items --
 function PlannerManage({
   source,
   disciplines,

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- O símbolo do BrandMark no ícone da abertura (Android 12+): 288dp, dentro do círculo de 192dp. -->
+<!-- The BrandMark symbol in the launch icon (Android 12+): 288dp, inside the 192dp circle. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="288dp" android:height="288dp"
     android:viewportWidth="288" android:viewportHeight="288">

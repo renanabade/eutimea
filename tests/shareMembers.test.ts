@@ -34,8 +34,8 @@ function read(qc: QueryClient, sourceId: string, type: Source["type"], enabled =
   return result!;
 }
 
-describe("membros respeitam o domínio da réplica e o escopo do consumidor", () => {
-  it("Calendário usa dono/editor remotos mesmo com resposta vazia da réplica de Tarefas", () => {
+describe("members respect the replica domain and the consumer's scope", () => {
+  it("Calendar uses remote owner/editor even with an empty response from the Tasks replica", () => {
     const qc = cache();
     qc.setQueryData(["members", "calendar"], { members: [owner, editor] });
     qc.setQueryData(["tasks-local", "owner", "members", "calendar"], []);
@@ -43,7 +43,7 @@ describe("membros respeitam o domínio da réplica e o escopo do consumidor", ()
     qc.clear();
   });
 
-  it("uma fonte não suportada não herda membros locais nem quando o cache está preenchido", () => {
+  it("an unsupported source does not inherit local members, not even when the cache is filled", () => {
     const qc = cache();
     qc.setQueryData(["members", "rhythm"], { members: [owner] });
     qc.setQueryData(["tasks-local", "owner", "members", "rhythm"], [editor]);
@@ -51,7 +51,7 @@ describe("membros respeitam o domínio da réplica e o escopo do consumidor", ()
     qc.clear();
   });
 
-  it("Tarefas conserva os membros locais ao abrir offline", () => {
+  it("Tasks keeps local members when opening offline", () => {
     const qc = cache();
     qc.setQueryData(["members", "tasks"], { members: [owner] });
     qc.setQueryData(["tasks-local", "owner", "members", "tasks"], [owner, editor]);
@@ -59,7 +59,7 @@ describe("membros respeitam o domínio da réplica e o escopo do consumidor", ()
     qc.clear();
   });
 
-  it("lista local vazia em Tarefas não ressuscita membro revogado do cache remoto", () => {
+  it("an empty local list in Tasks does not revive a revoked member from the remote cache", () => {
     const qc = cache();
     qc.setQueryData(["members", "tasks"], { members: [owner, editor] });
     qc.setQueryData(["tasks-local", "owner", "members", "tasks"], []);
@@ -67,7 +67,7 @@ describe("membros respeitam o domínio da réplica e o escopo do consumidor", ()
     qc.clear();
   });
 
-  it.each(["tasks", "calendar"] as const)("fonte %s desabilitada não reaproveita membros em cache", (type) => {
+  it.each(["tasks", "calendar"] as const)("disabled source %s does not reuse cached members", (type) => {
     const qc = cache();
     qc.setQueryData(["members", "source"], { members: [owner, editor] });
     qc.setQueryData(["tasks-local", "owner", "members", "source"], [editor]);
@@ -75,7 +75,7 @@ describe("membros respeitam o domínio da réplica e o escopo do consumidor", ()
     qc.clear();
   });
 
-  it("trocar a fonte não reaproveita a lista local da anterior", () => {
+  it("switching source does not reuse the previous one's local list", () => {
     const qc = cache();
     qc.setQueryData(["tasks-local", "owner", "members", "first"], [owner, editor]);
     qc.setQueryData(["tasks-local", "owner", "members", "second"], [owner]);
@@ -84,7 +84,7 @@ describe("membros respeitam o domínio da réplica e o escopo do consumidor", ()
     qc.clear();
   });
 
-  it("trocar a identidade não reaproveita a lista local da conta anterior", () => {
+  it("switching identity does not reuse the previous account's local list", () => {
     const qc = cache();
     qc.setQueryData(["tasks-local", "owner", "members", "tasks"], [owner, editor]);
     expect(read(qc, "tasks", "tasks").data).toEqual([owner, editor]);

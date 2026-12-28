@@ -37,12 +37,12 @@ const operations = [
   { ...identity, type: "subscription.delete", base_version: 1 },
 ] satisfies FinanceSyncOperation[];
 
-describe("Financeiro · contrato de sincronização", () => {
-  it.each(operations)("aceita $type preservando IDs e dados", (operation) => {
+describe("Finance · sync contract", () => {
+  it.each(operations)("accepts $type preserving IDs and data", (operation) => {
     expect(financeSyncOperationSchema.parse(operation)).toEqual(operation);
   });
 
-  it.each(operations)("$type rejeita campos externos forjados e dados somente de leitura", (operation) => {
+  it.each(operations)("$type rejects forged external fields and read-only data", (operation) => {
     for (const field of ["user_id", "version", "resource", "deleted", "extra"]) {
       expect(financeSyncOperationSchema.safeParse({ ...operation, [field]: identity.id }).success).toBe(false);
     }
@@ -73,7 +73,7 @@ describe("Financeiro · contrato de sincronização", () => {
     }
   });
 
-  it.each(operations)("$type exige a versão base apropriada sem coerção ou perda de precisão", (operation) => {
+  it.each(operations)("$type requires the appropriate base version without coercion or precision loss", (operation) => {
     const create = operation.type.endsWith(".create");
     const invalid: unknown[] = [undefined, "1", true, -1, 0, 1.5, Number.MAX_SAFE_INTEGER + 1, Infinity, NaN];
     invalid.push(create ? 1 : null);
@@ -90,7 +90,7 @@ describe("Financeiro · contrato de sincronização", () => {
     }
   });
 
-  it.each(["operation_id", "id"])("exige UUID válido em %s para todas as variantes", (field) => {
+  it.each(["operation_id", "id"])("requires a valid UUID in %s for all variants", (field) => {
     for (const operation of operations) {
       for (const value of [undefined, null, 1, "", "client-id", "g1111111-1111-4111-8111-111111111111"]) {
         expect(financeSyncOperationSchema.safeParse({ ...operation, [field]: value }).success).toBe(false);
@@ -109,7 +109,7 @@ describe("Financeiro · contrato de sincronização", () => {
     ["subscription.update", { opening_cents: 1 }],
     ["account.update", { book_id: bookId }],
     ["transaction.update", { book_id: bookId }],
-  ] as const)("%s rejeita dados de outro recurso ou vínculo imutável", (type, data) => {
+  ] as const)("%s rejects data from another resource or an immutable link", (type, data) => {
     expect(
       financeSyncOperationSchema.safeParse({
         ...identity,
@@ -120,7 +120,7 @@ describe("Financeiro · contrato de sincronização", () => {
     ).toBe(false);
   });
 
-  it("rejeita tipos desconhecidos, dados ausentes e PATCH sem alteração", () => {
+  it("rejects unknown types, missing data and a PATCH with no change", () => {
     for (const type of ["note.create", "book.upsert", "book", null, undefined]) {
       expect(financeSyncOperationSchema.safeParse({ ...identity, type, base_version: null, data: book }).success).toBe(
         false,
@@ -178,7 +178,7 @@ describe("Financeiro · contrato de sincronização", () => {
       "subscription.update",
       { next_charge: null, card_label: null, note: null, book_id: null, account_id: null, category: null },
     ],
-  ] as const)("%s conserva null explícito sem preencher campos omitidos", (type, data) => {
+  ] as const)("%s keeps explicit null without filling omitted fields", (type, data) => {
     expect(financeSyncOperationSchema.parse({ ...identity, type, base_version: 1, data })).toEqual({
       ...identity,
       type,
@@ -198,7 +198,7 @@ describe("Financeiro · contrato de sincronização", () => {
     ["subscription.create", { ...subscription, next_charge: "2028-02-29" }, true],
     ["subscription.update", { period: "weekly" }, true],
     ["subscription.update", { period: "daily" }, false],
-  ] as const)("%s conserva regras de entrada existentes (%j → %s)", (type, data, accepted) => {
+  ] as const)("%s keeps the existing input rules (%j → %s)", (type, data, accepted) => {
     expect(
       financeSyncOperationSchema.safeParse({
         ...identity,
@@ -210,8 +210,8 @@ describe("Financeiro · contrato de sincronização", () => {
   });
 });
 
-describe("Financeiro · entrada do pull", () => {
-  it("aplica defaults sem inventar until e preserva uma janela explícita", () => {
+describe("Finance · pull input", () => {
+  it("applies defaults without inventing until and preserves an explicit window", () => {
     expect(financeSyncPullSchema.parse({})).toEqual({ after: 0, limit: 50 });
     expect(financeSyncPullSchema.parse({ after: 7, until: 25, limit: 1 })).toEqual({ after: 7, until: 25, limit: 1 });
     expect(financeSyncPullSchema.parse({ after: 0, until: 0, limit: 100 })).toEqual({ after: 0, until: 0, limit: 100 });
@@ -222,13 +222,13 @@ describe("Financeiro · entrada do pull", () => {
     });
   });
 
-  it.each(["after", "until"])("%s rejeita cursor inválido sem coerção", (field) => {
+  it.each(["after", "until"])("%s rejects an invalid cursor without coercion", (field) => {
     for (const value of [-1, 0.5, "0", null, true, Number.MAX_SAFE_INTEGER + 1, Infinity, NaN]) {
       expect(financeSyncPullSchema.safeParse({ [field]: value }).success).toBe(false);
     }
   });
 
-  it.each([0, -1, 101, 1.5, "50", null, true, Number.MAX_SAFE_INTEGER + 1])("rejeita limite inválido: %s", (limit) => {
+  it.each([0, -1, 101, 1.5, "50", null, true, Number.MAX_SAFE_INTEGER + 1])("rejects an invalid limit: %s", (limit) => {
     expect(financeSyncPullSchema.safeParse({ limit }).success).toBe(false);
   });
 });

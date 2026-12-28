@@ -1,8 +1,8 @@
-// tests/financeMonth.test.ts — o mês do Financeiro sem saldo: recorrentes, faturas e totais.
+// tests/financeMonth.test.ts: the Finance month without balance: recurring charges, statements and totals.
 //
-// Regras que a pessoa confere na hora: o que repete aparece todo mês (inclusive sem dia), cobrança
-// no cartão entra na fatura em vez de ser paga uma a uma, pagar a fatura não diminui o valor dela,
-// nenhuma compra cai numa fatura depois do vencimento e mês passado sem registro não vira dívida.
+// Rules the person checks right away: what repeats shows every month (even without a day), a card charge goes into
+// the statement instead of being paid one by one, paying the statement does not reduce its amount, no purchase
+// falls into a statement after its due date and a past month with no record does not become debt.
 
 import { describe, expect, it } from "vitest";
 import {
@@ -99,22 +99,22 @@ const ver = (over: Partial<Parameters<typeof monthView>[0]>) =>
     ...over,
   });
 
-describe("Financeiro · recorrentes no mês", () => {
-  it("mensal sem dia aparece em todo mês desde a criação, e não antes", () => {
+describe("Finance · recurring charges in the month", () => {
+  it("monthly without a day shows every month since creation, and not before", () => {
     const s = fixo({ created_at: "2026-09-20 10:00:00" });
     expect(chargeInMonth(s, "2026-08")).toBeNull();
     expect(chargeInMonth(s, "2026-09")?.on).toBeNull();
     expect(chargeInMonth(s, "2026-12")?.count).toBe(1);
   });
 
-  it("mensal com dia repete o dia e usa o último dia em mês curto", () => {
+  it("monthly with a day repeats the day and uses the last day in a short month", () => {
     const s = fixo({ next_charge: "2026-01-31", created_at: "2026-01-02 00:00:00" });
     expect(chargeInMonth(s, "2026-02")?.on).toBe("2026-02-28");
     expect(chargeInMonth(s, "2026-03")?.on).toBe("2026-03-31");
   });
 
-  it("pagamento antigo que adiantou a data continua contando no mês pago", () => {
-    // O fluxo anterior movia next_charge para o mês seguinte ao marcar como paga.
+  it("an old payment that advanced the date still counts in the month paid", () => {
+    // The previous flow moved next_charge to the following month when marking as paid.
     const s = fixo({
       next_charge: "2026-11-10",
       paid_charges: [{ charge_on: "2026-10-10", paid_on: "2026-10-09", amount_cents: 100_00 }],
@@ -126,7 +126,7 @@ describe("Financeiro · recorrentes no mês", () => {
     });
   });
 
-  it("anual só cobra no mês do ano, mas aparece na lista como próxima", () => {
+  it("yearly charges only in its month of the year, but appears in the list as upcoming", () => {
     const s = fixo({ period: "annual", next_charge: "2027-03-15", created_at: "2026-10-04 00:00:00" });
     expect(chargeInMonth(s, "2026-10")).toBeNull();
     expect(chargeInMonth(s, "2027-03")?.on).toBe("2027-03-15");
@@ -135,14 +135,14 @@ describe("Financeiro · recorrentes no mês", () => {
     expect(v.upcoming[0]).toMatchObject({ sub: s, next_month: "2027-03" });
   });
 
-  it("semanal conta cada ocorrência do mês", () => {
+  it("weekly counts each occurrence in the month", () => {
     const diarista = fixo({ period: "weekly", amount_cents: 150_00, next_charge: "2026-10-02" });
     const v = ver({ subscriptions: [diarista] });
     expect(v.recurring[0]).toMatchObject({ count: 5, amount_cents: 750_00, on: "2026-10-16" });
     expect(chargeInMonth(diarista, "2026-11")?.dates).toEqual(["2026-11-06", "2026-11-13", "2026-11-20", "2026-11-27"]);
   });
 
-  it("data de fim encerra a recorrente e numera as parcelas", () => {
+  it("an end date closes the recurring charge and numbers the installments", () => {
     const tv = fixo({
       name: "TV",
       amount_cents: 300_00,
@@ -154,16 +154,17 @@ describe("Financeiro · recorrentes no mês", () => {
     expect(chargeInMonth(tv, "2026-12"), "parcela depois do fim").toBeNull();
   });
 
-  // #68 (A3): recorrente nova com o dia já passado começa no próximo ciclo, sem nascer atrasada.
-  it("recorrente nova com dia já passado começa no mês seguinte; a existente fica onde está", () => {
+  // #68 (A3): a new recurring charge whose day has already passed starts on the next cycle, without being born
+  // overdue.
+  it("a new recurring charge with a day already passed starts the following month; an existing one stays where it is", () => {
     expect(primeiraCobrancaMensal("2026-10", 5, "2026-10-12", true)).toBe("2026-11-05");
     expect(primeiraCobrancaMensal("2026-10", 20, "2026-10-12", true)).toBe("2026-10-20");
     expect(primeiraCobrancaMensal("2026-09", 20, "2026-10-12", true)).toBe("2026-10-20");
     expect(primeiraCobrancaMensal("2026-10", 5, "2026-10-12", false)).toBe("2026-10-05");
   });
 
-  // #60 (B1): o valor digitado na compra parcelada é o total, não a parcela.
-  it("parcelado divide o total e a última parcela leva os centavos que sobram", () => {
+  // #60 (B1): the amount typed for an installment purchase is the total, not the installment.
+  it("installments split the total and the last one takes the leftover cents", () => {
     expect(installmentAmounts(1_800_00, 6)).toEqual({ each: 300_00, last: 300_00 });
     expect(installmentAmounts(100_00, 3)).toEqual({ each: 33_33, last: 33_34 });
 
@@ -194,14 +195,14 @@ describe("Financeiro · recorrentes no mês", () => {
     expect(parcelas.reduce((a, b) => a + b, 0)).toBe(100_00);
   });
 
-  it("outra moeda aparece na lista, fora das somas", () => {
+  it("another currency shows in the list, outside the sums", () => {
     const usd = fixo({ name: "Serviço", currency: "USD", next_charge: "2026-10-05" });
     const v = ver({ subscriptions: [usd] });
     expect(v.recurring[0], "cobrança em outra moeda sumia da tela").toMatchObject({ foreign: true });
     expect(v.total_cents).toBe(0);
   });
 
-  it("conta única fica fora dos recorrentes", () => {
+  it("a one-time bill stays out of the recurring charges", () => {
     const boleto = fixo({ period: "one_time", charge_kind: "bill", next_charge: "2026-10-20" });
     const v = ver({ subscriptions: [boleto] });
     expect(v.recurring).toHaveLength(0);
@@ -209,7 +210,7 @@ describe("Financeiro · recorrentes no mês", () => {
     expect(chargeInMonth(boleto, "2026-11")).toBeNull();
   });
 
-  it("conta única antiga sem data fica no mês atual até ser paga", () => {
+  it("an old one-time bill without a date stays in the current month until paid", () => {
     const semData = fixo({ period: "one_time", charge_kind: "bill", next_charge: null });
     const agora = ver({ today: "2026-10-03", subscriptions: [semData] });
     expect(agora.oneOff[0]).toMatchObject({ on: null, status: "pending" });
@@ -217,7 +218,7 @@ describe("Financeiro · recorrentes no mês", () => {
     expect(ver({ month: "2026-11", today: "2026-10-03", subscriptions: [semData] }).oneOff).toHaveLength(0);
   });
 
-  it("marcar e desmarcar como paga mexe só no mês escolhido", () => {
+  it("checking and unchecking as paid only affects the chosen month", () => {
     const s = fixo({ paid_charges: [{ charge_on: "2026-09-10", paid_on: "2026-09-10", amount_cents: 100_00 }] });
     const pago = togglePaidCharge(s, "2026-10", "2026-10-10", "2026-10-11", true);
     expect(pago.map((p) => p.charge_on)).toEqual(["2026-09-10", "2026-10-10"]);
@@ -226,7 +227,7 @@ describe("Financeiro · recorrentes no mês", () => {
     ).toEqual(["2026-09-10"]);
   });
 
-  it("conta variável usa o valor pago no mês", () => {
+  it("a variable bill uses the amount paid in the month", () => {
     const luz = fixo({ name: "Luz", amount_cents: 120_00, next_charge: "2026-10-15" });
     const paga = { ...luz, paid_charges: togglePaidCharge(luz, "2026-10", "2026-10-15", "2026-10-14", true, 180_00) };
     const v = ver({ subscriptions: [paga] });
@@ -235,7 +236,7 @@ describe("Financeiro · recorrentes no mês", () => {
     expect(ver({ month: "2026-11", subscriptions: [paga] }).recurring[0]!.amount_cents).toBe(120_00);
   });
 
-  it("débito automático se paga sozinho na data", () => {
+  it("automatic debit pays itself on the date", () => {
     const internet = fixo({ name: "Internet", amount_cents: 99_90, next_charge: "2026-10-08", account_id: "cash" });
     const outubro = ver({ accounts: [conta()], subscriptions: [internet] });
     expect(outubro.recurring[0]).toMatchObject({ autopay: true, status: "paid" });
@@ -245,7 +246,7 @@ describe("Financeiro · recorrentes no mês", () => {
     expect(antes.due_cents).toBe(99_90);
   });
 
-  it("mês passado sem registro fica neutro e não soma em falta pagar", () => {
+  it("a past month with no record stays neutral and does not add to what is left to pay", () => {
     const aluguel = fixo({ amount_cents: 1500_00, next_charge: "2026-06-05", created_at: "2026-06-01 00:00:00" });
     const julho = ver({ month: "2026-07", subscriptions: [aluguel] });
     expect(julho.recurring[0]!.status, "o passado inteiro aparecia atrasado").toBe("unrecorded");
@@ -254,8 +255,8 @@ describe("Financeiro · recorrentes no mês", () => {
   });
 });
 
-describe("Financeiro · fatura do cartão", () => {
-  it("sem fechamento informado, estima uma semana antes do vencimento", () => {
+describe("Finance · card statement", () => {
+  it("without a closing day given, estimates one week before the due date", () => {
     expect(closingDay({ closing_day: null, due_day: 10 })).toEqual({ day: 3, estimated: true });
     expect(closingDay({ closing_day: null, due_day: 5 })).toEqual({ day: 28, estimated: true });
     expect(statementWindow({ closing_day: null, due_day: 10 }, "2026-10")).toEqual({
@@ -268,7 +269,7 @@ describe("Financeiro · fatura do cartão", () => {
     });
   });
 
-  it("compra depois do vencimento nunca entra na fatura já paga", () => {
+  it("a purchase after the due date never goes into the already paid statement", () => {
     const paga = cartao({ statements: [{ month: "2026-10", amount_cents: null, paid_on: "2026-10-10" }] });
     const antes = ver({
       accounts: [paga],
@@ -285,17 +286,17 @@ describe("Financeiro · fatura do cartão", () => {
     expect(statementMonthFor(paga, "2026-10-25")).toBe("2026-11");
   });
 
-  it("recorrentes no cartão compõem a fatura e não têm pagamento próprio", () => {
+  it("recurring charges on the card make up the statement and have no payment of their own", () => {
     const gpt = fixo({ name: "gpt", amount_cents: 95_99, account_id: "card", next_charge: "2026-09-10" });
     const spotify = fixo({ name: "spotify", amount_cents: 12_90, account_id: "card" });
     const v = ver({ accounts: [cartao()], subscriptions: [gpt, spotify] });
-    // Fecha dia 3: o gpt de 10/set caiu na fatura que vence 10/out; o de 10/out vai para novembro.
+    // Closes on the 3rd: the gpt of Sep 10 fell in the statement due Oct 10; the one of Oct 10 goes to November.
     expect(v.statements[0]!.amount_cents, "o cartão ignorava as cobranças ligadas a ele").toBe(108_89);
     expect(v.recurring.every((l) => l.status === "on_card")).toBe(true);
     expect(v.total_cents, "cobrança no cartão contada duas vezes").toBe(108_89);
   });
 
-  it("pagar a fatura não diminui o valor; só marca como paga", () => {
+  it("paying the statement does not reduce the amount; it only marks it paid", () => {
     const gpt = fixo({ amount_cents: 95_99, account_id: "card" });
     const paga = cartao({ statements: withStatement(cartao(), "2026-10", { paid_on: "2026-10-09" }) });
     const v = ver({ accounts: [paga], subscriptions: [gpt] });
@@ -304,7 +305,7 @@ describe("Financeiro · fatura do cartão", () => {
     expect(v.due_cents).toBe(0);
   });
 
-  it("valor informado prevalece sobre a soma lançada, e a diferença aparece nas categorias", () => {
+  it("the given amount prevails over the posted sum, and the difference shows in the categories", () => {
     const card = cartao({ statements: [{ month: "2026-10", amount_cents: 1234_00, paid_on: null }] });
     const s = cardStatement(card, "2026-10", [fixo({ account_id: "card" })], [], "BRL");
     expect(s).toMatchObject({ computed_cents: 100_00, informed_cents: 1234_00, amount_cents: 1234_00 });
@@ -315,24 +316,24 @@ describe("Financeiro · fatura do cartão", () => {
     ).toBe(1234_00);
   });
 
-  it("limpar valor e pagamento remove a entrada do mês", () => {
+  it("clearing amount and payment removes the month's entry", () => {
     const card = cartao({ statements: [{ month: "2026-10", amount_cents: 50_00, paid_on: null }] });
     expect(withStatement(card, "2026-10", { amount_cents: null })).toEqual([]);
   });
 
-  it("com fechamento informado, a fatura do mês junta compras do ciclo", () => {
+  it("with a closing day given, the month's statement gathers the cycle's purchases", () => {
     expect(statementWindow({ closing_day: 3, due_day: 10 }, "2026-10")).toEqual({
       from: "2026-09-04",
       to: "2026-10-03",
     });
-    // Fecha dia 25 e vence dia 5: a fatura de outubro fechou em setembro.
+    // Closes on the 25th and is due on the 5th: the October statement closed in September.
     expect(statementWindow({ closing_day: 25, due_day: 5 }, "2026-10")).toEqual({
       from: "2026-08-26",
       to: "2026-09-25",
     });
   });
 
-  it("limite usado inclui compras que já caíram na próxima fatura", () => {
+  it("used limit includes purchases that already fell into the next statement", () => {
     const card = cartao({
       limit_cents: 1000_00,
       statements: [{ month: "2026-10", amount_cents: 250_00, paid_on: null }],
@@ -343,7 +344,7 @@ describe("Financeiro · fatura do cartão", () => {
     expect(cardStatement(paga, "2026-10", [], [proxima], "BRL").limit_share).toBe(0.1);
   });
 
-  it("fatura de mês passado sem pagamento fica neutra", () => {
+  it("a past month statement without payment stays neutral", () => {
     const v = ver({
       month: "2026-08",
       accounts: [cartao({ statements: [{ month: "2026-08", amount_cents: 400_00, paid_on: null }] })],
@@ -353,8 +354,8 @@ describe("Financeiro · fatura do cartão", () => {
   });
 });
 
-describe("Financeiro · totais do mês", () => {
-  it("soma fixos fora do cartão, faturas e gastos soltos", () => {
+describe("Finance · month totals", () => {
+  it("sums fixed charges outside the card, statements and loose expenses", () => {
     const faculdade = fixo({
       amount_cents: 185_65,
       next_charge: "2026-10-10",
@@ -373,7 +374,7 @@ describe("Financeiro · totais do mês", () => {
     expect(v.spending).toHaveLength(1);
   });
 
-  it("lançamento ligado a uma cobrança é pagamento dela, não gasto a mais", () => {
+  it("an entry linked to a charge is its payment, not extra spending", () => {
     const luz = fixo({ amount_cents: 80_00, next_charge: "2026-10-15" });
     const v = ver({
       today: "2026-10-16",
@@ -386,7 +387,7 @@ describe("Financeiro · totais do mês", () => {
     expect(v.total_cents).toBe(80_00);
   });
 
-  it("entradas não entram no que sai, mas ficam somadas à parte", () => {
+  it("income does not enter what goes out, but is summed separately", () => {
     const v = ver({
       accounts: [conta()],
       transactions: [gasto({ kind: "income", amount_cents: 3000_00 }), gasto({ amount_cents: 50_00 })],
@@ -395,7 +396,7 @@ describe("Financeiro · totais do mês", () => {
     expect(v.total_cents).toBe(50_00);
   });
 
-  it("custo mensal dos recorrentes divide o anual por 12 e ignora pausados e terminados", () => {
+  it("the monthly cost of recurring charges divides yearly by 12 and ignores paused and ended ones", () => {
     const v = ver({
       subscriptions: [
         fixo({ amount_cents: 50_00 }),
@@ -408,8 +409,8 @@ describe("Financeiro · totais do mês", () => {
   });
 });
 
-describe("Financeiro · semanal no mês atual", () => {
-  it("só atrasa depois da última ocorrência e mostra a próxima data", () => {
+describe("Finance · weekly in the current month", () => {
+  it("is only overdue after the last occurrence and shows the next date", () => {
     const diarista = fixo({ period: "weekly", amount_cents: 150_00, next_charge: "2026-10-01" });
     const linha = ver({ today: "2026-10-04", subscriptions: [diarista] }).recurring[0]!;
     expect(linha.status, "a primeira semana passada marcava o mês inteiro como atrasado").toBe("pending");

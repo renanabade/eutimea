@@ -20,9 +20,9 @@ function seen(account: string): boolean {
   }
 }
 
-// Whoever installed the app before reminders were asked for in context, or skipped onboarding,
-// still has the permission undecided, and Android 13+ then delivers nothing. While it stays
-// undecided, Today offers it with one tap; "Agora não" hides it on this device.
+// Whoever installed the app before reminders were asked for in context, or skipped onboarding, still has the
+// permission undecided, and Android 13+ then delivers nothing. While it stays undecided, Today offers it with one
+// tap; "Agora não" hides it on this device.
 const remindersKey = (account: string) => `eut:native-reminders-ask:${account}`;
 
 function RemindersAsk({ account }: { account: string }) {

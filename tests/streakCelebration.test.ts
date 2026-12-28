@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-// A tela da chama: abre com a semana lida do servidor (sem "0" nem "não contou" de cache velho) e
-// fecha na hora quando a pessoa desmarca, sem nunca passar por "sequência de 0 dia".
+// The flame screen: opens with the week read from the server (no "0" or "did not count" from stale cache) and
+// closes immediately when the person unchecks, without ever passing through "0-day streak".
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -132,8 +132,8 @@ async function markFirstHabit(cached: AccountStreakResponse, server: AccountStre
   });
 }
 
-it("abre no primeiro dia com 1 e dias de descanso, mesmo com o cache antigo dizendo 'não contou'", async () => {
-  // O cache otimista era de antes da primeira prática: os dias anteriores vinham como perdidos.
+it("opens on the first day with 1 and rest days, even with the old cache saying 'did not count'", async () => {
+  // The optimistic cache was from before the first practice: the earlier days came as missed.
   const cached = streak({ current: 1, best: 1, today_credited: true }, "missed");
   const server = streak({ current: 1, best: 1, today_credited: true }, "rest");
   await markFirstHabit(cached, server);
@@ -146,7 +146,7 @@ it("abre no primeiro dia com 1 e dias de descanso, mesmo com o cache antigo dize
   expect(panel!.textContent).toContain("Rest");
 });
 
-it("desmarcar com a tela aberta fecha na hora e nunca mostra sequência de 0 dia", async () => {
+it("unchecking with the screen open closes it immediately and never shows a 0-day streak", async () => {
   const credited = streak({ current: 1, best: 1, today_credited: true });
   await markFirstHabit(credited, credited);
   expect(dialog()).not.toBeNull();

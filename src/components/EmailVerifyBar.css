@@ -1,8 +1,7 @@
-/* faixa de "confirme seu e-mail" — fina, calma, tingida no acento; some quando confirma.
-   Fase 1 do Design System V2: era ~62px (touch-min de 44px no botão + padding), lendo como uma
-   SEGUNDA topbar. Compactada para a faixa de uma pill comum do app (mesmo min-height de
-   .eut-rhythm-v2-open, no Hoje) — o alvo de toque continua ≥24px (WCAG 2.5.8 AA) mesmo sem os
-   44px de --touch-min, porque este é um aviso de baixa frequência, não navegação primária. */
+/* "confirm your email" bar: thin, calm, tinted with the accent; disappears once confirmed. It was ~62px
+   (touch-min of 44px on the button + padding), reading like a SECOND topbar. Compacted to the band of a common
+   app pill (same min-height as .eut-rhythm-v2-open, on Today): the touch target is still ≥24px (WCAG 2.5.8 AA)
+   even without the 44px of --touch-min, because this is a low-frequency notice, not primary navigation. */
 .eut-verifybar {
   display: flex;
   align-items: center;
@@ -19,8 +18,8 @@
   position: relative;
   z-index: 3;
 }
-/* ETAPA 7 (peso "quieto"): era texto sublinhado — exatamente o padrão que o dono reprovou.
-   Moldura discreta (fundo bg-1, borda divider) no lugar do sublinhado. */
+/* "Quiet" weight: it was underlined text, a pattern that was rejected. Discreet frame (bg-1 background, divider
+   border) instead of the underline. */
 .eut-verifybar-action {
   display: inline-flex;
   align-items: center;

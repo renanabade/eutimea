@@ -11,7 +11,7 @@ afterAll(async () => {
   await h?.dispose();
 });
 
-it("acertos simultâneos da mesma reserva descontam o orçamento uma vez só", async () => {
+it("simultaneous settlements of the same reservation deduct the budget only once", async () => {
   const user = await h.createUser("Orçamento");
   await h.db.batch([
     h.db.prepare("INSERT INTO assistant_budget (period, resource, reserved) VALUES ('2026-10-05', 'neurons', 100)"),

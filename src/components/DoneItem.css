@@ -1,4 +1,4 @@
-/* DoneItem: estilos próprios; independentes da tela Hoje. */
+/* DoneItem: its own styles; independent of the Today screen. */
 .eut-source-item {
   display: flex;
   align-items: center;
@@ -31,7 +31,7 @@
 }
 .eut-mark {
   font-family: var(--font-label);
-  font-size: 0.6875rem; /* glifo ✓ dentro do círculo (decorativo, aria-hidden) */
+  font-size: 0.6875rem; /* ✓ glyph inside the circle (decorative, aria-hidden) */
   line-height: 1;
   color: currentColor;
   opacity: 0;

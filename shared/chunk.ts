@@ -1,10 +1,10 @@
-// shared/chunk.ts — fatiador puro p/ respeitar o teto de ~100 parâmetros por statement do D1.
+// shared/chunk.ts: pure slicer to respect D1's cap of ~100 parameters per statement.
 //
-// D1 recusa um statement com muitos parâmetros ligados (~100). Uma lista grande de ids num
-// `IN (?,?,…)` estoura esse teto (ver LIMITS.sources = 200). Este helper quebra a lista em N
-// blocos de no máximo `size` — cada bloco cabe num único IN, e o chamador une os resultados.
+// D1 rejects a statement with too many bound parameters (~100). A large list of ids in an
+// `IN (?,?,…)` blows past that cap (see LIMITS.sources = 200). This helper splits the list into N
+// chunks of at most `size`: each chunk fits in a single IN, and the caller merges the results.
 
-/** Divide `arr` em blocos de no máximo `size`. Puro, sem efeito colateral; devolve `[]` p/ vazio. */
+/** Splits `arr` into chunks of at most `size`. Pure, no side effects; returns `[]` for empty. */
 export function chunk<T>(arr: readonly T[], size: number): T[][] {
   if (!Number.isInteger(size) || size < 1) throw new Error("chunk: size deve ser inteiro >= 1");
   const out: T[][] = [];

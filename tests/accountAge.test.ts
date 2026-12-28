@@ -1,10 +1,10 @@
-// tests/accountAge.test.ts — o servidor diz QUANDO a conta nasceu, e quem decide "esta pessoa é
-// nova" pergunta isso, nunca deduz de ter conteúdo.
+// tests/accountAge.test.ts: the server says WHEN the account was born, and whoever decides "this person is new"
+// asks that, never infers it from having content.
 //
-// O bug que isto trava: "conta antiga" já foi adivinhado por "tem fontes?", e quem aceita convite
-// de fonte compartilhada antes de entrar — ou adota a rotina do Scott — chega ao PRIMEIRO acesso
-// com conteúdo pronto. Era tratado como veterano no minuto um. Sem `created_at` no payload o
-// cliente não tem como distinguir, e toda tela que quiser falar com quem é novo erra de novo.
+// The bug this locks down: "old account" was once guessed from "has sources?", and whoever accepts a shared source
+// invitation before signing up (or adopts Scott's routine) reaches the FIRST visit with content ready, and was
+// treated as a veteran in minute one. Without `created_at` in the payload the client cannot tell them apart, and
+// every screen that wants to talk to newcomers gets it wrong again.
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { registeredUser, makeHarness, type Harness } from "./helpers/worker";
@@ -17,8 +17,8 @@ afterAll(async () => {
   await h.dispose();
 });
 
-describe("CONTRATO · a idade da conta vem do servidor", () => {
-  it("cadastro e /me devolvem created_at, e é uma data real", async () => {
+describe("CONTRACT · account age comes from the server", () => {
+  it("signup and /me return created_at, and it is a real date", async () => {
     const antes = Date.now();
     const registrada = await h.request(null, "POST", "/api/auth/register", {
       email: "idade@example.com",
@@ -31,18 +31,18 @@ describe("CONTRATO · a idade da conta vem do servidor", () => {
     const criadaEm = (await registeredUser(h, "idade@example.com")).created_at;
     expect(typeof criadaEm).toBe("string");
 
-    // O SQLite grava "2026-08-11 22:28:59" (sem T nem Z): é UTC, mas Date.parse leria como hora
-    // LOCAL e a conta pareceria nascer no futuro em fuso negativo — o cliente normaliza antes de
-    // comparar, e aqui a asserção faz o mesmo para provar que a data é utilizável de verdade.
+    // SQLite stores "2026-08-11 22:28:59" (no T or Z): it is UTC, but Date.parse would read it as LOCAL time and
+    // the account would seem born in the future in a negative time zone. The client normalizes before comparing,
+    // and here the assertion does the same to prove the date is truly usable.
     const iso = criadaEm.includes("T") ? criadaEm : `${criadaEm.replace(" ", "T")}Z`;
     const t = Date.parse(iso);
     expect(Number.isFinite(t)).toBe(true);
-    // nasceu agora: nem antes do início deste teste, nem depois do fim dele (1 min de folga)
+    // born now: not before the start of this test, nor after its end (1 min of slack)
     expect(t).toBeGreaterThanOrEqual(antes - 60_000);
     expect(t).toBeLessThanOrEqual(Date.now() + 60_000);
   });
 
-  it("o /me da sessão traz o MESMO created_at do cadastro (não muda a cada leitura)", async () => {
+  it("the session's /me carries the SAME created_at as signup (it does not change on each read)", async () => {
     const user = await h.createUser("Constante");
     const um = await h.request(user.token, "GET", "/api/auth/me");
     const dois = await h.request(user.token, "GET", "/api/auth/me");
@@ -51,7 +51,7 @@ describe("CONTRATO · a idade da conta vem do servidor", () => {
     expect(dois.json.user.created_at).toBe(um.json.user.created_at);
   });
 
-  it("§9 · a idade é a DA CONTA que pediu — uma não recebe a data da outra", async () => {
+  it("§9 · the age is that OF THE ACCOUNT that asked: one does not receive the other's date", async () => {
     const ana = await h.createUser("Ana");
     await h.db.prepare("UPDATE users SET created_at = '2020-01-01 00:00:00' WHERE id = ?1").bind(ana.id).run();
     const bia = await h.createUser("Bia");

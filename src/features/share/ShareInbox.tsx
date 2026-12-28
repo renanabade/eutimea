@@ -1,6 +1,6 @@
-// src/features/share/ShareInbox.tsx — o que chega pelo "Compartilhar" do Android (MainActivity
-// transforma o SEND em com.eutimea.app://share?text=…). O texto vem de outro app: nada é gravado
-// sozinho. A folha mostra o texto, deixa editar e salva como tarefa (o Caderno saiu na reforma).
+// src/features/share/ShareInbox.tsx: what arrives via Android's "Share" (MainActivity turns the SEND into
+// com.eutimea.app://share?text=…). The text comes from another app: nothing is saved on its own. The sheet shows
+// the text, lets you edit and saves it as a task (the Notebook was removed in the redesign).
 
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -16,7 +16,7 @@ import styles from "./shareInbox.module.css";
 const MAX_TEXT = 5000;
 const TASK_TITLE_MAX = 200;
 
-/** Só o link de compartilhar, com texto; qualquer outro formato é ignorado. */
+/** Only the share link, with text; any other format is ignored. */
 export function readSharedText(raw: string): string | null {
   try {
     const url = new URL(raw);
@@ -28,7 +28,7 @@ export function readSharedText(raw: string): string | null {
   }
 }
 
-/** Primeira linha vira título; o resto, quando há, vira nota. */
+/** First line becomes the title; the rest, when present, becomes a note. */
 function split(text: string, max: number): { title: string; rest: string } {
   const [first = "", ...lines] = text.trim().split(/\r?\n/);
   const title = first.trim().slice(0, max);
@@ -83,7 +83,7 @@ function ShareSheet({ initial, onClose }: { initial: string; onClose: () => void
     setFailed(false);
     const { title, rest } = split(text, TASK_TITLE_MAX);
     try {
-      // Sem quadro de Tarefas ainda, cria o principal, como o vínculo de fonte faz (SourceLinks).
+      // With no Tasks board yet, creates the main one, as the source link does (SourceLinks).
       const board =
         taskSource ??
         (

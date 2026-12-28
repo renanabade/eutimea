@@ -4,15 +4,16 @@ import { FirstActionChoices } from "@/features/onboarding/FirstActionEntry";
 import { useAccountHint } from "@/lib/accountHints";
 import type { DiscoveryStart } from "@/features/discovery/catalog";
 
-/** A conta ainda não tem NADA dentro: nenhuma pasta criada e nenhuma fonte com item.
+/**
+ * The account has NOTHING inside yet: no folder created and no source with items.
  *
- *  É o que separa quem acabou de chegar — cujas únicas fontes nasceram de abrir uma aba — de quem
- *  já começou. Fonte que EXISTE não conta; fonte com conteúdo conta. Eventos de agenda ficam de
- *  fora porque não viajam em `items` (medido), então a única imprecisão possível é convidar quem
- *  só marcou um compromisso a criar a primeira pasta — convite que segue verdadeiro, já que pasta
- *  ela não tem.
+ *  It is what separates who has just arrived (whose only sources were born from opening a tab) from who has already
+ *  started. A source that EXISTS does not count; a source with content counts. Calendar events are left out because
+ *  they do not travel in `items` (measured), so the only possible inaccuracy is inviting someone who only scheduled
+ *  an appointment to create the first folder: an invitation that is still true, since they have no folder.
  *
- *  Função pura de propósito: é ela que a sentinela trava (tests/primeiroCaminho.test.ts). */
+ *  A pure function on purpose: it is what the sentinel locks (tests/primeiroCaminho.test.ts).
+ */
 export function contaSemNada(
   sources: ReadonlyArray<{ items?: ReadonlyArray<unknown> }>,
   categories: ReadonlyArray<unknown>,
@@ -24,7 +25,7 @@ export function StartPath() {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const hint = useAccountHint("today-start");
-  // Dispensar não é um beco: fica a proposta numa frase e o caminho para o primeiro hábito.
+  // Dismissing is not a dead end: the proposal stays in one sentence with the path to the first habit.
   if (hint.seen)
     return (
       <div className="eut-today-start-door">

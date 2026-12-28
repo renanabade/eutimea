@@ -1,4 +1,4 @@
-/* SwipeRow: a faixa revelada pelo arraste e a volta suave da linha. Só tokens. */
+/* SwipeRow: the strip revealed by dragging and the smooth return of the row. Tokens only. */
 .eut-swipe {
   position: relative;
   overflow: hidden;
@@ -34,7 +34,7 @@
   right: 0;
   justify-content: flex-end;
 }
-/* Passou do ponto: a cor diz que soltar agora faz a ação. */
+/* Past the threshold: the color says that releasing now performs the action. */
 .eut-swipe[data-armed="1"] .eut-swipe-reveal[data-tone="done"] {
   background: color-mix(in srgb, var(--tone-tranquilo) 24%, var(--bg-1));
   color: var(--text-bright);

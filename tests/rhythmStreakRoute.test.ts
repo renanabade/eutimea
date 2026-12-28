@@ -1,12 +1,11 @@
-// tests/rhythmStreakRota.test.ts — a sequência do Ritmo pela ROTA real, com D1 de verdade.
+// tests/rhythmStreakRoute.test.ts: the Rhythm streak through the real ROUTE, with real D1.
 //
-// O núcleo (tests/rhythmStreak.test.ts) prova a REGRA. Este arquivo prova o que só o banco pode
-// provar: que a sequência é reconstruída do `completion_log` existente — sem tabela nova, sem
-// migration, sem backfill —, que ela é escopada por conta (CONTRACTS §9) e que quem decide qual
-// dia é hoje é o SERVIDOR, pelo fuso da conta.
+// The core (tests/rhythmStreak.test.ts) proves the RULE. This file proves what only the database can prove: that
+// the streak is rebuilt from the existing `completion_log` (no new table, no migration, no backfill), that it is
+// scoped by account (CONTRACTS §9) and that the SERVER decides what day today is, from the account's time zone.
 //
-// O harness sobe D1 VAZIO, então tudo que este teste afirma sobre "histórico" ele semeia à mão —
-// exatamente como o dado existiria numa conta antiga, porque a chave é a mesma que o motor grava.
+// The harness starts an EMPTY D1, so everything this test asserts about "history" it seeds by hand, exactly as the
+// data would exist in an old account, because the key is the same one the engine writes.
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
@@ -25,7 +24,7 @@ afterAll(async () => {
 const TZ = "America/Sao_Paulo";
 const hojeEm = (tz: string) => new Date().toLocaleDateString("en-CA", { timeZone: tz });
 
-/** Cria uma fonte de ritmo com N itens "todo dia", nascidos há muito tempo. */
+/** Creates a rhythm source with N "every day" items, born long ago. */
 async function ritmoCom(userId: string, itens: string[], nascidoEm = "2020-01-01 00:00:00") {
   const sourceId = randomUUID();
   await h.db
@@ -50,7 +49,7 @@ async function ritmoCom(userId: string, itens: string[], nascidoEm = "2020-01-01
   return { sourceId, ids };
 }
 
-/** Marca `ids` no dia `iso` com a MESMA chave que o motor grava — é o que torna o histórico real. */
+/** Checks `ids` on day `iso` with the SAME key the engine writes: that is what makes the history real. */
 async function marcar(userId: string, sourceId: string, iso: string, ids: string[]) {
   const d = fromIso(iso);
   for (const id of ids) {
@@ -76,7 +75,7 @@ function diasAtras(n: number, tz = TZ): string[] {
 }
 
 describe("CONTRATO · GET /completion/rhythm-streak", () => {
-  it("reconstrói o histórico de uma conta ANTIGA só das chaves já gravadas", async () => {
+  it("rebuilds the history of an OLD account from the already stored keys alone", async () => {
     const u = await h.createUser("Veterana", { timeZone: TZ });
     const { sourceId, ids } = await ritmoCom(u.id, ["acordar", "ler"]);
     for (const dia of diasAtras(6)) await marcar(u.id, sourceId, dia, ids);
@@ -88,21 +87,21 @@ describe("CONTRATO · GET /completion/rhythm-streak", () => {
     expect(r.json.today).toEqual({ programmed: 2, done: 2 });
   });
 
-  it("dia parcial corta a sequência; hoje em aberto não corta", async () => {
+  it("a partial day cuts the streak; an open today does not", async () => {
     const u = await h.createUser("Parcial", { timeZone: TZ });
     const { sourceId, ids } = await ritmoCom(u.id, ["a", "b"]);
     const [d1, d2, d3, hoje] = diasAtras(4);
     await marcar(u.id, sourceId, d1!, ids);
     await marcar(u.id, sourceId, d2!, [ids[0]!]); // parcial
     await marcar(u.id, sourceId, d3!, ids);
-    void hoje; // hoje fica em aberto de propósito
+    void hoje; // today stays open on purpose
 
     const r = await h.request(u.token, "GET", `/api/completion/rhythm-streak?source_id=${sourceId}`);
-    expect(r.json.current).toBe(1); // só o dia anterior a hoje; o parcial cortou antes dele
+    expect(r.json.current).toBe(1); // only the day before today; the partial one cut before it
     expect(r.json.today).toEqual({ programmed: 2, done: 0 });
   });
 
-  it("conta sem marca nenhuma responde zero — sem erro e sem placar", async () => {
+  it("an account with no check at all answers zero, without error and without a scoreboard", async () => {
     const u = await h.createUser("Nova", { timeZone: TZ });
     const { sourceId } = await ritmoCom(u.id, ["a"]);
     const r = await h.request(u.token, "GET", `/api/completion/rhythm-streak?source_id=${sourceId}`);
@@ -110,7 +109,7 @@ describe("CONTRATO · GET /completion/rhythm-streak", () => {
     expect(r.json).toMatchObject({ current: 0, best: 0 });
   });
 
-  it("§9 · a sequência de outra conta não vaza nem como número", async () => {
+  it("§9 · another account's streak does not leak, not even as a number", async () => {
     const dona = await h.createUser("Dona", { timeZone: TZ });
     const alheia = await h.createUser("Alheia", { timeZone: TZ });
     const { sourceId, ids } = await ritmoCom(dona.id, ["a"]);
@@ -121,7 +120,7 @@ describe("CONTRATO · GET /completion/rhythm-streak", () => {
     expect(r.json.current).toBeUndefined();
   });
 
-  it("fonte que não é ritmo é recusada (a sequência não existe fora do Ritmo)", async () => {
+  it("a source that is not a rhythm is refused (the streak does not exist outside the Rhythm)", async () => {
     const u = await h.createUser("Lista", { timeZone: TZ });
     const sourceId = randomUUID();
     await h.db
@@ -135,12 +134,12 @@ describe("CONTRATO · GET /completion/rhythm-streak", () => {
     expect(r.status).toBe(422);
   });
 
-  it("item criado HOJE não cobra o passado — adicionar hábito não mata a sequência", async () => {
+  it("an item created TODAY does not charge for the past: adding a habit does not kill the streak", async () => {
     const u = await h.createUser("Cresce", { timeZone: TZ });
     const { sourceId, ids } = await ritmoCom(u.id, ["antigo"]);
     for (const dia of diasAtras(8)) await marcar(u.id, sourceId, dia, ids);
 
-    // um item novo, nascido agora, e já marcado hoje
+    // a new item, born now, and already checked today
     const novo = randomUUID();
     await h.db
       .prepare(
@@ -155,10 +154,10 @@ describe("CONTRATO · GET /completion/rhythm-streak", () => {
     expect(r.json.current, "o hábito novo cobrou dias em que não existia").toBe(8);
   });
 
-  it("quem decide o dia é o SERVIDOR, pelo fuso da conta — não o cliente", async () => {
-    // Kiritimati (UTC+14) e Niue (UTC-11) somam 25h de diferença: em boa parte do dia elas estão
-    // em datas civis diferentes. Duas contas com o MESMO histórico gravado na data local de cada
-    // uma têm que responder pela SUA data, sem o cliente mandar nada.
+  it("the SERVER decides the day, from the account's time zone, not the client", async () => {
+    // Kiritimati (UTC+14) and Niue (UTC-11) are 25h apart: for much of the day they are on different calendar
+    // dates. Two accounts with the SAME history written on each one's local date must answer by THEIR date, without
+    // the client sending anything.
     const leste = await h.createUser("Leste", { timeZone: "Pacific/Kiritimati" });
     const oeste = await h.createUser("Oeste", { timeZone: "Pacific/Niue" });
     for (const [u, tz] of [
@@ -173,13 +172,13 @@ describe("CONTRATO · GET /completion/rhythm-streak", () => {
     }
   });
 
-  it("reconhece cada dia uma vez, conserva marcos e melhor sequência e permite ocultar só a apresentação", async () => {
+  it("recognizes each day once, keeps milestones and best streak, and allows hiding only the presentation", async () => {
     const u = await h.createUser("Acumulado", { timeZone: TZ });
     const { sourceId, ids } = await ritmoCom(u.id, ["a"]);
     const dates = diasAtras(7);
     await h.db.prepare("UPDATE users SET created_at = '2020-01-01 00:00:00' WHERE id = ?1").bind(u.id).run();
-    // Os dias que já passaram vêm do histórico; o de hoje é marcado pela rota, que grava o dia
-    // completo junto da marca (o GET só reconhece dia já fechado).
+    // The days that have passed come from the history; today's is checked through the route, which writes the
+    // complete day along with the check (the GET only recognizes an already closed day).
     for (const day of dates.slice(0, -1)) await marcar(u.id, sourceId, day, ids);
     const todayDate = fromIso(dates.at(-1)!);
     expect(

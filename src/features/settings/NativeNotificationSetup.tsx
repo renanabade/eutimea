@@ -69,7 +69,7 @@ export function NativeNotificationSetup() {
       {(error || settingsFailed) && (
         <p className={styles.error} role="alert">
           {t(settingsFailed ? "notifications.settingsError" : "notifications.error")}
-          {/* Código curto do que falhou (sem dados da pessoa): o print de quem reporta já diz a causa. */}
+          {/* Short code of what failed (no personal data): a reporter's screenshot already tells the cause. */}
           {!settingsFailed && error && <small className={styles.errorCode}>{error}</small>}
         </p>
       )}

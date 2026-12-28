@@ -1,11 +1,11 @@
-// shared/recurrence.ts — motor de recorrência RRULE-like, MATERIALIZADO EM MEMÓRIA.
+// shared/recurrence.ts: RRULE-like recurrence engine, MATERIALIZED IN MEMORY.
 //
-// CONTRACTS.md §7: só a fonte `calendar` escreve linhas; nunca pré-gravar N ocorrências.
-// ARCHITECTURE.md §12: historicamente bugado (DST, count, escopo modificar-vs-cancelar) →
-// fica isolado aqui e DEVE ter testes (tests/recurrence.test.ts).
+// CONTRACTS.md §7: only the `calendar` source writes rows; never pre-write N occurrences.
+// ARCHITECTURE.md §12: historically buggy (DST, count, modify-vs-cancel scope) →
+// it is isolated here and MUST have tests (tests/recurrence.test.ts).
 //
-// Trabalhamos só com datas locais 'YYYY-MM-DD' (sem horas) para a expansão — horário e fuso
-// são responsabilidade da camada de exibição, não do gerador de ocorrências.
+// We work only with local dates 'YYYY-MM-DD' (no times) for expansion: time and time zone are
+// the responsibility of the display layer, not of the occurrence generator.
 
 import { fromIso, isoDate } from "./occurrence";
 
@@ -13,45 +13,45 @@ export type Freq = "daily" | "weekly" | "monthly" | "yearly";
 
 export interface Recurrence {
   freq: Freq;
-  interval?: number; // a cada N períodos (default 1)
-  byDays?: number[]; // 0=dom..6=sáb, só para weekly
-  until?: string; // 'YYYY-MM-DD' inclusivo
-  count?: number; // máximo de ocorrências (inclui a primeira)
-  // Campos aditivos (#75), para regras que vêm de .ics e do Google. Cliente antigo que não os
-  // conhece cai no dia do mês da 1ª ocorrência, sem quebrar.
-  /** Dia da semana no mês (monthly/yearly): nth 1..5, -1..-5 (última, penúltima) ou 0 (todas). */
+  interval?: number; // every N periods (default 1)
+  byDays?: number[]; // 0=Sun..6=Sat, weekly only
+  until?: string; // 'YYYY-MM-DD' inclusive
+  count?: number; // maximum occurrences (includes the first)
+  // Additive fields (#75), for rules coming from .ics and Google. An old client that does not
+  // know them falls back to the day of month of the 1st occurrence, without breaking.
+  /** Weekday in the month (monthly/yearly): nth 1..5, -1..-5 (last, second to last) or 0 (all). */
   byWeekdayNth?: { day: number; nth: number }[];
-  /** Dias do mês (monthly/yearly): 1..31 ou -1..-31 (contando do fim do mês). */
+  /** Days of the month (monthly/yearly): 1..31 or -1..-31 (counting from the end of the month). */
   byMonthDay?: number[];
-  /** Meses do ano (yearly): 1..12. */
+  /** Months of the year (yearly): 1..12. */
   byMonth?: number[];
 }
 
 export type ExceptionAction = "cancel" | "modify";
 
 export interface RecurrenceException {
-  original_date: string; // 'YYYY-MM-DD' da ocorrência afetada
+  original_date: string; // 'YYYY-MM-DD' of the affected occurrence
   action: ExceptionAction;
-  /** 'modify' que muda o dia da ocorrência ("Este dia" com data nova, RECURRENCE-ID no .ics). */
+  /** 'modify' that changes the occurrence's day ("This day" with a new date, RECURRENCE-ID in .ics). */
   moved_to?: string | null;
 }
 
 export interface Occurrence {
-  date: string; // 'YYYY-MM-DD' em que a ocorrência aparece (o dia novo, se foi movida)
-  original_date: string; // o dia que a regra gerou: identidade da ocorrência e chave da exceção
-  modified: boolean; // true se uma exceção 'modify' incide neste dia
+  date: string; // 'YYYY-MM-DD' on which the occurrence appears (the new day, if moved)
+  original_date: string; // the day the rule generated: identity of the occurrence and exception key
+  modified: boolean; // true if a 'modify' exception applies to this day
 }
 
-/** A data nova guardada no payload de uma exceção 'modify', se for um dia válido. */
+/** The new date stored in a 'modify' exception payload, if it is a valid day. */
 export function exceptionMovedTo(payload: unknown): string | null {
   const date = payload && typeof payload === "object" ? (payload as { date?: unknown }).date : null;
   return typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null;
 }
 
 /**
- * Expande uma série entre [rangeStart, rangeEnd] (ambos inclusivos, 'YYYY-MM-DD').
- * `start` é a data da primeira ocorrência (agenda_events.date). Exceções 'cancel' removem
- * o dia; 'modify' marcam-no como modificado (o conteúdo vem de agenda_exceptions.payload).
+ * Expands a series between [rangeStart, rangeEnd] (both inclusive, 'YYYY-MM-DD').
+ * `start` is the date of the first occurrence (agenda_events.date). 'cancel' exceptions remove
+ * the day; 'modify' ones mark it as modified (the content comes from agenda_exceptions.payload).
  */
 export function expandSeries(
   start: string,
@@ -66,7 +66,7 @@ export function expandSeries(
       .map((e) => [e.original_date, e.moved_to!]),
   );
   if (moves.size) {
-    // Uma ocorrência movida aparece no dia novo, mesmo que o dia original fique fora da janela.
+    // A moved occurrence appears on the new day, even if the original day falls outside the window.
     const unmoved = exceptions.map((e) =>
       moves.has(e.original_date) ? { original_date: e.original_date, action: e.action } : e,
     );
@@ -86,7 +86,7 @@ export function expandSeries(
 
   const toOcc = (date: string): Occurrence => ({ date, original_date: date, modified: modified.has(date) });
 
-  // Evento único (sem regra): aparece se cair na janela e não foi cancelado.
+  // Single event (no rule): appears if it falls in the window and was not cancelled.
   if (!rule) {
     if (start >= rangeStart && start <= rangeEnd && !cancelled.has(start)) {
       return [toOcc(start)];
@@ -100,16 +100,16 @@ export function expandSeries(
   let cursor = fromIso(start);
   const endIso = rule.until && rule.until < rangeEnd ? rule.until : rangeEnd;
 
-  // Começa na JANELA, não no início da série. Nada antes de `rangeStart` é emitido, e matchesRule
-  // calcula a fase sempre a partir de `start` — então varrer dia a dia desde o começo era trabalho
-  // jogado fora E um bug silencioso: uma série de mais de ~27 anos (HARD_CAP dias) morria antes de
-  // chegar na janela pedida e SUMIA da tela. Não vinha pela UI, que grava aniversário no ano
-  // corrente, mas vinha por importação: .ics e Google trazem a data real de início.
-  // Com `count` o passo continua desde o começo: ali a conta é de ocorrências da REGRA (mesmo as
-  // canceladas e as fora da janela), então pular adiantaria o número errado.
+  // Start at the WINDOW, not at the series start. Nothing before `rangeStart` is emitted, and matchesRule
+  // always computes the phase from `start`, so scanning day by day from the beginning was wasted work
+  // AND a silent bug: a series older than ~27 years (HARD_CAP days) died before reaching the requested
+  // window and VANISHED from the screen. It did not come from the UI, which writes birthdays in the current
+  // year, but from import: .ics and Google bring the real start date.
+  // With `count` the step still goes from the beginning: there the count is of the RULE's occurrences (even
+  // cancelled ones and those outside the window), so skipping ahead would give the wrong number.
   if (rule.count == null && start < rangeStart) cursor = fromIso(rangeStart);
 
-  // Limite de segurança contra regras patológicas (ex: until ausente + count ausente).
+  // Safety limit against pathological rules (e.g. until absent + count absent).
   const HARD_CAP = 10_000;
   for (let guard = 0; guard < HARD_CAP; guard++) {
     const cur = isoDate(cursor);
@@ -118,7 +118,7 @@ export function expandSeries(
 
     const matches = matchesRule(cursor, start, rule, interval);
     if (matches) {
-      emitted++; // count conta ocorrências da REGRA, mesmo as canceladas/fora da janela
+      emitted++; // count counts occurrences of the RULE, even cancelled ones or outside the window
       if (cur >= rangeStart && !cancelled.has(cur)) out.push(toOcc(cur));
     }
 
@@ -154,18 +154,18 @@ function matchesRule(cursor: Date, start: string, rule: Recurrence, interval: nu
         if (rule.byWeekdayNth?.length || rule.byMonthDay?.length) return matchesDayInMonth(cursor, rule);
         return cursor.getDate() === s.getDate();
       }
-      // Aniversário: mesmo mês+dia, a cada `interval` anos. Como andamos de 1 em 1 dia,
-      // matchesRule só precisa dizer se ESTE cursor é uma ocorrência.
+      // Birthday: same month+day, every `interval` years. Since we step one day at a time,
+      // matchesRule only needs to say whether THIS cursor is an occurrence.
       const s = fromIso(start);
       const years = cursor.getFullYear() - s.getFullYear();
       if (years < 0 || years % interval !== 0) return false;
       const sMonth = s.getMonth();
       const sDay = s.getDate();
       if (cursor.getMonth() === sMonth && cursor.getDate() === sDay) return true;
-      // 29/fev: em ano NÃO-bissexto o dia não existe → a ocorrência cai em 28/fev.
-      // (Escolha explícita, como iOS/Google: antecipa para o último dia de fevereiro,
-      // nunca pula para 1º de março.) Só dispara quando o aniversário é 29/fev, o ano do
-      // cursor não é bissexto e o cursor é justamente 28/fev.
+      // Feb 29: in a NON-leap year the day does not exist → the occurrence falls on Feb 28.
+      // (Explicit choice, like iOS/Google: move earlier to the last day of February,
+      // never skip to March 1.) Fires only when the birthday is Feb 29, the cursor year is not a leap
+      // year and the cursor is exactly Feb 28.
       if (
         sMonth === 1 &&
         sDay === 29 &&
@@ -184,7 +184,7 @@ function daysInMonth(d: Date): number {
   return new Date(d.getFullYear(), d.getMonth() + 1, 0, 12).getDate();
 }
 
-/** O cursor cai num dos dias pedidos do mês (BYDAY com ordinal ou BYMONTHDAY)? */
+/** Does the cursor fall on one of the requested days of the month (BYDAY with ordinal or BYMONTHDAY)? */
 function matchesDayInMonth(cursor: Date, rule: Recurrence): boolean {
   const day = cursor.getDate();
   const last = daysInMonth(cursor);
@@ -199,14 +199,12 @@ function matchesDayInMonth(cursor: Date, rule: Recurrence): boolean {
   return true;
 }
 
-// ---------------------------------------------------------------------------
-// RRULE (RFC 5545) <-> Recurrence. Um leitor e um escritor só, usados pelo .ics e pelo Google:
-// antes cada um tinha o seu, e o do Google jogava fora o ordinal ("2ª terça" virava "toda terça").
-// ---------------------------------------------------------------------------
+// RRULE (RFC 5545) <-> Recurrence. A single reader and writer, used by .ics and by Google:
+// before, each had its own, and Google's threw away the ordinal ("2nd Tuesday" became "every Tuesday").
 
 const RRULE_DAYS = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
 
-/** Lê o valor de uma RRULE (sem o "RRULE:"). `supported: false` quando a regra não cabe aqui. */
+/** Reads the value of an RRULE (without the "RRULE:"). `supported: false` when the rule does not fit here. */
 export function parseRrule(value: string): { rule: Recurrence | null; supported: boolean } {
   const fields: Record<string, string> = {};
   for (const part of value.split(";")) {
@@ -265,7 +263,7 @@ export function parseRrule(value: string): { rule: Recurrence | null; supported:
   return { rule, supported: true };
 }
 
-/** Escreve o valor da RRULE. `untilSuffix` é o que o Google exige depois da data (ex.: "T235959Z"). */
+/** Writes the RRULE value. `untilSuffix` is what Google requires after the date (e.g. "T235959Z"). */
 export function formatRrule(rule: Recurrence, untilSuffix = ""): string {
   const parts = [`FREQ=${rule.freq.toUpperCase()}`];
   if (rule.interval && rule.interval !== 1) parts.push(`INTERVAL=${rule.interval}`);
@@ -279,13 +277,13 @@ export function formatRrule(rule: Recurrence, untilSuffix = ""): string {
   return parts.join(";");
 }
 
-/** Ano bissexto (gregoriano): divisível por 4, exceto séculos não divisíveis por 400. */
+/** Leap year (Gregorian): divisible by 4, except centuries not divisible by 400. */
 function isLeapYear(y: number): boolean {
   return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
 }
 
-// Andamos SEMPRE de 1 em 1 dia e deixamos matchesRule filtrar — simples e à prova de DST.
-// (Pular de mês em mês no monthly foi considerado e descartado; o HARD_CAP limita o custo.)
+// We ALWAYS step one day at a time and let matchesRule filter: simple and DST-proof.
+// (Jumping month by month for monthly was considered and discarded; HARD_CAP limits the cost.)
 function advance(cursor: Date): Date {
   const next = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate(), 12, 0, 0, 0);
   next.setDate(next.getDate() + 1);

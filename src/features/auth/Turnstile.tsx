@@ -1,7 +1,7 @@
-// src/features/auth/Turnstile.tsx — widget do Cloudflare Turnstile no registro.
-// SÓ existe quando o build tem VITE_TURNSTILE_SITE_KEY (o LoginPage guarda a renderização);
-// o script de challenges.cloudflare.com carrega sob demanda, 1×, na primeira montagem.
-// A decisão real é sempre do worker (TURNSTILE_SECRET_KEY) — a UI só colhe o token.
+// src/features/auth/Turnstile.tsx: Cloudflare Turnstile widget on sign-up. It ONLY exists when the build has
+// VITE_TURNSTILE_SITE_KEY (LoginPage guards the rendering); the challenges.cloudflare.com script loads on demand,
+// once, on first mount. The real decision is always the worker's (TURNSTILE_SECRET_KEY): the UI only collects the
+// token.
 
 import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
 
@@ -11,8 +11,10 @@ interface TurnstileApi {
   reset: (widgetId: string) => void;
 }
 
-/** O que o pai pode pedir ao widget: `reset()` limpa o desafio resolvido (token é
- * single-use — depois de um registro que falhou, o token antigo já não vale nada). */
+/**
+ * What the parent may ask of the widget: `reset()` clears the solved challenge (the token is single-use: after a
+ * failed sign-up, the old token is worthless).
+ */
 export interface TurnstileHandle {
   reset: () => void;
 }
@@ -33,7 +35,7 @@ function loadScript(): Promise<void> {
     s.async = true;
     s.onload = () => resolve();
     s.onerror = () => {
-      scriptPromise = null; // próxima montagem tenta de novo
+      scriptPromise = null; // the next mount tries again
       reject(new Error("turnstile_script_failed"));
     };
     document.head.appendChild(s);
@@ -51,17 +53,21 @@ export function Turnstile({
   ref,
 }: {
   siteKey: string;
-  /** `waitlist` e `support` têm ações próprias: o worker confere a ação junto com o hostname,
-   *  então token de um formulário não vale no outro. */
+  /**
+   * `waitlist` and `support` have their own actions: the worker checks the action along with the hostname, so a
+   * token from one form is not valid in the other.
+   */
   action: "register" | "login" | "waitlist" | "support";
-  /** token novo, ou null quando expira/falha (o submit manda o que houver). */
+  /** new token, or null when it expires/fails (submit sends whatever there is). */
   onToken: (token: string | null) => void;
-  /** o script não carregou (bloqueador de anúncio é a causa comum) — sem isso, o cadastro
-   *  segue sem widget e só falha no submit com "captcha_failed", sem pista de por quê. */
+  /**
+   * the script did not load (an ad blocker is the common cause): without this, sign-up proceeds without the widget
+   * and only fails on submit with "captcha_failed", with no clue why.
+   */
   onLoadError?: () => void;
-  /** o widget carregou, mas o desafio falhou ("Verifying…" sem fim): a UI oferece tentar de novo. */
+  /** the widget loaded, but the challenge failed (endless "Verifying…"): the UI offers to try again. */
   onChallengeError?: () => void;
-  /** idioma do texto do widget (o padrão do Turnstile segue o navegador, muitas vezes em inglês). */
+  /** language of the widget text (Turnstile's default follows the browser, often in English). */
   language?: string;
   ref?: Ref<TurnstileHandle>;
 }) {
@@ -77,7 +83,7 @@ export function Turnstile({
   useImperativeHandle(ref, () => ({
     reset: () => {
       if (widgetIdRef.current) window.turnstile?.reset(widgetIdRef.current);
-      onTokenRef.current(null); // o token antigo morreu junto com o desafio
+      onTokenRef.current(null); // the old token died along with the challenge
     },
   }));
 
@@ -87,7 +93,7 @@ export function Turnstile({
     loadScript()
       .then(() => {
         if (cancelled || !holder.current || !window.turnstile) return;
-        // tema acompanha o data-mode atual (applyTheme mantém o atributo resolvido)
+        // theme follows the current data-mode (applyTheme keeps the attribute resolved)
         const mode = document.documentElement.getAttribute("data-mode");
         widgetIdRef.current = window.turnstile.render(holder.current, {
           sitekey: siteKey,
@@ -104,9 +110,9 @@ export function Turnstile({
         });
       })
       .catch(() => {
-        // script inacessível (bloqueador de anúncio é a causa mais comum): sem isso, o
-        // registro seguia sem widget e só falhava no submit com "captcha_failed" — loop
-        // sem causa nem saída. Com onLoadError, a UI mostra uma saída de verdade.
+        // script unreachable (an ad blocker is the most common cause): without this, sign-up proceeded without the
+        // widget and only failed on submit with "captcha_failed", a loop with no cause and no way out. With
+        // onLoadError, the UI shows a real way out.
         onLoadErrorRef.current?.();
       });
 

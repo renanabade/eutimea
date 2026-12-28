@@ -13,7 +13,7 @@ three**, and none of them complains if it is missing:
 
 1. add it to `worker/lib/exportCrypto.ts`, otherwise the data export hands the user **raw ciphertext**.
    This happened with the timetable sidecars.
-2. give it a marker in `tests/dumpSemTextoClaro.test.ts`, otherwise the acceptance criterion below passes
+2. give it a marker in `tests/dumpWithoutPlaintext.test.ts`, otherwise the acceptance criterion below passes
    **without ever looking at the new column**.
 3. add it to the SELECT in `sourceCopy` / `sourceTransfer`, which **re-encrypt** when ownership changes. A
    handwritten column list there once forgot a column and erased the location of calendar exceptions on
@@ -161,7 +161,7 @@ the private key is neither in the database nor in the Worker. Whoever dumps D1 s
 
 ## Initial ceremony: once, and without hurry
 
-1. `node scripts/gerar-chave-resgate.mjs`. It does not touch the network; it only prints.
+1. `node scripts/generate-rescue-key.mjs`. It does not touch the network; it only prints.
 2. The **private** key goes to two independent places. Two that can be lost for the same reason (two folders
    on the same computer, two files on the same drive) count as one.
 3. The **public** key and its fingerprint go into `[vars]` in `wrangler.toml`. They are versioned on purpose:
@@ -194,7 +194,7 @@ two 403s are easy to confuse in the terminal, and the first guess is always "the
 
 ## The bad day
 
-The full procedure, step by step, lives in the header of `scripts/resgate-cifra.mjs`, on purpose: if this
+The full procedure, step by step, lives in the header of `scripts/rescue-encryption.mjs`, on purpose: if this
 repository disappears, the script file still carries the instructions.
 
 In short: export `content_keys`, run the script with the private key, put the **new KEK in place before**
@@ -205,9 +205,9 @@ The rescue key is not used up: it works again on the next bad day.
 
 ## The rehearsal
 
-`tests/kekResgate.test.ts` walks the path with synthetic data. Before you trust the rescue, also rehearse it
+`tests/kekRescue.test.ts` walks the path with synthetic data. Before you trust the rescue, also rehearse it
 with a backup of your own in a disposable environment: decrypt the `.enc`, restore it to a local D1, export
-`content_keys` from the restored database, run `resgate-cifra.mjs` with the private key, apply the SQL, start
+`content_keys` from the restored database, run `rescue-encryption.mjs` with the private key, apply the SQL, start
 the Worker with the new KEK and read a note through the API.
 
 Two controls separate success from a false positive: the plaintext column must be empty (otherwise the
@@ -215,7 +215,7 @@ readable text may have come from it), and a wrong KEK must answer 503 `encrypted
 shape and count, never print the content, and at the end destroy the plaintext dump and the keys you used.
 
 Repeat it after any change to the encryption, to `0045` or to the envelope format, and whenever the rescue key
-changes. The procedure is the one in the header of `scripts/resgate-cifra.mjs`, with step 5 pointing to a
+changes. The procedure is the one in the header of `scripts/rescue-encryption.mjs`, with step 5 pointing to a
 `wrangler dev --persist-to` instead of production.
 
 ## Changing the rescue key
@@ -226,7 +226,7 @@ migration or special step.
 
 ## What holds all this up
 
-`tests/kekResgate.test.ts` walks the whole path: the account is born with two envelopes, the KEK disappears
+`tests/kekRescue.test.ts` walks the whole path: the account is born with two envelopes, the KEK disappears
 (and the app refuses with 503, as designed), the private key reopens the DEK **in plain Node, outside the
 Worker**, re-wraps it with a new key, and the content becomes readable again while the old key stops working.
 

@@ -11,7 +11,7 @@ export interface FinanceConnection {
   online: boolean;
   revision: number;
   opening: boolean;
-  /** Janela da réplica: "full" ou "month:YYYY-MM" (prévia gratuita do Financeiro). */
+  /** Replica window: "full" or "month:YYYY-MM" (free Finance preview). */
   scope?: string;
 }
 export const financeFailure = (e: unknown) =>

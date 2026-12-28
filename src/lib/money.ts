@@ -1,21 +1,23 @@
-// src/lib/money.ts — formatação de dinheiro (só cliente: depende do locale do usuário).
-// A matemática da soma vive em shared/shopping.ts (pura/testável); aqui é só a máscara visual.
+// src/lib/money.ts: money formatting (client only: depends on the user's locale). The sum math lives in
+// shared/shopping.ts (pure/testable); here it is only the visual mask.
 //
-// Moeda: a CONTA escolhe no Ajustes (AJ1) e o valor vem em `user.currency` (ISO-4217). Passe-o
-// como 3º argumento nos pontos que exibem preço (Compras/Hoje). null/ausente = BRL legado — nada
-// muda pra quem nunca escolheu. Trocar a moeda é SÓ máscara: o dado gravado é número puro.
+// Currency: the ACCOUNT chooses it in Settings (AJ1) and the value comes in `user.currency` (ISO-4217). Pass it as
+// the 3rd argument wherever a price is shown (Shopping/Today). null/absent = legacy BRL: nothing changes for
+// whoever never chose. Changing the currency is ONLY the mask: the stored data is a pure number.
 
 import { SHOPPING_DEFAULT_CURRENCY } from "@shared/shopping";
 import { SHOPPING_MAX_PRICE, SHOPPING_MAX_QTY } from "@shared/limits";
 
-/** "R$ 12,90" no locale do usuário e na moeda da conta. `currency` null/vazio cai no BRL legado;
- *  locale inválido cai no default do Intl — nunca quebra a tela. JPY etc. herdam do Intl o número
- *  certo de casas decimais (iene = 0), sem lógica nossa. */
+/**
+ * "R$ 12,90" in the user's locale and the account currency. null/empty `currency` falls back to legacy BRL; an
+ * invalid locale falls back to the Intl default: it never breaks the screen. JPY etc. inherit from Intl the right
+ * number of decimal places (yen = 0), with no logic of ours.
+ */
 export function formatMoney(value: number, locale: string, currency?: string | null): string {
   const cur = currency || SHOPPING_DEFAULT_CURRENCY;
   try {
-    // narrowSymbol: em es o padrão do CLDR para moeda estrangeira é o código ("1850,00 BRL");
-    // o símbolo curto ("R$") é o que a pessoa reconhece.
+    // narrowSymbol: in es the CLDR default for a foreign currency is the code ("1850,00 BRL"); the short symbol
+    // ("R$") is what the person recognizes.
     return new Intl.NumberFormat(locale, { style: "currency", currency: cur, currencyDisplay: "narrowSymbol" }).format(
       value,
     );
@@ -25,11 +27,11 @@ export function formatMoney(value: number, locale: string, currency?: string | n
 }
 
 /**
- * Lê um preço digitado à mão, aceitando milhar+decimal em pt-BR E en (auditoria de Compras).
- * Antes, `Number(s.replace(",", "."))` transformava "12.345,67" (milhar pt-BR) em `NaN`→R$ 0,00
- * (ou 1000× menor), corrompendo a SOMA em silêncio. Regra: o ÚLTIMO separador ('.' ou ',') é o
- * decimal; o outro é milhar. Separador único é decimal, salvo quando isola exatamente 3 dígitos
- * finais (aí é milhar, pt "1.234" ou en "1,234" → 1234). Piso 0 e teto SHOPPING_MAX_PRICE.
+ * Reads a hand-typed price, accepting thousands+decimal in pt-BR AND en (Shopping audit). Before,
+ * `Number(s.replace(",", "."))` turned "12.345,67" (pt-BR thousands) into `NaN`→R$ 0,00 (or 1000× smaller),
+ * silently corrupting the SUM. Rule: the LAST separator ('.' or ',') is the decimal; the other is thousands. A
+ * single separator is decimal, unless it isolates exactly 3 final digits (then it is thousands, pt "1.234" or en
+ * "1,234" → 1234). Floor 0 and ceiling SHOPPING_MAX_PRICE.
  *
  *   "1.234,56" → 1234.56 · "1234,56" → 1234.56 · "1,234.56" → 1234.56 · "12,90" → 12.9 · "1000" → 1000
  */
@@ -41,7 +43,7 @@ export function parsePrice(s: string): number {
 function parsePriceUncapped(s: string): number {
   const cleaned = String(s)
     .trim()
-    .replace(/[^\d.,]/g, ""); // tira R$, espaços, sinais
+    .replace(/[^\d.,]/g, ""); // strips R$, spaces, signs
   if (!cleaned) return NaN;
 
   const commas = (cleaned.match(/,/g) ?? []).length;
@@ -49,16 +51,16 @@ function parsePriceUncapped(s: string): number {
 
   let normalized: string;
   if (commas > 0 && dots > 0) {
-    // ambos presentes: o último separador é o decimal; o outro é milhar.
+    // both present: the last separator is the decimal; the other is thousands.
     normalized =
       cleaned.lastIndexOf(",") > cleaned.lastIndexOf(".")
-        ? cleaned.replace(/\./g, "").replace(/,/g, ".") // decimal = vírgula (pt-BR)
-        : cleaned.replace(/,/g, ""); // decimal = ponto (en)
+        ? cleaned.replace(/\./g, "").replace(/,/g, ".") // decimal = comma (pt-BR)
+        : cleaned.replace(/,/g, ""); // decimal = dot (en)
   } else if (commas + dots > 1) {
-    // um só TIPO de separador, mas repetido ("1.234.567") → tudo milhar
+    // a single KIND of separator, but repeated ("1.234.567") → all thousands
     normalized = cleaned.replace(/[.,]/g, "");
   } else if (commas + dots === 1) {
-    // separador único: decimal, exceto quando isola exatamente 3 dígitos finais (milhar).
+    // single separator: decimal, except when it isolates exactly 3 final digits (thousands).
     const sep = commas ? "," : ".";
     const after = cleaned.slice(cleaned.indexOf(sep) + 1);
     normalized = after.length === 3 ? cleaned.replace(/[.,]/g, "") : cleaned.replace(",", ".");
@@ -69,20 +71,20 @@ function parsePriceUncapped(s: string): number {
   return Number(normalized);
 }
 
-/** Quantidade digitada: inteiro ≥ 1, com teto SHOPPING_MAX_QTY. */
+/** Typed quantity: integer ≥ 1, with ceiling SHOPPING_MAX_QTY. */
 export function parseQty(s: string): number {
   const n = Math.floor(Number(String(s).trim()));
   return Number.isFinite(n) && n >= 1 ? Math.min(n, SHOPPING_MAX_QTY) : 1;
 }
 
-// ── Valor digitado no Financeiro ──────────────────────────────────────────────────────────────
+// --- Amount typed in Finance ---
 //
-// A pessoa digita o valor como fala (#68): "10" é R$ 10,00, "10,5" é R$ 10,50, "1.234,56" é
-// R$ 1.234,56, "12.50" é R$ 12,50. Antes os dígitos entravam pela direita, em centavos, e "10"
-// virava R$ 0,10. A leitura dos separadores é a de `parsePrice` (último separador é o decimal;
-// separador único isolando 3 dígitos é milhar). A moeda é do LIVRO: no iene não há casas decimais.
+// The person types the amount the way they say it (#68): "10" is R$ 10,00, "10,5" is R$ 10,50, "1.234,56" is R$
+// 1.234,56, "12.50" is R$ 12,50. Before, digits entered from the right, in cents, and "10" became R$ 0,10. The
+// separator reading is that of `parsePrice` (the last separator is the decimal; a single separator isolating 3
+// digits is thousands). The currency is the BOOK's: yen has no decimal places.
 
-/** Casas decimais da moeda, segundo o Intl. Iene 0, real 2, dinar 3. Moeda desconhecida → 2. */
+/** Decimal places of the currency, according to Intl. Yen 0, real 2, dinar 3. Unknown currency → 2. */
 export function currencyDigits(locale: string, currency?: string | null): number {
   const cur = currency || SHOPPING_DEFAULT_CURRENCY;
   try {
@@ -105,33 +107,38 @@ function groupAmount(value: number, locale: string, digits: number): string {
   }
 }
 
-/** Teto de um valor do Financeiro, em unidade maior (1 milhão na moeda, como o servidor). */
+/** Ceiling of a Finance amount, in major units (1 million in the currency, like the server). */
 export const FINANCE_MAX_AMOUNT = 1_000_000;
 
 export type AmountInputError = "invalid" | "negative" | "zero" | "too_large";
 
-/** O campo só aceita o que pode compor um valor: dígitos, separadores, espaço e o sinal (que vira erro). */
+/**
+ * The field only accepts what can make up an amount: digits, separators, space and the sign (which becomes an
+ * error).
+ */
 export function cleanAmountInput(raw: string): string {
   return String(raw)
     .replace(/[^\d.,\s-]/g, "")
     .slice(0, 24);
 }
 
-/** O valor digitado, em unidade MAIOR (1.234,56 → 1234.56), arredondado às casas da moeda. Texto
- *  inválido, negativo ou vazio vale 0; quem salva confere antes com `amountInputError`. */
+/**
+ * The typed amount, in MAJOR units (1.234,56 → 1234.56), rounded to the currency's places. Invalid, negative or
+ * empty text is 0; whoever saves checks first with `amountInputError`.
+ */
 export function parseAmountInput(text: string, locale: string, currency?: string | null): number {
   const raw = String(text);
   if (raw.includes("-")) return 0;
   const cleaned = raw.trim().replace(/\s/g, "");
   if (!cleaned || /[^\d.,]/.test(cleaned)) return 0;
   const places = currencyDigits(locale, currency);
-  // Moeda sem casas decimais: todo separador é de milhar.
+  // Currency without decimal places: every separator is thousands.
   const value = places === 0 ? Number(cleaned.replace(/[.,]/g, "")) : parsePriceUncapped(cleaned);
   const factor = 10 ** places;
   return Number.isFinite(value) && value > 0 ? Math.round(value * factor) / factor : 0;
 }
 
-/** Por que o valor não pode ser salvo, ou null. Vazio conta como zero. */
+/** Why the amount cannot be saved, or null. Empty counts as zero. */
 export function amountInputError(
   text: string,
   locale: string,
@@ -147,7 +154,7 @@ export function amountInputError(
   return value > max ? "too_large" : null;
 }
 
-/** Centavos guardados → o texto do campo, agrupado no locale. É o que abre o diálogo de edição. */
+/** Stored cents → the field text, grouped in the locale. It is what opens the edit dialog. */
 export function centsToAmountInput(cents: number, locale: string, currency?: string | null): string {
   const places = currencyDigits(locale, currency);
   return groupAmount(Math.round(cents) / 100, locale, places);

@@ -1,4 +1,4 @@
-// Ferramentas internas do eutimea.
+// eutimea internal tools.
 import { Hono } from "hono";
 import type { AppBindings } from "../env";
 import { getModDashboard } from "../lib/modDashboard";
@@ -20,7 +20,7 @@ modRoutes.get("/dashboard", async (c) => {
   return c.json(await getModDashboard(c.env));
 });
 
-// Conta interna (#74): o mod liga ou desliga por user_id; a mudança fica no log, sem e-mail.
+// Internal account (#74): the mod turns it on or off by user_id; the change goes to the log, without email.
 modRoutes.put("/users/:id/internal", async (c) => {
   let body: { internal?: unknown };
   try {
@@ -50,9 +50,9 @@ modRoutes.get("/suggestions", async (c) => {
   return c.json({ suggestions: rows.results ?? [] });
 });
 
-// Lista de espera do app de celular (worker/routes/waitlist.ts grava; aqui só lê). O painel do
-// mod é o ÚNICO lugar do produto que enxerga esses contatos — é ele que faz a lista existir de
-// verdade em vez de virar dado que só o console do D1 alcança.
+// Waitlist for the phone app (worker/routes/waitlist.ts writes; here it only reads). The mod panel is the ONLY
+// place in the product that sees these contacts: it is what makes the list actually exist instead of becoming data
+// only the D1 console reaches.
 modRoutes.get("/waitlist", async (c) => {
   const rows = await c.env.DB.prepare(
     `SELECT id, email, contact_channel, contact, platform, locale, created_at
@@ -84,7 +84,7 @@ modRoutes.get("/metrics", async (c) => {
   return c.json({ metrics: rows.results ?? [] });
 });
 
-// --- Central de suporte (/mod): fila de chamados, resposta e status ------------------------
+// --- Support center (/mod): ticket queue, reply and status ---
 modRoutes.get("/tickets", async (c) => {
   const statusQuery = c.req.query("status");
   const parsedStatus = statusQuery && statusQuery !== "all" ? supportStatusSchema.safeParse(statusQuery) : null;
@@ -220,7 +220,7 @@ modRoutes.post("/tickets/:id/reply", zValidator("json", modReplySupportTicketSch
         const parsed = JSON.parse(ticket.app_context) as { locale?: unknown };
         if (typeof parsed.locale === "string") contextLocale = parsed.locale;
       } catch {
-        // contexto legado ou texto simples
+        // legacy context or plain text
       }
     }
     const mail = supportTicketReplyEmail(ticket.user_locale ?? contextLocale, {

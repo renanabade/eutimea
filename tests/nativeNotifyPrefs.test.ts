@@ -25,8 +25,8 @@ beforeEach(() => {
   });
 });
 
-describe("notificações só por pedido (#73)", () => {
-  it("conta nova sem permissão cai no padrão novo: só lembretes por item, sem resumo, check-ins, ausência nem ferramentas aposentadas", () => {
+describe("notifications only on request (#73)", () => {
+  it("a new account without permission falls into the new default: only per-item reminders, no digest, check-ins, inactivity or retired tools", () => {
     migrateNotifyPrefs("a", false);
     expect(getNotifyPrefs("a")).toEqual(DEFAULT_NOTIFY_PREFS);
     expect(DEFAULT_NOTIFY_PREFS).toMatchObject({
@@ -39,20 +39,20 @@ describe("notificações só por pedido (#73)", () => {
     });
   });
 
-  it("quem já tinha a permissão segue recebendo o que recebia, inclusive campos que faltavam", () => {
+  it("whoever already had permission keeps receiving what they received, including fields that were missing", () => {
     store.set("eut:notify-prefs:b", JSON.stringify({ rhythm: false }));
     migrateNotifyPrefs("b", true);
     expect(getNotifyPrefs("b")).toEqual({ ...LEGACY_NOTIFY_PREFS, rhythm: false });
-    // Sem nada salvo e com permissão: grava o padrão antigo por extenso.
+    // With nothing saved and with permission: writes the old default out in full.
     migrateNotifyPrefs("c", true);
     expect(JSON.parse(store.get("eut:notify-prefs:c")!)).toEqual(LEGACY_NOTIFY_PREFS);
-    // Roda uma vez só: depois disso a escolha da pessoa vale.
+    // Runs only once: after that the person's choice stands.
     setNotifyPrefs("c", { ...LEGACY_NOTIFY_PREFS, away: false });
     migrateNotifyPrefs("c", true);
     expect(getNotifyPrefs("c").away).toBe(false);
   });
 
-  it("aceitar a oferta liga só o lembrete diário e não mexe no que a pessoa já escolheu", () => {
+  it("accepting the offer turns on only the daily reminder and does not touch what the person already chose", () => {
     enableDailyReminderOnly("d");
     expect(getNotifyPrefs("d")).toEqual({ ...DEFAULT_NOTIFY_PREFS, rhythm: true });
     setNotifyPrefs("e", { ...LEGACY_NOTIFY_PREFS, rhythm: false });

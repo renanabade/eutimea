@@ -53,10 +53,10 @@ export function ThemePicker({
                 </span>
               )}
             </span>
-            {/* O selo é informação sobre um estado EXCEPCIONAL, não uma etiqueta de catálogo.
-                "Premium" só faz sentido em cima do que esta conta não pode usar — quem paga via
-                o mesmo selo em tudo e ele lia como cadeado (achado em tela, 2026-09-03). "Seu
-                para sempre" é a outra exceção, e continua verdadeira mesmo sem plano. */}
+            {/* The badge is information about an EXCEPTIONAL state, not a catalog tag. "Premium" only makes sense
+               on what this account cannot use: paying users saw the same badge on everything and it read as a
+               lock (seen on screen, 2026-09-03). "Yours forever" is the other exception, and it stays true even
+               without a plan. */}
             {legado && <span className={gallery.badge}>{t("settings.theme.badge.yours")}</span>}
             {!liberado && <span className={gallery.badge}>{t("settings.theme.badge.premium")}</span>}
           </button>

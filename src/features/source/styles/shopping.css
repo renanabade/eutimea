@@ -1,4 +1,4 @@
-/* shopping: estilos com dono explícito; hooks de tema preservados. */
+/* shopping: styles with an explicit owner; theme hooks preserved. */
 
 :where(.page):where(:global([data-source-type="shopping"])) :global(.src-shop) {
   display: flex;

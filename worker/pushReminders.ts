@@ -1,5 +1,5 @@
-// Lembrete diário por web push (#73). Roda no cron de 10 minutos: quem tem o horário dentro da
-// janela que acabou de passar, no fuso da conta e num dos dias do hábito, recebe UM aviso por dia.
+// Daily reminder by web push (#73). Runs in the 10-minute cron: whoever has their time within the window that just
+// passed, in the account's time zone and on one of the habit's days, gets ONE notification per day.
 import type { Env } from "./env";
 import { instantToZonedWall } from "../shared/zonedTime";
 import { isValidTimeZone } from "../shared/region";
@@ -9,7 +9,7 @@ import { recordProductMetric } from "./lib/productMetrics";
 const WINDOW_MINUTES = 10;
 const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 
-/** O lembrete deste dia cai na janela (agora - 10 min, agora]? */
+/** Does this day's reminder fall within the window (now - 10 min, now]? */
 export function reminderDue(
   input: { remind_at: string; dow: number[]; last_sent_day: string | null },
   now: Date,
@@ -51,7 +51,7 @@ export async function runPushReminders(env: Env, now = new Date()): Promise<numb
     }
     const day = reminderDue({ remind_at: row.remind_at, dow, last_sent_day: row.last_sent_day }, now, timeZone);
     if (!day) continue;
-    // Marca o dia antes de enviar: duas rodadas sobrepostas nunca mandam dois avisos.
+    // Marks the day before sending: two overlapping runs never send two notifications.
     const claimed = await env.DB.prepare(
       "UPDATE push_daily_reminders SET last_sent_day=?2 WHERE user_id=?1 AND (last_sent_day IS NULL OR last_sent_day<>?2)",
     )

@@ -88,7 +88,7 @@
   font-size: 1rem;
   line-height: 1.7;
 }
-/* A fala da pessoa fica num balão à direita; a do Assistente é texto corrido, como nos chats de referência. */
+/* The person's speech sits in a bubble on the right; the Assistant's is running text, as in the reference chats. */
 .user {
   align-self: flex-end;
   max-width: min(85%, 36rem);
@@ -504,7 +504,7 @@
   }
 }
 
-/* Espera tranquila: o que ele entendeu, a fase atual, a contagem real e o aviso de que dá para sair. */
+/* Calm waiting: what it understood, the current phase, the real count and the notice that you can leave. */
 .wait {
   display: grid;
   gap: 0.35rem;

@@ -1,14 +1,14 @@
-// tests/financeMes.test.ts — a matemática do MÊS, compartilhada e sem React.
+// tests/financeMes.test.ts: the math of the MONTH, shared and without React.
 //
-// O saldo de uma conta é somado no SQL (tests/finance.test.ts prova aquilo, contra o banco). Aqui
-// mora a outra metade: os quatro números do topo da tela e a barra de "onde o dinheiro foi", que
-// saem das linhas do mês que a tela já recebeu.
+// An account's balance is summed in SQL (tests/finance.test.ts proves that against the database). Here lives the
+// other half: the four numbers at the top of the screen and the "where the money went" bar, which come from the
+// month's rows the screen already received.
 //
-// A REGRA QUE ESTE ARQUIVO EXISTE PRA SEGURAR: transferência não é gasto nem receita. A compra no
-// crédito já contou como gasto no dia em que aconteceu — se pagar a fatura contar de novo, o mês
-// mostra o dobro do que a pessoa gastou. É um erro que ninguém percebe olhando o código (as três
-// somas parecem iguais) e que a pessoa percebe na hora, porque dinheiro é o número que ela
-// confere. Por isso ele tem teste próprio em vez de confiar na leitura do diff.
+// THE RULE THIS FILE EXISTS TO HOLD: a transfer is neither spending nor income. The credit purchase already counted
+// as spending on the day it happened; if paying the statement counts again, the month shows double what the person
+// spent. It is an error nobody notices by looking at the code (the three sums look alike) and that the person
+// notices immediately, because money is the number they check. That is why it has its own test instead of relying
+// on reading the diff.
 
 import { describe, expect, it } from "vitest";
 import { isoMais, mesMais, proximaOcorrencia, resumirMes } from "../shared/finance/calculations";
@@ -71,13 +71,13 @@ const assinatura = (over: Partial<Subscription> = {}): Subscription => ({
 
 const HOJE = "2026-09-10";
 
-describe("Financeiro · o resumo do mês", () => {
-  it("TRANSFERÊNCIA não entra em entrou nem em saiu", () => {
+describe("Finance · the month summary", () => {
+  it("a TRANSFER does not enter money in or money out", () => {
     const r = resumirMes(
       [
         tx({ kind: "income", amount_cents: 4200_00, category: "salary" }),
         tx({ kind: "expense", amount_cents: 180_00 }),
-        // pagar a fatura do cartão: move dinheiro de lugar, não gasta de novo
+        // paying the card statement: moves money from one place to another, does not spend again
         tx({ kind: "transfer", amount_cents: 1020_00, dest_account_id: "a2", category: null }),
       ],
       [conta({ balance_cents: 3000_00 })],
@@ -86,17 +86,17 @@ describe("Financeiro · o resumo do mês", () => {
     );
     expect(r.entrou, "transferência virou receita").toBe(4200_00);
     expect(r.gastou, "transferência virou gasto — o mês conta o mesmo dinheiro duas vezes").toBe(180_00);
-    // e ela também não aparece em "onde o dinheiro foi"
+    // and it does not show up in "where the money went" either
     expect(r.porCategoria.map((f) => f.category)).toEqual(["food"]);
   });
 
-  it("o disponível soma contas e IGNORA cartão e conta arquivada", () => {
+  it("available sums accounts and IGNORES cards and archived accounts", () => {
     const r = resumirMes(
       [],
       [
         conta({ id: "a1", balance_cents: 2481_00 }),
         conta({ id: "a2", kind: "savings", balance_cents: 5819_00 }),
-        // limite de crédito não é dinheiro que a pessoa tem
+        // credit limit is not money the person has
         conta({ id: "a3", kind: "card", balance_cents: null, invoice_cents: 1284_00, limit_cents: 6000_00 }),
         conta({ id: "a4", balance_cents: 900_00, archived: true }),
       ],
@@ -106,10 +106,10 @@ describe("Financeiro · o resumo do mês", () => {
     expect(r.disponivel).toBe(2481_00 + 5819_00);
   });
 
-  it("as próximas cobranças são 30 dias — nem o passado, nem o mês que vem inteiro", () => {
+  it("upcoming charges are 30 days: neither the past nor the whole of next month", () => {
     const r = resumirMes(
       [
-        // recorrente que volta dentro da janela
+        // recurring charge that returns within the window
         tx({
           kind: "expense",
           amount_cents: 1400_00,
@@ -117,7 +117,7 @@ describe("Financeiro · o resumo do mês", () => {
           repeat_next: "2026-10-01",
           category: "home",
         }),
-        // recorrente que só volta depois da janela
+        // recurring charge that only returns after the window
         tx({
           kind: "expense",
           amount_cents: 999_00,
@@ -128,9 +128,9 @@ describe("Financeiro · o resumo do mês", () => {
       ],
       [conta()],
       [
-        assinatura({ amount_cents: 21_90, next_charge: "2026-09-15" }), // entra
-        assinatura({ amount_cents: 14_90, next_charge: "2026-09-05" }), // já passou
-        assinatura({ amount_cents: 99_00, next_charge: "2026-11-02" }), // longe demais
+        assinatura({ amount_cents: 21_90, next_charge: "2026-09-15" }), // included
+        assinatura({ amount_cents: 14_90, next_charge: "2026-09-05" }), // already passed
+        assinatura({ amount_cents: 99_00, next_charge: "2026-11-02" }), // too far
         assinatura({ amount_cents: 50_00, next_charge: "2026-09-16", active: false }), // cancelada
       ],
       HOJE,
@@ -139,7 +139,7 @@ describe("Financeiro · o resumo do mês", () => {
     expect(r.proximasPorMoeda).toEqual({ BRL: 21_90 + 1400_00 });
   });
 
-  it("mantém próximas cobranças separadas quando as assinaturas têm moedas diferentes", () => {
+  it("keeps upcoming charges separate when subscriptions have different currencies", () => {
     const r = resumirMes(
       [],
       [conta()],
@@ -154,7 +154,7 @@ describe("Financeiro · o resumo do mês", () => {
     expect(r.proximas).toBe(1000);
   });
 
-  it("separa cobrança, pagamento parcial e restante no mês selecionado", () => {
+  it("separates charged, partial payment and remaining in the selected month", () => {
     const aluguel = assinatura({
       id: "aluguel",
       charge_kind: "bill",
@@ -179,7 +179,7 @@ describe("Financeiro · o resumo do mês", () => {
     expect(r.gastou).toBe(190_00);
   });
 
-  it("confirma cobrança sem conta nem gasto e preserva o histórico após avançar o vencimento", () => {
+  it("confirms a charge with no account or expense and preserves the history after the due date advances", () => {
     const assinaturaPaga = assinatura({
       amount_cents: 300_00,
       next_charge: "2026-10-20",
@@ -191,7 +191,7 @@ describe("Financeiro · o resumo do mês", () => {
     expect(outubro).toMatchObject({ cobrado: 300_00, pago: 0, restante: 300_00, gastou: 0 });
   });
 
-  it("desconta confirmação parcial sem criar movimentação", () => {
+  it("deducts a partial confirmation without creating a transaction", () => {
     const r = resumirMes(
       [],
       [],
@@ -209,7 +209,7 @@ describe("Financeiro · o resumo do mês", () => {
     expect(r).toMatchObject({ cobrado: 300_00, pago: 100_00, restante: 200_00, gastou: 0 });
   });
 
-  it("aceita a assinatura do cache anterior à coluna de pagamentos", () => {
+  it("accepts the subscription from the cache that predates the payments column", () => {
     const legado = {
       ...assinatura({ amount_cents: 90_00, next_charge: "2026-09-20" }),
       paid_charges: undefined,
@@ -221,7 +221,7 @@ describe("Financeiro · o resumo do mês", () => {
     });
   });
 
-  it("usa o mês selecionado em vez de uma janela móvel de trinta dias", () => {
+  it("uses the selected month instead of a rolling thirty-day window", () => {
     const setembro = resumirMes(
       [],
       [conta()],
@@ -237,7 +237,7 @@ describe("Financeiro · o resumo do mês", () => {
     expect(setembro.restante).toBe(100_00);
   });
 
-  it("a barra compara categorias entre si, e a maior é a régua — não há meta", () => {
+  it("the bar compares categories with each other, and the largest is the scale: there is no goal", () => {
     const r = resumirMes(
       [
         tx({ amount_cents: 1400_00, category: "home" }),
@@ -259,23 +259,23 @@ describe("Financeiro · o resumo do mês", () => {
   });
 });
 
-describe("Financeiro · datas sem fuso", () => {
-  it("somar dias não escorrega de dia", () => {
+describe("Finance · dates without time zone", () => {
+  it("adding days does not slip a day", () => {
     expect(isoMais("2026-09-10", 30)).toBe("2026-10-10");
     expect(isoMais("2026-12-31", 1)).toBe("2027-01-01");
-    // ano bissexto: 2028 tem 29 de fevereiro
+    // leap year: 2028 has a February 29
     expect(isoMais("2028-02-28", 1)).toBe("2028-02-29");
   });
 
-  it("andar de mês vira o ano nos dois sentidos", () => {
+  it("moving months rolls the year in both directions", () => {
     expect(mesMais("2026-12", 1)).toBe("2027-01");
     expect(mesMais("2026-01", -1)).toBe("2025-12");
     expect(mesMais("2026-09", 12)).toBe("2027-09");
   });
 
-  it("a recorrência do dia 31 cai no último dia do mês curto, e não vaza pro seguinte", () => {
-    // Um aluguel do dia 31 em janeiro não pode virar 3 de março: a data que a tela mostraria
-    // estaria num mês que a pessoa não escolheu.
+  it("the recurrence on the 31st falls on the last day of a short month, and does not spill into the next", () => {
+    // A rent on the 31st in January must not become March 3rd: the date the screen would show would be in a month
+    // the person did not choose.
     expect(proximaOcorrencia("2026-01-31", "monthly")).toBe("2026-02-28");
     expect(proximaOcorrencia("2026-03-31", "monthly")).toBe("2026-04-30");
     expect(proximaOcorrencia("2026-09-03", "monthly")).toBe("2026-10-03");

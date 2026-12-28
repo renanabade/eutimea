@@ -1,12 +1,12 @@
-// worker/lib/calendarSubscriptions.ts — calendário assinado por link iCal (#75).
+// worker/lib/calendarSubscriptions.ts: calendar subscribed by iCal link (#75).
 //
-// A assinatura é um calendário comum (`sources.type='calendar'`) com uma linha em
-// `calendar_subscriptions`. Enquanto ela existe, a fonte é somente leitura (sourceAccess.subscribed)
-// e só este módulo escreve nos eventos dela: cada busca espelha o feed, regravando só o que mudou
-// (hash por evento, chave pelo UID) e apagando o que sumiu da origem.
+// The subscription is an ordinary calendar (`sources.type='calendar'`) with a row in `calendar_subscriptions`.
+// While it exists, the source is read-only (sourceAccess.subscribed) and only this module writes to its events:
+// each fetch mirrors the feed, rewriting only what changed (hash per event, keyed by UID) and deleting what
+// disappeared from the origin.
 //
-// O link é segredo: fica cifrado com CALENDAR_LINK_KEK e nunca sai em resposta, log ou erro. A
-// interface só vê `url_label` (host e final do endereço).
+// The link is secret: it is stored encrypted with CALENDAR_LINK_KEK and never leaves in a response, log or error.
+// The interface only sees `url_label` (host and end of the address).
 
 import type { Env } from "../env";
 import { LIMITS } from "../../shared/limits";
@@ -43,7 +43,7 @@ export interface SubscriptionStatus {
   refresh_minutes: number;
 }
 
-/** O que a interface pode mostrar do link: host e os 4 últimos caracteres. */
+/** What the interface may show of the link: the host and the last 4 characters. */
 export function linkLabel(url: string): string {
   const parsed = new URL(url);
   const tail = `${parsed.pathname}${parsed.search}`.replace(/\/+$/, "");
@@ -71,7 +71,7 @@ export async function subscriptionLimit(env: Env, userId: string): Promise<{ lim
 type EventRow = { id: string; payload_json: string | null };
 type Mirror = { written: number; removed: number; unsupported: number; truncated: boolean };
 
-/** Fora da janela do espelho (1 ano atrás a 2 anos à frente), contando séries que continuam. */
+/** Outside the mirror window (1 year back to 2 years ahead), counting series that continue. */
 function outsideWindow(event: ParsedIcsEvent, today: string): boolean {
   if (event.date > addIsoDays(today, 730)) return true;
   if (event.date >= addIsoDays(today, -365)) return false;
@@ -80,7 +80,10 @@ function outsideWindow(event: ParsedIcsEvent, today: string): boolean {
   return !!until && until < addIsoDays(today, -365);
 }
 
-/** Espelha o feed na fonte: regrava o que mudou, cria o novo, apaga o que sumiu da origem. */
+/**
+ * Mirrors the feed into the source: rewrites what changed, creates the new, deletes what disappeared from the
+ * origin.
+ */
 export async function mirrorFeed(
   env: Env,
   userId: string,
@@ -101,7 +104,7 @@ export async function mirrorFeed(
       if (event.issues.includes("invalid_start")) unsupported++;
       continue;
     }
-    // Regra de repetição que o produto ainda não representa: fica a 1ª ocorrência, contada.
+    // A repeat rule the product cannot represent yet: the 1st occurrence is kept, and counted.
     if (event.issues.includes("unsupported_recurrence") || event.issues.includes("multi_day")) unsupported++;
     const normalized = { ...event, remind_days: null };
     const hash = await sha256(
@@ -134,16 +137,16 @@ export async function mirrorFeed(
     try {
       payload = JSON.parse(row.payload_json ?? "{}");
     } catch {
-      /* linha sem payload legível sai no espelho */
+      /* a row without a readable payload is removed by the mirror */
     }
     if (payload.ics_uid && !byUid.has(payload.ics_uid))
       byUid.set(payload.ics_uid, { id: row.id, hash: payload.ics_hash ?? null });
     else orphans.push(row.id);
   }
 
-  // Mudou na origem: a linha sai e volta com o MESMO id (a cifra amarra o id). Tudo vai em lotes
-  // por json_each: um feed de 2000 eventos não pode virar milhares de comandos, porque o D1 tem
-  // teto de consultas por invocação.
+  // Changed at the origin: the row is removed and comes back with the SAME id (the encryption binds the id).
+  // Everything goes in batches via json_each: a 2000-event feed cannot turn into thousands of statements, because
+  // D1 has a query cap per invocation.
   const replaced: string[] = [];
   const eventRows: Record<string, unknown>[] = [];
   const exceptionRows: Record<string, unknown>[] = [];
@@ -332,8 +335,10 @@ type SubscriptionRow = {
   refresh_minutes: number;
 };
 
-/** Busca e espelha uma assinatura. `force` é o "Atualizar agora": ignora o horário marcado e o
- *  cabeçalho condicional, mas não o lease (duas buscas da mesma fonte nunca correm juntas). */
+/**
+ * Fetches and mirrors a subscription. `force` is "Refresh now": it ignores the scheduled time and the conditional
+ * header, but not the lease (two fetches of the same source never run together).
+ */
 export async function refreshSubscription(
   env: Env,
   sourceId: string,
@@ -360,7 +365,7 @@ export async function refreshSubscription(
       .bind(sourceId, new Date().toISOString(), lease, ...values)
       .run();
   const fail = async (error: string) => {
-    // Mesma ideia do Google: espaça as tentativas em falha, sem passar de um dia.
+    // Same idea as Google: spaces out attempts on failure, without exceeding one day.
     const backoff = Math.min(MAX_REFRESH_MINUTES, row.refresh_minutes * 2 ** Math.min(row.failure_count, 5));
     await finish("last_error=?4, failure_count=failure_count+1, next_attempt_at=?5", error, minutesFromNow(backoff));
     return { ok: false as const, error };
@@ -400,13 +405,13 @@ export async function refreshSubscription(
     );
     return { ok: true, changed: !!mirror && mirror.written + mirror.removed > 0 };
   } catch (error) {
-    // Erro interno não carrega o link: só o nome do erro vai para o log e para o status.
+    // The internal error does not carry the link: only the error name goes to the log and the status.
     console.error("calendar_subscription_failed", error instanceof Error ? error.name : "unknown");
     return await fail("link_unreachable");
   }
 }
 
-/** Cron de 10 em 10 minutos: as assinaturas vencidas, em lote pequeno por rodada. */
+/** Cron every 10 minutes: the due subscriptions, in a small batch per run. */
 export async function runDueSubscriptions(env: Env): Promise<void> {
   if (!calendarSubscriptionsConfigured(env)) return;
   const due = await env.DB.prepare(

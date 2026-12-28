@@ -39,12 +39,12 @@ function regionCode(preferences: TemporalPreferences): string {
   return (preferences.region ?? "").toUpperCase();
 }
 
-/** Conta no Brasil, com ordem automática: data numérica dd/mm/aaaa, não o mês por extenso. */
+/** Account in Brazil with automatic order: numeric date dd/mm/yyyy, not the month spelled out. */
 export function brazilianNumeric(preferences: TemporalPreferences): boolean {
   return (preferences.date_format ?? "auto") === "auto" && regionCode(preferences) === "BR";
 }
 
-/** Como a pessoa digita uma data. `native` deixa o controle do navegador. */
+/** How the person types a date. `native` leaves it to the browser control. */
 export function accountDateEntry(preferences: TemporalPreferences): "DMY" | "MDY" | "native" {
   if (brazilianNumeric(preferences) || preferences.date_format === "DMY") return "DMY";
   if (preferences.date_format === "MDY") return "MDY";
@@ -75,7 +75,7 @@ export function formatCalendarDay(date: Date, language: string, preferences: Tem
   return new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long" }).format(date);
 }
 
-/** Cabeçalho compacto do Hoje: mesma ordem regional da Agenda, sem duplicar sua lógica. */
+/** Compact Today header: same regional order as Calendar, without duplicating its logic. */
 export function formatTodayDate(date: Date, language: string, preferences: TemporalPreferences): string {
   const locale = localeFor(language, preferences.region);
   const weekday = new Intl.DateTimeFormat(locale, { weekday: "long" }).format(date).split(/[-\s]/)[0]!;
@@ -100,7 +100,7 @@ export function formatCalendarShort(date: Date, language: string, preferences: T
   return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }).format(date);
 }
 
-/** Data curta em listas e frases: o ano só aparece quando não é o de hoje ("05/01", "5 Jan 2027"). */
+/** Short date in lists and sentences: the year only shows when it is not today's ("05/01", "5 Jan 2027"). */
 export function formatDayMonth(
   date: Date,
   language: string,
@@ -119,7 +119,7 @@ export function formatDayMonth(
   }).format(date);
 }
 
-/** Dia próximo, quando o dia da semana ajuda e o ano é óbvio: "qui., 31/12", "Thu, Dec 31". */
+/** Nearby day, when the weekday helps and the year is obvious: "qui., 31/12", "Thu, Dec 31". */
 export function formatUpcomingDay(date: Date, language: string, preferences: TemporalPreferences): string {
   const weekday = new Intl.DateTimeFormat(localeFor(language, preferences.region), { weekday: "short" }).format(date);
   return `${weekday}, ${formatDayMonth(date, language, preferences, date)}`;
@@ -149,10 +149,10 @@ export function formatClock(value: string, language: string, preferences: Tempor
 }
 
 /**
- * Faixa de horário. Quando o fim é MENOR que o início, o evento atravessa a meia-noite e o fim
- * ganha um "⁺¹": sem essa marca, "23:00–00:30" se lê como um evento de vinte e duas horas e meia
- * indo pra trás, e a pessoa não tem como saber que o fim é amanhã. É o único ponto do app onde
- * uma faixa de horário é montada, então marcar aqui cobre calendário, Hoje e os diálogos.
+ * Time range. When the end is EARLIER than the start, the event crosses midnight and the end gets a "⁺¹": without
+ * this mark, "23:00–00:30" reads as a twenty-two and a half hour event going backwards, and the person has no way
+ * to know the end is tomorrow. This is the only place in the app where a time range is assembled, so marking here
+ * covers calendar, Today and dialogs.
  */
 export function formatClockRange(
   start: string | null | undefined,

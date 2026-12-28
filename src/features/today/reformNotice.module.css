@@ -1,4 +1,4 @@
-/* reformNotice.module.css — o aviso da reforma: janela no Hoje, cartão fixo nos Ajustes. */
+/* reformNotice.module.css: the redesign notice: window on Today, fixed card in Settings. */
 .notice {
   display: grid;
   gap: 0.45rem;
@@ -65,7 +65,7 @@
   overflow-y: auto;
   border: 1px solid var(--material-border, var(--divider));
   border-radius: var(--radius-card);
-  /* Fundo opaco: a superfície translúcida do tema escuro deixaria a tela de trás legível. */
+  /* Opaque background: the translucent surface of the dark theme would leave the screen behind readable. */
   background: var(--surface-solid, var(--bg));
   color: var(--text);
   font-family: var(--font-body);

@@ -1,5 +1,5 @@
-// src/app/router.tsx — TanStack Router code-based (sem passo de geração de rotas).
-// Layouts aninhados casam com Today / Áreas / NOW / Settings (ARCHITECTURE §6).
+// src/app/router.tsx: code-based TanStack Router (no route generation step). Nested layouts match Today / Areas /
+// NOW / Settings (ARCHITECTURE §6).
 
 import { FounderBanner } from "@/features/founder/FounderBanner";
 import {
@@ -50,8 +50,8 @@ function openWidgetDestination(target: WidgetDestination) {
   else void router.navigate({ to: target.to });
 }
 
-// Áreas abre a própria réplica só quando a tela monta, e até lá mostravam
-// "Carregando…" esperando a rede. Abri-las logo depois da primeira pintura deixa a tela pronta.
+// Areas opens its own replica only when the screen mounts, and until then they showed "Loading…" waiting for the
+// network. Opening them right after first paint leaves the screen ready.
 function WarmReplicas() {
   const [warm, setWarm] = useState(false);
   useEffect(() => {
@@ -87,17 +87,17 @@ function RootLayout() {
     ["/", "/rhythm", "/tasks", "/calendar", "/areas"].includes(path) || path.startsWith("/source/");
   const localRouteBlocked = localSession && isKnownPrivatePath(path) && !localRouteAvailable;
   const logout = useLogout();
-  // tema Premium sem direito (plano acabou) → cai pro padrão e Ajustes explica
+  // Premium theme without entitlement (plan ended) → falls back to the default and Settings explains
   useThemeAccessGuard();
   return (
     <div className="eut-app">
       {auth.data?.id && <NavigationHistoryScope ownerId={auth.data.id} />}
-      {/* pular pro conteúdo: invisível até o foco (teclado); mira o <main> abaixo (a11y). */}
+      {/* skip to content: invisible until focused (keyboard); targets the <main> below (a11y). */}
       <a href="#eut-main" className="eut-skip-link">
         {t("common.skipToContent")}
       </a>
-      {/* Atmosfera é propriedade do shell: temas podem contribuir via --atmosphere, mas a camada
-          canônica não depende de inline style e continua visível sob os materiais. */}
+      {/* Atmosphere belongs to the shell: themes may contribute via --atmosphere, but the canonical layer does
+         not depend on inline style and stays visible under the materials. */}
       <div className="eut-atmo" aria-hidden="true" />
       {!localSession && <GoogleCalendarAutoSync />}
       {!localSession && <WarmReplicas />}
@@ -185,7 +185,7 @@ const areasRoute = createRoute({
   component: lazyRouteComponent(() => importWithRetry(() => import("@/features/areas/AreasPage")), "AreasPage"),
 });
 
-// página de UMA área (hub → botão → cá; "uncategorized" = órfãs)
+// page of ONE area (hub → button → here; "uncategorized" = orphans)
 const areaRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/areas/$categoryId",
@@ -205,7 +205,7 @@ const nowRoute = createRoute({
 const settingsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/settings",
-  // Retorno do Checkout da Stripe (Ajustes → Plano lê ?checkout= ao montar).
+  // Return from Stripe Checkout (Settings → Plan reads ?checkout= on mount).
   validateSearch: (search: Record<string, unknown>): { checkout?: "success" | "cancel" } =>
     search.checkout === "success" || search.checkout === "cancel" ? { checkout: search.checkout } : {},
   component: lazyRouteComponent(
@@ -229,13 +229,13 @@ const tasksRoute = createRoute({
 const historyRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/history",
-  // O Histórico passou a morar no Progresso (reforma de 2026-11).
+  // History now lives in Progress (2026-11 redesign).
   beforeLoad: () => {
     throw redirect({ to: "/statistics", hash: "progress-history", replace: true });
   },
 });
-// Ferramentas que saíram na reforma de 2026-11 (shared/retiredTools.ts): os caminhos continuam
-// registrados para links antigos e favoritos, e caem no Hoje. Os dados ficam no banco.
+// Tools removed in the 2026-11 redesign (shared/retiredTools.ts): the paths stay registered for old links and
+// bookmarks, and fall back to Today. The data stays in the database.
 const retiredRoute = (path: "/finance" | "/writing" | "/reading") =>
   createRoute({
     getParentRoute: () => rootRoute,
@@ -251,7 +251,7 @@ const retiredRoute = (path: "/finance" | "/writing" | "/reading") =>
 const financeRoute = retiredRoute("/finance");
 const writingRoute = retiredRoute("/writing");
 const readingRoute = retiredRoute("/reading");
-// /scott era a rotina de exemplo da conta-mascote (removida em 2026-09-19). Link antigo cai no Hoje.
+// /scott was the sample routine of the mascot account (removed on 2026-09-19). An old link falls back to Today.
 const scottRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/scott",
@@ -264,8 +264,8 @@ const modRoute = createRoute({
   path: "/mod",
   component: lazyRouteComponent(() => importWithRetry(() => import("@/features/mod/ModPage")), "ModPage"),
 });
-// O Assistente saiu na reforma de 2026-11. Checkouts antigos da Stripe ainda voltam para cá:
-// o retorno vai para o Plano em Ajustes, que confirma a compra.
+// The Assistant was removed in the 2026-11 redesign. Old Stripe checkouts still return here: the return goes to
+// Plan in Settings, which confirms the purchase.
 const assistantRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/assistant",
@@ -280,7 +280,7 @@ const assistantRoute = createRoute({
   },
 });
 
-// alias amigável (teste 20-usuários: bookmark/refresh em /agenda dava Not Found)
+// friendly alias (bookmark/refresh on /agenda gave Not Found)
 const agendaAliasRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/agenda",
@@ -289,10 +289,9 @@ const agendaAliasRoute = createRoute({
   },
 });
 
-// as rotas nasceram em português (/escrever, /historico) enquanto o resto já era inglês
-// (/calendar, /settings, /tasks) — mistureba na URL. Renomeadas pra /writing e /history;
-// os caminhos antigos viram alias (mesmo padrão do /agenda acima), pra bookmark de quem
-// já usa em produção continuar funcionando.
+// the routes were born in Portuguese (/escrever, /historico) while the rest was already English (/calendar,
+// /settings, /tasks): a mix in the URL. Renamed to /writing and /history; the old paths become aliases (same
+// pattern as /agenda above), so bookmarks of people already using it in production keep working.
 const escreverAliasRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/escrever",
@@ -308,7 +307,7 @@ const historicoAliasRoute = createRoute({
   },
 });
 
-// Telas que saíram do produto (publicação ICS) ou que moram em Áreas (Listas e Compras).
+// Screens that left the product (ICS publishing) or that live in Areas (Lists and Shopping).
 const redirectRoute = (path: string, to: "/calendar" | "/areas") =>
   createRoute({
     getParentRoute: () => rootRoute,

@@ -1,23 +1,23 @@
 #!/usr/bin/env node
-// scripts/test-d1.mjs — roda a suíte contra o D1 de VERDADE (Miniflare/workerd).
+// scripts/test-d1.mjs: runs the suite against REAL D1 (Miniflare/workerd).
 //
-// O harness normalmente usa SQLite em processo, porque cada query pelo Miniflare custa ~56ms de
-// transporte entre processos. `tests/d1Conformance.test.ts` prova que os dois se comportam igual —
-// mas prova comparando um conjunto de casos, não o app inteiro. Então mudança de persistência,
-// acesso ou sincronização roda também aqui, no arquivo afetado; a suíte inteira roda aqui toda
-// semana no CI (job `d1` de .github/workflows/ci.yml).
+// The harness normally uses in-process SQLite, because each query through Miniflare costs ~56ms of
+// inter-process transport. `tests/d1Conformance.test.ts` proves the two behave the same, but it
+// proves it by comparing a set of cases, not the whole app. So changes to persistence,
+// access or sync also run here, on the affected file; the whole suite runs here every
+// week in CI (job `d1` in .github/workflows/ci.yml).
 //
-// Existe como script Node, e não como `EUT_TEST_D1=miniflare vitest run` no package.json, porque
-// prefixo de variável de ambiente não funciona no `cmd.exe` do Windows — e o autor alterna entre
-// Windows e Linux. `process.env` num lançador funciona nos três sistemas.
+// It exists as a Node script, and not as `EUT_TEST_D1=miniflare vitest run` in package.json, because
+// environment variable prefixes do not work in Windows `cmd.exe`, and development alternates between
+// Windows and Linux. `process.env` in a launcher works on all three systems.
 //
-//   npm run test:d1                          # suíte inteira no D1 real
-//   npm run test:d1 -- tests/finance.test.ts # um arquivo
-//   npm run test:d1 -- -t "concorrência"     # por nome
+//   npm run test:d1 # whole suite on real D1
+//   npm run test:d1 -- tests/finance.test.ts # one file
+//   npm run test:d1 -- -t "concurrency" # by name
 //
-// Concorrência é limitada de propósito: cada arquivo sobe seu próprio workerd, e acima de poucos
-// processos simultâneos esta máquina fechava o transporte do D1 ("other side closed"), gerando
-// dezenas de falsos 500. Melhor demorar do que produzir vermelho que não é defeito.
+// Concurrency is limited on purpose: each file starts its own workerd, and above a few simultaneous
+// processes this machine closed the D1 transport ("other side closed"), producing
+// dozens of false 500s. Better to be slow than to produce failures that are not defects.
 
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";

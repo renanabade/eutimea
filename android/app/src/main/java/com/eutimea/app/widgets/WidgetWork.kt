@@ -127,8 +127,8 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
                 changed = WidgetStore.setStreak(context, account, rhythm.sourceId, streak) || changed
             }
         }
-        // Compromissos: o widget do Calendário segue a agenda sem o app aberto (só os calendários
-        // que o app já mandou mostrar; o texto vem decifrado pelo servidor, como no app).
+        // Appointments: the Calendar widget keeps up with the agenda without the app open (only the calendars
+        // the app has already set to show; the text arrives decrypted by the server, as in the app).
         WidgetStore.eventQuery(context)?.let { (from, to, _) ->
             fetchAgenda(cookie, from, to)?.let { occurrences ->
                 changed = WidgetStore.setEvents(context, account, occurrences) || changed

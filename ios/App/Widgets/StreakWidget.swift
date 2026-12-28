@@ -1,7 +1,7 @@
 import SwiftUI
 import WidgetKit
 
-/// Sequência: the account streak in one glance, as on Android (StreakWidget.kt). The whole widget
+/// Streak: the account streak in one glance, as on Android (StreakWidget.kt). The whole widget
 /// changes mood with the day (Caminho 1): deep ink charcoal with an ember flame once today counted,
 /// quiet while there is time, terracotta ember from 18h and deep crimson from 21h while a streak is
 /// at stake. The 21h turn in `EutimeaProvider.turns` redraws it on time.

@@ -1,10 +1,10 @@
-// tests/todayPriorities.test.ts — prioridades do dia (shared/todayPriorities.ts, CONTRACTS §18).
+// tests/todayPriorities.test.ts: priorities of the day (shared/todayPriorities.ts, CONTRACTS §18).
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { makeHarness, type Harness } from "./helpers/worker";
 import { sourceKey } from "../shared/keys";
 
-describe("prioridades do dia", () => {
+describe("priorities of the day", () => {
   let h: Harness;
   beforeAll(async () => {
     h = await makeHarness();
@@ -34,7 +34,7 @@ describe("prioridades do dia", () => {
   const get = async (token: string, date: string) =>
     (await h.request(token, "GET", `/api/today-priorities?date=${date}`)).json;
 
-  it("guarda até 3 chaves por dia, sem concluir nada, e a escolha mais nova vence", async () => {
+  it("keeps up to 3 keys per day, completing nothing, and the newest choice wins", async () => {
     const user = await h.createUser("Pessoa sintética");
     const [a, b, c, d] = [await task(user.id), await task(user.id), await task(user.id), await task(user.id)];
     expect(await get(user.token, "2026-11-04")).toEqual({ date: "2026-11-04", keys: [], client_updated_at: 0 });
@@ -47,7 +47,7 @@ describe("prioridades do dia", () => {
       400,
     );
     expect((await put(user.token, { date: "2026-11-04", keys: [a, a], client_updated_at: 300 })).status).toBe(400);
-    // Uma escolha antiga que chega depois (fila offline de outro aparelho) não desfaz a nova.
+    // An old choice that arrives later (offline queue from another device) does not undo the new one.
     expect((await put(user.token, { date: "2026-11-04", keys: [d], client_updated_at: 100 })).json).toMatchObject({
       keys: [a, b, c],
       client_updated_at: 200,
@@ -62,7 +62,7 @@ describe("prioridades do dia", () => {
     ).toBe(0);
   });
 
-  it("não aceita item de outra conta e não mostra as escolhas de uma conta para a outra", async () => {
+  it("does not accept another account's item and does not show one account's choices to another", async () => {
     const owner = await h.createUser("Pessoa sintética");
     const other = await h.createUser("Outra pessoa");
     const key = await task(owner.id);

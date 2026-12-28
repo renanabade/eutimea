@@ -122,7 +122,7 @@
   }
 }
 
-/* Semestres: um período por vez; o escolhido fica marcado. */
+/* Terms: one at a time; the chosen one is marked. */
 .viewToggle {
   margin-left: auto;
 }
@@ -228,7 +228,7 @@
 .periodDelete {
   margin-right: auto;
 }
-/* Celular estreito: o período desce inteiro para a segunda linha, e editar e apagar ficam juntos. */
+/* Narrow phone: the term drops entirely to the second line, and edit and delete stay together. */
 @media (max-width: 22rem) {
   .periodSelect {
     order: 1;

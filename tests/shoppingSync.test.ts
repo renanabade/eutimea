@@ -3,9 +3,9 @@ import { makeHarness, type Harness, type TestUser } from "./helpers/worker";
 import { randomUUID } from "node:crypto";
 import { sourceKey } from "../shared/keys";
 
-describe("protocolo offline de Compras", () => {
+describe("Shopping offline protocol", () => {
   let h: Harness, user: TestUser;
-  it("preserva preço/quantidade, usa conclusão por identidade e é idempotente", async () => {
+  it("preserves price/quantity, uses completion by identity and is idempotent", async () => {
     h = await makeHarness();
     user = await h.createUser("Shopping sync");
     const source = (

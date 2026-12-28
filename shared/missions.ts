@@ -1,15 +1,15 @@
-// shared/missions.ts — MISSÕES DIÁRIAS (ARCHITECTURE.md §13), no formato das missões diárias do
-// Duolingo. Núcleo puro: quem diz que dia é hoje e o que a conta tem é o chamador.
+// shared/missions.ts: DAILY MISSIONS (ARCHITECTURE.md §13), in the format of Duolingo's daily
+// missions. Pure core: the caller says what day it is today and what the account has.
 //
-// A regra, inteira:
+// The whole rule:
 //
-//   • Três missões por dia. A primeira é sempre "ganhe 30 XP hoje"; as outras duas saem das
-//     ferramentas que a pessoa usa, sorteadas de forma fixa por conta e dia (mesmo dia, mesmas
-//     missões em qualquer aparelho).
-//   • As missões do dia ficam gravadas na primeira leitura: mexer nas ferramentas não as troca.
-//   • Missão concluída fica concluída depois que o dia passa. No mesmo dia, desmarcar o que a
-//     cumpriu a desfaz (senão marcar e desmarcar rendia XP sem fazer nada).
-//   • Cada missão vale 10 XP; as três no mesmo dia, mais 20.
+//   • Three missions per day. The first is always "earn 30 XP today"; the other two come from the
+//     tools the person uses, drawn in a fixed way per account and day (same day, same
+//     missions on any device).
+//   • The day's missions are persisted on the first read: changing tools does not swap them.
+//   • A completed mission stays completed once the day passes. On the same day, unchecking what
+//     fulfilled it undoes it (otherwise checking and unchecking would yield XP for doing nothing).
+//   • Each mission is worth 10 XP; all three on the same day, 20 more.
 
 export type MissionKind = "xp" | "rhythm_count" | "rhythm_full" | "task" | "reading" | "workout" | "early";
 
@@ -17,11 +17,11 @@ export const MISSIONS_PER_DAY = 3;
 export const MISSION_XP_TARGET = 30;
 export const MISSION_REWARD_XP = 10;
 export const MISSION_ALL_BONUS_XP = 20;
-/** Hora local (exclusiva) até a qual a missão "cedo" conta. */
+/** Local hour (exclusive) up to which the "early" mission counts. */
 export const MISSION_EARLY_HOUR = 12;
 
 export interface MissionContext {
-  /** Práticas do Ritmo programadas para hoje (0 sem Ritmo). */
+  /** Rhythm practices scheduled for today (0 without a Rhythm). */
   rhythmToday: number;
   hasTasks: boolean;
   hasReading: boolean;
@@ -33,7 +33,7 @@ export interface Mission {
   target: number;
 }
 
-/** Hash pequeno e estável (FNV-1a) para o sorteio do dia. */
+/** Small stable hash (FNV-1a) for the day's draw. */
 function hash(text: string): number {
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) {
@@ -43,7 +43,7 @@ function hash(text: string): number {
   return h;
 }
 
-/** As missões possíveis para esta conta hoje, sem a de XP. */
+/** The possible missions for this account today, excluding the XP one. */
 export function eligibleMissions(context: MissionContext): Mission[] {
   const pool: Mission[] = [];
   if (context.rhythmToday >= 1) pool.push({ kind: "rhythm_count", target: Math.min(3, context.rhythmToday) });
@@ -55,7 +55,7 @@ export function eligibleMissions(context: MissionContext): Mission[] {
   return pool;
 }
 
-/** As três missões do dia: XP primeiro, depois duas do conjunto possível, em ordem fixa por dia. */
+/** The day's three missions: XP first, then two from the possible set, in a fixed order per day. */
 export function pickMissions(userId: string, day: string, context: MissionContext): Mission[] {
   const pool = eligibleMissions(context)
     .map((mission) => ({ mission, order: hash(`${userId}|${day}|${mission.kind}`) }))
@@ -64,7 +64,7 @@ export function pickMissions(userId: string, day: string, context: MissionContex
   return [{ kind: "xp", target: MISSION_XP_TARGET }, ...pool.slice(0, MISSIONS_PER_DAY - 1)];
 }
 
-/** O que já aconteceu hoje, para medir o progresso de cada missão. */
+/** What has already happened today, to measure each mission's progress. */
 export interface MissionProgressInput {
   xpToday: number;
   rhythmDoneToday: number;
@@ -72,7 +72,7 @@ export interface MissionProgressInput {
   tasksDoneToday: number;
   readToday: boolean;
   workoutToday: boolean;
-  /** Pelo menos uma marca planejada antes de MISSION_EARLY_HOUR (hora local). */
+  /** At least one planned check before MISSION_EARLY_HOUR (local time). */
   earlyToday: boolean;
 }
 
@@ -95,7 +95,7 @@ export function missionProgress(kind: MissionKind, input: MissionProgressInput):
   }
 }
 
-/** XP que as missões concluídas rendem: 10 cada, mais 20 nos dias com as três. */
+/** XP that completed missions yield: 10 each, plus 20 on days with all three. */
 export function missionsXp(doneByDay: ReadonlyMap<string, number>): number {
   let total = 0;
   for (const done of doneByDay.values()) {

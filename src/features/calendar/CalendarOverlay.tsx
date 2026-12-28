@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useModalA11y } from "@/lib/useModalA11y";
 import styles from "./calendar.module.css";
 
-/** Camada temporária do calendário. `sheet` a ancora embaixo, como folha que sobe (celular). */
+/** Temporary calendar layer. `sheet` anchors it at the bottom, as a sheet that slides up (mobile). */
 export function CalendarOverlay({
   title,
   children,

@@ -9,8 +9,8 @@ afterAll(async () => {
   await h.dispose();
 });
 
-describe("calendários múltiplos", () => {
-  it("cria calendários independentes e mantém os eventos no source_id correto", async () => {
+describe("multiple calendars", () => {
+  it("creates independent calendars and keeps the events in the correct source_id", async () => {
     const user = await h.createUser("Duas agendas");
     const personal = await h.request(user.token, "POST", "/api/sources", {
       type: "calendar",
@@ -57,7 +57,7 @@ describe("calendários múltiplos", () => {
     expect(workEvents.json.occurrences.map((item: { title: string }) => item.title)).toEqual(["Reunião"]);
   });
 
-  it("apagar um calendário limpa seus eventos sem tocar nos demais", async () => {
+  it("deleting a calendar clears its events without touching the others", async () => {
     const user = await h.createUser("Limpeza de agenda");
     const first = await h.request(user.token, "POST", "/api/sources", { type: "calendar", title: "Antigo" });
     const second = await h.request(user.token, "POST", "/api/sources", { type: "calendar", title: "Fica" });
@@ -86,7 +86,7 @@ describe("calendários múltiplos", () => {
     expect(secondCount?.n).toBe(1);
   });
 
-  it("guarda local e liga uma lista de tarefas sem criar estado paralelo", async () => {
+  it("stores location and links a task list without creating parallel state", async () => {
     const user = await h.createUser("Evento com contexto");
     const stranger = await h.createUser("Outra conta");
     const calendar = await h.request(user.token, "POST", "/api/sources", { type: "calendar", title: "Agenda" });

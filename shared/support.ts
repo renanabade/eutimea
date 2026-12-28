@@ -1,4 +1,4 @@
-// shared/support.ts — contratos compartilhados da central de suporte (frontend + Worker).
+// shared/support.ts: shared contracts of the support center (frontend + Worker).
 
 import { z } from "zod";
 import { SUPPORT_MESSAGE_MAX, SUPPORT_MESSAGE_MIN, SUPPORT_SUBJECT_MAX, SUPPORT_SUBJECT_MIN } from "./limits";

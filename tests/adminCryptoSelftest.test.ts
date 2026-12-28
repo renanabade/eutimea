@@ -1,14 +1,14 @@
-// tests/adminCryptoSelftest.test.ts — POST /admin/crypto/selftest (docs/ENCRYPTION.md, passo 11
-// da sequência de cutover: "self-test criptográfico: encrypt → decrypt → compara", rodado DEPOIS
-// da KEK estar no ar (passo 10) e ANTES de ativar (passo 12, ponto de não retorno).
+// tests/adminCryptoSelftest.test.ts: POST /admin/crypto/selftest (docs/ENCRYPTION.md, step 11 of the cutover
+// sequence: "cryptographic self-test: encrypt → decrypt → compare", run AFTER the KEK is live (step 10) and BEFORE
+// activating (step 12, point of no return).
 //
-// Cobre exatamente o que o briefing pede como teste obrigatório:
-//   • com KEK presente devolve ok e o fingerprint é ESTÁVEL entre chamadas (mesma KEK → mesmo
-//     fingerprint, sempre — é o que permite comparar com a cópia de recuperação no passo 4);
-//   • sem KEK falha claramente (422 content_kek_missing, nunca 200 mentindo que deu certo);
-//   • sem o segredo de admin é recusado (403, mesma proteção das rotas irmãs);
-//   • não grava nada no banco — nem em content_keys (a DEK é efêmera) nem em nenhuma tabela de
-//     usuário (a rota não recebe user_id nenhum).
+// Covers exactly what the brief requires as a mandatory test:
+//   • with the KEK present it returns ok and the fingerprint is STABLE across calls (same KEK → same fingerprint,
+//     always: that is what allows comparing with the recovery copy in step 4);
+//   • without a KEK it fails clearly (422 content_kek_missing, never a 200 lying that it worked);
+//   • without the admin secret it is refused (403, same protection as the sibling routes);
+//   • writes nothing to the database, neither to content_keys (the DEK is ephemeral) nor to any user table (the
+//     route receives no user_id at all).
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { randomBytes } from "node:crypto";
@@ -17,12 +17,11 @@ import { makeHarness, type Harness } from "./helpers/worker";
 const KEK = randomBytes(32).toString("base64");
 const ADMIN_SECRET = `segredo-de-teste-${randomBytes(8).toString("hex")}`;
 
-// mesmo cuidado de tests/cryptoState.test.ts: o limitador de tentativas (worker/middleware/
-// ratelimit.ts) conta por IP em memória, module-level — um IP sintético por describe evita que
-// as suítes estourem o teto de 10/5min umas nas outras.
+// same care as tests/cryptoState.test.ts: the attempt limiter (worker/middleware/ratelimit.ts) counts per IP in
+// module-level memory. One synthetic IP per describe keeps suites from blowing the 10/5min ceiling on each other.
 const adminHeaders = (secret: string, ip: string) => ({ "x-crypto-admin-secret": secret, "CF-Connecting-IP": ip });
 
-describe("self-test criptográfico · sem o segredo de admin", () => {
+describe("cryptographic self-test · without the admin secret", () => {
   let h: Harness;
   beforeAll(async () => {
     h = await makeHarness({ CONTENT_KEK: KEK, CRYPTO_ADMIN_SECRET: ADMIN_SECRET });
@@ -31,14 +30,14 @@ describe("self-test criptográfico · sem o segredo de admin", () => {
     await h.dispose();
   });
 
-  it("sem header nenhum é recusado", async () => {
+  it("with no header at all it is refused", async () => {
     const res = await h.request(null, "POST", "/api/admin/crypto/selftest", undefined, {
       "CF-Connecting-IP": "10.1.0.1",
     });
     expect(res.status).toBe(403);
   });
 
-  it("com segredo ERRADO é recusado", async () => {
+  it("with a WRONG secret it is refused", async () => {
     const res = await h.request(
       null,
       "POST",
@@ -50,16 +49,16 @@ describe("self-test criptográfico · sem o segredo de admin", () => {
   });
 });
 
-describe("self-test criptográfico · KEK ausente", () => {
+describe("cryptographic self-test · KEK missing", () => {
   let h: Harness;
   beforeAll(async () => {
-    h = await makeHarness({ CRYPTO_ADMIN_SECRET: ADMIN_SECRET }); // sem CONTENT_KEK
+    h = await makeHarness({ CRYPTO_ADMIN_SECRET: ADMIN_SECRET }); // without CONTENT_KEK
   });
   afterAll(async () => {
     await h.dispose();
   });
 
-  it("falha claramente: 422 content_kek_missing, nunca 200 fingindo sucesso", async () => {
+  it("fails clearly: 422 content_kek_missing, never a 200 faking success", async () => {
     const res = await h.request(
       null,
       "POST",
@@ -75,7 +74,7 @@ describe("self-test criptográfico · KEK ausente", () => {
   });
 });
 
-describe("self-test criptográfico · KEK presente e válida", () => {
+describe("cryptographic self-test · KEK present and valid", () => {
   let h: Harness;
   beforeAll(async () => {
     h = await makeHarness({ CONTENT_KEK: KEK, CRYPTO_ADMIN_SECRET: ADMIN_SECRET });
@@ -84,7 +83,7 @@ describe("self-test criptográfico · KEK presente e válida", () => {
     await h.dispose();
   });
 
-  it("devolve ok=true com todos os checks passando", async () => {
+  it("returns ok=true with all checks passing", async () => {
     const res = await h.request(
       null,
       "POST",
@@ -100,15 +99,15 @@ describe("self-test criptográfico · KEK presente e válida", () => {
       dek_roundtrip: true,
       field_roundtrip: true,
       aad_isolation: true,
-      // null e não false: este harness não configura chave de RESGATE
-      // (migrations/0045_kek_rescue.sql), e "não tem" é diferente de "tem e está errada". O
-      // round-trip completo do resgate vive em tests/kekResgate.test.ts, com par de verdade.
+      // null and not false: this harness configures no RESCUE key (migrations/0045_kek_rescue.sql), and "does not
+      // have" differs from "has it and it is wrong". The full rescue round-trip lives in tests/kekRescue.test.ts,
+      // with a real key pair.
       rescue_ok: null,
     });
     expect(res.json.rescue_fingerprint).toBeNull();
   });
 
-  it("devolve o estado atual da cifra ('off' antes de ativar)", async () => {
+  it("returns the current encryption state ('off' before activating)", async () => {
     const res = await h.request(
       null,
       "POST",
@@ -119,7 +118,7 @@ describe("self-test criptográfico · KEK presente e válida", () => {
     expect(res.json.state).toBe("off");
   });
 
-  it("o fingerprint é ESTÁVEL entre chamadas (mesma KEK → mesmo fingerprint sempre)", async () => {
+  it("the fingerprint is STABLE across calls (same KEK → same fingerprint always)", async () => {
     const a = await h.request(
       null,
       "POST",
@@ -139,7 +138,7 @@ describe("self-test criptográfico · KEK presente e válida", () => {
     expect(a.json.kek_fingerprint).toBe(b.json.kek_fingerprint);
   });
 
-  it("KEKs diferentes têm fingerprints diferentes (não é um valor fixo/burro)", async () => {
+  it("different KEKs have different fingerprints (not a fixed/dumb value)", async () => {
     const otherKek = randomBytes(32).toString("base64");
     const h2 = await makeHarness({ CONTENT_KEK: otherKek, CRYPTO_ADMIN_SECRET: ADMIN_SECRET });
     try {
@@ -163,26 +162,26 @@ describe("self-test criptográfico · KEK presente e válida", () => {
     }
   });
 
-  it("não grava nada no banco: nem content_keys, nem nenhuma linha nova em tabela nenhuma", async () => {
+  it("writes nothing to the database: neither content_keys nor any new row in any table", async () => {
     const before = await h.db.prepare("SELECT COUNT(*) AS n FROM content_keys").first<{ n: number }>();
     await h.request(null, "POST", "/api/admin/crypto/selftest", undefined, adminHeaders(ADMIN_SECRET, "10.1.0.3"));
     const after = await h.db.prepare("SELECT COUNT(*) AS n FROM content_keys").first<{ n: number }>();
     expect(after!.n).toBe(before!.n);
   });
 
-  it("não muda o estado da cifra — chamar o selftest não é chamar /activate", async () => {
+  it("does not change the encryption state: calling the selftest is not calling /activate", async () => {
     await h.request(null, "POST", "/api/admin/crypto/selftest", undefined, adminHeaders(ADMIN_SECRET, "10.1.0.3"));
     const state = await h.db.prepare("SELECT state FROM app_crypto_state WHERE id = 1").first<{ state: string }>();
     expect(state?.state ?? "off").toBe("off");
   });
 });
 
-describe("self-test criptográfico · KEK malformada (tamanho errado)", () => {
+describe("cryptographic self-test · malformed KEK (wrong size)", () => {
   let h: Harness;
   beforeAll(async () => {
-    // 16 bytes em vez de 32 — base64 válido e uma chave AES-128-GCM tecnicamente importável, mas
-    // é o tamanho ERRADO pra CONTENT_KEK (docs/ENCRYPTION.md pede 32 bytes). Prova que a
-    // checagem de tamanho é estrita, não só "importKey não reclamou".
+    // 16 bytes instead of 32: valid base64 and a technically importable AES-128-GCM key, but it is the WRONG size
+    // for CONTENT_KEK (docs/ENCRYPTION.md requires 32 bytes). Proves the size check is strict, not just "importKey
+    // did not complain".
     const shortKek = randomBytes(16).toString("base64");
     h = await makeHarness({ CONTENT_KEK: shortKek, CRYPTO_ADMIN_SECRET: ADMIN_SECRET });
   });
@@ -190,7 +189,7 @@ describe("self-test criptográfico · KEK malformada (tamanho errado)", () => {
     await h.dispose();
   });
 
-  it("falha claramente: 422 content_kek_invalid", async () => {
+  it("fails clearly: 422 content_kek_invalid", async () => {
     const res = await h.request(
       null,
       "POST",
@@ -204,7 +203,7 @@ describe("self-test criptográfico · KEK malformada (tamanho errado)", () => {
   });
 });
 
-describe("self-test criptográfico · KEK com base64 quebrado", () => {
+describe("cryptographic self-test · KEK with broken base64", () => {
   let h: Harness;
   beforeAll(async () => {
     h = await makeHarness({ CONTENT_KEK: "isto não é base64 válido!!!", CRYPTO_ADMIN_SECRET: ADMIN_SECRET });
@@ -213,7 +212,7 @@ describe("self-test criptográfico · KEK com base64 quebrado", () => {
     await h.dispose();
   });
 
-  it("falha claramente: 422 content_kek_invalid, nunca 200", async () => {
+  it("fails clearly: 422 content_kek_invalid, never 200", async () => {
     const res = await h.request(
       null,
       "POST",

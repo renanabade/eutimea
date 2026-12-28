@@ -132,7 +132,7 @@ struct TaskLine: View {
     }
 }
 
-// MARK: - Calendário
+// MARK: - Calendar
 
 /// Small: the next event, the time large. Medium: what comes next, by the clock. Large: the month,
 /// a dot on days with events; tapping a day swaps the list below.

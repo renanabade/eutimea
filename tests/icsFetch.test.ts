@@ -1,9 +1,8 @@
-// tests/icsFetch.test.ts — POST /agenda/ics/fetch: trazer do link público do iCloud.
+// tests/icsFetch.test.ts: POST /agenda/ics/fetch, bringing in an iCloud public link.
 //
-// É a ÚNICA rota do produto em que o servidor sai buscando um endereço escolhido pelo usuário.
-// O que se prova aqui não é só "funciona": é que o cerco segura — host de fora nem chega a virar
-// requisição, redirecionamento não reabre a porta fechada, e corpo que não é calendário não vira
-// importação.
+// It is the ONLY route in the product where the server goes out to fetch an address chosen by the user. What is
+// proven here is not just "it works": it is that the fence holds. An outside host does not even become a request, a
+// redirect does not reopen the closed door, and a body that is not a calendar does not become an import.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeHarness } from "./helpers/worker";
@@ -28,8 +27,10 @@ const ICS = [
 
 const LINK = "webcal://p52-calendars.icloud.com/published/2/ABC123";
 
-/** Intercepta o iCloud e o DNS; o resto segue para a rede real (o Miniflare usa fetch). O espião
- *  registra só as idas ao calendário, não as consultas de DNS. */
+/**
+ * Intercepts iCloud and DNS; the rest goes to the real network (Miniflare uses fetch). The spy records only the
+ * trips to the calendar, not the DNS queries.
+ */
 function stubIcloud(handler: (url: string) => Response) {
   const real = globalThis.fetch;
   const spy = vi.fn(async (url: string) => handler(url));
@@ -50,13 +51,15 @@ async function calendarSource(h: Awaited<ReturnType<typeof makeHarness>>, token:
   return source.json.source.id as string;
 }
 
-/** O teto por minuto é por IP e o contador vive no isolate — sem um IP próprio, um teste gastaria
- *  a cota do seguinte. Cada caso fala de um endereço diferente, como usuários diferentes falariam. */
+/**
+ * The per-minute cap is per IP and the counter lives in the isolate. Without its own IP, one test would spend the
+ * next one's quota. Each case speaks from a different address, as different users would.
+ */
 let ipCounter = 0;
 const fromOwnIp = () => ({ "CF-Connecting-IP": `203.0.113.${++ipCounter}` });
 
-describe("trazer calendário pelo link público", () => {
-  it("lê o link do iCloud e devolve o mesmo preview do arquivo, sem gravar nada", async () => {
+describe("bring in a calendar by public link", () => {
+  it("reads the iCloud link and returns the same preview as the file, without saving anything", async () => {
     const h = await makeHarness();
     try {
       const user = await h.createUser("Ana");
@@ -72,13 +75,13 @@ describe("trazer calendário pelo link público", () => {
       );
 
       expect(result.status).toBe(200);
-      // webcal:// vira https:// antes de sair — é o mesmo endereço, com o esquema que a rede fala.
+      // webcal:// becomes https:// before going out: it is the same address, with the scheme the network speaks.
       expect(spy.mock.calls[0]![0]).toBe("https://p52-calendars.icloud.com/published/2/ABC123");
       expect(result.json.name).toBe("Casa");
       expect(result.json.events).toHaveLength(1);
       expect(result.json.events[0].title).toBe("Dentista");
       expect(result.json.events[0].state).toBe("ready");
-      // o `content` volta junto porque o import relê o mesmo texto — sem segunda ida à rede
+      // the `content` comes back along because import rereads the same text, without a second network trip
       expect(result.json.content).toContain("BEGIN:VCALENDAR");
 
       const saved = await h.db
@@ -91,7 +94,7 @@ describe("trazer calendário pelo link público", () => {
     }
   });
 
-  it("o que o preview mostrou é o que o import grava", async () => {
+  it("what the preview showed is what the import saves", async () => {
     const h = await makeHarness();
     try {
       const user = await h.createUser("Ana");
@@ -124,7 +127,7 @@ describe("trazer calendário pelo link público", () => {
     }
   });
 
-  it("host interno nem vira requisição", async () => {
+  it("an internal host does not even become a request", async () => {
     const h = await makeHarness();
     try {
       const user = await h.createUser("Ana");
@@ -150,11 +153,11 @@ describe("trazer calendário pelo link público", () => {
     }
   });
 
-  // O `content-length` é declarado por QUEM RESPONDE, então não serve de teto sozinho: sem o
-  // cabeçalho (ou com um mentiroso), a leitura antiga trazia o corpo INTEIRO para a memória e só
-  // então comparava com o limite. Aqui o corpo chega em pedaços, sem cabeçalho nenhum, e a leitura
-  // tem que desistir no caminho — não depois de engolir tudo.
-  it("corpo grande demais para no meio, mesmo sem content-length", async () => {
+  // `content-length` is declared by WHOEVER ANSWERS, so it cannot serve as a cap on its own: without the header (or
+  // with a lying one), the old read brought the WHOLE body into memory and only then compared it to the limit. Here
+  // the body arrives in pieces, with no header at all, and the read has to give up along the way, not after
+  // swallowing everything.
+  it("a body that is too large stops midway, even without content-length", async () => {
     const h = await makeHarness();
     try {
       const user = await h.createUser("Ana");
@@ -166,7 +169,7 @@ describe("trazer calendário pelo link público", () => {
         return new Response(
           new ReadableStream({
             pull(controller) {
-              // 4 MB no total — o dobro do teto. Se a leitura não desistir, ela lê tudo.
+              // 4 MB in total, double the cap. If the read does not give up, it reads everything.
               if (entregue >= 4_000_000) {
                 controller.close();
                 return;
@@ -189,14 +192,14 @@ describe("trazer calendário pelo link público", () => {
 
       expect(result.status).toBe(400);
       expect(result.json.error).toBe("link_too_large");
-      // desistiu no caminho: nunca chegou a puxar os 4 MB inteiros
+      // gave up along the way: it never got to pull the whole 4 MB
       expect(entregue).toBeLessThan(4_000_000);
     } finally {
       await h.dispose();
     }
   });
 
-  it("redirecionamento não reabre a porta que o crivo fechou", async () => {
+  it("a redirect does not reopen the door the filter closed", async () => {
     const h = await makeHarness();
     try {
       const user = await h.createUser("Ana");
@@ -220,7 +223,7 @@ describe("trazer calendário pelo link público", () => {
     }
   });
 
-  it("segue o redirecionamento quando ele continua dentro do iCloud", async () => {
+  it("follows the redirect when it stays inside iCloud", async () => {
     const h = await makeHarness();
     try {
       const user = await h.createUser("Ana");
@@ -250,7 +253,7 @@ describe("trazer calendário pelo link público", () => {
     }
   });
 
-  it("calendário fechado vira recado de 'não está público', não erro de rede", async () => {
+  it("a closed calendar becomes a 'not public' message, not a network error", async () => {
     const h = await makeHarness();
     try {
       const user = await h.createUser("Ana");
@@ -272,32 +275,35 @@ describe("trazer calendário pelo link público", () => {
     }
   });
 
-  // O iCloud responde 400 (não 404) para um id publicado que não existe — link torto, truncado
-  // no copiar/colar ou já desligado. É a falha mais comum e é PERMANENTE: não pode cair no
-  // recado de "tente de novo em instantes", que põe a pessoa num laço sem saída.
-  it.each([400, 404, 410])("link que não existe mais (%i) manda conferir o endereço, não repetir", async (status) => {
-    const h = await makeHarness();
-    try {
-      const user = await h.createUser("Ana");
-      const sourceId = await calendarSource(h, user.token);
-      stubIcloud(() => new Response("nope", { status }));
+  // iCloud answers 400 (not 404) for a published id that does not exist: a broken link, truncated in copy/paste or
+  // already turned off. It is the most common failure and it is PERMANENT: it cannot fall into the "try again in a
+  // moment" message, which puts the person in a loop with no way out.
+  it.each([400, 404, 410])(
+    "a link that no longer exists (%i) says to check the address, not to retry",
+    async (status) => {
+      const h = await makeHarness();
+      try {
+        const user = await h.createUser("Ana");
+        const sourceId = await calendarSource(h, user.token);
+        stubIcloud(() => new Response("nope", { status }));
 
-      const result = await h.request(
-        user.token,
-        "POST",
-        "/api/agenda/ics/fetch",
-        { source_id: sourceId, url: LINK },
-        fromOwnIp(),
-      );
+        const result = await h.request(
+          user.token,
+          "POST",
+          "/api/agenda/ics/fetch",
+          { source_id: sourceId, url: LINK },
+          fromOwnIp(),
+        );
 
-      expect(result.status).toBe(400);
-      expect(result.json.error).toBe("link_not_found");
-    } finally {
-      await h.dispose();
-    }
-  });
+        expect(result.status).toBe(400);
+        expect(result.json.error).toBe("link_not_found");
+      } finally {
+        await h.dispose();
+      }
+    },
+  );
 
-  it("problema passageiro do outro lado (5xx) continua sendo 'tente de novo'", async () => {
+  it("a passing problem on the other side (5xx) is still 'try again'", async () => {
     const h = await makeHarness();
     try {
       const user = await h.createUser("Ana");
@@ -319,7 +325,7 @@ describe("trazer calendário pelo link público", () => {
     }
   });
 
-  it("página HTML no lugar do calendário não vira importação", async () => {
+  it("an HTML page in place of the calendar does not become an import", async () => {
     const h = await makeHarness();
     try {
       const user = await h.createUser("Ana");
@@ -346,7 +352,7 @@ describe("trazer calendário pelo link público", () => {
     }
   });
 
-  it("para de buscar depois de muitas tentativas seguidas do mesmo lugar", async () => {
+  it("stops fetching after many consecutive attempts from the same place", async () => {
     const h = await makeHarness();
     try {
       const user = await h.createUser("Ana");
@@ -364,14 +370,14 @@ describe("trazer calendário pelo link público", () => {
 
       expect(codes.filter((code) => code === 200)).toHaveLength(6);
       expect(codes.slice(6)).toEqual([429, 429]);
-      // o que o limite segura é a IDA À REDE, não só a resposta
+      // what the limit holds back is the TRIP TO THE NETWORK, not just the response
       expect(spy).toHaveBeenCalledTimes(6);
     } finally {
       await h.dispose();
     }
   });
 
-  it("não busca nada para agenda que não é da pessoa (§9)", async () => {
+  it("fetches nothing for a calendar that is not the person's (§9)", async () => {
     const h = await makeHarness();
     try {
       const dona = await h.createUser("Ana");

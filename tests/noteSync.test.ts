@@ -2,9 +2,9 @@ import { afterAll, describe, expect, it } from "vitest";
 import { makeHarness, type Harness } from "./helpers/worker";
 import { randomUUID } from "node:crypto";
 
-describe("protocolo offline de Nota simples", () => {
+describe("simple Note offline protocol", () => {
   let h: Harness;
-  it("preserva texto, retry e conflito recuperável sem compartilhar o Caderno", async () => {
+  it("preserves text, retry and recoverable conflict without sharing the Notebook", async () => {
     h = await makeHarness();
     const user = await h.createUser("Note sync");
     const created = await h.request(user.token, "POST", "/api/sources", { type: "note", title: "Nota", config: {} });

@@ -33,7 +33,7 @@ export function rotuloDia(iso: string, hoje: string, locale: string, t: (k: stri
   );
 }
 
-/** "nov." / "mar. de 2027": o ano só aparece quando não é o do mês aberto ou o atual. */
+/** "nov." / "mar. de 2027": the year only appears when it is not that of the open month or the current one. */
 export function rotuloMesCurto(mes: string, locale: string, referencia = new Date().toISOString().slice(0, 4)): string {
   const [y, m] = mes.split("-").map(Number);
   const opcoes: Intl.DateTimeFormatOptions =

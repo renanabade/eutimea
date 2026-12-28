@@ -18,7 +18,7 @@ export function NativeForgot({ onBack }: { onBack: () => void }) {
   const [step, setStep] = useState<Step>("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
-  // Envelope da chave mestra (só contas com cifra de ponta a ponta): abre com o código de recuperação.
+  // Master key envelope (end-to-end encrypted accounts only): opens with the recovery code.
   const [wrappedRc, setWrappedRc] = useState<string | null>(null);
   const [password, setPassword] = useState("");
   const [recovery, setRecovery] = useState("");

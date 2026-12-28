@@ -1,8 +1,10 @@
 import { isoDate } from "@shared/occurrence";
 import { isoDayInTimeZone } from "@/lib/useToday";
 
-/** Dia local (YYYY-MM-DD) em que a conta foi criada: antes dele nada estava previsto, então a
- *  revisão de semanas não conta esses dias como práticas perdidas. Vazio quando desconhecido. */
+/**
+ * Local day (YYYY-MM-DD) the account was created: nothing was scheduled before it, so the week review does not
+ * count those days as missed practices. Empty when unknown.
+ */
 export function accountStartDay(createdAt: string | null | undefined, timeZone?: string): string {
   if (!createdAt) return "";
   const instant = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(createdAt) ? createdAt : createdAt.replace(" ", "T") + "Z");
@@ -10,8 +12,10 @@ export function accountStartDay(createdAt: string | null | undefined, timeZone?:
   return timeZone ? isoDayInTimeZone(instant, timeZone) : isoDate(instant);
 }
 
-/** Um dia da grade do Ritmo aceita marca: nem futuro, nem de antes de a conta existir (no fuso da
- *  conta). O servidor recusa os dois; a grade nem oferece. */
+/**
+ * A day in the Rhythm grid accepts a check: neither future nor before the account existed (in the account's time
+ * zone). The server refuses both; the grid does not even offer it.
+ */
 export function rhythmDayMarkable(day: string, today: string, accountStart: string): boolean {
   return day <= today && (!accountStart || day >= accountStart);
 }

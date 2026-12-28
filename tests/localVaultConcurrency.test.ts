@@ -32,7 +32,7 @@ const vaults: Record<string, (namespace: string) => Promise<Vault>> = {
   writing: openWritingVault,
 } as never;
 
-it.each(Object.keys(vaults))("duas abas abrindo o cofre %s pela primeira vez usam a mesma chave", async (name) => {
+it.each(Object.keys(vaults))("two tabs opening vault %s for the first time use the same key", async (name) => {
   const namespace = `concurrent-${name}-${crypto.randomUUID()}`;
   const [first, second] = await Promise.all([vaults[name](namespace), vaults[name](namespace)]);
   const sealed = await first.encrypt({ text: "sintético" }, "docs", "a");

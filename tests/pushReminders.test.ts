@@ -23,16 +23,16 @@ async function vapid() {
 }
 const FCM = "https://fcm.googleapis.com/fcm/send/abc123";
 
-describe("lembrete diário por web push (#73)", () => {
-  it("só aceita endereço de serviço de push conhecido", () => {
+describe("daily reminder by web push (#73)", () => {
+  it("only accepts an address of a known push service", () => {
     expect(isPushEndpoint(FCM)).toBe(true);
     expect(isPushEndpoint("https://web.push.apple.com/QAbc")).toBe(true);
     expect(isPushEndpoint("https://evil.example/push")).toBe(false);
     expect(isPushEndpoint("http://fcm.googleapis.com/x")).toBe(false);
   });
 
-  it("vence só na janela de 10 minutos, nos dias do hábito e uma vez por dia, no fuso da conta", () => {
-    const now = new Date("2026-11-02T23:05:00Z"); // segunda, 20:05 em São Paulo
+  it("due only within the 10-minute window, on the habit's days and once a day, in the account's time zone", () => {
+    const now = new Date("2026-11-02T23:05:00Z"); // Monday, 20:05 in São Paulo
     const zone = "America/Sao_Paulo";
     expect(reminderDue({ remind_at: "20:00", dow: [], last_sent_day: null }, now, zone)).toBe("2026-11-02");
     expect(reminderDue({ remind_at: "20:00", dow: [1], last_sent_day: null }, now, zone)).toBe("2026-11-02");
@@ -42,7 +42,7 @@ describe("lembrete diário por web push (#73)", () => {
     expect(reminderDue({ remind_at: "20:00", dow: [], last_sent_day: "2026-11-02" }, now, zone)).toBeNull();
   });
 
-  it("sem chaves não oferece nada; com chaves grava, envia sem conteúdo uma vez e apaga a inscrição expirada", async () => {
+  it("without keys offers nothing; with keys saves, sends once with no content and deletes the expired subscription", async () => {
     h = await makeHarness();
     const user = await h.createUser();
     expect((await h.request(user.token, "GET", "/api/push/key")).json).toEqual({ key: null });
@@ -88,13 +88,13 @@ describe("lembrete diário por web push (#73)", () => {
     const headers = calls[0]!.init.headers as Record<string, string>;
     expect(headers.Authorization).toMatch(/^vapid t=[\w-]+\.[\w-]+\.[\w-]+, k=/);
     expect(calls[0]!.init.body).toBeUndefined();
-    // A expirada sai; a segunda rodada no mesmo dia não manda de novo.
+    // The expired one is removed; the second run on the same day does not send again.
     expect(
       (await h.db.prepare("SELECT endpoint FROM push_subscriptions WHERE user_id=?1").bind(owner.id).all()).results,
     ).toEqual([{ endpoint: FCM }]);
     expect(await runPushReminders(env, new Date("2026-11-02T23:08:00Z"))).toBe(0);
 
-    // Outra conta não desliga a inscrição de ninguém; desligar a última apaga o horário.
+    // Another account does not turn off anyone's subscription; turning off the last one erases the schedule.
     await h.request(other.token, "DELETE", "/api/push/subscribe", { endpoint: FCM });
     expect(
       (await h.db

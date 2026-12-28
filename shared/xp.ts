@@ -1,19 +1,20 @@
-// shared/xp.ts — XP E NÍVEL DA CONTA (ARCHITECTURE.md §13). Núcleo puro: recebe os créditos da
-// sequência (streak_marks, uma linha por marca) e os dias com o Ritmo completo, devolve XP e nível.
+// shared/xp.ts: ACCOUNT XP AND LEVEL (ARCHITECTURE.md §13). Pure core: receives the streak credits (streak_marks,
+// one row per check) and the days with the Rhythm complete, returns XP and level.
 //
-// A regra, inteira:
+// The whole rule:
 //
-//   • O XP vem dos mesmos créditos da sequência: o que estava planejado vale mais.
-//       prática do Ritmo 10 · sessão de treino 15 · série de treino 2 · tarefa, item da Rotina,
-//       atividade de Estudos, item de lista ou livro planejados 5.
-//   • O que nasceu e foi marcado no mesmo dia vale 1, até 5 por dia: criar e marcar não vira atalho.
-//   • Cada dia com o Ritmo inteiro marcado soma 20.
-//   • Leitura: cada dia com leitura registrada soma 5 (e sustenta a sequência, como hábito).
-//   • Financeiro: cada dia com algum lançamento registrado soma 3 (só XP: organizar não é hábito).
-//   • Caderno: cada dia em que a pessoa escreveu no corpo de uma página soma 3 (só XP: uma correção
-//     de vírgula não pode segurar a sequência).
-//   • Desmarcar retira o XP só enquanto o dia está aberto (o crédito do dia fechado fica).
-//   • O nível vem do XP acumulado e nunca cai: o maior nível alcançado fica gravado pelo chamador.
+//   • XP comes from the same credits as the streak: what was planned is worth more.
+//       Rhythm practice 10 · workout session 15 · workout set 2 · planned task, Routine item,
+//       Studies activity, list item or book 5.
+//   • What was created and checked on the same day is worth 1, up to 5 per day: creating and checking does not
+//     become a shortcut.
+//   • Each day with the whole Rhythm checked adds 20.
+//   • Reading: each day with reading recorded adds 5 (and sustains the streak, as a habit).
+//   • Finance: each day with some entry recorded adds 3 (XP only: organizing is not a habit).
+//   • Notebook: each day on which the person wrote in the body of a page adds 3 (XP only: a comma fix cannot hold
+//     the streak).
+//   • Unchecking removes XP only while the day is open (the credit of a closed day stays).
+//   • Level comes from accumulated XP and never drops: the highest level reached is stored by the caller.
 
 import type { SourceType } from "./types";
 
@@ -27,18 +28,18 @@ export const XP_COMPLETE_DAY = 20;
 export const XP_READING_DAY = 5;
 export const XP_FINANCE_DAY = 3;
 export const XP_WRITING_DAY = 3;
-/** Quanto do saldo de XP um congelamento custa (uma troca por dia, dentro do limite de guardados). */
+/** How much XP balance a freeze costs (one exchange per day, within the holding limit). */
 export const FREEZE_PRICE_XP = 100;
 
 export interface XpMark {
   localDate: string;
   planned: boolean;
-  /** Tipo da fonte; null quando a fonte não existe mais. */
+  /** Source type; null when the source no longer exists. */
   type: SourceType | null;
   sourceKey: string;
 }
 
-/** Série de treino: a chave termina num item composto `sessão:exercício:série`. */
+/** Workout set: the key ends in a composite item `session:exercise:set`. */
 function isWorkoutSet(sourceKey: string): boolean {
   return (sourceKey.split("|")[2] ?? "").includes(":");
 }
@@ -51,7 +52,7 @@ export function markXp(mark: XpMark): number {
 }
 
 export interface XpExtras {
-  /** Dias com leitura registrada, com algum lançamento no Financeiro e com escrita no Caderno. */
+  /** Days with reading recorded, with some Finance entry and with writing in the Notebook. */
   readingDays?: number;
   financeDays?: number;
   writingDays?: number;
@@ -75,7 +76,7 @@ export function totalXp(marks: readonly XpMark[], completeDays: number, extras: 
   return total;
 }
 
-/** XP acumulado para chegar ao nível (o nível 1 começa em 0): 100, 300, 600, 1000… */
+/** Accumulated XP to reach the level (level 1 starts at 0): 100, 300, 600, 1000… */
 export function xpForLevel(level: number): number {
   const n = Math.max(1, Math.floor(level));
   return 50 * (n - 1) * n;
@@ -90,12 +91,12 @@ export function levelForXp(xp: number): number {
 export interface LevelProgress {
   level: number;
   xp: number;
-  /** XP dentro do nível atual e o tamanho do nível, para a barra. */
+  /** XP within the current level and the level size, for the bar. */
   into: number;
   span: number;
 }
 
-/** Progresso para desenhar; `floor` é o maior nível já gravado (o nível nunca cai). */
+/** Progress to draw; `floor` is the highest level already stored (the level never drops). */
 export function levelProgress(xp: number, floor = 1): LevelProgress {
   const level = Math.max(levelForXp(xp), floor);
   const start = xpForLevel(level);

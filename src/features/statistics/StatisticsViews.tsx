@@ -13,14 +13,14 @@ function format(language: string, day: string, options: Intl.DateTimeFormatOptio
   return new Intl.DateTimeFormat(language, { ...options, timeZone: "UTC" }).format(dayDate(day));
 }
 
-/** Dia citado em frase ou dica, no formato da conta. */
+/** Day cited in a sentence or hint, in the account's format. */
 function useDayMonth() {
   const { i18n } = useTranslation();
   const temporal = useAccountTemporal();
   return (day: string) => formatDayMonth(dateFromIso(day.slice(0, 10)), i18n.language, temporal);
 }
 
-/** Diferença contra o mesmo trecho do período anterior, em texto (nunca só cor). */
+/** Difference against the same stretch of the previous period, in text (never color only). */
 function Delta({ now, before }: { now: number; before: number }) {
   const { t } = useTranslation();
   const diff = now - before;
@@ -35,7 +35,7 @@ function Delta({ now, before }: { now: number; before: number }) {
 export function Summary({ data, streak = true }: { data: StatisticsResponse; streak?: boolean }) {
   const { t } = useTranslation();
   const dayMonth = useDayMonth();
-  // Clientes de servidor antigo não mandam performed_planned: aí a taxa usa o total, como antes.
+  // Old-server clients do not send performed_planned: then the rate uses the total, as before.
   const onPlan = (summary: StatisticsSummary) => summary.performed_planned ?? summary.performed;
   const rate = percent(onPlan(data), data.planned);
   const previousRate = percent(onPlan(data.previous), data.previous.planned);
@@ -44,8 +44,8 @@ export function Summary({ data, streak = true }: { data: StatisticsResponse; str
       <section>
         <span>{t("stats.metric.practices")}</span>
         <strong>{rate === null ? data.performed : `${rate}%`}</strong>
-        {/* O previsto só existe desde o início do registro: quando isso cai dentro do período, o
-          rótulo diz desde quando, para não parecer outra conta que a do Ritmo. */}
+        {/* The planned count only exists since recording began: when that falls inside the period, the label says
+           since when, so it does not look like a different figure from the Rhythm's. */}
         <small>
           {rate === null
             ? t("stats.metric.practicesDone", { count: data.performed })
@@ -74,8 +74,8 @@ export function Summary({ data, streak = true }: { data: StatisticsResponse; str
         <small>{t("stats.metric.activeDaysHint")}</small>
         {!data.preview && <Delta now={data.active_days} before={data.previous.active_days} />}
       </section>
-      {/* A sequência é a de hoje, não a do período: num período sem nenhuma atividade ela some,
-        em vez de mostrar uma conta que não vem do que está na tela. */}
+      {/* The streak is today's, not the period's: in a period with no activity it disappears, instead of showing
+         a figure that does not come from what is on screen. */}
       {streak && data.completions > 0 && (
         <section>
           <span>{t("stats.metric.streak")}</span>
@@ -102,7 +102,7 @@ function dayLabel(t: (key: string, options?: Record<string, unknown>) => string,
   return [t("stats.cell.completions", { count: day.completions }), rhythm].filter(Boolean).join(" · ");
 }
 
-/** Semana: uma coluna por dia. Mês: calendário. Ano: um pixel por dia, um mês por linha. */
+/** Week: one column per day. Month: calendar. Year: one pixel per day, one month per row. */
 export function Consistency({ data }: { data: StatisticsResponse }) {
   const { t, i18n } = useTranslation();
   const dayMonth = useDayMonth();
@@ -208,7 +208,7 @@ export function Legend() {
   );
 }
 
-// Ferramentas com tela própria: a linha vira atalho para ela.
+// Tools with their own screen: the row becomes a shortcut to it.
 const TOOL_ROUTES: Record<string, "/rhythm" | "/tasks" | "/calendar" | "/reading"> = {
   rhythm: "/rhythm",
   tasks: "/tasks",
@@ -278,7 +278,7 @@ export function Habits({ data }: { data: StatisticsResponse }) {
   );
 }
 
-/** Dias ativos a partir dos quais as barras por dia da semana e por ferramenta aparecem. */
+/** Active days from which the per-weekday and per-tool bars appear. */
 const EARLY_DAYS = 7;
 
 export function StatisticsContent({ data }: { data: StatisticsResponse }) {
@@ -286,7 +286,7 @@ export function StatisticsContent({ data }: { data: StatisticsResponse }) {
   const dayMonth = useDayMonth();
   const weekdays = data.weekdays.map((entry) => ({
     key: String(entry.dow),
-    // 2026-09-07 é segunda: o dia da semana localizado sai de uma data fixa.
+    // 2026-09-07 is a Monday: the localized weekday comes from a fixed date.
     label: format(i18n.language, `2026-09-${String(6 + (entry.dow === 0 ? 7 : entry.dow)).padStart(2, "0")}`, {
       weekday: "short",
     }),
@@ -310,12 +310,12 @@ export function StatisticsContent({ data }: { data: StatisticsResponse }) {
     value: source.completions,
   }));
   const areaRows = data.areas.map((area) => ({ key: area.category_id, label: area.name, value: area.completions }));
-  // Conta com menos de uma semana de dias ativos: barras por dia da semana e por ferramenta ainda
-  // não dizem nada. Ficam o resumo, a semana e as práticas, e uma linha diz quando o resto chega.
+  // Account with less than a week of active days: per-weekday and per-tool bars say nothing yet. The summary, the
+  // week and the practices stay, and a line says when the rest arrives.
   const early = data.history.active_days < EARLY_DAYS;
   return (
     <>
-      {/* A sequência já abre o Progresso: aqui o resumo não a repete. */}
+      {/* The streak already opens Progress: here the summary does not repeat it. */}
       <Summary data={data} streak={false} />
       <section className={styles.section} aria-labelledby="stats-consistency">
         <div className={styles.sectionHead}>
@@ -358,7 +358,7 @@ export function StatisticsContent({ data }: { data: StatisticsResponse }) {
                   : t("stats.when.empty")}
               </p>
             </div>
-            {/* Sem conclusões no período, barras zeradas não dizem nada: o texto acima já explica. */}
+            {/* With no completions in the period, zeroed bars say nothing: the text above already explains. */}
             {best && best.completions > 0 && (
               <>
                 <Bars rows={weekdays} />
@@ -418,7 +418,7 @@ export function summaryIsEmpty(summary: StatisticsSummary) {
   return summary.completions === 0 && !summary.planned;
 }
 
-/** Resumo, mês e práticas numa coluna estreita: a mesma interface da tela, para apresentar. */
+/** Summary, month and practices in a narrow column: the same interface as the screen, for presenting. */
 export function StatisticsCompact({ data }: { data: StatisticsResponse }) {
   const { t } = useTranslation();
   return (

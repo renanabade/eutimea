@@ -29,7 +29,7 @@
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
     "backup": "node scripts/backup-d1.mjs",
-    "verifica-dump": "node scripts/verifica-dump.mjs",
+    "check-dump": "node scripts/check-dump.mjs",
     "test:watch": "vitest",
     "test:d1": "node scripts/test-d1.mjs",
     "native:sync": "npm run build && cap sync",

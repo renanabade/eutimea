@@ -1,12 +1,12 @@
-// tests/keysGuard.test.ts — CONTRATO da sessão de chave (CHECKLIST_CIFRA, PR1).
+// tests/keysGuard.test.ts: CONTRACT of the key session (encryption checklist, PR1).
 //
-// Prova as guardas que travam trocar-senha/reset SEM re-embrulhar a MK (falhas catastróficas
-// #1 e #2 do checklist: senha nova + envelope velho = conteúdo cifrado ilegível PRA SEMPRE,
-// porque é zero-knowledge — o worker não tem como recuperar nada) e as duas recusas de
-// PUT /keys/scope (falha #6 — fonte compartilhada; falha #8 — conta demo). HTTP de verdade
-// contra o Worker (tests/helpers/worker.ts) + a cripto REAL de src/lib/crypto (não strings
-// fingindo envelope) — o round-trip prova que o envelope gravado pelo worker de fato ABRE
-// com a senha/recovery code certos depois da troca.
+// Proves the guards that block changing/resetting the password WITHOUT re-wrapping the MK (catastrophic failures
+// #1 and #2 of the checklist: new password + old envelope = encrypted content unreadable FOREVER,
+// because it is zero-knowledge and the worker has no way to recover anything) and the two refusals of PUT
+// /keys/scope (failure #6: shared source; failure #8: demo account). Real HTTP against the Worker
+// (tests/helpers/worker.ts) + the REAL crypto from src/lib/crypto (not strings pretending to be envelopes). The
+// round trip proves that the envelope stored by the worker really OPENS with the right password/recovery code after
+// the change.
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { randomUUID } from "node:crypto";
@@ -29,11 +29,13 @@ afterAll(async () => {
   await h.dispose();
 });
 
-/** Cria user + identity 'password' + sessão DIRETO no banco (mesmo formato de secret que
- *  /auth/register produz) e devolve { userId, token }. De propósito NÃO passa pela rota real
- *  de registro: este arquivo cria várias contas por describe, e /auth/register tem rate limit
- *  (5/60s, worker/index.ts) — o Map do rate-limit é module-scope e sobrevive entre ARQUIVOS de
- *  teste no mesmo processo do vitest, então bater nele aqui também afeta outros arquivos. */
+/**
+ * Creates user + 'password' identity + session DIRECTLY in the database (same secret format /auth/register
+ * produces) and returns { userId, token }. On purpose it does NOT go through the real register route: this file
+ * creates several accounts per describe, and /auth/register has a rate limit (5/60s, worker/index.ts). The
+ * rate-limit Map is module-scope and survives between test FILES in the same vitest process, so hitting it here
+ * also affects other files.
+ */
 async function registerAndSession(
   email: string,
   password: string,
@@ -42,10 +44,10 @@ async function registerAndSession(
   const userId = `u-${randomUUID()}`;
   const token = `sess-${randomUUID().replace(/-/g, "")}`;
   await h.db.batch([
-    // e-mail JÁ VERIFICADO: login exige endereço confirmado (auth.ts — "senha correta comprova
-    // posse da senha, não do endereço"). Estes testes são sobre cifra e troca de senha; sem isto o
-    // login que eles usam como prova devolve 403 `email_verification_required`, que é o
-    // comportamento certo e esconderia o que está sendo afirmado.
+    // email ALREADY VERIFIED: login requires a confirmed address (auth.ts: a correct password proves possession of
+    // the password, not of the address). These tests are about encryption and password changes; without this, the
+    // login they use as proof returns 403 `email_verification_required`, which is the right behavior and would hide
+    // what is being asserted.
     h.db
       .prepare("INSERT INTO users (id, display_name, email_verified_at) VALUES (?1, ?2, datetime('now'))")
       .bind(userId, name),
@@ -61,9 +63,11 @@ async function registerAndSession(
   return { id: userId, userId, token };
 }
 
-/** Ativa a cifra pra um usuário de teste: gera MK real, embrulha por SENHA e por RECOVERY CODE,
- *  PUT /keys de verdade. Devolve os segredos crus (a MK e os bytes do recovery) pra montar
- *  envelopes novos e conferir round-trip depois. */
+/**
+ * Turns on encryption for a test user: generates a real MK, wraps it by PASSWORD and by RECOVERY CODE, real PUT
+ * /keys. Returns the raw secrets (the MK and the recovery bytes) to build new envelopes and check the round trip
+ * later.
+ */
 async function activateKeys(user: TestUser, password: string) {
   const mk = generateMasterKeyBytes();
   const { bytes: rcBytes } = generateRecoveryCode();
@@ -89,8 +93,8 @@ async function issueResetToken(userId: string): Promise<string> {
   return token;
 }
 
-describe("cifra · guarda de POST /auth/password (falha catastrófica #1)", () => {
-  it("conta COM chave e SEM envelope no body → 422 keys_rewrap_required; a senha NÃO muda", async () => {
+describe("encryption · guard of POST /auth/password (catastrophic failure #1)", () => {
+  it("account WITH a key and WITHOUT an envelope in the body → 422 keys_rewrap_required; the password does NOT change", async () => {
     const user = await registerAndSession("dona@ex.com", "corrente-azul-9", "Dona");
     await activateKeys(user, "corrente-azul-9");
 
@@ -108,7 +112,7 @@ describe("cifra · guarda de POST /auth/password (falha catastrófica #1)", () =
     expect(stillOld.status).toBe(200);
   });
 
-  it("conta COM chave e COM envelope → 200; o envelope novo abre com a senha nova (round-trip real)", async () => {
+  it("account WITH a key and WITH an envelope → 200; the new envelope opens with the new password (real round trip)", async () => {
     const user = await registerAndSession("dona2@ex.com", "corrente-azul-9", "Dona2");
     const { mk } = await activateKeys(user, "corrente-azul-9");
 
@@ -125,7 +129,7 @@ describe("cifra · guarda de POST /auth/password (falha catastrófica #1)", () =
     const serverEnv = JSON.parse(lido.json.keys.mk_wrapped_pw as string) as KeyEnvelope;
     expect(new Uint8Array(await unwrapMasterKey(serverEnv, { password: newPw }))).toEqual(mk);
 
-    // a senha antiga deixou de funcionar (troca aconteceu de verdade, não só o envelope)
+    // the old password stopped working (the change really happened, not just the envelope)
     const oldLogin = await h.request(null, "POST", "/api/auth/login", {
       email: "dona2@ex.com",
       password: "corrente-azul-9",
@@ -133,7 +137,7 @@ describe("cifra · guarda de POST /auth/password (falha catastrófica #1)", () =
     expect(oldLogin.status).toBe(401);
   });
 
-  it("conta SEM chave → passa normal, sem regressão nenhuma no fluxo antigo", async () => {
+  it("account WITHOUT a key → passes normally, no regression in the old flow", async () => {
     const user = await registerAndSession("semchave@ex.com", "corrente-azul-9", "Sem Chave");
     const r = await h.request(user.token, "POST", "/api/auth/password", {
       current_password: "corrente-azul-9",
@@ -143,8 +147,8 @@ describe("cifra · guarda de POST /auth/password (falha catastrófica #1)", () =
   });
 });
 
-describe("cifra · guarda de POST /auth/reset/confirm (falha catastrófica #2)", () => {
-  it("conta COM chave e SEM envelope → 422 keys_rewrap_required, e o TOKEN CONTINUA VÁLIDO", async () => {
+describe("encryption · guard of POST /auth/reset/confirm (catastrophic failure #2)", () => {
+  it("account WITH a key and WITHOUT an envelope → 422 keys_rewrap_required, and the TOKEN STAYS VALID", async () => {
     const user = await registerAndSession("reset1@ex.com", "corrente-azul-9", "Reset1");
     await activateKeys(user, "corrente-azul-9");
     const resetToken = await issueResetToken(user.userId);
@@ -156,8 +160,8 @@ describe("cifra · guarda de POST /auth/reset/confirm (falha catastrófica #2)",
     expect(r.status).toBe(422);
     expect(r.json.error).toBe("keys_rewrap_required");
 
-    // a guarda roda ANTES do consumo do token: não foi queimado à toa — dá pra tentar de novo
-    // assim que o cliente tiver o recovery code em mãos pra montar o envelope.
+    // the guard runs BEFORE the token is consumed: it was not burned for nothing. It can be retried once the client
+    // has the recovery code in hand to build the envelope.
     const row = await h.db
       .prepare("SELECT used_at FROM auth_tokens WHERE user_id = ?1 AND purpose = 'reset'")
       .bind(user.userId)
@@ -169,10 +173,10 @@ describe("cifra · guarda de POST /auth/reset/confirm (falha catastrófica #2)",
       password: "verde-monte-7",
       mk_wrapped_pw: JSON.stringify(await wrapMasterKey(generateMasterKeyBytes(), { password: "verde-monte-7" })),
     });
-    expect(ok.status).toBe(200); // o MESMO token ainda funciona
+    expect(ok.status).toBe(200); // the SAME token still works
   });
 
-  it("conta COM chave e COM envelope → 200; MK sobrevive e o RECOVERY CODE ainda abre depois", async () => {
+  it("account WITH a key and WITH an envelope → 200; the MK survives and the RECOVERY CODE still opens afterwards", async () => {
     const user = await registerAndSession("reset2@ex.com", "corrente-azul-9", "Reset2");
     const { mk, rcBytes } = await activateKeys(user, "corrente-azul-9");
     const resetToken = await issueResetToken(user.userId);
@@ -186,19 +190,19 @@ describe("cifra · guarda de POST /auth/reset/confirm (falha catastrófica #2)",
     });
     expect(r.status).toBe(200);
 
-    // token consumido de verdade
+    // token actually consumed
     const row = await h.db
       .prepare("SELECT used_at FROM auth_tokens WHERE user_id = ?1 AND purpose = 'reset'")
       .bind(user.userId)
       .first<{ used_at: number | null }>();
     expect(row?.used_at).not.toBeNull();
 
-    // sessões antigas caíram (comportamento pré-existente do reset — não pode regredir)
+    // old sessions were dropped (pre-existing reset behavior, must not regress)
     const me = await h.request(user.token, "GET", "/api/auth/me");
     expect(me.status).toBe(401);
 
-    // ROUND-TRIP: lendo direto do banco (não há sessão nova no harness) — a MK abre com a
-    // senha NOVA pelo envelope re-embrulhado, e o recovery code (intocado) ainda abre a MESMA MK.
+    // ROUND TRIP: reading straight from the database (there is no new session in the harness). The MK opens with
+    // the NEW password through the re-wrapped envelope, and the recovery code (untouched) still opens the SAME MK.
     const stored = await h.db
       .prepare("SELECT mk_wrapped_pw, mk_wrapped_rc FROM user_keys WHERE user_id = ?1")
       .bind(user.userId)
@@ -209,7 +213,7 @@ describe("cifra · guarda de POST /auth/reset/confirm (falha catastrófica #2)",
     expect(new Uint8Array(await unwrapMasterKey(rcEnv, { recoveryBytes: rcBytes }))).toEqual(mk);
   });
 
-  it("conta SEM chave → passa normal, sem regressão", async () => {
+  it("account WITHOUT a key → passes normally, no regression", async () => {
     const user = await registerAndSession("resetsemchave@ex.com", "corrente-azul-9", "Reset Sem Chave");
     const resetToken = await issueResetToken(user.userId);
     const r = await h.request(null, "POST", "/api/auth/reset/confirm", {
@@ -220,7 +224,7 @@ describe("cifra · guarda de POST /auth/reset/confirm (falha catastrófica #2)",
   });
 });
 
-describe("cifra · guarda de PUT /keys/scope (falhas #6 e #8)", () => {
+describe("encryption · guard of PUT /keys/scope (failures #6 and #8)", () => {
   const envelope = (tag: string) =>
     JSON.stringify({
       v: 1,
@@ -230,7 +234,7 @@ describe("cifra · guarda de PUT /keys/scope (falhas #6 e #8)", () => {
       ct: `Y3Q${tag}`,
     });
 
-  it("recusa escopo 'source:<id>' de fonte com QUALQUER membro (422 shared_not_supported)", async () => {
+  it("refuses scope 'source:<id>' of a source with ANY member (422 shared_not_supported)", async () => {
     const owner = await h.createUser("Dono");
     const member = await h.createUser("Membro");
     const src = (await h.request(owner.token, "POST", "/api/sources", { type: "list", title: "Casa" })).json.source
@@ -248,7 +252,7 @@ describe("cifra · guarda de PUT /keys/scope (falhas #6 e #8)", () => {
     expect(r.json.error).toBe("shared_not_supported");
   });
 
-  it("aceita escopo 'source:<id>' de fonte PESSOAL (sem membros)", async () => {
+  it("accepts scope 'source:<id>' of a PERSONAL source (no members)", async () => {
     const owner = await h.createUser("Sozinho");
     const src = (await h.request(owner.token, "POST", "/api/sources", { type: "list", title: "Pessoal" })).json.source
       .id as string;
@@ -259,7 +263,7 @@ describe("cifra · guarda de PUT /keys/scope (falhas #6 e #8)", () => {
     expect(r.status).toBe(200);
   });
 
-  it("recusa conta demo (422 demo_account), mesmo pra escopo não-compartilhado ('notes')", async () => {
+  it("refuses a demo account (422 demo_account), even for a non-shareable scope ('notes')", async () => {
     const scott = await h.createUser("Scott");
     await h.db.prepare("UPDATE users SET is_demo = 1 WHERE id = ?1").bind(scott.id).run();
     const r = await h.request(scott.token, "PUT", "/api/keys/scope", { scope: "notes", wrapped_key: envelope("z") });
@@ -267,7 +271,7 @@ describe("cifra · guarda de PUT /keys/scope (falhas #6 e #8)", () => {
     expect(r.json.error).toBe("demo_account");
   });
 
-  it("conta normal + escopo 'notes' (sem 'source:') → passa normal, sem regressão", async () => {
+  it("normal account + scope 'notes' (without 'source:') → passes normally, no regression", async () => {
     const user = await h.createUser("Ana");
     const r = await h.request(user.token, "PUT", "/api/keys/scope", { scope: "notes", wrapped_key: envelope("w") });
     expect(r.status).toBe(200);

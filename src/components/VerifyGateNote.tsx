@@ -1,17 +1,16 @@
-// src/components/VerifyGateNote.tsx — a nota que ocupa o lugar do botão quando a função só abre
-// com e-mail confirmado.
+// src/components/VerifyGateNote.tsx: the note that takes the button's place when a feature only opens with a
+// confirmed email.
 //
-// Por que uma NOTA e não um botão cinza: botão desabilitado sem explicação deixa
-// a pessoa fica sem saber se está quebrado, se é pago, ou se ela fez algo
-// errado. E esconder é pior ainda: cria o mistério ("esse app não importa calendário?"). Aqui a
-// frase ocupa exatamente o lugar onde a ação estaria, e o reenvio fica do lado, à mão.
+// Why a NOTE and not a gray button: a disabled button without explanation leaves the person not knowing whether it
+// is broken, paid, or whether they did something wrong. Hiding is even worse: it creates a mystery ("doesn't this
+// app import calendars?"). Here the sentence takes exactly the place where the action would be, and the resend is
+// right beside it.
 //
-// O tom é informação, nunca punição: sem "você precisa", sem "bloqueado", sem prazo, sem contagem.
-// Pintada como dica (não como erro) de propósito — vermelho aqui seria a culpa entrando pela cor
-// depois de ter saído pelo texto.
+// The tone is information, never punishment: no "you must", no "blocked", no deadline, no countdown. Painted as a
+// hint (not as an error) on purpose: red here would be blame coming in through color after leaving through text.
 //
-// Some sozinha: lê o mesmo `useAuth()` da faixa do topo, então confirmar em outra aba apaga as
-// duas juntas, sem F5.
+// It disappears by itself: it reads the same `useAuth()` as the top bar, so confirming in another tab clears both
+// together, without a reload.
 
 import { useTranslation } from "react-i18next";
 import { useAuth, useVerifyRequest } from "@/lib/auth";
@@ -49,9 +48,11 @@ export function VerifyGateNote() {
   );
 }
 
-/** true quando esta conta ainda não confirmou o e-mail — pra tela esconder a AÇÃO e pôr a nota
- *  no lugar. É cortesia com quem usa, não segurança: quem quiser abusar chama a rota direto, e
- *  quem barra de verdade é o 403 do worker. */
+/**
+ * true when this account has not yet confirmed the email, so the screen can hide the ACTION and put the note in its
+ * place. It is a courtesy to the user, not security: anyone wanting to abuse calls the route directly, and what
+ * really blocks is the worker's 403.
+ */
 export function useEmailPendente(): boolean {
   const { data: user } = useAuth();
   return !!user && !user.email_verified;

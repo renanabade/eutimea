@@ -1,4 +1,4 @@
-// tests/invalidJson.test.ts — corpo JSON inválido volta 400 em JSON estável, não texto puro.
+// tests/invalidJson.test.ts: an invalid JSON body returns 400 as stable JSON, not plain text.
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { makeHarness, type Harness } from "./helpers/worker";
 
@@ -10,7 +10,7 @@ afterAll(async () => {
   await h.dispose();
 });
 
-it("JSON malformado: 400 { error: invalid_json }", async () => {
+it("malformed JSON: 400 { error: invalid_json }", async () => {
   const user = await h.createUser("Pessoa sintética", { timeZone: "America/Sao_Paulo" });
   const res = await h.requestRaw(user.token, "POST", "/api/friends/accept", "{nao é json");
   expect(res.status).toBe(400);

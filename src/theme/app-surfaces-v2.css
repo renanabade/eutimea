@@ -52,12 +52,11 @@
   box-shadow: var(--material-shadow-surface);
 }
 
-/* Floating interaction surfaces.
-   `.eut-omenu` NÃO entra aqui: ele é só o <span> de ~30×30 que embrulha o gatilho "⋯" (o painel
-   de verdade é .eut-omenu-panel, logo abaixo). Como o wrapper não tem border-radius próprio, ele
-   recebia fundo com gradiente, sombra de 26px, bisel e blur de 14px em formato QUADRADO atrás de
-   um glifo redondo — o "botão bugado" que aparecia no Caderno, no Calendário e em toda tela com
-   menu de objeto. Superfície flutuante é o painel aberto, nunca o wrapper do gatilho. */
+/* Floating interaction surfaces. `.eut-omenu` does NOT belong here: it is only the ~30×30 <span> that wraps the
+   "⋯" trigger (the real panel is .eut-omenu-panel, right below). Since the wrapper has no border-radius of its
+   own, it got a gradient background, 26px shadow, bevel and 14px blur in a SQUARE shape behind a round glyph:
+   the "broken button" that showed up in the Notebook, Calendar and every screen with an object menu. A floating
+   surface is the open panel, never the trigger wrapper. */
 :where(
   .eut-sheet,
   .eut-dropdown-list,

@@ -1,5 +1,5 @@
-// tests/accountStreak.test.ts — a sequência da conta (ARCHITECTURE §13): a regra pura de datas e
-// o crédito gravado pela rota real de marcação, com D1 de verdade.
+// tests/accountStreak.test.ts: the account streak (ARCHITECTURE §13): the pure date rule and the credit written by
+// the real check route, with a real D1.
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
@@ -17,22 +17,22 @@ const shift = (iso: string, days: number) => {
 };
 
 describe("regra", () => {
-  it("lê a data da ocorrência por dia ou por semana do Ritmo", () => {
+  it("reads the occurrence date by day or by Rhythm week", () => {
     expect(occurrenceDate("2026-11-02")).toBe("2026-11-02");
     expect(occurrenceDate("week-2026-11-02-dow-1")).toBe("2026-11-02"); // segunda
     expect(occurrenceDate("week-2026-11-02-dow-0")).toBe("2026-11-08"); // domingo fecha a semana
     expect(occurrenceDate("item-123")).toBeNull();
   });
 
-  it("credita a ocorrência de hoje ou de ontem; o resto vai para o dia da marca", () => {
+  it("credits today's or yesterday's occurrence; the rest goes to the day of the check", () => {
     expect(creditDate("2026-11-02", "2026-11-02")).toBe("2026-11-02");
-    expect(creditDate("2026-11-01", "2026-11-02")).toBe("2026-11-01"); // offline, chegou hoje
-    expect(creditDate("2026-10-25", "2026-11-02")).toBe("2026-11-02"); // antiga não reescreve o passado
+    expect(creditDate("2026-11-01", "2026-11-02")).toBe("2026-11-01"); // offline, arrived today
+    expect(creditDate("2026-10-25", "2026-11-02")).toBe("2026-11-02"); // old, does not rewrite the past
     expect(creditDate("2026-11-05", "2026-11-02")).toBe("2026-11-02");
     expect(creditDate("item-123", "2026-11-02")).toBe("2026-11-02");
   });
 
-  it("só o planejado sustenta: item de antes do dia, Ritmo e treino sempre, calendário nunca", () => {
+  it("only what was planned sustains it: item from before the day, Rhythm and workout always, calendar never", () => {
     expect(markCredit({ sourceType: "tasks", itemKey: "a", itemCreatedOn: "2026-11-01", creditOn: "2026-11-02" })).toBe(
       "planned",
     );
@@ -53,15 +53,15 @@ describe("regra", () => {
     ).toBeNull();
   });
 
-  it("dia de descanso do Ritmo é neutro, dia programado sem crédito quebra, hoje aberto não quebra", () => {
+  it("a Rhythm rest day is neutral, a scheduled day without credit breaks, today still open does not break", () => {
     const today = "2026-11-04"; // quarta
-    // Ritmo só de segunda a sexta: sábado e domingo são neutros.
+    // Rhythm only Monday to Friday: Saturday and Sunday are neutral.
     const programmed = programmedOn([{ dow: [1, 2, 3, 4, 5], since: "2026-01-01" }]);
-    const credited = new Set(["2026-10-30", "2026-11-02", "2026-11-03"]); // sex, seg, ter
+    const credited = new Set(["2026-10-30", "2026-11-02", "2026-11-03"]); // Fri, Mon, Tue
     const streak = computeAccountStreak({ credited, programmed, today, windowDays: 30 });
     expect(streak.current).toBe(3);
     expect(streak.todayCredited).toBe(false);
-    // Últimos 7 dias: qui (sem crédito, programado), sex, sáb e dom (descanso), seg, ter, hoje.
+    // Last 7 days: Thu (no credit, scheduled), Fri, Sat and Sun (rest), Mon, Tue, today.
     expect(streak.week.map((d) => d.state)).toEqual([
       "missed",
       "credited",
@@ -78,11 +78,11 @@ describe("regra", () => {
       today,
       windowDays: 30,
     });
-    expect(broken.current).toBe(1); // a segunda programada sem crédito quebrou
+    expect(broken.current).toBe(1); // the scheduled Monday without credit broke it
     expect(broken.best).toBe(1);
   });
 
-  it("conta sem Ritmo tem todo dia programado; prática nova não cobra o passado", () => {
+  it("an account without Rhythm has every day scheduled; a new practice does not charge the past", () => {
     const today = "2026-11-04";
     const noRhythm = computeAccountStreak({
       credited: new Set(["2026-11-01", "2026-11-03"]),
@@ -101,12 +101,12 @@ describe("regra", () => {
   });
 });
 
-describe("congelamento e recuperação", () => {
+describe("freeze and recovery", () => {
   const today = "2026-11-20";
   const every = programmedOn([]);
 
-  it("um dia perdido consome um congelamento e a sequência segue", () => {
-    const credited = new Set([...days("2026-11-14", 3), "2026-11-18", "2026-11-19"]); // 17 perdido
+  it("a missed day consumes a freeze and the streak continues", () => {
+    const credited = new Set([...days("2026-11-14", 3), "2026-11-18", "2026-11-19"]); // 17 missed
     const streak = computeAccountStreak({
       credited,
       programmed: every,
@@ -119,7 +119,7 @@ describe("congelamento e recuperação", () => {
     expect(streak.freezesAvailable).toBe(1);
   });
 
-  it("o passado já apurado não ganha congelamento retroativo", () => {
+  it("an already settled past does not get a retroactive freeze", () => {
     const credited = new Set([...days("2026-11-14", 3), "2026-11-18", "2026-11-19"]);
     const streak = computeAccountStreak({
       credited,
@@ -132,8 +132,8 @@ describe("congelamento e recuperação", () => {
     expect(streak.current).toBe(2);
   });
 
-  it("congelamentos acabam; sem eles, a quebra abre a recuperação de 3 dias", () => {
-    const credited = new Set([...days("2026-11-10", 5), ...days("2026-11-16", 2)]); // 15 perdido
+  it("freezes run out; without them, the break opens the 3-day recovery", () => {
+    const credited = new Set([...days("2026-11-10", 5), ...days("2026-11-16", 2)]); // 15 missed
     const pending = computeAccountStreak({
       credited,
       programmed: every,
@@ -157,7 +157,7 @@ describe("congelamento e recuperação", () => {
     expect(done.current).toBe(8);
     expect(done.recovery).toBeNull();
 
-    // Releitura com o reparo gravado: mesmo número, nada novo a gravar.
+    // Re-read with the repair recorded: same number, nothing new to record.
     const replay = computeAccountStreak({
       credited: new Set([...credited, "2026-11-18"]),
       programmed: every,
@@ -171,8 +171,8 @@ describe("congelamento e recuperação", () => {
     expect(replay.newRepairs).toEqual([]);
   });
 
-  it("a recuperação em andamento continua nas leituras dos dias seguintes", () => {
-    const credited = new Set([...days("2026-11-10", 5), "2026-11-16"]); // 15 perdido
+  it("the ongoing recovery continues in the reads of the following days", () => {
+    const credited = new Set([...days("2026-11-10", 5), "2026-11-16"]); // 15 missed
     for (const today of ["2026-11-16", "2026-11-17"]) {
       const streak = computeAccountStreak({
         credited,
@@ -186,8 +186,8 @@ describe("congelamento e recuperação", () => {
     }
   });
 
-  it("uma segunda quebra antes de recuperar perde a chance", () => {
-    const credited = new Set([...days("2026-11-10", 5), "2026-11-16"]); // 15 e 17 perdidos
+  it("a second break before recovering loses the chance", () => {
+    const credited = new Set([...days("2026-11-10", 5), "2026-11-16"]); // 15 and 17 missed
     const streak = computeAccountStreak({
       credited,
       programmed: every,
@@ -200,7 +200,7 @@ describe("congelamento e recuperação", () => {
     expect(streak.current).toBe(0);
   });
 
-  it("sete dias seguidos rendem um congelamento, até o limite guardado", () => {
+  it("seven days in a row earn a freeze, up to the stored limit", () => {
     const credited = new Set(days("2026-11-01", 14));
     expect(
       computeAccountStreak({ credited, programmed: every, today: "2026-11-15", windowDays: 30, freezeCap: 5 })
@@ -252,13 +252,16 @@ describe("rota", () => {
     };
   const toggle = (token: string, key: string, done: boolean) =>
     h.request(token, "POST", "/api/completion/toggle", { source_key: key, done });
-  /** XP das missões concluídas na resposta (variam com o sorteio do dia e a hora): 10 cada, +20 com as três. */
+  /**
+   * XP from completed missions in the response (varies with the day's draw and the time): 10 each, +20 with all
+   * three.
+   */
   const missionXp = (body: { missions: { done: boolean }[] }) => {
     const done = body.missions.filter((m) => m.done).length;
     return done * 10 + (done === 3 ? 20 : 0);
   };
 
-  it("vincula a leitura do widget à conta autenticada e data o crédito", async () => {
+  it("ties the widget read to the authenticated account and dates the credit", async () => {
     const user = await h.createUser("Pessoa sintética", { timeZone: TZ });
     const path = "/api/completion/account-streak";
     const mismatch = await h.request(user.token, "GET", path, undefined, { "X-Eutimea-Account": randomUUID() });
@@ -267,7 +270,7 @@ describe("rota", () => {
     expect(match).toMatchObject({ status: 200, json: { today: today(), today_credited: false } });
   });
 
-  it("marcar algo planejado credita hoje; desmarcar no mesmo dia retira", async () => {
+  it("checking something planned credits today; unchecking on the same day removes it", async () => {
     const user = await h.createUser("Pessoa sintética", { timeZone: TZ });
     const { sourceId, itemId } = await sourceWithItem(user.id, "tasks", "2020-01-01 00:00:00");
     const key = sourceKey(sourceId, itemId, itemId);
@@ -280,7 +283,7 @@ describe("rota", () => {
     expect(await streak(user.token)).toMatchObject({ current: 0, today_credited: false });
   });
 
-  it("criar e marcar no mesmo dia não sustenta a sequência", async () => {
+  it("creating and checking on the same day does not sustain the streak", async () => {
     const user = await h.createUser("Pessoa sintética", { timeZone: TZ });
     const { sourceId, itemId } = await sourceWithItem(user.id, "tasks", new Date().toISOString());
     await toggle(user.token, sourceKey(sourceId, itemId, itemId), true);
@@ -292,11 +295,11 @@ describe("rota", () => {
     expect(row?.planned).toBe(0);
   });
 
-  it("a marca de ontem que chega hoje conta ontem, e o histórico é reconstruído na primeira leitura", async () => {
+  it("yesterday's check arriving today counts for yesterday, and the history is rebuilt on the first read", async () => {
     const user = await h.createUser("Pessoa sintética", { timeZone: TZ });
     const yesterday = shift(today(), -1);
     const list = await sourceWithItem(user.id, "list", "2020-01-01 00:00:00");
-    // Histórico de antes da sequência existir: uma prática do Ritmo marcada anteontem.
+    // History from before the streak existed: a Rhythm practice checked the day before yesterday.
     const rhythm = await sourceWithItem(user.id, "rhythm", "2020-01-01 00:00:00");
     const before = fromIso(shift(today(), -2));
     const oldKey = sourceKey(rhythm.sourceId, weekOccurrenceKey(before, before.getDay()), rhythm.itemId);
@@ -317,10 +320,10 @@ describe("rota", () => {
     await toggle(user.token, sourceKey(list.sourceId, yesterday, list.itemId), true);
     const result = await streak(user.token);
     expect(result.today_credited).toBe(false);
-    expect(result.current).toBe(2); // anteontem (reconstruído) e ontem (offline); hoje segue aberto
+    expect(result.current).toBe(2); // day before yesterday (rebuilt) and yesterday (offline); today still open
   });
 
-  it("a sequência de uma conta não aparece na outra, nem a outra desmarca o que não acessa", async () => {
+  it("one account's streak does not show in another, and the other cannot uncheck what it has no access to", async () => {
     const owner = await h.createUser("Pessoa sintética", { timeZone: TZ });
     const other = await h.createUser("Outra pessoa sintética", { timeZone: TZ });
     const tasks = await sourceWithItem(owner.id, "tasks", "2020-01-01 00:00:00");
@@ -331,7 +334,7 @@ describe("rota", () => {
     expect((await streak(owner.token)).current).toBe(1);
   });
 
-  it("o dia perdido depois da última leitura é congelado e fica gravado", async () => {
+  it("the day missed after the last read is frozen and recorded", async () => {
     const user = await h.createUser("Pessoa sintética", { timeZone: TZ });
     const t = today();
     const credit = [-5, -4, -3, -1].map((n) => shift(t, n));
@@ -358,10 +361,10 @@ describe("rota", () => {
     expect(again).toMatchObject({ current: 4, freezes: { available: 1, cap: 2 } });
   });
 
-  it("o nível sobe com o XP, a primeira leitura não anuncia subida e o nível não cai", async () => {
+  it("the level rises with XP, the first read does not announce a rise and the level does not drop", async () => {
     const user = await h.createUser("Pessoa sintética", { timeZone: TZ });
     const t = today();
-    // 9 dias de uma prática do Ritmo no passado: 90 XP, nível 1.
+    // 9 days of a Rhythm practice in the past: 90 XP, level 1.
     for (let n = 1; n <= 9; n++) {
       const day = shift(t, -n);
       await h.db
@@ -375,9 +378,9 @@ describe("rota", () => {
       .run();
     const first = (await h.request(user.token, "GET", "/api/completion/account-streak")).json;
     expect(first.level).toMatchObject({ level: 1, up_today: false });
-    expect(first.level.xp).toBe(45 + 50 + missionXp(first)); // fonte apagada: 5 por marca; marco de 7 dias: 50
+    expect(first.level.xp).toBe(45 + 50 + missionXp(first)); // deleted source: 5 per check; 7-day milestone: 50
 
-    // 11 tarefas planejadas hoje somam 55: com as marcas antigas e o marco, 150 XP sem contar as missões.
+    // 11 tasks planned today add up to 55: with the old checks and the milestone, 150 XP not counting missions.
     const { sourceId } = await sourceWithItem(user.id, "tasks", "2020-01-01 00:00:00");
     for (let n = 0; n < 11; n++) {
       const itemId = randomUUID();
@@ -393,19 +396,19 @@ describe("rota", () => {
     expect(up.level).toMatchObject({ level: 2, up_today: true });
     expect(up.level.xp).toBe(150 + missionXp(up));
 
-    // Desmarcar hoje tira XP, mas o nível alcançado fica.
+    // Unchecking today removes XP, but the level reached stays.
     const last = (await h.db
       .prepare("SELECT source_key FROM streak_marks WHERE user_id = ?1 AND local_date = ?2 LIMIT 1")
       .bind(user.id, t)
       .first<{ source_key: string }>())!;
     await toggle(user.token, last.source_key, false);
     const after = (await h.request(user.token, "GET", "/api/completion/account-streak")).json;
-    // Missão concluída não volta atrás; o nível alcançado fica.
+    // A completed mission does not go back; the level reached stays.
     expect(after.level).toMatchObject({ level: 2 });
     expect(after.level.xp).toBe(145 + missionXp(after));
   });
 
-  it("o marco de 7 dias é anunciado, rende 50 XP e fica depois da quebra", async () => {
+  it("the 7-day milestone is announced, earns 50 XP and stays after the break", async () => {
     const user = await h.createUser("Pessoa sintética", { timeZone: TZ });
     const t = today();
     for (let n = 1; n <= 7; n++) {
@@ -436,7 +439,7 @@ describe("rota", () => {
     });
   });
 
-  it("leitura registrada conta na sequência e dá 5 XP; lançamento no Financeiro dá 3 XP sem contar", async () => {
+  it("a logged reading counts toward the streak and gives 5 XP; a Finance entry gives 3 XP without counting", async () => {
     const user = await h.createUser("Pessoa sintética", { timeZone: TZ });
     const t = today();
     const { sourceId, itemId } = await sourceWithItem(user.id, "reading_list", "2020-01-01 00:00:00");
@@ -478,7 +481,7 @@ describe("rota", () => {
     expect(both.today_counts).toEqual({ reading: 1 });
   });
 
-  it("só lançamento no Financeiro não acende o dia", async () => {
+  it("a Finance entry alone does not light up the day", async () => {
     const user = await h.createUser("Pessoa sintética", { timeZone: TZ });
     const bookId = randomUUID(),
       accountId = randomUUID();
@@ -501,7 +504,7 @@ describe("rota", () => {
     expect(result.level.xp).toBe(3 + missionXp(result));
   });
 
-  it("escrever no Caderno dá 3 XP por dia a quem escreveu, sem acender o dia; renomear não conta", async () => {
+  it("writing in the Notebook gives 3 XP per day to whoever wrote, without lighting up the day; renaming does not count", async () => {
     const user = await h.createUser("Pessoa sintética", { timeZone: TZ });
     const xpOf = async () => {
       const r = (await h.request(user.token, "GET", "/api/completion/account-streak")).json;
@@ -533,7 +536,7 @@ describe("rota", () => {
     expect(otherRead.level.xp - missionXp(otherRead)).toBe(0);
   });
 
-  it("as missões do dia ficam gravadas e a de XP conclui com 30 XP, rendendo 10", async () => {
+  it("the day's missions are recorded and the XP one completes at 30 XP, earning 10", async () => {
     const user = await h.createUser("Pessoa sintética", { timeZone: TZ });
     const { sourceId } = await sourceWithItem(user.id, "tasks", "2020-01-01 00:00:00");
     const first = (await h.request(user.token, "GET", "/api/completion/account-streak")).json;
@@ -544,7 +547,7 @@ describe("rota", () => {
     ).results;
     expect(saved.map((row: any) => row.kind)).toEqual(first.missions.map((m: any) => m.kind));
 
-    // Seis tarefas planejadas hoje: 30 XP, missão de XP feita (+10), e a de tarefa se tiver saído.
+    // Six tasks planned today: 30 XP, XP mission done (+10), and the task one if it came up.
     for (let n = 0; n < 6; n++) {
       const itemId = randomUUID();
       await h.db
@@ -558,11 +561,11 @@ describe("rota", () => {
     const after = (await h.request(user.token, "GET", "/api/completion/account-streak")).json;
     expect(after.missions[0]).toMatchObject({ kind: "xp", progress: 30, done: true });
     expect(after.level.xp).toBe(30 + missionXp(after));
-    // As missões não mudaram entre as leituras.
+    // The missions did not change between reads.
     expect(after.missions.map((m: any) => m.kind)).toEqual(first.missions.map((m: any) => m.kind));
   });
 
-  it("o cartão da semana completa com 5 dias de 2+ missões, fica gravado e rende 50 XP", async () => {
+  it("the weekly card completes with 5 days of 2+ missions, is recorded and earns 50 XP", async () => {
     const user = await h.createUser("Pessoa sintética", { timeZone: TZ });
     const t = today();
     const d = fromIso(t);
@@ -582,7 +585,8 @@ describe("rota", () => {
     const rows = (await h.db.prepare("SELECT week_start FROM weekly_cards WHERE user_id = ?1").bind(user.id).all())
       .results;
     expect(rows).toEqual([{ week_start: monday }]);
-    // 5 dias × 2 missões × 10 XP + 50 do cartão (as missões de hoje, se hoje estiver fora dos 5, somam à parte).
+    // 5 days × 2 missions × 10 XP + 50 from the weekly card (today's missions, if today is outside the 5, add up
+    // separately).
     expect(result.level.xp).toBeGreaterThanOrEqual(100 + 50);
     const again = (await h.request(user.token, "GET", "/api/completion/account-streak")).json;
     expect(again.level.xp).toBe(result.level.xp);

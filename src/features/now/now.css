@@ -1,10 +1,10 @@
-/* now.css — NOW/Agora: sorteia UMA atividade (CONTRACTS §12).
-   Porte do "eutimea Now.dc.html" (cqi→vw). --t = cor do tom/categoria sorteada. */
+/* now.css: NOW: picks ONE activity (CONTRACTS §12). Port of "eutimea Now.dc.html" (cqi→vw). --t = color of the
+   picked tone/category. */
 
-/* A dica de 1ª visita é IRMÃ do .eut-now, não filha: dentro dele ela entraria na conta da
-   centralização vertical e empurraria o sorteio pra baixo. Só que aí ela cai direto no .eut-main,
-   que não tem calha lateral — e no celular a faixa colava nas duas bordas da tela, enquanto a
-   mesma faixa no Hoje e em Tarefas respeitava a margem da página. A calha vem dela, aqui. */
+/* The first-visit hint is a SIBLING of .eut-now, not a child: inside it, it would count toward vertical
+   centering and push the pick down. But then it lands directly in .eut-main, which has no side gutter, and on a
+   phone the band touched both screen edges, while the same band in Today and Tasks respected the page margin.
+   The gutter comes from it, here. */
 .eut-hint:has(+ .eut-now) {
   margin-inline: clamp(1.5rem, 6vw, 5rem);
 }
@@ -23,8 +23,8 @@
   padding: clamp(1.75rem, 5vw, 4rem) clamp(1.5rem, 6vw, 5rem);
 }
 
-/* voltar — regra de tela §1: o Agora é portal, precisa de rota explícita pra Áreas.
-   Posição absoluta pra não brigar com a centralização vertical do conteúdo sorteado. */
+/* back: screen rule §1: NOW is a portal, needs an explicit route to Areas. Absolute position so it does not
+   fight the vertical centering of the picked content. */
 .now-back {
   position: absolute;
   top: clamp(0.875rem, 2.4vw, 1.5rem);
@@ -34,7 +34,7 @@
   align-items: center;
   gap: 0.5rem;
   min-height: var(--touch-min);
-  font-family: var(--font-body); /* mesmo "Voltar" das fontes: caixa normal */
+  font-family: var(--font-body); /* same "Back" as the sources: normal case */
   font-size: var(--fs-caption);
   color: var(--text-muted);
   text-decoration: none;
@@ -44,7 +44,7 @@
 .now-back:hover {
   color: var(--accent-ink);
 }
-/* O "Voltar" é absoluto no topo: a dica de primeira visita desce para não ficar por baixo dele. */
+/* "Back" is absolute at the top: the first-visit hint moves down so it does not sit under it. */
 .eut-now > .eut-hint {
   margin-top: calc(clamp(0.875rem, 2.4vw, 1.5rem) + var(--touch-min) + 0.25rem);
 }
@@ -59,17 +59,17 @@
   flex-direction: column;
   align-items: center;
   gap: clamp(1rem, 2.2vw, 1.625rem);
-  max-width: min(92vw, 38.75rem); /* largura de leitura — não deixa o título virar "torre" de 1 palavra/linha */
+  max-width: min(92vw, 38.75rem); /* reading width: keeps the title from becoming a "tower" of one word per line */
 }
 
 .now-eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 0.625rem;
-  /* ETAPA 3.1: mesmo sendo o eyebrow da página (mantém caixa-alta), Cinzel fica só no wordmark */
+  /* STAGE 3.1: even as the page eyebrow (keeps uppercase), Cinzel stays only in the wordmark */
   font-family: var(--font-label);
   text-transform: uppercase;
-  letter-spacing: 0.14em; /* regra de tela §5: tracking cai pro teto de .14em */
+  letter-spacing: 0.14em; /* screen rule §5: tracking drops to the .14em cap */
   font-size: var(--fs-caption);
   color: var(--accent-ink);
 }
@@ -78,9 +78,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5625rem;
-  font-family: var(--font-label); /* ETAPA 3.1 */
+  font-family: var(--font-label); /* stage 3.1 */
   text-transform: uppercase;
-  letter-spacing: 0.14em; /* regra de tela §5 */
+  letter-spacing: 0.14em; /* screen rule §5 */
   font-size: var(--fs-caption);
   color: var(--text-muted);
 }
@@ -92,9 +92,9 @@
   flex: none;
 }
 
-/* rework 2026-09-01: a atividade sorteada é o herói desta tela — mesma voz monumental do Hoje
-   (era itálico de corpo em 500, a única tipografia do app que gritava em itálico). */
-/* Peso/tracking/line-height/cor vêm de .eut-type-section-title (typography.css, Fase 4). */
+/* 2026-09-01 rework: the picked activity is the hero of this screen: same monumental voice as Today (it was body
+   italic at 500, the only typography in the app that shouted in italic). */
+/* Weight/tracking/line-height/color come from .eut-type-section-title (typography.css, Phase 4). */
 .now-activity {
   font-style: normal;
   font-size: var(--fs-app-title, clamp(2.25rem, 4.4vw, 3.25rem));
@@ -102,7 +102,7 @@
 }
 .now-hint {
   font-family: var(--font-body);
-  font-size: clamp(1rem, 1.8vw, 1.125rem); /* corpo ≥16px (CRITERIOS §"corpo ≥16px") */
+  font-size: clamp(1rem, 1.8vw, 1.125rem); /* body text ≥16px */
   color: var(--text-muted);
   margin: 0;
 }
@@ -115,7 +115,7 @@
   flex-wrap: wrap;
   justify-content: center;
 }
-/* ETAPA 7: botão cheio — sans, caixa-baixa, Cinzel/versalete ficam só no wordmark */
+/* STAGE 7: filled button: sans, lowercase, Cinzel/small caps stay only in the wordmark */
 .btn-accept {
   font-family: var(--font-body);
   font-weight: var(--fw-medium);
@@ -125,7 +125,7 @@
   background: var(--accent);
   color: var(--on-accent);
   padding: 0.9375rem 2.375rem;
-  min-height: var(--touch); /* alvo confortável — a ação principal do Sorteio */
+  min-height: var(--touch); /* comfortable target: the Picker's main action */
   border-radius: var(--radius-action);
   box-shadow: 0 calc(var(--press-depth) - var(--pressed, 0px)) 0 var(--accent-lo);
   transform: translateY(var(--pressed, 0px));
@@ -137,8 +137,8 @@
 .btn-accept:hover {
   background: var(--accent-hi);
 }
-/* ETAPA 7: peso fantasma — contorno tracejado seria a leitura "criar"; aqui é uma ação
-   secundária existente, então segue o contornado (borda sólida) em sans caixa-baixa */
+/* STAGE 7: ghost weight: a dashed outline would read as "create"; here it is an existing secondary action, so it
+   follows the outlined style (solid border) in lowercase sans */
 .btn-ghost {
   font-family: var(--font-body);
   font-weight: var(--fw-medium);
@@ -159,7 +159,7 @@
   color: var(--text);
 }
 
-/* chips de sugestão do vazio (Bloco D): tocar guarda a atividade e sorteia — sem folha em branco */
+/* suggestion chips for the empty state (Block D): tapping saves the activity and picks, no blank page */
 .now-suggest {
   display: flex;
   flex-direction: column;
@@ -175,7 +175,7 @@
   max-width: 30rem;
 }
 .now-chip {
-  min-height: 2.75rem; /* alvo ≥44px */
+  min-height: 2.75rem; /* target ≥44px */
   padding: 0.5rem 1.125rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);
@@ -196,9 +196,9 @@
   opacity: 0.5;
   cursor: default;
 }
-/* FS2/MO: "Sortear de novo" media ~37px de altura — sem fundo/borda em repouso (transparent),
-   então o piso de toque entra por min-height + centralização, sem alterar o texto. */
-/* ETAPA 7: botão fantasma (sem fundo/borda em repouso) — sans, caixa-baixa */
+/* FS2/MO: "Pick again" measured ~37px tall: no background/border at rest (transparent), so the touch floor comes
+   from min-height + centering, without changing the text. */
+/* STAGE 7: ghost button (no background/border at rest): sans, lowercase */
 .btn-text {
   display: inline-flex;
   align-items: center;
@@ -225,20 +225,20 @@
   color: var(--accent-ink);
   display: grid;
   place-items: center;
-  font-family: var(--font-body); /* ETAPA 3.1: era Cinzel só pra desenhar um "✓" */
+  font-family: var(--font-body); /* STAGE 3.1: it was Cinzel only to draw a "✓" */
   font-size: 1.625rem;
   line-height: 1;
   margin-bottom: 0.25rem;
 }
 
-/* ---- gerenciador do pool (embutido na aba do Agora) ---- */
+/* ---- pool manager (embedded in the NOW tab) ---- */
 .eut-now-managing {
   justify-content: flex-start;
   padding-top: clamp(1.75rem, 6vw, 4rem);
 }
 
-/* FS2: "Gerenciar atividades" media ~21px de altura — sem fundo/borda em repouso, piso de
-   toque entra por min-height + centralização flex, sem alterar o texto. */
+/* FS2: "Manage activities" measured ~21px tall: no background/border at rest, the touch floor comes from
+   min-height + flex centering, without changing the text. */
 .now-manage-link {
   position: relative;
   z-index: 1;
@@ -247,7 +247,7 @@
   justify-content: center;
   min-height: var(--touch-min);
   margin-top: 0.375rem;
-  /* ETAPA 7: botão fantasma em sans, caixa-baixa */
+  /* STAGE 7: ghost button in sans, lowercase */
   font-family: var(--font-body);
   font-weight: var(--fw-medium);
   font-size: var(--fs-caption);
@@ -276,7 +276,8 @@
 .now-manage {
   position: relative;
   z-index: 1;
-  /* 100% da calha, não 92vw: a calha do .eut-now já tira 1.5rem de cada lado e o painel vazava a direita. */
+  /* 100% of the gutter, not 92vw: the .eut-now gutter already takes 1.5rem on each side and the panel overflowed
+     on the right. */
   width: min(100%, 32.5rem);
   display: flex;
   flex-direction: column;
@@ -292,14 +293,14 @@
   padding-bottom: 0.75rem;
 }
 .now-manage-title {
-  /* ETAPA 3.2: título de painel volta a caixa-baixa em sans */
+  /* STAGE 3.2: panel title back to lowercase sans */
   font-family: var(--font-body);
   font-weight: var(--fw-display);
   font-size: var(--fs-body);
   color: var(--text-bright);
 }
 .now-manage-close {
-  /* ETAPA 7: botão fantasma em sans, caixa-baixa */
+  /* STAGE 7: ghost button in sans, lowercase */
   font-family: var(--font-body);
   font-weight: var(--fw-medium);
   font-size: var(--fs-caption);
@@ -321,7 +322,7 @@
   overflow-y: auto;
 }
 .now-manage-empty {
-  /* ETAPA 3.4: itálico nunca em empty-state */
+  /* STAGE 3.4: never italic in an empty state */
   font-family: var(--font-body);
   font-size: 0.875rem;
   color: var(--text-muted);
@@ -379,7 +380,7 @@
   border-radius: var(--radius-input);
   color: var(--text);
   font-family: var(--font-body);
-  font-size: max(16px, 1rem); /* >=16px: sem zoom no iOS (CRITERIOS §3) */
+  font-size: max(16px, 1rem); /* >=16px: no zoom on iOS (CRITERIOS §3) */
   padding: 0.6875rem 0.8125rem;
 }
 .now-manage-input:focus-visible {
@@ -394,7 +395,7 @@
   border-radius: var(--radius-action);
   padding: 0.6875rem 1.25rem;
   cursor: pointer;
-  /* ETAPA 7: botão cheio em sans, caixa-baixa */
+  /* STAGE 7: filled button in sans, lowercase */
   font-family: var(--font-body);
   font-weight: var(--fw-medium);
   font-size: var(--fs-body);
@@ -411,7 +412,7 @@
   cursor: default;
 }
 
-/* dica do pool: o Agora é sobre coisas que a pessoa GOSTA de fazer, não obrigações */
+/* pool hint: NOW is about things the person LIKES doing, not obligations */
 .now-manage-hint {
   margin: 0 0 0.875rem;
   font-size: var(--fs-caption);
@@ -419,23 +420,23 @@
   line-height: 1.5;
 }
 
-/* gerenciar inline (não troca mais a página) */
+/* manage inline (no longer swaps the page) */
 .now-manage-inline {
   width: min(34rem, 100%);
   margin: 1.25rem auto 0;
   position: relative;
   z-index: 1;
 }
-/* toque: o ✕ do pool não pode viver só no hover */
+/* touch: the pool's ✕ cannot live only on hover */
 @media (hover: none) {
   .now-manage-item .now-manage-del {
     opacity: 1;
   }
 }
 
-/* Sorteio novo: um respiro de 180ms pra a troca ser perceptível. NÃO é suspense — não há roleta,
-   contador de tentativas nem "quase!". O Agora existe pra destravar quem travou; qualquer coisa
-   que fizesse re-sortear virar o divertido seria o oposto do produto. */
+/* New pick: a 180ms breath so the change is perceptible. It is NOT suspense: no roulette, attempt counter or
+   "almost!". NOW exists to unblock someone who is stuck; anything that made re-picking the fun part would be the
+   opposite of the product. */
 @keyframes now-fresh {
   from {
     opacity: 0;
@@ -455,8 +456,8 @@
   }
 }
 
-/* Celular: o conteúdo começa logo abaixo do "Voltar" em vez de flutuar no meio de 72% da tela,
-   o que deixava uns 90px vazios no topo. */
+/* Phone: content starts right below "Back" instead of floating in the middle of 72% of the screen, which left
+   about 90px empty at the top. */
 @media (max-width: 48rem) {
   .eut-now {
     min-height: 0;

@@ -42,8 +42,8 @@ function call(ctx: FinanceContext, name: Name, args: unknown, key = crypto.rando
   return executeFinanceCapability(name, args, ctx, key, today);
 }
 
-describe("assistente de Finanças sobre D1 e cifra reais", () => {
-  it("cria um único livro padrão em consultas concorrentes", async () => {
+describe("Finance assistant over real D1 and encryption", () => {
+  it("creates a single default book on concurrent queries", async () => {
     const user = await h.createUser();
     await h.db
       .prepare("INSERT INTO entitlements (id,user_id,key,source) VALUES (?1,?2,?3,'test')")
@@ -54,7 +54,7 @@ describe("assistente de Finanças sobre D1 e cifra reais", () => {
     expect(replies.every((books) => books.length === 1)).toBe(true);
   });
 
-  it("exclusões simultâneas preservam o último livro e suas assinaturas", async () => {
+  it("simultaneous deletions preserve the last book and its subscriptions", async () => {
     const { ctx, book } = await fixture();
     const created = await call(ctx, "finance_create_book", { name: "Outro", currency: "BRL" });
     const secondId = (created.data as { id: string }).id;
@@ -83,7 +83,7 @@ describe("assistente de Finanças sobre D1 e cifra reais", () => {
     ).toEqual({ n: 1 });
   });
 
-  it("executa as 12 escritas e entrega recibos sem reaplicar alterações ou exclusões", async () => {
+  it("runs the 12 writes and delivers receipts without reapplying changes or deletions", async () => {
     const { ctx, book } = await fixture();
     async function once(name: Name, args: unknown) {
       const key = crypto.randomUUID();
@@ -133,7 +133,7 @@ describe("assistente de Finanças sobre D1 e cifra reais", () => {
     ).toEqual({ n: 12 });
   });
 
-  it("aplica um gasto uma vez sob concorrência e rejeita chave com outra entrada", async () => {
+  it("applies an expense once under concurrency and rejects a key with different input", async () => {
     const { ctx, book, account } = await fixture();
     const args = {
       book_id: book.id,
@@ -159,11 +159,11 @@ describe("assistente de Finanças sobre D1 e cifra reais", () => {
       ok: false,
       error: "idempotency_conflict",
     });
-    // Outro envio é outra ação legítima, mesmo que os valores coincidam.
+    // Another send is another legitimate action, even if the values coincide.
     expect((await call(ctx, "finance_create_transaction", args)).ok).toBe(true);
   });
 
-  it("falha do batch não deixa lançamento nem recibo e permite retry", async () => {
+  it("a batch failure leaves no entry or receipt and allows retry", async () => {
     const { ctx, book, account } = await fixture();
     const brokenDb = new Proxy(ctx.env.DB, {
       get(target, prop) {
@@ -188,7 +188,7 @@ describe("assistente de Finanças sobre D1 e cifra reais", () => {
     expect((await call(ctx, "finance_create_transaction", args, key)).ok).toBe(true);
   });
 
-  it("informa totais completos com extrato paginado e saldo de toda a história", async () => {
+  it("reports complete totals with paginated statement and balance of the whole history", async () => {
     const { ctx, book, account } = await fixture();
     await createTransaction(ctx, {
       book_id: book.id,
@@ -228,7 +228,7 @@ describe("assistente de Finanças sobre D1 e cifra reais", () => {
     });
   });
 
-  it("lança gasto sem conta como a tela: cria a conta implícita uma vez e não repete o efeito", async () => {
+  it("records an expense without an account like the screen does: creates the implicit account once and does not repeat the effect", async () => {
     const user = await h.createUser();
     await h.db
       .prepare("INSERT INTO entitlements (id,user_id,key,source) VALUES (?1,?2,?3,'test')")
@@ -260,7 +260,7 @@ describe("assistente de Finanças sobre D1 e cifra reais", () => {
     ).toEqual({ n: 2 });
   });
 
-  it("parcela no cartão, marca cobrança paga no mês e informa a fatura sem apagar outros meses", async () => {
+  it("adds a card installment, marks a charge paid in the month and reports the statement without erasing other months", async () => {
     const { ctx, book } = await fixture();
     const card = await createAccount(ctx, { book_id: book.id, name: "Cartão sintético", kind: "card", due_day: 10 });
     const parcelado = await call(ctx, "finance_log_expense", {
@@ -326,7 +326,7 @@ describe("assistente de Finanças sobre D1 e cifra reais", () => {
     });
   });
 
-  it("nega dados e recibos de outra conta ou após perder o plano", async () => {
+  it("denies data and receipts of another account or after losing the plan", async () => {
     const { ctx, book, account } = await fixture();
     const other = await fixture();
     expect(await call(other.ctx, "finance_get_overview", { book: book.id, month: "2026-09" })).toEqual({
@@ -345,7 +345,7 @@ describe("assistente de Finanças sobre D1 e cifra reais", () => {
     expect(await call(ctx, "finance_list_books", {})).toEqual({ ok: false, error: "premium_required" });
   });
 
-  it("o chat resolve Finanças, grava pela operação comum e conserva o efeito no retry", async () => {
+  it("the chat resolves Finance, writes through the common operation and keeps the effect on retry", async () => {
     const { user, ctx, book, account } = await fixture();
     const message = "Registre um gasto de R$ 25,90 com Almoço hoje na Carteira do Financeiro padrão.";
     const seen: string[][] = [];
@@ -433,7 +433,7 @@ describe("assistente de Finanças sobre D1 e cifra reais", () => {
     expect(ui.json.transactions).toEqual([expect.objectContaining({ amount_cents: 2590, party: "Almoço" })]);
   });
 
-  it("normaliza texto antes da identidade e não duplica um gasto equivalente", async () => {
+  it("normalizes text before identity and does not duplicate an equivalent expense", async () => {
     const { user, ctx, book, account } = await fixture();
     const plan = await assistantPlanId(user.id, crypto.randomUUID());
     const name = "finance_create_transaction";
@@ -459,7 +459,7 @@ describe("assistente de Finanças sobre D1 e cifra reais", () => {
     ).toEqual({ n: 1, cents: 2590 });
   });
 
-  it("um turno de consulta recusa uma ferramenta financeira de escrita", async () => {
+  it("a query turn refuses a financial write tool", async () => {
     const { user, ctx } = await fixture();
     let round = 0;
     const AI = {

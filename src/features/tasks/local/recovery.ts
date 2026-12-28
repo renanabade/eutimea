@@ -6,7 +6,7 @@ export interface TaskRecoveryReview {
   canonical: TaskSyncDocument | null;
   intended: TaskSyncDocument | null;
   subsequent: PendingTaskChange[];
-  /** Vincula a decisão à fila cifrada e às versões canônicas exibidas. */
+  /** Ties the decision to the encrypted queue and to the canonical versions shown. */
   token: string;
 }
 

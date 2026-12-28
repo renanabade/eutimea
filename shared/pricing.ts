@@ -1,18 +1,18 @@
-// shared/pricing.ts — O PREÇO DO PREMIUM POR PAÍS. Fonte única para o Worker (Checkout, webhook,
-// GET /api/pricing) e para o cliente (Ajustes → Plano, Assistente, landing).
+// shared/pricing.ts: THE PREMIUM PRICE BY COUNTRY. Single source for the Worker (Checkout, webhook,
+// GET /api/pricing) and for the client (Settings → Plan, Assistant, landing).
 //
-// A tabela aprovada está no #58, item 7: país → faixa, moeda, valores e os Price IDs live da Stripe.
-// Estes números são uma promessa pública e precisam bater com os prices da Stripe. Trocar preço é
-// trocar aqui E na Stripe, na mesma rodada.
+// The approved table is in #58, item 7: country → tier, currency, amounts and the Stripe live Price IDs.
+// These numbers are a public promise and must match the Stripe prices. Changing a price means
+// changing it here AND in Stripe, in the same round.
 //
-// O país de preço é um campo próprio da conta (`users.price_country`), definido no cadastro pelo IP
-// (CF-IPCountry), fuso e idioma. Ele não é `users.region` (formatos, reescrito pelo aparelho) nem
-// `users.currency` (só formata o Financeiro).
+// The price country is a field of its own on the account (`users.price_country`), set at sign-up from IP
+// (CF-IPCountry), time zone and language. It is not `users.region` (formats, rewritten by the device) nor
+// `users.currency` (only formats Finance).
 
 export type PriceTierLevel = "T1" | "T2" | "T3" | "T4" | "T5";
 
 export interface CountryPrice {
-  /** ISO 3166-1 alpha-2 do país de preço; "" quando caiu num padrão. */
+  /** ISO 3166-1 alpha-2 of the price country; "" when it fell back to a default. */
   country: string;
   tier: PriceTierLevel;
   currency: string;
@@ -37,11 +37,11 @@ const EUR_T2 = row("T2", "EUR", 4.49, 39.99, "price_1UVKKBExM1l4DYewRH4UDU6p", "
 const EUR_T3 = row("T3", "EUR", 3.49, 29.99, "price_1UVKKZExM1l4DYewl5gU3vDW", "price_1UVKKbExM1l4DYewaNIzkQfT");
 const USD_T4 = row("T4", "USD", 2.99, 25.99, "price_1UVKM3ExM1l4DYewfZWKcfr3", "price_1UVKM6ExM1l4DYewxEx5Gwc1");
 
-/** Euro com preço do núcleo: DE e o grupo da linha DE, mais BG, CY e MT. */
+/** Euro with core pricing: DE and the DE line group, plus BG, CY and MT. */
 const EURO_CORE = ["DE", "FR", "NL", "BE", "AT", "IE", "FI", "LU", "IT", "ES", "BG", "CY", "MT"] as const;
-/** Euro da periferia: a linha PT. */
+/** Peripheral euro: the PT line. */
 const EURO_PERIPHERY = ["PT", "GR", "LT", "LV", "EE", "SK", "SI", "HR"] as const;
-/** Usam euro sem linha própria na tabela: caem no EUR T2. */
+/** Use the euro without their own line in the table: they fall to EUR T2. */
 const EURO_DEFAULT = ["AD", "MC", "SM", "VA", "ME", "XK"] as const;
 
 export const COUNTRY_PRICES: Readonly<Record<string, Row>> = {
@@ -95,14 +95,18 @@ export const COUNTRY_PRICES: Readonly<Record<string, Row>> = {
   UA: row("T5", "UAH", 79.99, 699.99, "price_1UVKMrExM1l4DYewcinrUgD5", "price_1UVKMuExM1l4DYewxXy67UYu"),
 };
 
-/** Só ISO alpha-2. Regiões numéricas (`419`) e os códigos especiais da Cloudflare (`XX`, `T1`) não
- *  são país: devolvem undefined e o próximo sinal decide. */
+/**
+ * Only ISO alpha-2. Numeric regions (`419`) and Cloudflare's special codes (`XX`, `T1`) are not
+ *  countries: they return undefined and the next signal decides.
+ */
 export function normalizeCountry(value: string | null | undefined): string | undefined {
   const code = (value ?? "").trim().toUpperCase();
   return /^[A-Z]{2}$/.test(code) && code !== "XX" ? code : undefined;
 }
 
-/** O helper único: país → faixa → preço. País fora da tabela paga o padrão (USD T1; euro, EUR T2). */
+/**
+ * The single helper: country → tier → price. A country outside the table pays the default (USD T1; euro, EUR T2).
+ */
 export function priceForCountry(country: string | null | undefined): CountryPrice {
   const code = normalizeCountry(country) ?? "";
   const found = COUNTRY_PRICES[code];
@@ -111,7 +115,7 @@ export function priceForCountry(country: string | null | undefined): CountryPric
   return { country: code, ...USD_T1 };
 }
 
-/** Fusos dos países da tabela que identificam o país sem ambiguidade. Serve quando o IP não vem. */
+/** Time zones of the table countries that identify the country unambiguously. Used when the IP is missing. */
 const ZONE_COUNTRY: Record<string, string> = {
   "America/Sao_Paulo": "BR",
   "America/Fortaleza": "BR",
@@ -197,8 +201,10 @@ function countryOfLanguage(language: string | null | undefined): string | undefi
   return normalizeCountry(match?.[1]);
 }
 
-/** País de preço no cadastro: o IP decide; sem IP, o fuso; sem fuso conhecido, a região do idioma
- *  (`region` já extraída, como `users.region`, ou a tag inteira em `language`). */
+/**
+ * Price country at sign-up: the IP decides; without IP, the time zone; without a known zone, the language region
+ *  (`region` already extracted, such as `users.region`, or the whole tag in `language`).
+ */
 export function inferPriceCountry(signals: {
   ip?: string | null;
   timeZone?: string | null;
@@ -213,7 +219,7 @@ export function inferPriceCountry(signals: {
   );
 }
 
-/** Um Price ID da tabela: moeda e ciclo. null para prices fora dela (os antigos de 5/45). */
+/** A Price ID from the table: currency and cycle. null for prices outside it (the old 5/45 ones). */
 export function tablePrice(
   priceId: string | null | undefined,
 ): { currency: string; cycle: "monthly" | "annual" } | null {
@@ -225,7 +231,9 @@ export function tablePrice(
   return null;
 }
 
-/** Formata na moeda do país usando o idioma de quem lê. Centavo zero some (US$ 45, não US$ 45,00). */
+/**
+ * Formats in the country's currency using the reader's language. Zero cents are dropped (US$ 45, not US$ 45,00).
+ */
 export function formatPrice(value: number, currency: string, locale: string): string {
   return new Intl.NumberFormat(locale, {
     style: "currency",
@@ -235,11 +243,13 @@ export function formatPrice(value: number, currency: string, locale: string): st
   }).format(value);
 }
 
-/** Quanto o anual sai por mês, para a linha "equivale a X/mês". */
+/** How much the yearly plan works out per month, for the "equals X/month" line. */
 export function annualPerMonth(price: Pick<CountryPrice, "annual">): number {
   return Math.round((price.annual / 12) * 100) / 100;
 }
 
-/** Dias grátis na primeira assinatura anual pela web. O mensal não tem teste. A Stripe pede o
- *  cartão no início e só cobra no fim do período; cancelar antes não cobra nada. */
+/**
+ * Free days on the first yearly subscription via web. The monthly plan has no trial. Stripe asks for the
+ *  card at the start and only charges at the end of the period; cancelling before charges nothing.
+ */
 export const ANNUAL_TRIAL_DAYS = 7;

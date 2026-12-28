@@ -113,8 +113,8 @@ export class RhythmRuntime {
       if (again && !this.closed && !this.value.error) void this.synchronize();
     });
     return this.sending;
-  }; // Como as Tarefas (#63 C1): voltar a uma janela relê o banco local e puxa do servidor, para a marca
-  // feita em outra janela ou aparelho aparecer sem recarregar.
+  }; // Like Tasks (#63 C1): returning to a window rereads the local database and pulls from the server, so a check
+  // made in another window or device appears without reloading.
   private reconnect = () => {
     this.emit({ online: navigator.onLine });
     void this.refresh().then(() => {

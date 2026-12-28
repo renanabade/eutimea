@@ -39,8 +39,8 @@ function stubCheckout(bodies: URLSearchParams[]) {
   );
 }
 
-describe("tabela de preço por país", () => {
-  it("cada linha tem faixa, moeda, valores e os dois Price IDs", () => {
+describe("price table by country", () => {
+  it("each row has tier, currency, amounts and the two Price IDs", () => {
     const ids = new Set<string>();
     for (const [country, row] of Object.entries(COUNTRY_PRICES)) {
       expect(normalizeCountry(country)).toBe(country);
@@ -54,7 +54,7 @@ describe("tabela de preço por país", () => {
       expect(tablePrice(row.annual_price_id)).toEqual({ currency: row.currency, cycle: "annual" });
       ids.add(row.monthly_price_id).add(row.annual_price_id);
     }
-    // 45 pares de prices na tabela aprovada: países que dividem linha dividem o price.
+    // 45 price pairs in the approved table: countries that share a row share the price.
     expect(ids.size).toBe(90);
   });
 
@@ -79,7 +79,7 @@ describe("tabela de preço por país", () => {
     expect(priceForCountry(country)).toMatchObject({ tier, currency, monthly, annual });
   });
 
-  it("o IP decide; sem IP, o fuso; sem fuso conhecido, o idioma", () => {
+  it("the IP decides; without IP, the time zone; without a known time zone, the language", () => {
     expect(inferPriceCountry({ ip: "BR", timeZone: "America/Sao_Paulo", language: "en-US" })).toBe("BR");
     expect(inferPriceCountry({ ip: "XX", timeZone: "America/Sao_Paulo", language: "en-US" })).toBe("BR");
     expect(inferPriceCountry({ ip: "T1", timeZone: "Etc/UTC", language: "pt-PT" })).toBe("PT");
@@ -88,8 +88,8 @@ describe("tabela de preço por país", () => {
   });
 });
 
-describe("país de preço da conta", () => {
-  it("GET /api/pricing devolve o país do IP; sem IP, o padrão", async () => {
+describe("the account's price country", () => {
+  it("GET /api/pricing returns the IP's country; without IP, the default", async () => {
     h = await makeHarness();
     expect((await h.request(null, "GET", "/api/pricing", undefined, { "CF-IPCountry": "BR" })).json).toEqual({
       country: "BR",
@@ -107,7 +107,7 @@ describe("país de preço da conta", () => {
     });
   });
 
-  it("o primeiro /me fixa o país pelo IP, e o aparelho, o idioma e a moeda não o mudam", async () => {
+  it("the first /me fixes the country by IP, and device, language and currency do not change it", async () => {
     h = await makeHarness();
     const user = await h.createUser();
     await h.db.prepare("UPDATE users SET region='US', locale='en' WHERE id=?1").bind(user.id).run();
@@ -121,7 +121,7 @@ describe("país de preço da conta", () => {
     ).toMatchObject({ price_country: "BR", region: "DE" });
   });
 
-  it("o Checkout abre no price do país da conta, não da região nem da moeda", async () => {
+  it("Checkout opens at the price of the account's country, not of region or currency", async () => {
     const bodies: URLSearchParams[] = [];
     stubCheckout(bodies);
     h = await makeHarness({ STRIPE_SECRET_KEY: "sk_test" });
@@ -134,7 +134,7 @@ describe("país de preço da conta", () => {
     expect(bodies[0].get("line_items[0][price]")).toBe(COUNTRY_PRICES.BR.monthly_price_id);
   });
 
-  it("conta sem país usa o IP do Checkout e guarda o país", async () => {
+  it("an account without a country uses the Checkout IP and stores the country", async () => {
     const bodies: URLSearchParams[] = [];
     stubCheckout(bodies);
     h = await makeHarness({ STRIPE_SECRET_KEY: "sk_test" });
@@ -157,7 +157,7 @@ describe("país de preço da conta", () => {
   });
 });
 
-describe("país do cartão na assinatura", () => {
+describe("card country on the subscription", () => {
   async function activate(card: string, priceId: string) {
     const secret = "whsec_test";
     const updates: URLSearchParams[] = [];
@@ -213,7 +213,7 @@ describe("país do cartão na assinatura", () => {
     return { user, updates };
   }
 
-  it("mesma moeda, outra faixa: troca o price na próxima cobrança, sem rateio", async () => {
+  it("same currency, other tier: swaps the price on the next charge, without proration", async () => {
     const { user, updates } = await activate("PT", COUNTRY_PRICES.DE.monthly_price_id);
     expect(updates).toHaveLength(1);
     expect(updates[0].get("items[0][price]")).toBe(COUNTRY_PRICES.PT.monthly_price_id);
@@ -221,7 +221,7 @@ describe("país do cartão na assinatura", () => {
     expect((await h.request(user.token, "GET", "/api/auth/me")).json.user.price_country).toBe("PT");
   });
 
-  it("outra moeda: não troca nada e registra o país do cartão", async () => {
+  it("other currency: changes nothing and records the card's country", async () => {
     const { user, updates } = await activate("BR", COUNTRY_PRICES.DE.monthly_price_id);
     expect(updates).toHaveLength(0);
     expect(
@@ -237,7 +237,7 @@ describe("país do cartão na assinatura", () => {
     });
   });
 
-  it("price antigo de 5/45 continua Premium e não é trocado", async () => {
+  it("the old 5/45 price stays Premium and is not swapped", async () => {
     const { user, updates } = await activate("PT", "price_legacy_eur_annual");
     expect(updates).toHaveLength(0);
     expect((await h.request(user.token, "GET", "/api/billing/status")).json).toMatchObject({

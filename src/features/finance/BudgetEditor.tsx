@@ -1,5 +1,5 @@
-// src/features/finance/BudgetEditor.tsx — o orçamento mensal por categoria do livro
-// (shared/finance/budget.ts). Grava pela rota própria do orçamento (worker/finance/budgets.ts).
+// src/features/finance/BudgetEditor.tsx: the monthly budget per category of the book (shared/finance/budget.ts).
+// Saves through the budget's own route (worker/finance/budgets.ts).
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Book } from "@shared/finance/contracts";

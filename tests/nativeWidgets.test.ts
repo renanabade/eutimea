@@ -437,7 +437,7 @@ it("leaves the retired workout out and carries the shopping cart and the Agora p
   };
   const doneKeys = new Set(["w|2026-09-28|s:x:s0", "w|2026-09-21|s", "m|i|i"]);
   const result = buildWidgetSnapshot(input({ sources: [rhythm(), workout, shop, pool], doneKeys, currency: "EUR" }));
-  // O Treino saiu na reforma de 2026-11 (shared/retiredTools.ts): os dados ficam, o widget não o mostra.
+  // Workout left in the 2026-11 redesign (shared/retiredTools.ts): the data stays, the widget does not show it.
   expect(result.workout).toBeNull();
   expect(result.shopping).toMatchObject({
     currency: "EUR",
@@ -497,7 +497,7 @@ it("counts recent study work left behind in the day summary", () => {
       },
     ],
   };
-  // A tarefa atrasada já aparece na própria lista; só as atividades de Estudos entram na conta.
+  // An overdue task already appears in its own list; only Studies activities go into the count.
   expect(buildWidgetSnapshot(input({ sources: [board] })).behind).toBe(0);
   expect(buildWidgetSnapshot(input({ sources: [board, study] })).behind).toBe(2);
 });

@@ -12,7 +12,7 @@ const pair = () => {
 };
 const sql = "CREATE TABLE t (id TEXT PRIMARY KEY, v TEXT);\nINSERT INTO t VALUES('a','texto sintético');\n";
 
-it("o backup selado só abre com a privada do par e recusa qualquer adulteração", () => {
+it("the sealed backup opens only with the pair's private key and rejects any tampering", () => {
   const keys = pair(),
     other = pair();
   const sealed = sealBackup(sql, keys.spki);

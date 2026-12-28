@@ -1,12 +1,12 @@
-// worker/routes/authReset.ts — reset de senha por e-mail (montado em /api/auth/reset).
+// worker/routes/authReset.ts: password reset by email (mounted at /api/auth/reset).
 //
-// Dois passos, ambos públicos (quem esqueceu a senha não tem sessão) e sob rate limit:
-//   request → token opaco de 30min por e-mail; o D1 só guarda o SHA-256 (auth_tokens).
-//   confirm → troca o secret da identity, marca o token usado e DERRUBA todas as sessões.
+// Two steps, both public (whoever forgot the password has no session) and rate limited:
+//   request → opaque 30-min token by email; D1 only stores the SHA-256 (auth_tokens).
+//   confirm → replaces the identity secret, marks the token used and KILLS all sessions.
 //
-// ANTI-ENUMERAÇÃO (mesmo espírito do DUMMY do login): o request responde SEMPRE
-// 200 {ok:true}, exista o e-mail ou não — e o trabalho variável (token + e-mail) roda
-// via waitUntil, DEPOIS da resposta, pra latência não entregar quem tem conta.
+// ANTI-ENUMERATION (same spirit as the login DUMMY): request ALWAYS responds 200 {ok:true}, whether the email
+// exists or not, and the variable work (token + email) runs via waitUntil, AFTER the response, so latency does not
+// reveal who has an account.
 
 import { Hono } from "hono";
 import { zValidator } from "../lib/validator";
@@ -22,15 +22,15 @@ import type { Context } from "hono";
 
 export const authResetRoutes = new Hono<AppBindings>();
 
-const TOKEN_TTL_MS = 30 * 60 * 1000; // 30min: bastante pra abrir o e-mail, curto pra vazar
+const TOKEN_TTL_MS = 30 * 60 * 1000; // 30min: enough to open the email, short for a leak
 const RESEND_COOLDOWN_MS = 2 * 60 * 1000;
 
-/** Gera token + persiste o hash + envia o link. Roda FORA do ciclo da resposta (waitUntil). */
+/** Generates a token + persists the hash + sends the link. Runs OUTSIDE the response cycle (waitUntil). */
 async function issueResetToken(env: Env, userId: string, email: string, locale?: string | null): Promise<void> {
-  // token opaco no mesmo formato da sessão (session.ts): 2×randomUUID, imprevisível.
+  // opaque token in the same format as the session (session.ts): 2×randomUUID, unpredictable.
   const now = Date.now();
-  // Um link por conta a cada RESEND_COOLDOWN_MS, venha o pedido de quantos IPs vier: sem isso, a
-  // rota pública vira canhão de e-mail contra a caixa de alguém. A resposta da rota não muda.
+  // One link per account every RESEND_COOLDOWN_MS, however many IPs the request comes from: without this, the
+  // public route becomes an email cannon against someone's inbox. The route response does not change.
   const recent = await env.DB.prepare(
     "SELECT 1 FROM auth_tokens WHERE user_id = ?1 AND purpose = 'reset' AND created_at > ?2",
   )
@@ -40,7 +40,7 @@ async function issueResetToken(env: Env, userId: string, email: string, locale?:
   const token = crypto.randomUUID() + crypto.randomUUID().replace(/-/g, "");
 
   await env.DB.batch([
-    // um pedido novo invalida os anteriores: só o ÚLTIMO link enviado funciona.
+    // a new request invalidates the previous ones: only the LAST link sent works.
     env.DB.prepare("DELETE FROM auth_tokens WHERE user_id = ?1 AND purpose = 'reset'").bind(userId),
     env.DB.prepare(
       `INSERT INTO auth_tokens (id, user_id, purpose, token_hash, expires_at, created_at)
@@ -50,20 +50,20 @@ async function issueResetToken(env: Env, userId: string, email: string, locale?:
 
   const base = env.APP_URL ?? "http://localhost:8787";
   const link = `${base}/reset-password#token=${token}`;
-  // Assunto e corpo no idioma do usuário (users.locale); fallback pt embutido no template.
+  // Subject and body in the user's language (users.locale); pt fallback built into the template.
   await sendEmail(env, {
     to: email,
     ...resetEmail(link, locale),
   });
 }
 
-// POST /request {email} — resposta uniforme SEMPRE (anti-enumeração).
+// POST /request {email}: ALWAYS a uniform response (anti-enumeration).
 authResetRoutes.post("/request", zValidator("json", resetRequestSchema), async (c) => {
   const { email } = c.req.valid("json");
   const normEmail = email.trim().toLowerCase();
 
-  // JOIN users no MESMO SELECT pra trazer o locale junto (nenhuma query extra): o e-mail sai
-  // no idioma do usuário. A query roda exista a conta ou não, então não muda o timing (anti-enum).
+  // JOIN users in the SAME SELECT to bring the locale along (no extra query): the email goes out in the user's
+  // language. The query runs whether the account exists or not, so timing does not change (anti-enum).
   const ident = await c.env.DB.prepare(
     `SELECT ai.user_id, u.locale
      FROM auth_identities ai
@@ -74,19 +74,19 @@ authResetRoutes.post("/request", zValidator("json", resetRequestSchema), async (
     .first<{ user_id: string; locale: string }>();
 
   if (ident) {
-    // waitUntil: o isolate segue vivo pra terminar o trabalho depois do 200 — a resposta
-    // sai no mesmo tempo com ou sem conta. Falha de e-mail fica no log, nunca no cliente.
+    // waitUntil: the isolate stays alive to finish the work after the 200: the response takes the same time with or
+    // without an account. An email failure goes to the log, never to the client.
     c.executionCtx.waitUntil(issueResetToken(c.env, ident.user_id, normEmail, ident.locale));
   }
 
   return c.json({ ok: true });
 });
 
-// POST /keys {token} — Fatia A (CHECKLIST_CIFRA): o passo entre o 422 keys_rewrap_required e o
-// reenvio do /confirm. A pessoa não tem sessão neste fluxo (esqueceu a senha) — o TOKEN do link,
-// ainda vivo, é a credencial. Devolve SÓ o envelope mk_wrapped_rc: um blob inútil sem o recovery
-// code em mãos (o worker nunca vê a MK em claro). NÃO consome o token — quem consome é /confirm,
-// no fim do fluxo; pedir o envelope aqui não pode gastar a única tentativa da pessoa.
+// POST /keys {token}: the step between the 422 keys_rewrap_required and resending /confirm. The person has no
+// session in this flow (forgot the password): the link TOKEN, still alive, is the credential. Returns ONLY the
+// mk_wrapped_rc envelope: a useless blob without the recovery code in hand (the worker never sees the MK in
+// plaintext). Does NOT consume the token: /confirm consumes it at the end of the flow; asking for the envelope here
+// must not spend the person's only attempt.
 authResetRoutes.post("/keys", zValidator("json", resetKeysSchema), async (c) => {
   const { token } = c.req.valid("json");
 
@@ -95,7 +95,7 @@ authResetRoutes.post("/keys", zValidator("json", resetKeysSchema), async (c) => 
   )
     .bind(await hashToken(token))
     .first<{ user_id: string; expires_at: number; used_at: number | null }>();
-  // Mesmo erro genérico do /confirm (inexistente/expirado/usado) — não ajuda tatear tokens.
+  // Same generic error as /confirm (nonexistent/expired/used): does not help probing tokens.
   if (!row || row.used_at !== null || row.expires_at <= Date.now()) {
     return c.json({ error: "invalid_token" }, 422);
   }
@@ -103,21 +103,21 @@ authResetRoutes.post("/keys", zValidator("json", resetKeysSchema), async (c) => 
   const keys = await c.env.DB.prepare("SELECT mk_wrapped_rc FROM user_keys WHERE user_id = ?1")
     .bind(row.user_id)
     .first<{ mk_wrapped_rc: string }>();
-  // Só chega aqui vindo de um 422 keys_rewrap_required (a conta TEM chave) — mas se por alguma
-  // corrida a conta não tiver mais `user_keys`, erro nomeado em vez de mk_wrapped_rc undefined.
+  // Only gets here from a 422 keys_rewrap_required (the account HAS a key), but if through some race the account no
+  // longer has `user_keys`, return a named error instead of mk_wrapped_rc undefined.
   if (!keys) return c.json({ error: "no_keys" }, 422);
 
   return c.json({ mk_wrapped_rc: keys.mk_wrapped_rc });
 });
 
-// POST /confirm {token, password} — valida hash + expiração + não-usado e troca a senha.
+// POST /confirm {token, password}: validates hash + expiry + unused and changes the password.
 //
-// Cifra em repouso (CHECKLIST_CIFRA PR1, falha catastrófica #2 — mesmo risco do troca-de-senha
-// logado): aqui a pessoa não tem a senha antiga (é o fluxo "esqueci"), então o CLIENTE destranca
-// a MK velha com o RECOVERY CODE e manda o envelope novo (embrulhado pela senha nova) junto. A
-// guarda abaixo roda ANTES do consumo do token — de propósito: se a conta tem chave e o envelope
-// não veio, o token continua VÁLIDO (não é queimado à toa) e a pessoa pode tentar de novo assim
-// que tiver o recovery code em mãos, sem precisar pedir outro e-mail.
+// Encryption at rest (catastrophic failure #2, same risk as the logged-in password change): here the person does
+// not have the old password (this is the "forgot" flow), so the CLIENT unlocks the old MK with the RECOVERY CODE
+// and sends the new envelope (wrapped with the new password) along. The guard below runs BEFORE consuming the
+// token, on purpose: if the account has a key and the envelope did not come, the token stays VALID (not burned for
+// nothing) and the person can try again as soon as they have the recovery code in hand, without requesting another
+// email.
 authResetRoutes.post("/confirm", zValidator("json", resetConfirmSchema), async (c) => {
   const { token, password, mk_wrapped_pw, mk_wrapped_rc } = c.req.valid("json");
 
@@ -127,8 +127,8 @@ authResetRoutes.post("/confirm", zValidator("json", resetConfirmSchema), async (
     .bind(await hashToken(token))
     .first<{ id: string; user_id: string; expires_at: number; used_at: number | null }>();
 
-  // Um único erro genérico pros três casos (inexistente/expirado/usado): detalhar não
-  // ajuda o dono do link e ajuda quem está tateando tokens.
+  // A single generic error for the three cases (nonexistent/expired/used): detail does not help the link owner and
+  // does help whoever is probing tokens.
   if (!row || row.used_at !== null || row.expires_at <= Date.now()) {
     return c.json({ error: "invalid_token" }, 422);
   }
@@ -138,9 +138,8 @@ authResetRoutes.post("/confirm", zValidator("json", resetConfirmSchema), async (
     return c.json({ error: "keys_rewrap_required" }, 422);
   }
 
-  // CONSUMO ATÔMICO (anti-TOCTOU): duas confirmações simultâneas com o mesmo token
-  // passariam ambas na checagem acima — o UPDATE condicional garante UM vencedor;
-  // o perdedor vê changes=0 e recebe o mesmo invalid_token.
+  // ATOMIC CONSUMPTION (anti-TOCTOU): two simultaneous confirmations with the same token would both pass the check
+  // above; the conditional UPDATE guarantees ONE winner; the loser sees changes=0 and gets the same invalid_token.
   const consumed = await c.env.DB.prepare("UPDATE auth_tokens SET used_at = ?1 WHERE id = ?2 AND used_at IS NULL")
     .bind(Date.now(), row.id)
     .run();
@@ -154,11 +153,11 @@ authResetRoutes.post("/confirm", zValidator("json", resetConfirmSchema), async (
       secret,
       row.user_id,
     ),
-    // senha trocada = possível conta comprometida → TODA sessão antiga cai; quem tem a
-    // senha nova entra de novo. (Inclui a de quem trocou — login em seguida é esperado.)
+    // password changed = possibly compromised account → EVERY old session falls; whoever has the new password signs
+    // in again. (Includes the session of whoever changed it: logging in right after is expected.)
     c.env.DB.prepare("DELETE FROM sessions WHERE user_id = ?1").bind(row.user_id),
   ];
-  // Mesma atomicidade do troca-de-senha logado: senha nova e envelope novo no MESMO batch.
+  // Same atomicity as the logged-in password change: new password and new envelope in the SAME batch.
   if (mk_wrapped_pw) {
     if (mk_wrapped_rc) {
       batch.push(
@@ -179,24 +178,24 @@ authResetRoutes.post("/confirm", zValidator("json", resetConfirmSchema), async (
   return c.json({ ok: true });
 });
 
-// --- RESET POR CÓDIGO (app, #82) -------------------------------------------------------------
-// No app o link vira um código de seis dígitos, com o mesmo valor de validade e reenvio do
-// cadastro (shared/authCodes.ts). As rotas por link acima continuam iguais para a web.
+// --- RESET BY CODE (app, #82) ---
+// In the app the link becomes a six-digit code, with the same validity and resend values as sign-up
+// (shared/authCodes.ts). The link routes above stay the same for the web.
 //
-// O código só vale junto do e-mail: a busca é sempre por conta + finalidade + hash, e os palpites
-// são contados por e-mail ANTES de comparar (o mesmo padrão do /verify/signup/confirm). Por isso
-// não reaproveita o purpose 'reset', cujas rotas procuram pelo hash sozinho.
+// The code is only valid together with the email: the lookup is always by account + purpose + hash, and guesses are
+// counted per email BEFORE comparing (the same pattern as /verify/signup/confirm). That is why it does not reuse
+// the 'reset' purpose, whose routes look up by hash alone.
 //
-// Conta só Google/Apple (inclusive quem entrava com Apple no Android): o código prova a posse do
-// e-mail que o provedor confirmou, a mesma garantia do reset por link, e o /code/confirm cria a
-// identidade de senha. A partir daí a pessoa entra também com e-mail e senha.
+// Google/Apple-only account (including those who signed in with Apple on Android): the code proves ownership of the
+// email the provider confirmed, the same guarantee as reset by link, and /code/confirm creates the password
+// identity. From then on the person can also sign in with email and password.
 
 const RESET_CODE_GUESSES = 5;
 const RESET_CODE_WINDOW_MS = 15 * 60 * 1000;
 
 type ResetAccount = { user_id: string; locale: string | null; has_password: number };
 
-/** A conta deste e-mail: a identidade de senha primeiro; senão a de Google/Apple com o e-mail. */
+/** The account for this email: the password identity first; otherwise the Google/Apple one with the email. */
 function findResetAccount(db: Env["DB"], email: string) {
   return db
     .prepare(
@@ -247,7 +246,7 @@ async function checkResetCode(env: Env, email: string, code: string): Promise<Ch
 const codeFailure = (c: Context<AppBindings>, checked: Extract<CheckedCode, { ok: false }>) =>
   c.json({ error: checked.error }, checked.status);
 
-// POST /code/request {email} — sempre 200; o trabalho variável roda depois da resposta.
+// POST /code/request {email}: always 200; the variable work runs after the response.
 authResetRoutes.post("/code/request", zValidator("json", resetRequestSchema), async (c) => {
   const normEmail = c.req.valid("json").email.trim().toLowerCase();
   const account = await findResetAccount(c.env.DB, normEmail);
@@ -260,9 +259,9 @@ authResetRoutes.post("/code/request", zValidator("json", resetRequestSchema), as
   return c.json({ ok: true });
 });
 
-// POST /code/keys {email, code} — confere o código SEM consumir e diz se a conta tem chave mestra
-// (mk_wrapped_rc, só abre com o código de recuperação) ou não (null). O app usa isto para saber
-// qual aviso mostrar antes de confirmar.
+// POST /code/keys {email, code}: checks the code WITHOUT consuming it and says whether the account has a master key
+// (mk_wrapped_rc, only opens with the recovery code) or not (null). The app uses this to know which warning to show
+// before confirming.
 authResetRoutes.post("/code/keys", zValidator("json", resetCodeKeysSchema), async (c) => {
   const { email, code } = c.req.valid("json");
   const checked = await checkResetCode(c.env, email.trim().toLowerCase(), code);
@@ -273,9 +272,9 @@ authResetRoutes.post("/code/keys", zValidator("json", resetCodeKeysSchema), asyn
   return c.json({ mk_wrapped_rc: keys?.mk_wrapped_rc ?? null });
 });
 
-// POST /code/confirm {email, code, password, mk_wrapped_pw?, mk_wrapped_rc?} — a mesma semântica do
-// /confirm por link: keys_rewrap_required antes de consumir, consumo atômico, todas as sessões caem
-// e user_keys é regravado no mesmo batch. No fim abre uma sessão nova só para este aparelho.
+// POST /code/confirm {email, code, password, mk_wrapped_pw?, mk_wrapped_rc?}: the same semantics as the link
+// /confirm: keys_rewrap_required before consuming, atomic consumption, all sessions fall and user_keys is rewritten
+// in the same batch. At the end it opens a new session for this device only.
 authResetRoutes.post("/code/confirm", zValidator("json", resetCodeConfirmSchema), async (c) => {
   const { email, code, password, mk_wrapped_pw, mk_wrapped_rc } = c.req.valid("json");
   const normEmail = email.trim().toLowerCase();
@@ -304,12 +303,12 @@ authResetRoutes.post("/code/confirm", zValidator("json", resetCodeConfirmSchema)
          VALUES (?1, ?2, 'password', ?3, ?4, ?3)`,
           )
           .bind(crypto.randomUUID(), userId, normEmail, secret),
-    // O código chegou no e-mail: vale como confirmação de quem ainda não tinha confirmado.
+    // The code arrived by email: it counts as confirmation for anyone who had not confirmed yet.
     db
       .prepare("UPDATE users SET email_verified_at = COALESCE(email_verified_at, datetime('now')) WHERE id = ?1")
       .bind(userId),
     db.prepare("DELETE FROM sessions WHERE user_id = ?1").bind(userId),
-    // Senha nova libera a entrada pausada por senhas erradas e zera os palpites deste código.
+    // A new password lifts the sign-in pause caused by wrong passwords and resets the guesses for this code.
     db
       .prepare("DELETE FROM auth_login_risk WHERE risk_key IN (?1, ?2)")
       .bind(checked.riskKey, await accountLockKey(normEmail)),

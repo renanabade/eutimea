@@ -1,8 +1,8 @@
-// src/features/local/hydration.ts — fonte compartilhada que passou a ser acessível.
-// Aceitar um convite só reversiona a linha da fonte: itens e marcações antigos ficam com versões
-// abaixo do cursor de quem entrou, e o pull incremental nunca os traz (a lista abre vazia).
-// Esta leitura limitada (0..until) do mesmo feed autorizado traz só o que falta dessas fontes,
-// sem mexer no cursor normal nem na fila. Mesmo desenho das réplicas de Listas, Notas e Ciclo.
+// src/features/local/hydration.ts: a shared source that has become accessible. Accepting an invitation only
+// re-versions the source row: old items and checks stay with versions below the newcomer's cursor, and the
+// incremental pull never brings them (the list opens empty). This bounded read (0..until) of the same authorized
+// feed brings only what is missing from those sources, without touching the normal cursor or the queue. Same design
+// as the Lists, Notes and Cycle replicas.
 
 export type HydrationCheckpoint = { accessible: string[]; hydrated?: string[] };
 type HydrationPage<D> = {
@@ -13,7 +13,7 @@ type HydrationPage<D> = {
   has_more: boolean;
 };
 
-/** Fontes ainda não hidratadas que continuam acessíveis no manifesto da página. */
+/** Sources not hydrated yet that are still accessible in the page manifest. */
 export const keepHydrated = (state: HydrationCheckpoint, accessible: string[]) =>
   (state.hydrated ?? []).filter((id) => accessible.includes(id));
 
@@ -23,12 +23,12 @@ export async function hydrateAccessibleSources<D extends { source_id: string; ve
   until: number;
   pull: (query: { after: number; until: number; limit: number }) => Promise<HydrationPage<D>>;
   key: (doc: D) => string;
-  /** Grava os documentos e depois o checkpoint (com `hydrated`), nessa ordem. */
+  /** Writes the documents and then the checkpoint (with `hydrated`), in that order. */
   save: (canonical: D[]) => Promise<void>;
   error: (code: "sync_page_limit" | "invalid_pull_response") => Error;
 }): Promise<D[]> {
   const { state, until } = options;
-  // Checkpoints antigos não têm o marcador: reconciliam também as fontes que já eram acessíveis.
+  // Old checkpoints do not have the marker: they also reconcile sources that were already accessible.
   const pending = new Set(state.accessible.filter((id) => !state.hydrated?.includes(id)));
   if (!pending.size) return options.canonical;
   const complete = new Set(pending);
@@ -58,8 +58,8 @@ export async function hydrateAccessibleSources<D extends { source_id: string; ve
     state.accessible = page.accessible_source_ids;
     state.hydrated = keepHydrated(state, page.accessible_source_ids);
     if (!page.has_more) state.hydrated.push(...complete);
-    // O marcador só é publicado depois dos documentos. Uma interrupção repete esta leitura limitada;
-    // IDs e versões se fundem em vez de duplicar.
+    // The marker is only published after the documents. An interruption repeats this bounded read; IDs and versions
+    // merge instead of duplicating.
     await options.save(canonical);
     if (!page.has_more) return canonical;
     after = page.after;

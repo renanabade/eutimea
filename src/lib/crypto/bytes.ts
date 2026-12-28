@@ -1,4 +1,4 @@
-// src/lib/crypto/bytes.ts — utilidades de bytes/base64 do módulo de cifra. Puro, sem DOM.
+// src/lib/crypto/bytes.ts: bytes/base64 utilities of the encryption module. Pure, no DOM.
 
 export function randomBytes(n: number): Uint8Array {
   const b = new Uint8Array(n);
@@ -19,7 +19,7 @@ export function fromB64(s: string): Uint8Array {
   return b;
 }
 
-// b64url (payloads compactos em coluna TEXT): sem +/ nem padding
+// b64url (compact payloads in a TEXT column): no +/ and no padding
 export function toB64u(b: Uint8Array): string {
   return toB64(b).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
@@ -34,7 +34,7 @@ export const utf8 = {
   dec: (b: Uint8Array): string => new TextDecoder().decode(b),
 };
 
-/** Erro NOMEADO do módulo: quem chama distingue "senha errada" de bug. */
+/** NAMED error of the module: the caller distinguishes "wrong password" from a bug. */
 export class EutCryptoError extends Error {
   code: "bad-key" | "bad-payload" | "bad-version";
   constructor(code: "bad-key" | "bad-payload" | "bad-version", msg: string) {

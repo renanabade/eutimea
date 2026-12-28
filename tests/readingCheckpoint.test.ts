@@ -20,7 +20,7 @@ async function book(owner: TestUser) {
   return { sourceId: source.json.source.id as string, itemId: item.json.item.id as string };
 }
 
-describe("checkpoint Leituras · acompanhamento e leitura diária", () => {
+describe("Readings checkpoint · tracking and daily reading", () => {
   it("aggregates only personal tracks from currently accessible sources", async () => {
     const owner = await h.createUser("Acervo sintético");
     const member = await h.createUser("Participante sintética");
@@ -44,7 +44,7 @@ describe("checkpoint Leituras · acompanhamento e leitura diária", () => {
     await h.db.prepare("DELETE FROM source_members WHERE source_id=?1 AND user_id=?2").bind(sourceId, member.id).run();
     expect((await h.request(member.token, "GET", "/api/reading/tracks")).json.tracks).toEqual([]);
   });
-  it("Li hoje é idempotente por pessoa e livro e não finaliza o acompanhamento", async () => {
+  it('"I read today" is idempotent per person and book and does not finish the tracking', async () => {
     const reader = await h.createUser("Leitora diária");
     const { sourceId, itemId } = await book(reader);
 
@@ -69,7 +69,7 @@ describe("checkpoint Leituras · acompanhamento e leitura diária", () => {
     ]);
   });
 
-  it("somente Finalizar livro encerra um acompanhamento e uma releitura conserva o anterior", async () => {
+  it('only "Finish book" ends a tracking, and a reread keeps the previous one', async () => {
     const reader = await h.createUser("Leitora de releitura");
     const { sourceId, itemId } = await book(reader);
     const first = await h.request(reader.token, "POST", `/api/reading/items/${itemId}/tracks`, {
@@ -93,7 +93,7 @@ describe("checkpoint Leituras · acompanhamento e leitura diária", () => {
     expect(tracks.json.tracks).toHaveLength(2);
   });
 
-  it("não reabre um acompanhamento finalizado: releitura sempre cria uma nova linha", async () => {
+  it("does not reopen a finished tracking: a reread always creates a new row", async () => {
     const reader = await h.createUser("Leitora imutável");
     const { sourceId, itemId } = await book(reader);
     const started = await h.request(reader.token, "POST", `/api/reading/items/${itemId}/tracks`, {
@@ -109,7 +109,7 @@ describe("checkpoint Leituras · acompanhamento e leitura diária", () => {
     expect(tracks.json.tracks).toMatchObject([{ id: trackId, status: "finished" }]);
   });
 
-  it("leituras compartilhadas registram Li hoje por pessoa", async () => {
+  it('shared readings record "I read today" per person', async () => {
     const owner = await h.createUser("Dona da estante");
     const member = await h.createUser("Leitora convidada");
     const { sourceId, itemId } = await book(owner);
@@ -134,7 +134,7 @@ describe("checkpoint Leituras · acompanhamento e leitura diária", () => {
     expect(memberTracks.json.tracks).toMatchObject([{ id: memberTrack.json.track.id, today: true, daily_entries: 1 }]);
   });
 
-  it("exporta os dados pessoais de leitura e a exclusão os remove por FK", async () => {
+  it("exports personal reading data and deletion removes it by FK", async () => {
     const reader = await h.createUser("Leitora exportável");
     const { sourceId, itemId } = await book(reader);
     const started = await h.request(reader.token, "POST", `/api/reading/items/${itemId}/tracks`, {
@@ -181,7 +181,7 @@ describe("checkpoint Leituras · acompanhamento e leitura diária", () => {
     ).toBe(0);
   });
 
-  it("a exclusão de membro compartilhado não deixa versões ou recibos com seu ID", async () => {
+  it("deleting a shared member leaves no versions or receipts with their ID", async () => {
     const owner = await h.createUser("Dona compartilhada");
     const member = await h.createUser("Membro apagado");
     const { sourceId, itemId } = await book(owner);

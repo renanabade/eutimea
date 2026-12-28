@@ -151,7 +151,7 @@ export function overlayListCompletions<T>(remote: Map<string, T>, local: Map<str
     try {
       if (listSourceIds.has(parseKey(key).sourceId)) continue;
     } catch {
-      /* conserva chaves legadas */
+      /* preserves legacy keys */
     }
     result.set(key, value);
   }

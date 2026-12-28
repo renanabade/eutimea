@@ -1,6 +1,6 @@
-// Prévia gratuita do Financeiro (#90 A7): a réplica offline acompanha a janela que o servidor entrega.
-// Quando o plano ou o mês da prévia mudam, o cursor antigo não cobre o que entrou ou saiu da janela;
-// a réplica é refeita por snapshot, sem perder a fila.
+// Free Finance preview (#90 A7): the offline replica follows the window the server delivers. When the plan or the
+// preview month changes, the old cursor does not cover what entered or left the window; the replica is rebuilt by
+// snapshot, without losing the queue.
 import "fake-indexeddb/auto";
 import { expect, it } from "vitest";
 import { openFinanceLocal } from "../src/features/finance/local/store";
@@ -23,7 +23,7 @@ if (!(globalThis.navigator as { locks?: unknown }).locks) {
   });
 }
 
-it("refaz a réplica por snapshot quando o escopo muda, e só então", async () => {
+it("rebuilds the replica by snapshot when the scope changes, and only then", async () => {
   const userId = crypto.randomUUID();
   let scope: string | undefined = "month:2026-11";
   const calls = { pull: 0, snapshot: 0 };
@@ -44,20 +44,20 @@ it("refaz a réplica por snapshot quando o escopo muda, e só então", async () 
   };
   const store = await openFinanceLocal({ userId, deviceId: crypto.randomUUID(), transport });
   try {
-    // Réplica nova ("full" por omissão) recebendo a prévia: snapshot da janela do mês.
+    // New replica ("full" by default) receiving the preview: snapshot of the month window.
     await store.sync();
     expect(calls.snapshot).toBe(1);
     expect(await store.status()).toMatchObject({ ready: true, scope: "month:2026-11" });
-    // Mesmo escopo: só o pull incremental.
+    // Same scope: only the incremental pull.
     await store.sync();
     expect(calls.snapshot).toBe(1);
-    // Virada do mês da prévia e, depois, a assinatura: cada mudança refaz a réplica uma vez.
+    // Preview month rollover and, later, the subscription: each change rebuilds the replica once.
     scope = "month:2026-12";
     await store.sync();
     expect(calls.snapshot).toBe(2);
     expect(await store.status()).toMatchObject({ scope: "month:2026-12" });
     scope = undefined;
-    await store.sync(); // servidor antigo/Premium sem o campo = "full"
+    await store.sync(); // old server/Premium without the field = "full"
     expect(calls.snapshot).toBe(3);
     expect(await store.status()).toMatchObject({ scope: "full" });
     await store.sync();

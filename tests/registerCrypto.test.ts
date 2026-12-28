@@ -1,17 +1,16 @@
-// tests/registerCrypto.test.ts — CADASTRAR COM A CIFRA LIGADA.
+// tests/registerCrypto.test.ts: SIGNING UP WITH ENCRYPTION ON.
 //
-// Incidente de produção (2026-08-05): todo cadastro novo devolvia 500 com
-// "D1_ERROR: FOREIGN KEY constraint failed". A rota cifrava os nomes das áreas padrão ANTES
-// de inserir o usuário; aquilo chamava getOrCreateDek, que grava em `content_keys`, cuja
-// user_id tem FK pra `users`. A conta ainda não existia → o INSERT da chave batia na FK.
-// (As pastas padrão saíram em 2026-09-02; o cadastro chama getOrCreateDek na mão, mesma ordem.)
+// Production incident (2026-08-05): every new sign-up returned 500 with "D1_ERROR: FOREIGN KEY constraint failed".
+// The route encrypted the default area names BEFORE inserting the user; that called getOrCreateDek, which writes to
+// `content_keys`, whose user_id has an FK to `users`. The account did not exist yet → the key INSERT hit the FK.
+// (The default folders left on 2026-09-02; sign-up calls getOrCreateDek by hand, same order.)
 //
-// Por que ninguém viu: com a cifra DESLIGADA (dev local, e produção até 2026-08-01)
-// getOrCreateDek devolve null sem gravar nada, e a ordem errada passa despercebida. E todo
-// teste que ligava a KEK criava usuário direto no banco (`h.createUser`), nunca pela rota real.
-// O buraco era exatamente a interseção: rota de registro + KEK presente.
+// Why nobody saw it: with encryption OFF (local dev, and production until 2026-08-01) getOrCreateDek returns null
+// without writing anything, and the wrong order goes unnoticed. And every test that turned on the KEK created the
+// user directly in the database (`h.createUser`), never through the real route. The hole was exactly the
+// intersection: register route + KEK present.
 //
-// Esta suíte fecha essa interseção. Se alguém voltar a cifrar antes de gravar a conta, quebra.
+// This suite closes that intersection. If someone goes back to encrypting before writing the account, it breaks.
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { randomBytes } from "node:crypto";
@@ -31,13 +30,13 @@ let n = 0;
 const novoEmail = () => `cadastro-${Date.now()}-${++n}@exemplo.com`;
 const SENHA = "uma-senha-bem-longa-2026";
 
-// O registro é rate-limited de propósito (anti-força-bruta), então esta suíte NÃO pode sair
-// cadastrando à vontade: o teto morde e os testes viram 429. As contas criadas ficam aqui e são
-// reaproveitadas pelas asserções que só precisam olhar o resultado.
+// Registration is rate limited on purpose (anti brute force), so this suite CANNOT go around signing up at will:
+// the cap bites and the tests turn into 429. The created accounts are kept here and reused by the assertions that
+// only need to look at the result.
 const criadas: string[] = [];
 
-describe("CONTRATO · cadastro funciona com a cifra LIGADA", () => {
-  it("registra, devolve 201 e abre sessão", async () => {
+describe("CONTRACT · sign-up works with encryption ON", () => {
+  it("registers, returns 201 and opens a session", async () => {
     const email = novoEmail();
     const r = await h.request(null, "POST", "/api/auth/register", {
       email,
@@ -45,19 +44,18 @@ describe("CONTRATO · cadastro funciona com a cifra LIGADA", () => {
       display_name: "Novata",
       locale: "pt",
     });
-    expect(r.status).toBe(201); // era 500: FOREIGN KEY constraint failed
+    expect(r.status).toBe(201); // used to be 500: FOREIGN KEY constraint failed
     expect((await registeredUser(h, email)).email).toBe(email);
     expect((await registeredUser(h, email)).id).toBeTruthy();
     criadas.push((await registeredUser(h, email)).id);
   });
 
-  // 2026-09-02: a conta deixou de nascer com pastas padrão, e com elas foi embora a ÚNICA cifra
-  // que o cadastro fazia — a DEK vinha de carona no encryptName daquelas categorias. A rota agora
-  // chama getOrCreateDek explicitamente pra que a chave continue nascendo com a conta: sem isso, o
-  // 500 de FK acima deixaria de aparecer no cadastro e reapareceria, silencioso, na primeira vez
-  // que a pessoa criasse qualquer coisa. (Que categoria criada nasce cifrada é assunto de
-  // tests/dumpSemTextoClaro.test.ts, que exercita POST /categories de verdade.)
-  it("a conta nasce com a DEK gravada, mesmo sem nenhum conteúdo semeado", async () => {
+  // 2026-09-02: the account stopped being born with default folders, and with them went the ONLY encryption sign-up
+  // did: the DEK came along for the ride in the encryptName of those categories. The route now calls getOrCreateDek
+  // explicitly so the key keeps being born with the account: without this, the FK 500 above would stop appearing at
+  // sign-up and would silently reappear the first time the person created anything. (That a created category is
+  // born encrypted is the subject of tests/dumpWithoutPlaintext.test.ts, which exercises real POST /categories.)
+  it("the account is born with the DEK saved, even with no content seeded", async () => {
     const email = novoEmail();
     const r = await h.request(null, "POST", "/api/auth/register", {
       email,
@@ -69,14 +67,14 @@ describe("CONTRATO · cadastro funciona com a cifra LIGADA", () => {
     const userId = (await registeredUser(h, email)).id as string;
     criadas.push(userId);
 
-    // a chave da conta existe (é o INSERT que estourava a FK)
+    // the account key exists (it is the INSERT that blew up the FK)
     const chave = await h.db
       .prepare("SELECT COUNT(*) AS n FROM content_keys WHERE user_id = ?1 AND scope = 'server'")
       .bind(userId)
       .first<{ n: number }>();
     expect(chave!.n).toBe(1);
 
-    // e a conta nasce mesmo SEM pasta nenhuma (a semeadura saiu — ver tests/seed.test.ts)
+    // and the account is created even WITHOUT any folder (seeding was removed; see tests/seed.test.ts)
     const areas = await h.db
       .prepare("SELECT COUNT(*) AS n FROM categories WHERE user_id = ?1")
       .bind(userId)
@@ -84,7 +82,7 @@ describe("CONTRATO · cadastro funciona com a cifra LIGADA", () => {
     expect(areas!.n).toBe(0);
   });
 
-  it("a sessão criada no cadastro já responde no /me e enxerga as áreas em claro", async () => {
+  it("the session created at sign-up already responds on /me and sees the areas in plaintext", async () => {
     const email = novoEmail();
     const r = await h.request(null, "POST", "/api/auth/register", {
       email,
@@ -93,29 +91,29 @@ describe("CONTRATO · cadastro funciona com a cifra LIGADA", () => {
       locale: "pt",
     });
     expect(r.status).toBe(201);
-    // Login exige e-mail VERIFICADO — "uma senha correta comprova posse da senha, não do endereço"
-    // (worker/routes/auth.ts). A conta acabou de nascer pendente, então sem esta linha o login
-    // devolve 403 `email_verification_required`, que é o comportamento certo e não o que este teste
-    // está afirmando. Confirmar o endereço é etapa de outro contrato, coberto em outro arquivo.
+    // Login requires a VERIFIED email: "a correct password proves possession of the password, not of the address"
+    // (worker/routes/auth.ts). The account was just born pending, so without this line login returns 403
+    // `email_verification_required`, which is the right behavior and not what this test is asserting. Confirming
+    // the address is a step of another contract, covered in another file.
     await h.db
       .prepare(
         "UPDATE users SET email_verified_at = datetime('now') WHERE id = (SELECT user_id FROM auth_identities WHERE provider_uid = ?1)",
       )
       .bind(email.toLowerCase())
       .run();
-    // o harness não guarda cookie; loga de novo pra pegar uma sessão utilizável
+    // the harness does not keep cookies; log in again to get a usable session
     const login = await h.request(null, "POST", "/api/auth/login", { email, password: SENHA });
     expect(login.status).toBe(200);
   });
 
-  it("e-mail repetido mantém a resposta uniforme de cadastro", async () => {
+  it("a repeated email keeps the uniform sign-up response", async () => {
     const email = novoEmail();
     expect((await h.request(null, "POST", "/api/auth/register", { email, password: SENHA })).status).toBe(201);
     expect((await h.request(null, "POST", "/api/auth/register", { email, password: SENHA })).status).toBe(201);
   });
 
-  // Reusa as contas já cadastradas acima — sem gastar o teto do rate limit com registro novo.
-  it("cada conta ganha a PRÓPRIA chave (§9: uma não reusa a da outra)", async () => {
+  // Reuses the accounts already registered above, without spending the rate limit cap on a new registration.
+  it("each account gets its OWN key (§9: one does not reuse another's)", async () => {
     expect(criadas.length).toBeGreaterThanOrEqual(2);
     const rows = (
       await h.db
@@ -125,8 +123,8 @@ describe("CONTRATO · cadastro funciona com a cifra LIGADA", () => {
         .bind(...criadas)
         .all<{ user_id: string; wrapped_key: string }>()
     ).results;
-    expect(rows.length).toBe(criadas.length); // toda conta cadastrada tem chave
+    expect(rows.length).toBe(criadas.length); // every registered account has a key
     const distintas = new Set(rows.map((r) => r.wrapped_key));
-    expect(distintas.size).toBe(rows.length); // e nenhuma chave se repete entre contas
+    expect(distintas.size).toBe(rows.length); // and no key repeats across accounts
   });
 });

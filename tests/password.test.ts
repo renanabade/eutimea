@@ -7,12 +7,12 @@ describe("password (auth MVP)", () => {
     expect(await verifyPassword("segredo-forte-123", hash)).toBe(true);
   });
 
-  it("rejeita senha errada", async () => {
+  it("rejects a wrong password", async () => {
     const hash = await hashPassword("segredo-forte-123");
     expect(await verifyPassword("outra-senha", hash)).toBe(false);
   });
 
-  it("salt aleatório: dois hashes da mesma senha diferem", async () => {
+  it("random salt: two hashes of the same password differ", async () => {
     const a = await hashPassword("igual");
     const b = await hashPassword("igual");
     expect(a).not.toBe(b);
@@ -20,7 +20,7 @@ describe("password (auth MVP)", () => {
     expect(await verifyPassword("igual", b)).toBe(true);
   });
 
-  it("rejeita hash malformado sem lançar", async () => {
+  it("rejects a malformed hash without throwing", async () => {
     expect(await verifyPassword("x", "lixo")).toBe(false);
   });
 });

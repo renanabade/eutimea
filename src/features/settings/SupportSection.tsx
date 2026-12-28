@@ -1,4 +1,4 @@
-// src/features/settings/SupportSection.tsx — abertura e acompanhamento de chamados nos Ajustes.
+// src/features/settings/SupportSection.tsx: opening and tracking support tickets in Settings.
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { SUPPORT_CATEGORIES, type SupportCategory, type SupportTicketSummary } from "@shared/support";

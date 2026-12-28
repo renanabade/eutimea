@@ -15,10 +15,10 @@ export default defineConfig({
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
       "@shared": fileURLToPath(new URL("./shared", import.meta.url)),
-      // "cloudflare:workers" só existe de verdade dentro do workerd — o vitest roda em Node puro.
-      // worker/index.ts reexporta CryptoBackfillWorkflow (docs/ENCRYPTION.md, item D), que importa
-      // WorkflowEntrypoint de lá; sem este alias, TODO teste que importa o Worker quebraria ao
-      // resolver o módulo (ver tests/stubs/cloudflareWorkers.ts pro porquê e o que o stub cobre).
+      // "cloudflare:workers" really exists only inside workerd; vitest runs in plain Node. worker/index.ts
+      // re-exports CryptoBackfillWorkflow (docs/ENCRYPTION.md, item D), which imports WorkflowEntrypoint from
+      // it; without this alias, EVERY test importing the Worker would fail to resolve the module (see
+      // tests/stubs/cloudflareWorkers.ts for what the stub covers).
       "cloudflare:workers": fileURLToPath(new URL("./tests/stubs/cloudflareWorkers.ts", import.meta.url)),
     },
   },
@@ -26,24 +26,18 @@ export default defineConfig({
     environment: "node",
     include: ["tests/**/*.test.ts"],
     setupFiles: ["./tests/setup.ts"],
-    // 20s em vez dos 5s padrão. Não é "esconder teste lento": depois da cifra de conteúdo
-    // (docs/ENCRYPTION.md) os caminhos de CLONE fazem trabalho real a mais — clonar uma rotina ou
-    // adotar o Scott decifra cada linha na origem (DEK do dono de lá) e recifra no destino (DEK de
-    // quem recebe, id novo), uma a uma; apagar conta varre todas as tabelas. Rodando a suíte
-    // inteira em paralelo, esses três raspavam os 5s (5245/5065/5021ms) e falhavam por TIMEOUT,
-    // nunca por asserção — isolados sempre passaram. O teto novo dá folga pra carga sem deixar um
-    // teste de verdade travado pendurar a suíte.
+    // 20s instead of the default 5s. With content encryption (docs/ENCRYPTION.md), the CLONE paths do real
+    // extra work: cloning a routine or adopting the demo account decrypts each row at the origin and
+    // re-encrypts it at the destination, one by one; deleting an account scans every table. With the whole
+    // suite in parallel, those tests grazed 5s and failed by TIMEOUT, never by assertion.
     testTimeout: 20_000,
-    // hookTimeout precisa acompanhar: makeHarness() (tests/helpers/worker.ts) boota um
-    // Miniflare/workerd por chamada, e vários testes o chamam dentro do beforeAll. Sob
-    // concorrência alta no Windows, dezenas de processos workerd sobem juntos e o boot
-    // raspa os 10s padrão — h indefinido → "Cannot read properties of undefined (reading
-    // 'dispose')". 30s dá folga sem esconder um workerd de verdade travado.
+    // hookTimeout has to follow: makeHarness() (tests/helpers/worker.ts) boots a Miniflare/workerd per call,
+    // and several tests call it in beforeAll. Under high concurrency on Windows, the boot grazes the default
+    // 10s, leaving `h` undefined → "Cannot read properties of undefined (reading 'dispose')".
     hookTimeout: 30_000,
-    // Limita quantos arquivos rodam em paralelo (default = nº de CPUs). No Windows, cada arquivo
-    // pode subir seu próprio Miniflare/workerd; acima de quatro processos esta máquina fechava o
-    // transporte do D1 ("other side closed") e gerava dezenas de falsos 500/timeouts. `maxWorkers`
-    // limita a concorrência no Vitest 4, que não aceita mais minWorkers.
+    // Limits how many files run in parallel (default = number of CPUs). On Windows, each file may start its
+    // own Miniflare/workerd; above four processes the D1 transport closed ("other side closed") and produced
+    // dozens of false 500s/timeouts. `maxWorkers` limits concurrency in Vitest 4, which dropped minWorkers.
     ...testWorkers,
   },
 });

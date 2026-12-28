@@ -1,53 +1,49 @@
 @import "tailwindcss";
 
 /* ============================================================================
-   eutimea — tokens.css  ·  REFINO 2026-07-18 (protótipo)
-   ----------------------------------------------------------------------------
-   Base: o tokens.merged.css v4-prod (contrato multi-tema [data-theme]×[data-mode]).
-   REGRA DURA (DESIGN_HOOKS): mudar VALORES sim, renomear tokens NUNCA.
+   eutimea: tokens.css · REFINEMENT 2026-07-18 (prototype)
+   Base: tokens.merged.css v4-prod (multi-theme contract [data-theme]×[data-mode]).
+   HARD RULE (DESIGN_HOOKS): change VALUES yes, rename tokens NEVER.
+   
+   WHAT CHANGED IN THIS REFINEMENT (each block marked with ← REFINO):
+   1) LEGIBILITY / SCALE: the fluid root was stuck at 16px (root-max:1rem): on desktop EVERYTHING looked small.
+      It now grows up to 18px on wide screens, floor 16 on mobile (a11y preserved, all in rem). Badge 13→14 (no
+      more sub-14).
+   2) TINTA: rewritten: source identities (cat-N) with real color (they were too gray), more definition
+      (border/divider) and a subtle atmosphere, "ink & paper" that is not soulless. Mono stays in chrome/urgency.
+   3) TONES IN LIGHT: light firelink/cosmos washed morning/afternoon/night into the same gray; restored the
+      chromatic signature per period (distinct hue + ≥4.5:1).
+   4) TYPOGRAPHY: a single voice (editorial). The 5 selectable voices were removed on 2026-09-03 together with
+      density, a device preference nobody asked for that doubled the visual surface to maintain. The non-default
+      [data-font] blocks were removed.
+   
+   COMFORT (2026-10-13): every theme × mode meets the comfort contract (page without flat white or black, card
+   lighter than the page, contrast ceiling in dark, legible secondary text, categories of equal weight).
+   
+   Components consume ONLY these names. Re-skin = swap values.
+   ============================================================================ */
 
-   O QUE MUDOU NESTE REFINO (cada bloco marcado com  ← REFINO):
-   1) LEGIBILIDADE / ESCALA — a raiz fluida estava travada em 16px (root-max:1rem):
-      no desktop TUDO ficava pequeno. Agora cresce até 18px em telas largas, piso 16
-      no mobile (a11y preservada, tudo em rem). Selo 13→14 (fim do sub-14).
-   2) TINTA — reescrito: identidades de fonte (cat-N) com cor de verdade (eram cinza
-      demais), mais definição (borda/divisor) e um respiro sutil de atmosfera — "tinta
-      & papel" que não é sem-alma. Mono no chrome/urgência fica.
-   3) TONS NO CLARO — firelink/cosmos claros lavavam manhã/tarde/noite pro mesmo
-      cinza; devolvida a assinatura cromática por período (matiz distinta + ≥4.5:1).
-   4) TIPOGRAFIA: uma voz só (editorial). As 5 vozes selecionáveis saíram em 2026-09-03
-      junto com a densidade — preferência de aparelho que ninguém pedia e que dobrava a
-      superfície visual a manter. Os blocos [data-font] não-padrão foram removidos.
-
-   CONFORTO (2026-10-13): todo tema × modo cumpre o contrato de conforto
-   (página sem branco nem preto chapados, card mais claro que a página, teto de contraste no
-   escuro, texto secundário legível, categorias de mesmo peso).
-
-   Componentes consomem APENAS estes nomes. Re-skin = trocar valores.
-============================================================================ */
-
-/* ---------------------------------------------------------------------------
-   1 · BASE — independente de tema/modo
---------------------------------------------------------------------------- */
+/* ---
+     1 · BASE: independent of theme/mode
+   --- */
 :root,
 [data-theme] {
-  /* Famílias — Fraunces (a fonte da marca, 2026-09-19) = SÓ o wordmark (brand); Literata = títulos
-     (display) e PROSA (reading: itens, nomes de área, notas — o conteúdo); sans humanista = corpo/UI.
-     Os títulos saíram da Fraunces no mesmo dia: o "j" de cauda curva e o "f" dela, em tamanho de
-     título, liam como erro ("Hoje", "Tarefas", "Ajustes"). --font-label = a voz dos rótulos pequenos. */
+  /* Families: Fraunces (the brand font, 2026-09-19) = ONLY the wordmark (brand); Literata = titles (display) and
+     PROSE (reading: items, area names, notes, the content); humanist sans = body/UI. Titles left Fraunces the
+     same day: its curved-tail "j" and its "f" read as errors at title size ("Hoje", "Tarefas", "Ajustes").
+     --font-label = the voice of small labels. */
   --font-brand: "Fraunces", Georgia, "Times New Roman", serif;
   --font-display: "Literata", Georgia, "Times New Roman", serif;
   --font-body: "Instrument Sans", system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
   --font-reading: "Literata", Georgia, "Times New Roman", serif;
   --font-label: var(--font-body);
 
-  /* Escala — REM sobre a raiz FLUIDA (§7). @root=16px: piso 14, corpo 16, leitura 18.
-     No desktop a raiz sobe p/ 18px → toda a UI cresce junto (legibilidade), sem perder
-     a a11y (é rem, respeita zoom). */
-  --fs-caption: 0.875rem; /* 14 — meta / rótulos — PISO, nunca abaixo */
-  --fs-label: 0.875rem; /* 14 — eyebrows / nav / tags */
-  --fs-body: 1rem; /* 16 — corpo mínimo; inputs também >=1rem */
-  --fs-read: 1.125rem; /* 18 — leitura / itens de lista / nomes de fonte */
+  /* Scale: REM on the FLUID root (§7). @root=16px: floor 14, body 16, reading 18. On desktop the root goes up to
+     18px, so the whole UI grows together (legibility) without losing a11y (it is rem, respects zoom). */
+  --fs-caption: 0.875rem; /* 14: meta / labels, FLOOR, never below */
+  --fs-label: 0.875rem; /* 14: eyebrows / nav / tags */
+  --fs-body: 1rem; /* 16: minimum body; inputs also >=1rem */
+  --fs-read: 1.125rem; /* 18: reading / list items / source names */
   --fs-subtitle: 1.25rem; /* 20 */
   --fs-title: 1.5625rem; /* 25 */
   --fs-headline: 1.9375rem; /* 31 */
@@ -56,15 +52,15 @@
   --fw-body: 400;
   --fw-medium: 500;
   --fw-display: 600;
-  --fw-heading: 700; /* Caminho 1: peso máximo nativo de Instrument Sans */
-  --lh-body: 1.55; /* ← REFINO: 1.5→1.55, leitura corrida respira mais */
+  --fw-heading: 700; /* Path 1: Instrument Sans native maximum weight */
+  --lh-body: 1.55; /* ← REFINO: 1.5→1.55, running text breathes more */
   --lh-heading: 1.25;
   --lh-tight: 1.15;
-  --ls-label: 0.12em; /* ← ANTI-ASSINATURA: versalete contido (era .16 — espaçado demais) */
+  --ls-label: 0.12em; /* ← ANTI-SIGNATURE: restrained small caps (was .16, too spaced) */
   --ls-display: 0.02em;
   --measure: 65ch;
 
-  /* Espaçamento — grade 8px, em rem (@root=16px) */
+  /* Spacing: 8px grid, in rem (@root=16px) */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -74,53 +70,52 @@
   --space-7: 3rem;
   --space-8: 4rem;
 
-  /* Alvos de toque (WCAG 2.5.8 AA 24 · 2.5.5 AAA / Apple 44 · Material 48) */
+  /* Touch targets (WCAG 2.5.8 AA 24 · 2.5.5 AAA / Apple 44 · Material 48) */
   --touch-min: 44px;
   --touch: 48px;
   --touch-gap: 8px;
 
-  /* Círculos de check — SINAL, não botão: 1 traço, 3 diâmetros. Alvo = a LINHA. */
-  --check-grid: 1.375rem; /* 22 — grades densas (Energia: era 18) */
-  --check: 1.625rem; /* 26 — linha comum (Energia: era 20) */
-  --check-lg: 1.875rem; /* 30 — molduras herói (Energia: era 24) */
+  /* Check circles: SIGNAL, not button: 1 stroke, 3 diameters. Target = the ROW. */
+  --check-grid: 1.375rem; /* 22: dense grids (Energy: was 18) */
+  --check: 1.625rem; /* 26: common row (Energia: was 20) */
+  --check-lg: 1.875rem; /* 30: hero frames (Energia: was 24) */
   --check-stroke: 2px;
 
-  /* Pills, comandos, selos, informação — informativo >=14px. */
+  /* Pills, commands, badges, information: informative >=14px. */
   --pill-fs: 0.9375rem; /* 15 */
   --pill-min-h: 2.25rem; /* 36 */
-  --pill-pad: 0.375rem 0.9375rem; /* ← REFINO: 5 14 → 6 15, pill respira */
-  --cmd-fs: 0.875rem; /* 14 — comando CAPS */
-  --cmd-ls: 0.14em; /* ← ANTI-ASSINATURA: teto de tracking em versalete (era .16) */
-  --cmd-pad: 0.6875rem 1.1875rem; /* ← REFINO: alvo de comando um respiro maior */
-  /* Ação principal. Calendário e Grade já consumiam estes nomes, mas eles nunca tinham sido
-     definidos: o navegador descartava background/borda/cor e “Novo evento” virava texto solto. */
+  --pill-pad: 0.375rem 0.9375rem; /* ← REFINEMENT: 5 14 → 6 15, the pill breathes */
+  --cmd-fs: 0.875rem; /* 14: CAPS command */
+  --cmd-ls: 0.14em; /* ← ANTI-SIGNATURE: small caps tracking ceiling (was .16) */
+  --cmd-pad: 0.6875rem 1.1875rem; /* ← REFINO: command target with a bit more room */
+  /* Primary action. Calendar and Timetable already consumed these names, but they had never been defined: the
+     browser dropped background/border/color and "New event" became loose text. */
   --cmd-bg: var(--accent);
-  /* Texto sobre o acento (botão sólido, segmento ativo, selo). Quase sempre é o próprio fundo;
-     um tema de acento claro sobre fundo claro (Rosa) troca só este token. */
+  /* Text on the accent (solid button, active segment, badge). Almost always the background itself; a theme with
+     a light accent on a light background (Rosa) swaps only this token. */
   --on-accent: var(--bg);
-  /* Texto desenhado na cor do acento. É o próprio acento; o Rosa claro, de acento pastel, fecha o tom. */
+  /* Text drawn in the accent color. It is the accent itself; light Rosa, with a pastel accent, darkens the tone. */
   --accent-ink: var(--accent);
   --cmd-text: var(--on-accent);
   --cmd-border: var(--accent);
-  --selo-fs: 0.875rem; /* ← REFINO: 13→14 — fim do único sub-14 do sistema */
+  --selo-fs: 0.875rem; /* ← REFINO: 13→14, end of the system's only sub-14 */
   --selo-ls: 0.14em;
-  --info-fs: 0.875rem; /* 14 — hora, data, contagem */
+  --info-fs: 0.875rem; /* 14: time, date, count */
 
-  /* Régua do card na cor da fonte; barras de tom/área (dark engrossa) */
+  /* Card rule in the source color; tone/area bars (dark thickens) */
   --card-rule: color-mix(in srgb, var(--cat-color, currentColor) 34%, transparent);
   --tone-bar-w: 3px;
   --area-bar-h: 3px;
 
-  /* Halo do "· agora" */
+  /* Halo of the "· now" */
   --now-glow: var(--accent-glow);
   --now-ink: var(--accent);
 
-  /* Raios — cada tema sobrescreve --radius-card. input/action seguiam soltos (10px e 4px fixos,
-     NUNCA acompanhavam o tema) — um botão "quase reto" ao lado de um card bem arredondado lia
-     como bug, não hierarquia (2026-07-30, queixa do autor). Os três agora seguem o MESMO raio:
-     card/input/botão de ação formam uma família só por tema. Pílula/chip e ponto/avatar
-     continuam formas categoricamente diferentes (estádio e círculo), não "menos arredondadas" —
-     essa distinção segue de propósito. */
+  /* Radii: each theme overrides --radius-card. input/action were still loose (fixed 10px and 4px, NEVER
+     following the theme): an "almost square" button next to a well rounded card read as a bug, not hierarchy
+     (2026-07-30). All three now follow the SAME radius: card/input/action button form one family per theme.
+     Pill/chip and dot/avatar remain categorically different shapes (stadium and circle), not "less rounded", and
+     that distinction stays on purpose. */
   --radius-card: 12px;
   --radius-input: var(--radius-card);
   --radius-pill: 999px;
@@ -133,23 +128,22 @@
   --dur-fast: 140ms;
   --dur-base: 240ms;
   --dur-slow: 480ms;
-  /* Sem degrau 3D nos botões (Caminho 1): toque limpo sem peso visual. */
+  /* No 3D step on buttons (Path 1): clean touch without visual weight. */
   --press-depth: 0px;
   --press-sink: 0px;
 
   --atmosphere: none;
-  --accent-2: var(--accent-hi); /* fallback: temas que não definem accent-2 herdam o hi */
+  --accent-2: var(--accent-hi); /* fallback: themes without accent-2 inherit the hi one */
 
-  /* ---- As três superfícies (2026-09-01) -----------------------------------
-     Faltava um nível INTERMEDIÁRIO entre o fundo e o conteúdo: sem ele o tema claro vira
-     luz vazia e cada bloco flutua sem endereço. A escada é:
-       --bg      a página, nunca recebe conteúdo direto — só zonas
-       --bg-1    a ZONA, que agrupa o que é da mesma natureza
-       --surface o PAINEL: um objeto (uma fonte, um diálogo, um item aberto)
-     Painel e zona são translúcidos — a referência é papel-vegetal, não vidro Apple: blur
-     baixo, ZERO saturate() (é o saturate que dá o tom eletrônico) e sombra curta, do tipo
-     que uma folha faz. Onde se lê linha após linha (página de fonte, editor) a
-     translucidez derruba a legibilidade: ali entra --surface-solid. */
+  /* ---- The three surfaces (2026-09-01) -----------------------------------
+     An INTERMEDIATE level was missing between background and content: without it the light theme turns into
+     empty light and each block floats without an address. The ladder is:
+       --bg the page, never receives content directly, only zones
+       --bg-1 the ZONE, grouping what is of the same nature
+       --surface the PANEL: an object (a source, a dialog, an open item)
+     Panel and zone are translucent. The reference is tracing paper, not Apple glass: low blur, ZERO saturate()
+     (saturate gives the electronic tone) and a short shadow, like a sheet casts. Where one reads line after line
+     (source page, editor) translucency ruins legibility: use --surface-solid there. */
   --surface-blur: 8px;
   --glass-blur: 10px;
   --surface-glass:
@@ -164,25 +158,24 @@
   --glass-highlight: color-mix(in srgb, var(--text-bright) 7%, transparent);
   --glass-shadow: var(--shadow-card);
   --chrome-blur: 3px;
-  --paper-rule: none; /* matéria do canvas: hoje só o Linho (a trama do tecido) */
-  /* Trama parada sobre a atmosfera, com ladrilho próprio: hoje só a grade de pontos do Mono claro.
-     Partículas (estrelas, fagulhas, bokeh) ficaram de fora: paradas atrás do texto, liam como
-     sujeira na tela. Pintada no ::after da .eut-atmo (app/shell.css). */
+  --paper-rule: none; /* canvas matter: today only Linho (the fabric weave) */
+  /* Still weave over the atmosphere, with its own tile: today only the dot grid of light Mono.
+     Particles (stars, sparks, bokeh) were left out: static behind text, they read as dirt on the screen. Painted
+     on the ::after of .eut-atmo (app/shell.css). */
   --stars: none;
   --stars-size: auto;
-  /* Card do Para hoje: os temas v3 trocam pelos próprios raio/sombra/vidro; os demais mantêm
-     o card de 8px e sombra curta (today.module.css). */
+  /* "For today" card: v3 themes swap in their own radius/shadow/glass; the others keep the 8px card and short
+     shadow (today.module.css). */
   --today-card-radius: 8px;
   --today-card-shadow: 0 12px 28px -26px rgba(0, 0, 0, 0.68);
   --today-card-filter: none;
 
-  /* Régua de espaçamento — cinco medidas, nenhuma outra. Os espaçamentos irregulares
-     vinham de cada bloco inventar o próprio respiro. */
-  --pad-card: 15px 18px 17px; /* base 2px maior: compensa a descida da última linha */
-  --pad-card-head: 15px 18px 14px; /* fecha mais curto — a divisória já separa */
-  --pad-card-list: 8px 18px 16px; /* topo curto: cada linha tem 44px e centra o seu texto */
-  --gap-card: 16px; /* na grade e na coluna. Um valor só. */
-  --pad-page: 34px; /* 16px no mobile — a única medida que muda por tela */
+  /* Spacing scale: five measures, no others. Irregular spacing came from each block inventing its own room. */
+  --pad-card: 15px 18px 17px; /* base 2px larger: offsets the descent of the last line */
+  --pad-card-head: 15px 18px 14px; /* closes shorter: the divider already separates */
+  --pad-card-list: 8px 18px 16px; /* short top: each row is 44px and centers its text */
+  --gap-card: 16px; /* in the grid and the column. A single value. */
+  --pad-page: 34px; /* 16px on mobile: the only measure that changes per screen */
 }
 
 @media (max-width: 47.9375rem) {
@@ -192,9 +185,9 @@
   }
 }
 
-/* UM token de sombra, não dois. `box-shadow: var(--a), var(--b)` com um dos dois em `none`
-   é CSS inválido e derruba a declaração inteira — o card ficaria sem separação nos DOIS
-   modos. No claro é sombra de folha; no escuro, um fio de luz na borda de cima. */
+/* ONE shadow token, not two. `box-shadow: var(--a), var(--b)` with one of them `none` is invalid CSS and drops
+   the whole declaration, leaving the card without separation in BOTH modes. In light it is a sheet shadow; in
+   dark, a thread of light on the top edge. */
 [data-mode="light"] {
   --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
@@ -204,42 +197,38 @@
 }
 
 /* ===========================================================================
-   2..6 · O CATÁLOGO — Tinta livre + Premium (temas v3, 2026-10-01)
-   ---------------------------------------------------------------------------
-   Livre:   Tinta (tinta)
-   Premium: Linho (neutro) · Ametista (cosmos) · Abissal (firelink) · Glass (mono) ·
-            Rosa (rosa) · Aurora (aurora) · Terracota (terracota)
-            + Nord, Everforest e Catppuccin (community-themes.css)
-
-   Temas v3 (proposta do protótipo, conferida contra o Hoje de produção):
-
-   • Os escuros mantêm cards fumê e luz ambiental difusa; matiz e distribuição da luz
-     distinguem Linho, Rosa, Terracota e Mono sem clarear o corpo dos cards.
-     Os claros preservam a composição original.
-     Ametista = nebulosa/opala; Abissal = prussian green com luz de fogueira no canto de baixo;
-     Rosa = fim de tarde ameixa/pétala; Linho = abajur âmbar/luz de janela; Aurora = noite
-     polar/manhã gelada; Terracota = brasa/argila ao sol; Glass (chave mono) = o Tinta de antes do
-     papel: vidro fumê sobre preto no escuro, cinza neutro no claro. Tinta, Nord, Everforest e Catppuccin não mudaram.
-
-   • --stars/--stars-size: trama parada com ladrilho próprio, pintada no ::after da .eut-atmo
-     (app/shell.css); só o Mono claro usa (grade de pontos). As partículas da proposta (estrelas da
-     Aurora, fagulhas da Terracota, bokeh do Rosa) saíram, como as da Ametista/Abissal em 09-03.
-     --paper-rule continua sendo a matéria do canvas (trama do Linho).
-
-   • O card do Para hoje lê --today-card-radius/-shadow/-filter. Os temas v3 apontam para os
-     próprios --radius-card/--shadow-card/--material-filter-surface; os outros mantêm o card de
-     8px e sombra curta, sem vidro.
-
-   • SAIU o Caderno (a fonte manuscrita derrubava a leitura em lista). Tema removido cai no
-     padrão pela normalizeTheme (applyTheme.ts), como Papel/Safira/Granada/Musgo em 09-03.
-
-   As chaves são históricas e não se renomeiam (DESIGN_HOOKS): `firelink` é o
-   Abissal e `cosmos` é a Ametista. Os rótulos visíveis vivem no i18n
-   (settings.theme.*), e é lá que o nome muda.
-=========================================================================== */
+   2..6 · THE CATALOG: free Tinta + Premium (v3 themes, 2026-10-01)
+   Free: Tinta (tinta)
+   Premium: Linho (neutro) · Ametista (cosmos) · Abissal (firelink) · Glass (mono) · Rosa (rosa) · Aurora
+   (aurora) · Terracota (terracota)
+            + Nord, Everforest and Catppuccin (community-themes.css)
+   
+   v3 themes (prototype proposal, checked against production Today):
+   
+   • The dark ones keep smoked cards and diffuse ambient light; hue and light distribution distinguish Linho,
+     Rosa, Terracota and Mono without lightening the card body. The light ones preserve the original composition.
+     Ametista = nebula/opal; Abissal = prussian green with bonfire light in the bottom corner; Rosa = plum/petal
+     late afternoon; Linho = amber lamp/window light; Aurora = polar night/icy morning; Terracota =
+     embers/sun-baked clay; Glass (mono key) = the Tinta from before paper: smoked glass over black in dark,
+     neutral gray in light. Tinta, Nord, Everforest and Catppuccin did not change.
+   
+   • --stars/--stars-size: still weave with its own tile, painted on the ::after of .eut-atmo (app/shell.css);
+     only light Mono uses it (dot grid). The proposal's particles (Aurora stars, Terracota sparks, Rosa bokeh)
+     were removed, like those of Ametista/Abissal on 09-03. --paper-rule remains the canvas matter (Linho weave).
+   
+   • The "For today" card reads --today-card-radius/-shadow/-filter. v3 themes point to their own
+     --radius-card/--shadow-card/--material-filter-surface; the others keep the 8px card and short shadow,
+     without glass.
+   
+   • Caderno (the handwritten theme) was REMOVED because the font ruined list reading. A removed theme falls back
+     to the default through normalizeTheme (applyTheme.ts), like Papel/Safira/Granada/Musgo on 09-03.
+   
+   The keys are historical and are not renamed (DESIGN_HOOKS): `firelink` is Abissal and `cosmos` is Ametista.
+   Visible labels live in i18n (settings.theme.*), and that is where the name changes.
+   =========================================================================== */
 
 [data-theme="neutro"][data-mode="light"] {
-  /* Trama a ~55% da proposta: na tela inteira, o valor original lia como papel quadriculado. */
+  /* Weave at ~55% of the proposal: across the whole screen, the original value read as graph paper. */
   --bg: #efe5d4;
   --bg-1: #f3ebdc;
   --bg-2: #e6dac5;
@@ -300,7 +289,7 @@
 }
 [data-theme="neutro"][data-mode="dark"],
 [data-theme="neutro"]:not([data-mode="light"]) {
-  /* Fumê mineral sobre luz quente difusa; superfícies flutuantes opacas e escuras. */
+  /* Mineral smoke over warm diffuse light; floating surfaces opaque and dark. */
   --bg: #10100f;
   --bg-1: #191816;
   --bg-2: #24211d;
@@ -365,14 +354,14 @@
   color-scheme: dark;
 }
 
-/* TINTA (2026-10-13): cinza neutro, medido pelo contrato de conforto (npm run themes:comfort).
-   Em 10-08 o Tinta passou aos neutros do Mono (branco #FFF sobre #FAFAFA, vidro preto sobre
-   #0D0D0D): no claro, card e página viravam um branco só; no escuro, o card ficava MAIS escuro
-   que a página e o texto quase branco estourava no preto. Agora a página é papel amarelado
-   (claro, pedido do autor: a sensação do Tinta antigo, fora dos cremes vetados) ou grafite (escuro), o card fica sempre mais claro que ela e o texto do escuro tem teto. As cores
-   de tom e categoria seguem as do Tinta. */
+/* TINTA (2026-10-13): neutral gray, measured by the comfort contract (npm run themes:comfort).
+   On 10-08 Tinta moved to the Mono neutrals (white #FFF over #FAFAFA, black glass over #0D0D0D): in light, card
+   and page became a single white; in dark, the card was DARKER than the page and the near-white text blew out on
+   black. Now the page is yellowish paper (light, product decision: the feel of the old Tinta, outside the banned
+   creams) or graphite (dark), the card is always lighter than it and dark text has a ceiling. Tone and category
+   colors follow Tinta's. */
 [data-theme="tinta"][data-mode="light"] {
-  /* Caminho 1: fundo neutro limpo, cartões brancos, tinta grafite escura nas ações. */
+  /* Path 1: clean neutral background, white cards, dark graphite ink on actions. */
   --bg: #f4f5f6;
   --bg-1: #eceef0;
   --bg-2: #e4e7eb;
@@ -428,7 +417,7 @@
 }
 [data-theme="tinta"][data-mode="dark"],
 [data-theme="tinta"]:not([data-mode="light"]) {
-  /* Caminho 1: grafite frio, cartões elevados sem excesso, ação em tinta clara. */
+  /* Path 1: cool graphite, cards elevated without excess, action in light ink. */
   --bg: #131518;
   --bg-1: #181b20;
   --bg-2: #21252c;
@@ -545,7 +534,7 @@
 }
 [data-theme="cosmos"][data-mode="dark"],
 [data-theme="cosmos"]:not([data-mode="light"]) {
-  /* Vidro fumê sobre luz violeta difusa: presença moderada, sem focos elétricos ou iridescência. */
+  /* Smoked glass over diffuse violet light: moderate presence, no electric spots or iridescence. */
   --bg: #0d0c18;
   --bg-1: #151625;
   --bg-2: #1b1d31;
@@ -677,8 +666,8 @@
 }
 [data-theme="firelink"][data-mode="dark"],
 [data-theme="firelink"]:not([data-mode="light"]) {
-  /* Vidro fumê neutro sobre luz difusa em verde-prússia. O campo passa atrás do conteúdo;
-     a região inferior e o extremo direito ficam em sombra, sem um foco branco no rodapé. */
+  /* Neutral smoked glass over diffuse prussian-green light. The field passes behind the content; the lower
+     region and far right stay in shadow, with no white spot in the footer. */
   --bg: #080f13;
   --bg-1: #0b1419;
   --bg-2: #131e25;
@@ -741,10 +730,10 @@
   color-scheme: dark;
 }
 
-/* GLASS (chave `mono`, 2026-10-13): o Tinta de antes do papel. Escuro: página preta com luz
-   grafite, vidro fumê e borda fina, com as cores do Tinta; a única mudança foi o texto (teto no
-   brilho, Lc 95/108 → 89/90, e secundário legível, Lc 52 → 63). Claro: cinza neutro com cards
-   brancos. Antes era o Mono (preto, branco e cinzas); o rótulo visível mudou, a chave não. */
+/* GLASS (`mono` key, 2026-10-13): the Tinta from before paper. Dark: black page with graphite light, smoked
+   glass and thin border, with Tinta's colors; the only change was the text (brightness ceiling, Lc 95/108 →
+   89/90, and legible secondary, Lc 52 → 63). Light: neutral gray with white cards. It used to be Mono (black,
+   white and grays); the visible label changed, the key did not. */
 [data-theme="mono"][data-mode="light"] {
   --bg: #f4f4f4;
   --bg-1: #f8f8f8;
@@ -920,7 +909,7 @@
 }
 [data-theme="rosa"][data-mode="dark"],
 [data-theme="rosa"]:not([data-mode="light"]) {
-  /* Fumê ameixa sobre luz rosada contida; profundidade vem do ambiente. */
+  /* Plum smoke over restrained pink light; depth comes from the ambience. */
   --bg: #120d13;
   --bg-1: #19121b;
   --bg-2: #241a27;
@@ -1044,7 +1033,7 @@
 }
 [data-theme="aurora"][data-mode="dark"],
 [data-theme="aurora"]:not([data-mode="light"]) {
-  /* Faixas suaves de luz sobre azul-noturno; painéis opacos em ardósia preservam o contraste. */
+  /* Soft bands of light over night blue; opaque slate panels preserve contrast. */
   --bg: #0b1019;
   --bg-1: #101925;
   --bg-2: #182232;
@@ -1166,7 +1155,7 @@
 }
 [data-theme="terracota"][data-mode="dark"],
 [data-theme="terracota"]:not([data-mode="light"]) {
-  /* Fumê escuro com luz de argila no ambiente; superfícies flutuantes opacas. */
+  /* Dark smoke with clay light in the ambience; floating surfaces opaque. */
   --bg: #0f0d0c;
   --bg-1: #191310;
   --bg-2: #241a15;
@@ -1232,8 +1221,8 @@
 }
 
 /* ===========================================================================
-   7 · OVERRIDES POR MODO + FONTE + EXCEÇÕES DE TEMA
-=========================================================================== */
+   7 · OVERRIDES BY MODE + FONT + THEME EXCEPTIONS
+   =========================================================================== */
 [data-mode="light"] {
   --accent-text: var(--accent-lo);
   --control-border: color-mix(in srgb, var(--text) 60%, var(--bg));
@@ -1245,25 +1234,25 @@
   --tone-bar-w: 4px;
   --area-bar-h: 4px;
 }
-/* Tinta: no claro o "texto de acento" (links) é preto puro; o accent-lo já é #000. OK. */
+/* Tinta: in light, "accent text" (links) is pure black; accent-lo is already #000. OK. */
 
-/* --------- VOZ TIPOGRÁFICA ---------
-   3 papéis: display (títulos, Literata; a marca é --font-brand, Fraunces) · body (UI) · READING (Literata) (o conteúdo em prosa — nome de área, assinatura, notas). O reading nasceu em
-   2026-07-25: 74 declarações de feature cravavam 'Literata' na mão e o seletor de voz
-   não alcançava o site todo (queixa do autor). Agora TODA prosa passa por --font-reading —
-   e a voz "Legível" finalmente troca o site inteiro, que é o papel dela. */
+/* --------- TYPOGRAPHIC VOICE ---------
+   3 roles: display (titles, Literata; the brand is --font-brand, Fraunces) · body (UI) · READING (Literata)
+   (prose content: area name, signature, notes). Reading was born on 2026-07-25: 74 feature declarations
+   hard-coded 'Literata' and the voice selector did not reach the whole site. Now ALL prose goes through
+   --font-reading, and the "Legible" voice finally changes the whole site, which is its role. */
 :root,
 [data-theme] {
-  /* Caminho 1: Instrument Sans em títulos, UI e itens; Fraunces fica só no wordmark */
+  /* Path 1: Instrument Sans for titles, UI and items; Fraunces only in the wordmark */
   --font-brand: "Fraunces", Georgia, "Times New Roman", serif;
   --font-display: "Instrument Sans", system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
   --font-body: "Instrument Sans", system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
   --font-reading: "Instrument Sans", system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
 }
 
-/* ===========================================================================
-   8 · BASE GLOBAL + MOVIMENTO
-=========================================================================== */
+/* ---
+     8 · GLOBAL BASE + MOTION
+   --- */
 * {
   box-sizing: border-box;
 }
@@ -1273,30 +1262,30 @@ body,
   height: 100%;
 }
 
-/* RAIZ FLUIDA — ← REFINO: teto subido de 16px p/ 18px (desktop legível). Piso 16 (mobile). */
+/* FLUID ROOT: ← REFINO: ceiling raised from 16px to 18px (legible desktop). Floor 16 (mobile). */
 :root {
-  --root-min: 1rem; /* 16px — piso do corpo (mobile) */
-  --root-base: 0.79rem; /* âncora do termo fluido */
-  --root-slope: 0.42vw; /* ← REFINO: inclinação maior p/ alcançar o teto no desktop */
-  --root-max: 1.125rem; /* ← REFINO: 18px — teto (telas largas) */
+  --root-min: 1rem; /* 16px: body floor (mobile) */
+  --root-base: 0.79rem; /* anchor of the fluid term */
+  --root-slope: 0.42vw; /* ← REFINO: steeper slope to reach the ceiling on desktop */
+  --root-max: 1.125rem; /* ← REFINEMENT: 18px, ceiling (wide screens) */
 }
 html {
   font-size: clamp(var(--root-min), calc(var(--root-base) + var(--root-slope)), var(--root-max));
 
-  /* BARRA DE ROLAGEM — política ÚNICA do app, aqui e em lugar nenhum mais.
-     `stable` reserva a canaleta desde sempre: sem isto a barra NASCE quando o conteúdo passa da
-     dobra e empurra a página inteira alguns pixels pro lado. Era o "shift" que se via ao adicionar
-     ou remover uma tarefa — o botão na ponta direita da barra de controle dançava, e parecia
-     defeito do botão. Não era: era o documento inteiro andando.
-     Propriedades PADRÃO (não `::-webkit-scrollbar`): as duas convivem mal, e `scrollbar-color`
-     ganha do pseudo-elemento no Chrome atual. Cor vem de token, então a barra acompanha os dez
-     temas sozinha, clara e escura, sem uma linha por tema. */
+  /* SCROLLBAR: a SINGLE policy for the app, here and nowhere else.
+     `stable` reserves the gutter from the start: without it the bar APPEARS when content passes the fold and
+     pushes the whole page a few pixels sideways. That was the "shift" seen when adding or removing a task: the
+     button at the right end of the control bar danced and looked like a button bug. It was not: the whole
+     document was moving.
+     STANDARD properties (not `::-webkit-scrollbar`): the two coexist badly, and `scrollbar-color` beats the
+     pseudo-element in current Chrome. The color comes from a token, so the bar follows the ten themes by itself,
+     light and dark, without a line per theme. */
   scrollbar-gutter: stable;
   scrollbar-width: thin;
   scrollbar-color: var(--border) transparent;
 }
 
-/* rolagem suave nas âncoras internas da landing — só quando a pessoa NÃO pediu menos movimento. */
+/* smooth scrolling on the landing's internal anchors, only when the person did NOT ask for less motion. */
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
@@ -1314,9 +1303,8 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* Superfícies principais: transparência baixa e blur curto dão profundidade sem transformar
-   o app em uma vitrine de efeitos. Componentes de leitura longa continuam livres para usar
-   --surface-solid quando a legibilidade exigir. */
+/* Main surfaces: low transparency and short blur give depth without turning the app into a showcase of effects.
+   Long-reading components remain free to use --surface-solid when legibility requires it. */
 @supports (backdrop-filter: blur(1px)) {
   :where(
     .eut-rhythm-block,
@@ -1345,19 +1333,18 @@ body {
   }
 }
 
-/* CAMPOS SEMPRE >=16px RENDERIZADOS — nunca dão zoom no foco do iOS */
+/* FIELDS ALWAYS RENDERED >=16px: they never zoom on iOS focus */
 input,
 textarea,
 select {
   font-size: max(16px, 1rem);
 }
 
-/* REGRA 9 · COR — nenhum elemento herda cor de agente (2026-09-01).
-   "Nada aqui é obrigatório…", "Beber água", os números do calendário e trechos do Ritmo
-   saíam AZUIS: são <a> e <button> sem `color` declarada, herdando o padrão do navegador.
-   Azul de link dentro do app é sempre defeito. Quem precisa PARECER link pede a classe
-   explícita abaixo; cor com significado é só --accent (ação), --tone-urgente (destruição)
-   e --cat-N (identidade de fonte). */
+/* RULE 9 · COLOR: no element inherits a user-agent color (2026-09-01).
+   "Nada aqui é obrigatório…", "Beber água", calendar numbers and Rhythm snippets came out BLUE: they are <a> and
+   <button> without a declared `color`, inheriting the browser default. Link blue inside the app is always a bug.
+   Whatever must LOOK like a link asks for the explicit class below; meaningful color is only --accent (action),
+   --tone-urgente (destruction) and --cat-N (source identity). */
 a,
 button,
 input,
@@ -1376,8 +1363,8 @@ summary {
   color: var(--accent-hi);
 }
 
-/* o seletor de idioma agora é o <Select/> próprio (globo + nome nativo) — ver components/select.css.
-   As classes .eut-langselect* nativas antigas saíram (substituir, não acumular). */
+/* the language selector is now our own <Select/> (globe + native name), see components/select.css.
+   The old native .eut-langselect* classes were removed (replace, do not accumulate). */
 
 .eut-atmo {
   position: absolute;
@@ -1426,9 +1413,8 @@ summary {
   }
 }
 
-/* disclosure do estrutural (fase 2 do fim do Editar): mesma família das ações
-   de fonte — controle que PARECE controle, no desktop e no toque. Texto em caixa normal, como
-   os demais botões; versalete fica para rótulos. */
+/* structural disclosure (phase 2 of removing Edit mode): same family as the source actions, a control that LOOKS
+   like a control, on desktop and touch. Sentence-case text like the other buttons; small caps are for labels. */
 .eut-more-toggle {
   align-self: flex-start;
   display: inline-flex;
@@ -1453,7 +1439,7 @@ summary {
   color: var(--text);
   border-color: var(--text-muted);
 }
-/* estado visível de verdade: seta direcional (fundo creme sobre creme não bastava) */
+/* truly visible state: directional arrow (cream on cream was not enough) */
 .eut-more-toggle::after {
   content: "▾";
   margin-left: 0.375rem;

@@ -1,9 +1,8 @@
-// src/features/now/NowPage.tsx — NOW/Agora (CONTRACTS §12): sorteia UMA atividade do pool.
-// O pool é uma fonte 'picker' canônica, acha-ou-criada aqui e gerenciada por um botão na PRÓPRIA aba
-// (não se cria 'picker' em Áreas). "Sortear outra" re-sorteia EXCLUINDO a atual. Estado efêmero.
-// A página EXPLICA o que é (decisão 2026-07-07): porta pra quando você trava/entra em crise/pânico
-// ou não sabe o que fazer — sorteia UMA coisa boa que você gosta. O Agora começa VAZIO e o estado
-// vazio acolhe + convida a guardar a primeira atividade.
+// src/features/now/NowPage.tsx: NOW (CONTRACTS §12): picks ONE activity from the pool. The pool is a canonical
+// 'picker' source, found or created here and managed by a button in the tab ITSELF (a 'picker' is not created in
+// Areas). "Pick another" re-picks EXCLUDING the current one. Ephemeral state. The page EXPLAINS what it is
+// (2026-07-07 decision): a door for when you are stuck, in a crisis or panic, or do not know what to do: it picks
+// ONE good thing you like. NOW starts EMPTY and the empty state welcomes and invites saving the first activity.
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -16,7 +15,7 @@ import "./now.css";
 interface PoolItem {
   id: string;
   title: string;
-  color: string; // cor do tom/categoria (--t)
+  color: string; // tone/category color (--t)
 }
 type Phase = "drawn" | "accepted" | "done";
 
@@ -26,13 +25,12 @@ function drawFrom(pool: PoolItem[], excludeId?: string): PoolItem | null {
   return candidates[Math.floor(Math.random() * candidates.length)];
 }
 
-// Chips de sugestão do vazio (Bloco D): quem abre o Agora está em paralisia — não pode encarar
-// folha em branco. São SUGESTÕES DA UI (chrome i18n) que viram atividade DO USUÁRIO ao tocar
-// (título congelado no idioma; NÃO é o starterPool do registro, que segue fora). Tocar uma já
-// guarda e sorteia — "você só vai".
+// Suggestion chips for the empty state (Block D): whoever opens NOW is in paralysis and cannot face a blank page.
+// They are UI SUGGESTIONS (i18n chrome) that become the USER's activity on tap (title frozen in that language; it
+// is NOT the registry's starterPool, which stays out). Tapping one saves and picks right away: "you just go".
 const SUGGEST_KEYS = ["water", "stretch", "outside", "music", "breathe"] as const;
 
-// Gerenciador do pool — embutido na aba do Agora (listar / adicionar / remover atividades).
+// Pool manager, embedded in the NOW tab (list / add / remove activities).
 function PoolManager({ source, onClose }: { source: SourceWithItems; onClose: () => void }) {
   const { t } = useTranslation();
   const addItem = useAddItem(source.id);
@@ -107,11 +105,11 @@ export function NowPage() {
   const [managing, setManaging] = useState(false);
 
   const poolSource = (sources.data ?? []).find((s) => s.type === "picker" && !s.hidden) ?? null;
-  // adiciona a atividade do chip tocado ao pool (guarda no idioma do usuário, verbatim).
+  // adds the tapped chip's activity to the pool (saved in the user's language, verbatim).
   const addSuggestion = useAddItem(poolSource?.id ?? "");
 
-  // O pool canônico do Agora (não aparece em Áreas; só aqui) nasce no primeiro uso: abrir a
-  // tela não grava nada na conta.
+  // NOW's canonical pool (not shown in Areas; only here) is born on first use: opening the screen writes nothing to
+  // the account.
   const ensurePool = (): Promise<string> => {
     if (poolSource) return Promise.resolve(poolSource.id);
     creating.current ??= createSource
@@ -145,12 +143,12 @@ export function NowPage() {
   const [phase, setPhase] = useState<Phase>("drawn");
   const [drawKey, setDrawKey] = useState(0);
 
-  // Teste 20-usuários: o "em foco" ACEITO não sobrevivia ao reload — exatamente no momento de
-  // crise que o Agora existe pra segurar. Persiste por conta (12h de validade) e restaura.
+  // The ACCEPTED "in focus" activity did not survive a reload, exactly in the moment of crisis NOW exists to hold.
+  // It persists per account (12h validity) and is restored.
   const { data: me } = useAuth();
   const focusKey = `eut:now:${me?.id ?? "anon"}`;
 
-  // primeiro sorteio quando o pool chega — restaurando o "em foco" salvo, se ainda valer
+  // first pick when the pool arrives, restoring the saved "in focus" one if still valid
   useEffect(() => {
     if (!current && pool.length) {
       try {
@@ -166,31 +164,31 @@ export function NowPage() {
           localStorage.removeItem(focusKey);
         }
       } catch {
-        /* dado podre → sorteio normal */
+        /* corrupted data → normal draw */
       }
       setCurrent(drawFrom(pool));
       setPhase("drawn");
     }
   }, [pool, current, focusKey]);
 
-  // aceitou → guarda; concluiu/re-sorteou → limpa
+  // accepted → keep it; completed/redrawn → clear it
   useEffect(() => {
     try {
       if (phase === "accepted" && current)
         localStorage.setItem(focusKey, JSON.stringify({ id: current.id, ts: Date.now() }));
       else localStorage.removeItem(focusKey);
     } catch {
-      /* sem persistência, tudo bem */
+      /* no persistence, that's fine */
     }
   }, [phase, current, focusKey]);
 
-  // se a atividade sorteada saiu do pool (gerenciado), re-sorteia ou limpa
+  // if the picked activity left the pool (managed), re-pick or clear
   useEffect(() => {
     if (current && !pool.some((p) => p.id === current.id)) {
-      // ...MENOS se a pessoa já aceitou esta: com a revalidação no foco o pool muda sozinho (eu
-      // mexi no outro aparelho, meu par tirou um item), e trocar a atividade ACEITA seria o app
-      // mandando fazer outra coisa no meio do que ela topou fazer. O Agora existe pra destravar
-      // quem travou — ele some quieto e devolve o sorteio, nunca empurra uma tarefa nova.
+      // ...UNLESS the person already accepted this one: with revalidation on focus the pool changes on its own (I
+      // edited on another device, my partner removed an item), and swapping the ACCEPTED activity would be the app
+      // telling you to do something else in the middle of what you agreed to do. NOW exists to unblock someone who
+      // is stuck: it quietly goes away and hands back the pick, never pushes a new task.
       if (phase === "accepted") {
         setCurrent(null);
         setPhase("drawn");
@@ -202,10 +200,10 @@ export function NowPage() {
   }, [pool, current, phase]);
 
   const reshuffle = () => {
-    // O texto trocava no mesmo frame, sem nenhum sinal de que algo aconteceu — dava pra clicar e
-    // achar que o botão falhou. `drawKey` remonta o título e dispara um fade curto (CSS, ~180ms,
-    // desligado em prefers-reduced-motion). É respiro perceptual, não suspense: nada de roleta
-    // girando, contador de tentativas ou "quase!" — o Agora existe pra destravar, não pra viciar.
+    // The text changed in the same frame, with no sign that anything happened: you could click and think the button
+    // failed. `drawKey` remounts the title and triggers a short fade (CSS, ~180ms, off under
+    // prefers-reduced-motion). It is a perceptual breath, not suspense: no spinning roulette, attempt counter or
+    // "almost!". NOW exists to unblock, not to hook.
     setDrawKey((n) => n + 1);
     setCurrent(drawFrom(pool, current?.id));
     setPhase("drawn");
@@ -213,13 +211,13 @@ export function NowPage() {
 
   const tColor = current?.color ?? "var(--accent)";
 
-  // fase 2 do fim do Editar (2026-07-25): gerenciar o pool não TROCA mais a página inteira —
-  // o painel abre inline, abaixo do fluxo (disclosure), e o sorteio continua à vista.
+  // phase 2 of removing Edit (2026-07-25): managing the pool no longer SWAPS the whole page: the panel opens
+  // inline, below the flow (disclosure), and the pick stays in view.
   return (
     <>
       <section className="eut-now" style={{ ["--t" as string]: tColor } as React.CSSProperties}>
-        {/* regra de tela §1: o Agora é portal (não aba) — precisa de volta explícito, o botão do
-          navegador não conta. Segue o padrão .src-back (seta + rótulo do destino). */}
+        {/* screen rule §1: NOW is a portal (not a tab): needs an explicit back, the browser button doesn't count.
+           Follows the .src-back pattern (arrow + destination label). */}
         <AppBackButton fallbackTo="/" className="now-back">
           <span className="now-back-arrow" aria-hidden="true">
             ←
@@ -228,8 +226,8 @@ export function NowPage() {
         </AppBackButton>
 
         {sources.isLoading ? null : !current ? (
-          // Agora VAZIO (o normal no começo): o título diz pra que serve e convida a guardar a
-          // primeira atividade — nunca uma tela seca de "nada aqui".
+          // EMPTY NOW (the normal case at the start): the title says what it is for and invites saving the first
+          // activity, never a dry "nothing here" screen.
           <div className="now-content">
             <div className="now-eyebrow">{t("now.eyebrow")}</div>
             <h1 className="now-activity eut-type-section-title">{t("now.emptyTitle")}</h1>
@@ -239,7 +237,7 @@ export function NowPage() {
                 {t("now.addFirst")}
               </button>
             </div>
-            {/* chips tocáveis: uma ideia vira atividade ao tocar — sem folha em branco na crise */}
+            {/* tappable chips: an idea becomes an activity on tap, no blank page in a crisis */}
             <div className="now-suggest">
               <div className="now-chips">
                 {SUGGEST_KEYS.map((k) => (

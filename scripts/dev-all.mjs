@@ -1,21 +1,21 @@
-// scripts/dev-all.mjs — sobe o WORKER (wrangler dev :8787) e o FRONT (vite) JUNTOS.
+// scripts/dev-all.mjs: starts the WORKER (wrangler dev :8787) and the FRONTEND (vite) TOGETHER.
 //
-// Em dev, o Vite faz proxy de /api/* → http://localhost:8787 (ver vite.config.ts). Rodar só
-// `npm run dev` deixa o proxy sem alvo → todo /api falha com "internal server error" /
-// "connection closed", e nada marca/salva. Este script evita isso (um comando, dois processos),
-// encaminhando a saída dos dois e derrubando ambos junto ao Ctrl-C.
+// In dev, Vite proxies /api/* → http://localhost:8787 (see vite.config.ts). Running only
+// `npm run dev` leaves the proxy without a target: every /api fails with "internal server error" /
+// "connection closed", and nothing checks or saves. This script avoids that (one command, two processes),
+// forwarding the output of both and taking both down together on Ctrl-C.
 
 import { spawn } from "node:child_process";
 import { watch } from "node:fs";
 
-// No Windows o npm é um .cmd: `spawn("npm", …, { shell: false })` morre com ENOENT (e desde o
-// Node 20.12 nem com o nome exato roda — .cmd exige shell). Só ali usamos shell; no Linux/macOS
-// segue sem shell, como era.
+// On Windows npm is a .cmd: `spawn("npm", …, { shell: false })` dies with ENOENT (and since
+// Node 20.12 it does not run even with the exact name, because .cmd requires a shell). Only there we use a shell;
+// on Linux/macOS it stays without one.
 const isWin = process.platform === "win32";
 const run = (name, args) =>
   spawn(isWin ? "npm.cmd" : "npm", ["run", name, ...args], {
-    // O processo coordenador é o único que lê o terminal. Isso evita que o modo interativo do
-    // Wrangler capture Ctrl-C antes de conseguirmos encerrar/reiniciar a árvore inteira.
+    // The coordinator process is the only one that reads the terminal. This keeps Wrangler's interactive
+    // mode from capturing Ctrl-C before we can shut down or restart the whole tree.
     stdio: ["ignore", "inherit", "inherit"],
     shell: isWin,
     detached: !isWin,
@@ -28,7 +28,7 @@ const stopProcessTree = (proc, signal = "SIGINT") => {
     return;
   }
   try {
-    // `npm run` cria filhos (wrangler/workerd ou vite). O grupo negativo alcança todos eles.
+    // `npm run` creates children (wrangler/workerd or vite). The negative group reaches all of them.
     process.kill(-proc.pid, signal);
   } catch {
     proc.kill(signal);
@@ -56,9 +56,9 @@ const attachWorker = (proc) => {
 };
 attachWorker(worker);
 
-// O Vite build esvazia/substitui `dist`. O Wrangler que já estava aberto conserva o manifesto
-// antigo e passa a responder 404 na SPA até reiniciar. Reiniciamos só o Worker, com debounce;
-// o Vite continua vivo e o endereço canônico :8787 volta com o build recém-criado.
+// The Vite build empties and replaces `dist`. An already open Wrangler keeps the old manifest
+// and starts answering 404 on the SPA until restarted. We restart only the Worker, with a debounce;
+// Vite stays alive and the canonical address :8787 comes back with the freshly created build.
 const distWatcher = watch("dist", { persistent: false }, () => {
   if (closing) return;
   if (restartTimer) clearTimeout(restartTimer);
@@ -75,8 +75,8 @@ const stopAll = (signal = "SIGINT") => {
   closing = true;
   distWatcher.close();
   if (restartTimer) clearTimeout(restartTimer);
-  // Com shell, o filho é o cmd.exe — matá-lo deixaria wrangler/vite órfãos segurando a :8787.
-  // No Unix cada comando roda em um grupo próprio; assim também alcançamos workerd e vite.
+  // With a shell, the child is cmd.exe: killing it would leave wrangler/vite orphaned holding :8787.
+  // On Unix each command runs in its own group, so we also reach workerd and vite.
   for (const p of [worker, front]) {
     stopProcessTree(p, signal);
   }
@@ -86,7 +86,7 @@ process.on("SIGINT", () => stopAll("SIGINT"));
 process.on("SIGTERM", () => stopAll("SIGTERM"));
 
 front.on("exit", (code) => {
-  // se o front cai, derruba o Worker e propaga o código (não deixa meio-app de pé).
+  // if the frontend dies, take down the Worker and propagate the exit code (never leave half an app running).
   stopAll();
   process.exitCode = code ?? 0;
 });

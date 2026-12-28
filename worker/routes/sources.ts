@@ -1,7 +1,7 @@
-// worker/routes/sources.ts — leitura das fontes do usuário (com itens) p/ Today/Áreas.
-// Escopo user_id em TODO query (CONTRACTS §9). Retorna TAMBÉM os ocultos (hidden=1): ocultar é
-// reversível — quem filtra é a UI (Áreas mostra ocultas no modo edição p/ reexibir; motores do
-// Today já ignoram hidden). Filtrar aqui tornava o "ocultar" uma porta sem volta.
+// worker/routes/sources.ts: reading the user's sources (with items) for Today/Areas. user_id scope on EVERY query
+// (CONTRACTS §9). ALSO returns hidden ones (hidden=1): hiding is reversible, and the UI does the filtering (Areas
+// shows hidden ones in edit mode to unhide; Today engines already ignore hidden). Filtering here made "hide" a
+// one-way door.
 
 import { RETIRED_SOURCE_TYPES } from "../../shared/retiredTools";
 import { Hono } from "hono";
@@ -76,15 +76,15 @@ interface SourceRow {
   position: number;
   hidden: number;
   scenario_id: string | null;
-  // 0023 (docs/ENCRYPTION.md): título é Classe C.
+  // 0023 (docs/ENCRYPTION.md): the title is Class C.
   title_enc: string | null;
   enc: number;
-  // 0025: seções de Tarefas por ID — ver "TAREFAS: seções por ID" em worker/lib/sourceCrypto.ts.
+  // 0025: Tasks sections by ID, see "TASKS: sections by ID" in worker/lib/sourceCrypto.ts.
   sections_conv: number;
   sections_enc: number;
   sections_label_json: string | null;
   sections_label_enc: string | null;
-  // 0041: texto da configuração do Estudos separado da estrutura.
+  // 0041: Studies configuration text separated from structure.
   planner_conv: number;
   planner_enc: number;
   planner_text_json: string | null;
@@ -101,8 +101,8 @@ interface ItemRow {
   position: number;
   hidden: number;
   created_by: string | null;
-  // 0023: título é Classe C; payload_enc guarda só o TEXTO extraído do payload (note/focus/
-  // author/module/body) — worker/lib/sourceCrypto.ts (splitItemPayload).
+  // 0023: the title is Class C; payload_enc holds only the TEXT extracted from the payload
+  // (note/focus/author/module/body), worker/lib/sourceCrypto.ts (splitItemPayload).
   title_enc: string | null;
   payload_enc: string | null;
   enc: number;
@@ -116,18 +116,20 @@ const safeParse = (s: string): Record<string, unknown> => {
   }
 };
 
-/** Tipos aposentados na reforma de 2026-11: GET /sources não os lista. Continuam no banco, no
- *  pull do sync de cada ferramenta e na exportação. `?include_retired=1` devolve a lista inteira:
- *  é o que os testes de contrato dessas ferramentas usam, e nenhuma tela do app pede. */
+/**
+ * Types retired in the 2026-11 redesign: GET /sources does not list them. They remain in the database, in each
+ * tool's sync pull and in the export. `?include_retired=1` returns the whole list: it is what the contract tests of
+ * those tools use, and no app screen asks for it.
+ */
 const RETIRED_TYPES_JSON = JSON.stringify([...RETIRED_SOURCE_TYPES]);
 
 sourceRoutes.get("/", async (c) => {
   const userId = c.var.userId;
 
-  // minhas fontes + as COMPARTILHADAS comigo (source_members). shared_role marca as duas
-  // pontas: 'owner' (minha, com convidados) e 'member' (de outra conta — pra mim ela chega
-  // sem categorias; a UI agrupa as "Compartilhadas"). Itens: os meus + os das fontes que
-  // outros compartilharam comigo (esses gravam user_id do DONO, então vêm por source_id).
+  // my sources + those SHARED with me (source_members). shared_role marks both ends: 'owner' (mine, with guests)
+  // and 'member' (another account's; for me it arrives without categories; the UI groups them as "Compartilhadas").
+  // Items: mine + those of the sources others shared with me (these store the OWNER's user_id, so they come by
+  // source_id).
   type SourceRowShared = SourceRow & { shared_role: "owner" | "member" | null };
   const [srcRes, itemRes, catRes, prefRes, ownerRes, assigneeRes] = await c.env.DB.batch<
     | SourceRowShared
@@ -159,10 +161,10 @@ sourceRoutes.get("/", async (c) => {
       `SELECT sc.source_id, sc.category_id FROM source_categories sc
        JOIN sources s ON s.id = sc.source_id WHERE s.user_id = ?1`,
     ).bind(userId),
-    // preferências POR PESSOA (0013): só as MINHAS — a escolha do membro nunca vaza pro dono (§9)
+    // PER-PERSON preferences (0013): only MINE, so a member's choice never leaks to the owner (§9)
     c.env.DB.prepare(`SELECT source_id, hide_today FROM user_source_prefs WHERE user_id = ?1`).bind(userId),
-    // nome de quem compartilhou comigo (display_name, NUNCA e-mail — mesmo pacto do Caderno §6b);
-    // só donos de fontes das quais EU sou membro (nada de enumerar usuários)
+    // name of who shared with me (display_name, NEVER email, same pact as Notebook §6b); only owners of sources I
+    // am a member of (no enumerating users)
     c.env.DB.prepare(
       `SELECT DISTINCT u.id, u.display_name FROM users u
        JOIN sources s ON s.user_id = u.id
@@ -183,9 +185,9 @@ sourceRoutes.get("/", async (c) => {
     (assigneeRes.results as { item_id: string; user_id: string }[]).map((row) => [row.item_id, row.user_id]),
   );
 
-  // 0023: decifra por linha (DEK do DONO do item, r.user_id — nunca de quem pede, essencial no
-  // galho compartilhado, mesmo pacto de writing.ts/agenda.ts). getOrCreateDek cacheia por isolate,
-  // então repetir a chamada por item não custa um SELECT extra além do primeiro por usuário.
+  // 0023: decrypts per row (DEK of the item OWNER, r.user_id, never of whoever asks, essential in the shared
+  // branch, same pact as writing.ts/agenda.ts). getOrCreateDek caches per isolate, so repeating the call per item
+  // costs no extra SELECT beyond the first per user.
   const decryptedItems = await Promise.all(
     items.map(async (it): Promise<SourceItem> => {
       const { title, payload } = await decryptItemFields(c.env.DB, c.env, it, safeParse(it.payload_json));
@@ -233,8 +235,8 @@ sourceRoutes.get("/", async (c) => {
       title: await decryptTitle(c.env.DB, c.env, "sources", s),
       icon: s.icon,
       color: s.color,
-      // 0025: sections[] chega ao cliente como {id,label} (rótulo decifrado) — no-op pra quem não
-      // é `tasks` (decorateSectionsForClient só mexe se `config.sections` for array).
+      // 0025: sections[] reaches the client as {id,label} (decrypted label): no-op for non-`tasks` sources
+      // (decorateSectionsForClient only acts if `config.sections` is an array).
       config: await decorateSourceConfigForClient(c.env.DB, c.env, "sources", s, safeParse(s.config_json)),
       position: s.position,
       hidden: s.hidden === 1,
@@ -242,9 +244,9 @@ sourceRoutes.get("/", async (c) => {
       category_ids: catsBySource.get(s.id) ?? [],
       scenario_id: s.scenario_id ?? null,
       ...(s.shared_role ? { shared_role: s.shared_role } : {}),
-      // quem compartilhou (só em fonte de OUTRA conta) — a UI mostra "· nome" no card
+      // who shared (only on another account's source): the UI shows "· name" on the card
       ...(s.shared_role === "member" ? { owner_name: ownerName.get(s.user_id) ?? null } : {}),
-      // preferência MINHA (0013): esta fonte espelha no Hoje? ausência = sim
+      // MY preference (0013): does this source mirror on Today? absence = yes
       ...(hideToday.get(s.id) ? { hide_today: true } : {}),
       items: itemsBySource.get(s.id) ?? [],
     })),
@@ -253,8 +255,8 @@ sourceRoutes.get("/", async (c) => {
   return c.json({ sources });
 });
 
-// POST /:id/copy — cria uma fonte INDEPENDENTE na conta de quem pede. Não leva marcas, histórico,
-// membros ou convites. Membro pode copiar o que enxerga; vínculos de Área de outra conta não viajam.
+// POST /:id/copy: creates an INDEPENDENT source in the requester's account. Does not take completions, history,
+// members or invites. A member can copy what they see; Area links of another account do not travel.
 sourceRoutes.post("/:id/copy", async (c) => {
   const userId = c.var.userId;
   const sourceId = c.req.param("id");
@@ -276,9 +278,9 @@ sourceRoutes.post("/:id/copy", async (c) => {
   );
 });
 
-// Toggle POR PESSOA "aparece no Hoje" (0013). Dono OU membro — a escolha vale só pra quem
-// escolheu (o membro esconder do Hoje dele não mexe no Hoje do dono). Sem acesso → not_found
-// (§9: nem confirma que a fonte existe).
+// PER-PERSON "shows on Today" toggle (0013). Owner OR member: the choice applies only to whoever chose (a member
+// hiding it from their Today does not affect the owner's Today). Without access → not_found (§9: does not even
+// confirm the source exists).
 sourceRoutes.post("/:id/today", async (c) => {
   const userId = c.var.userId;
   const srcId = c.req.param("id");
@@ -300,10 +302,10 @@ sourceRoutes.post("/:id/today", async (c) => {
   return c.json({ source_id: srcId, hide_today: !body.show });
 });
 
-// Singletons de papel único (CRITERIOS §6): Ritmo, Tarefas e Sorteio não podem existir em
-// duplicata na mesma rotina. A proteção vive no worker porque retry, corrida de cache, API direta e
-// cópia não podem furar o que a galeria já esconde — e agora vive em worker/sources/commands.ts,
-// junto do resto do que significa criar uma fonte, para valer também quando quem cria é o Assistente.
+// Single-role singletons: Rhythm, Tasks and Picker cannot be duplicated in the same routine. The protection lives
+// in the worker because retry, cache race, direct API and copy must not get past what the gallery already hides,
+// and it now lives in worker/sources/commands.ts, along with the rest of what it means to create a source, so it
+// also applies when the Assistant does the creating.
 
 async function sourceResponse(env: Env, userId: string, id: string) {
   const existing = await env.DB.prepare("SELECT * FROM sources WHERE id = ?1 AND user_id = ?2")
@@ -348,16 +350,16 @@ async function sourceResponse(env: Env, userId: string, id: string) {
   return source;
 }
 
-// POST / — cria nova fonte (+ atribui às categorias via source_categories)
+// POST /: creates a new source (+ assigns it to categories via source_categories)
 sourceRoutes.post("/", zValidator("json", createSourceSchema), async (c) => {
   const userId = c.var.userId;
   const { type, title, icon, color, config, category_ids, request_id } = c.req.valid("json");
   const id = request_id ? await requestIdentity(userId, "source", request_id) : undefined;
 
-  // A REGRA DE CRIAR FONTE mora em worker/sources/commands.ts: singleton por rotina, teto, carimbo
-  // de cenário, posição e as três cifras. Saiu daqui quando o Assistente passou a precisar criar a
-  // estrutura correta numa conta vazia — duas implementações de cifra e limite seria pedir para uma
-  // delas envelhecer sem ninguém ver. O que ficou nesta rota é a RESPOSTA, que é o trabalho dela.
+  // THE RULE FOR CREATING A SOURCE lives in worker/sources/commands.ts: singleton per routine, cap, scenario stamp,
+  // position and the three encryptions. It left here when the Assistant started needing to create the right
+  // structure in an empty account: two implementations of encryption and limit would be asking for one of them to
+  // age without anyone noticing. What stayed in this route is the RESPONSE, which is its job.
   const created = await createSourceCommand(c.env, userId, {
     id,
     type,
@@ -401,11 +403,10 @@ sourceRoutes.post("/", zValidator("json", createSourceSchema), async (c) => {
   return c.json({ source }, 201);
 });
 
-// Triggers dos 3 momentos do Ritmo ("após acordar"/"após almoço"/"após jantar"): DADO semeado no
-// idioma da conta NA CRIAÇÃO — mesmo pacto de RHYTHM_TITLE (src/features/areas/AreasPage.tsx),
-// D17/CONTRACTS §8. Antes o template (shared/templates.ts) gravava o pt cravado pra toda conta
-// (FR1, CHECKLIST_ANALISE); agora o template fica sem o texto e este dicionário resolve pelo
-// `users.locale` no momento do /from-template — grava como DADO, nunca mais re-traduzido.
+// Triggers of the 3 Rhythm moments ("after waking"/"after lunch"/"after dinner"): DATA seeded in the account's
+// language AT CREATION, the same pact as RHYTHM_TITLE (src/features/areas/AreasPage.tsx), D17/CONTRACTS §8. Before,
+// the template (shared/templates.ts) wrote hardcoded pt for every account (FR1); now the template has no text and
+// this dictionary resolves it by `users.locale` at /from-template time: written as DATA, never retranslated.
 const RHYTHM_TRIGGERS: Record<Locale, { manha: string; tarde: string; noite: string }> = {
   pt: { manha: "após acordar", tarde: "após almoço", noite: "após jantar" },
   en: { manha: "after waking up", tarde: "after lunch", noite: "after dinner" },
@@ -415,8 +416,8 @@ const RHYTHM_TRIGGERS: Record<Locale, { manha: string; tarde: string; noite: str
   de: { manha: "nach dem Aufwachen", tarde: "nach dem Mittagessen", noite: "nach dem Abendessen" },
 };
 
-// POST /from-template — cria uma fonte JÁ ESTRUTURADA a partir de um template (galeria).
-// Os templates são a única fonte de verdade da estrutura (shared/templates.ts).
+// POST /from-template: creates an ALREADY STRUCTURED source from a template (gallery). Templates are the single
+// source of truth of the structure (shared/templates.ts).
 sourceRoutes.post("/from-template", zValidator("json", fromTemplateSchema), async (c) => {
   const userId = c.var.userId;
   const { template_id, title, category_ids, request_id } = c.req.valid("json");
@@ -435,8 +436,8 @@ sourceRoutes.post("/from-template", zValidator("json", fromTemplateSchema), asyn
     .first<{ active_scenario_id: string | null; locale: string | null }>();
   const activeScenario = uRow?.active_scenario_id ?? null;
 
-  // FR1: o Ritmo (routine-week) ganha os triggers dos 3 momentos no idioma da conta — gravados
-  // como config (dado), editáveis dali em diante como qualquer texto do usuário.
+  // FR1: the Rhythm (routine-week) gets the triggers of the 3 moments in the account's language, saved as config
+  // (data), editable from then on like any user text.
   if (template.id === "routine-week") {
     const locale = (uRow?.locale as Locale | null) ?? "en";
     const tr = RHYTHM_TRIGGERS[locale] ?? RHYTHM_TRIGGERS.en;
@@ -462,9 +463,9 @@ sourceRoutes.post("/from-template", zValidator("json", fromTemplateSchema), asyn
 
   const sourceId = retryId ?? crypto.randomUUID();
   const srcTitleEnc = await encryptTitle(c.env.DB, c.env, "sources", userId, sourceId, inst.title);
-  // 0025: só importa pro template morto "tasks-board" (shared/templates.ts) — os outros templates
-  // não têm `sections`, encryptSectionsForWrite devolve null e nada muda. Defensivo, não caminho
-  // real de hoje (Tarefas nasce sem config, ver TasksPage).
+  // 0025: only matters for the dead template "tasks-board" (shared/templates.ts): the other templates have no
+  // `sections`, encryptSectionsForWrite returns null and nothing changes. Defensive, not a real path today (Tasks
+  // is born without config, see TasksPage).
   const plannerWrite =
     inst.type === "planner"
       ? await encryptPlannerConfigForWrite(c.env.DB, c.env, "sources", userId, sourceId, inst.config)
@@ -504,7 +505,7 @@ sourceRoutes.post("/from-template", zValidator("json", fromTemplateSchema), asyn
   for (let i = 0; i < category_ids.length; i++) {
     stmts.push(
       c.env.DB.prepare(
-        // Só vincula Área da própria conta: um id alheio é ignorado.
+        // Only links an Area of the account itself: someone else's id is ignored.
         "INSERT OR IGNORE INTO source_categories (source_id, category_id, position) SELECT ?1, ?2, ?3 WHERE EXISTS (SELECT 1 FROM categories WHERE id = ?2 AND user_id = ?4)",
       ).bind(sourceId, category_ids[i], i, userId),
     );
@@ -589,7 +590,7 @@ sourceRoutes.post("/from-template", zValidator("json", fromTemplateSchema), asyn
   return c.json({ source }, 201);
 });
 
-// PATCH /:id — atualiza fonte (estreito: só os campos enviados)
+// PATCH /:id: updates a source (narrow: only the fields sent)
 sourceRoutes.patch("/:id", zValidator("json", updateSourceSchema), async (c) => {
   const userId = c.var.userId;
   const srcId = c.req.param("id");
@@ -598,7 +599,7 @@ sourceRoutes.patch("/:id", zValidator("json", updateSourceSchema), async (c) => 
   const result = await updateSourceCommand(c.env, userId, srcId, body);
   if (!result.ok) return c.json({ error: result.error }, result.error === "not_found" ? 404 : 422);
 
-  // re-lê pra devolver o estado atual
+  // rereads to return the current state
   const row = await c.env.DB.prepare("SELECT * FROM sources WHERE id = ?1").bind(srcId).first<SourceRow>();
   const catRows = await c.env.DB.prepare("SELECT category_id FROM source_categories WHERE source_id = ?1")
     .bind(srcId)
@@ -609,9 +610,9 @@ sourceRoutes.patch("/:id", zValidator("json", updateSourceSchema), async (c) => 
     .bind(srcId)
     .all<ItemRow>();
 
-  // 0023: a resposta remonta o estado ATUAL do banco — que com a cifra ligada tem `title` vazio e
-  // o texto em `title_enc`. Decifrar aqui (e nos itens) é o que mantém o contrato da rota igual ao
-  // de antes: quem chama o PATCH continua recebendo o texto legível de volta, sem saber da cifra.
+  // 0023: the response rebuilds the CURRENT state of the database, which with encryption on has an empty `title`
+  // and the text in `title_enc`. Decrypting here (and in items) is what keeps the route contract the same as
+  // before: whoever calls PATCH still gets readable text back, unaware of the encryption.
   const updated: Source & { items: SourceItem[] } = {
     id: row!.id,
     user_id: row!.user_id,
@@ -643,9 +644,9 @@ sourceRoutes.patch("/:id", zValidator("json", updateSourceSchema), async (c) => 
   return c.json({ source: updated });
 });
 
-// PATCH /:id/planner-config — intenção estreita, nunca blob inteiro (CONTRACTS §10).
-// Só o dono altera a estrutura. O UPDATE condicionado à versão fecha a corrida entre abas:
-// se outra escrita venceu, a operação é reaplicada sobre o estado novo em vez de sobrescrevê-lo.
+// PATCH /:id/planner-config: narrow intent, never a whole blob (CONTRACTS §10). Only the owner changes the
+// structure. The UPDATE conditioned on the version closes the race between tabs: if another write won, the
+// operation is reapplied over the new state instead of overwriting it.
 sourceRoutes.patch("/:id/planner-config", zValidator("json", plannerConfigMutationSchema), async (c) => {
   const result = await applyPlannerMutations(c.env, c.var.userId, c.req.param("id"), [c.req.valid("json")]);
   if (!result.ok) {
@@ -659,8 +660,8 @@ sourceRoutes.patch("/:id/planner-config", zValidator("json", plannerConfigMutati
   return c.json({ config: result.config, config_version: result.configVersion });
 });
 
-// Grade genérica de uma fonte. Estudos mantém a rota especializada porque matéria e horário
-// podem nascer juntos; Rotina e a fonte Grade usam este contrato único e estreito.
+// Generic grid of a source. Studies keeps the specialized route because subject and time slot may be born together;
+// Routine and the Grid source use this single narrow contract.
 sourceRoutes.patch("/:id/timetable-config", zValidator("json", timetableConfigMutationSchema), async (c) => {
   const userId = c.var.userId;
   const sourceId = c.req.param("id");
@@ -669,9 +670,9 @@ sourceRoutes.patch("/:id/timetable-config", zValidator("json", timetableConfigMu
   const access = await sourceAccess(c.env.DB, sourceId, userId);
   if (!access || access.role !== "owner") return c.json({ error: "not_found" }, 404);
 
-  // A mutação de grade mora em worker/sources/commands.ts desde que o Assistente passou a poder
-  // cadastrar uma grade inteira: lá ela aceita uma LISTA e resolve tudo numa leitura e uma escrita.
-  // Daqui continua indo uma mutação só, e a resposta é a mesma de sempre.
+  // The grid mutation has lived in worker/sources/commands.ts since the Assistant became able to register a whole
+  // grid: there it accepts a LIST and resolves everything in one read and one write. From here a single mutation
+  // still goes, and the response is the same as always.
   const result = await applyTimetableMutations(c.env, userId, sourceId, [mutation]);
   if (!result.ok)
     return c.json(
@@ -681,8 +682,8 @@ sourceRoutes.patch("/:id/timetable-config", zValidator("json", timetableConfigMu
   return c.json({ config: result.config, config_version: result.configVersion });
 });
 
-// DELETE /:id — apaga fonte (cascade em source_items, source_categories, completion_log,
-// source_members, share_invites). Só o DONO apaga; membro nunca derruba a fonte da casa.
+// DELETE /:id: deletes a source (cascades into source_items, source_categories, completion_log, source_members,
+// share_invites). Only the OWNER deletes; a member never takes down the household's source.
 sourceRoutes.delete("/:id", async (c) => {
   const userId = c.var.userId;
   const srcId = c.req.param("id");
@@ -690,12 +691,12 @@ sourceRoutes.delete("/:id", async (c) => {
   const access = await sourceAccess(c.env.DB, srcId, userId);
   if (!access || access.role !== "owner") return c.json({ error: "not_found" }, 404);
 
-  // 0020 · cascade CALMO do vínculo por Fonte — o irmão que faltava do que categories.ts já fazia
-  // pela Área (0017). `sources.config.section_source_links[secaoId] = fonteId` é JSON puro, sem FK:
-  // o banco não solta nada sozinho. Sem isto a seção de Tarefas continuava apontando pra uma fonte
-  // MORTA — o defeito relatado ("apaguei a fonte de Estudos e as tarefas não sumiram"): o que
-  // sobrevivia não era a tarefa, era o ponteiro. A seção FICA, só perde a etiqueta; apagar uma
-  // fonte nunca destrói conteúdo das Tarefas. Escopo user_id em toda query (§9).
+  // 0020: CALM cascade of the Source link, the missing sibling of what categories.ts already did for the Area
+  // (0017). `sources.config.section_source_links[sectionId] = sourceId` is pure JSON, no FK: the database releases
+  // nothing on its own. Without this the Tasks section kept pointing to a DEAD source (the reported defect: "I
+  // deleted the Studies source and the tasks did not go away"): what survived was not the task, it was the pointer.
+  // The section STAYS, it only loses the label; deleting a source never destroys Tasks content. user_id scope on
+  // every query (§9).
   const comVinculo = await c.env.DB.prepare(
     "SELECT id, config_json FROM sources WHERE user_id = ?1 AND type = 'tasks' AND id != ?2",
   )
@@ -712,7 +713,7 @@ sourceRoutes.delete("/:id", async (c) => {
     if (!links || typeof links !== "object") continue;
     const entries = Object.entries(links as Record<string, unknown>);
     const kept = entries.filter(([, v]) => v !== srcId);
-    if (kept.length === entries.length) continue; // nada apontava pra esta fonte
+    if (kept.length === entries.length) continue; // nothing pointed to this source
     config.section_source_links = Object.fromEntries(kept);
     await c.env.DB.prepare(
       "UPDATE sources SET config_json = ?1, updated_at = datetime('now') WHERE id = ?2 AND user_id = ?3",
@@ -722,8 +723,8 @@ sourceRoutes.delete("/:id", async (c) => {
   }
 
   if (access.type === "calendar") {
-    // `agenda_exceptions` e os links remotos antecedem os FKs completos do calendário. Limpar
-    // explicitamente evita órfãos quando a pessoa apaga um calendário inteiro.
+    // `agenda_exceptions` and remote links predate the calendar's complete FKs. Cleaning explicitly avoids orphans
+    // when the person deletes a whole calendar.
     await c.env.DB.batch([
       c.env.DB.prepare(
         `DELETE FROM agenda_exceptions WHERE user_id = ?1 AND series_id IN
@@ -733,9 +734,9 @@ sourceRoutes.delete("/:id", async (c) => {
         userId,
         srcId,
       ),
-      // Assinatura por link (#75): o link cifrado sai junto com a fonte.
+      // Link subscription (#75): the encrypted link leaves with the source.
       c.env.DB.prepare("DELETE FROM calendar_subscriptions WHERE user_id = ?1 AND source_id = ?2").bind(userId, srcId),
-      // Links de assinatura (#75): o do calendário apagado para de responder, e ele sai dos combinados.
+      // Subscription links (#75): the deleted calendar's stops responding, and it leaves the combined ones.
       c.env.DB.prepare(
         "UPDATE calendar_feeds SET revoked_at = datetime('now') WHERE user_id = ?1 AND source_id = ?2 AND revoked_at IS NULL",
       ).bind(userId, srcId),
@@ -749,10 +750,10 @@ sourceRoutes.delete("/:id", async (c) => {
   return c.json({ deleted: true });
 });
 
-// "+ adicionar" do híbrido: append de um item na fonte. Mutação ESTREITA (CONTRACTS §10) e
-// escopada — dono OU membro da fonte compartilhada (worker/lib/access.ts), senão vaza (§9).
-// O item grava user_id do DONO (a fonte é a casa; limites/queries por dono ficam íntegros);
-// created_by marca QUEM criou (o membro, se foi ele).
+// The hybrid's "+ adicionar": appends an item to the source. NARROW mutation (CONTRACTS §10) and scoped: owner OR
+// member of the shared source (worker/lib/access.ts), otherwise it leaks (§9). The item stores the OWNER's user_id
+// (the source is the home; per-owner limits/queries stay intact); created_by marks WHO created it (the member, if
+// it was them).
 sourceRoutes.post("/:id/items", zValidator("json", addItemSchema), async (c) => {
   const userId = c.var.userId;
   const sourceId = c.req.param("id");
@@ -803,20 +804,20 @@ sourceRoutes.post("/:id/items", zValidator("json", addItemSchema), async (c) => 
   return c.json({ item: prepared.effects[0] }, 201);
 });
 
-// POST /:id/seed-workout — semeia o treino recém-criado (setup guiado) de forma ATÔMICA e
-// IDEMPOTENTE: todas as sessões + a config final (modo + granularidade "date") numa transação só
-// (DB.batch, mesmo padrão do /from-template). A guarda contra duplicar é config.setup === "pending":
-//   • rede caiu ANTES do commit → nada mudou; o retry re-semeia limpo (setup ainda pending, 0 itens).
-//   • rede caiu DEPOIS do commit (resposta perdida) → o retry vê setup JÁ removido → no-op, devolve
-//     a fonte como está (não re-semeia). Duplo-clique concorrente serializa no mesmo estado final.
-// O DELETE inicial zera qualquer inserção PARCIAL de uma tentativa anterior antes de reinserir o
-// conjunto do seed — então repetir converge sempre no MESMO conjunto, nunca no dobro.
+// POST /:id/seed-workout: seeds the freshly created workout (guided setup) ATOMICALLY and IDEMPOTENTLY: all
+// sessions + the final config (mode + "date" granularity) in a single transaction (DB.batch, same pattern as
+// /from-template). The duplicate guard is config.setup === "pending":
+//   • network dropped BEFORE commit → nothing changed; the retry reseeds cleanly (setup still pending, 0 items).
+//   • network dropped AFTER commit (lost response) → the retry sees setup ALREADY removed → no-op, returns the
+//     source as is (does not reseed). A concurrent double click serializes into the same final state.
+// The initial DELETE clears any PARTIAL insert from an earlier attempt before reinserting the seed set, so
+// repeating always converges to the SAME set, never double.
 sourceRoutes.post("/:id/seed-workout", zValidator("json", seedWorkoutSchema), async (c) => {
   const userId = c.var.userId;
   const srcId = c.req.param("id");
   const { mode, modality, sessions } = c.req.valid("json");
 
-  // Configurar a fonte recém-criada é do DONO (membro não semeia treino alheio).
+  // Configuring the freshly created source belongs to the OWNER (a member does not seed someone else's workout).
   const access = await sourceAccess(c.env.DB, srcId, userId);
   if (!access || access.role !== "owner") return c.json({ error: "not_found" }, 404);
 
@@ -833,14 +834,14 @@ sourceRoutes.post("/:id/seed-workout", zValidator("json", seedWorkoutSchema), as
       occurrence_granularity: "date",
       ...(modality ? { modality } : {}),
     };
-    delete nextConfig.setup; // tira o "pending": setup concluído
+    delete nextConfig.setup; // removes "pending": setup complete
 
     const stmts: D1PreparedStatement[] = [
       c.env.DB.prepare("DELETE FROM source_items WHERE source_id = ?1 AND user_id = ?2").bind(srcId, userId),
     ];
-    // 0023: as sessões de treino são Classe C (título e `focus` são texto da pessoa) — cifra antes
-    // de entrar no batch. `for` em vez de `forEach` porque cifrar é assíncrono e cada statement só
-    // pode ser montado depois do ciphertext pronto.
+    // 0023: workout sessions are Class C (title and `focus` are the person's text): encrypt before they enter the
+    // batch. `for` instead of `forEach` because encrypting is asynchronous and each statement can only be built
+    // after the ciphertext is ready.
     for (const [i, sess] of sessions.entries()) {
       const payload: Record<string, unknown> = {};
       if (sess.focus) payload.focus = sess.focus;
@@ -860,10 +861,10 @@ sourceRoutes.post("/:id/seed-workout", zValidator("json", seedWorkoutSchema), as
       ).bind(JSON.stringify(nextConfig), srcId, userId),
     );
 
-    await c.env.DB.batch(stmts); // transação: ou tudo (itens + config), ou nada
+    await c.env.DB.batch(stmts); // transaction: either everything (items + config) or nothing
   }
 
-  // devolve o estado atual — semeado agora, ou já semeado por uma chamada anterior (idempotente)
+  // returns the current state: seeded now, or already seeded by an earlier call (idempotent)
   const finalRow = await c.env.DB.prepare("SELECT * FROM sources WHERE id = ?1").bind(srcId).first<SourceRow>();
   const catRows = await c.env.DB.prepare("SELECT category_id FROM source_categories WHERE source_id = ?1")
     .bind(srcId)
@@ -874,9 +875,9 @@ sourceRoutes.post("/:id/seed-workout", zValidator("json", seedWorkoutSchema), as
     .bind(srcId)
     .all<ItemRow>();
 
-  // 0023: as sessões acabaram de ser gravadas CIFRADAS (título + `focus` no payload) — devolver
-  // finalRow/itemRows crus mostraria título em branco e `focus` sumido na resposta deste mesmo
-  // POST. Decifra igual a todo outro retorno de fonte (GET /, PATCH /:id).
+  // 0023: the sessions have just been written ENCRYPTED (title + `focus` in the payload): returning raw
+  // finalRow/itemRows would show a blank title and a missing `focus` in the response of this same POST. Decrypts
+  // like every other source return (GET /, PATCH /:id).
   const source: Source & { items: SourceItem[] } = {
     id: finalRow!.id,
     user_id: finalRow!.user_id,
@@ -908,9 +909,9 @@ sourceRoutes.post("/:id/seed-workout", zValidator("json", seedWorkoutSchema), as
   return c.json({ source });
 });
 
-// PATCH /:id/items/:itemId — atualiza um item (título, payload, position, hidden).
-// Dono OU membro (CRUD de item é do papel 'editor'). Escopo pela FONTE (sourceAccess) e pelo
-// source_id do item — o user_id do item é o DONO, então NÃO se filtra por user_id da sessão.
+// PATCH /:id/items/:itemId: updates an item (title, payload, position, hidden). Owner OR member (item CRUD belongs
+// to the 'editor' role). Scoped by SOURCE (sourceAccess) and by the item's source_id: the item's user_id is the
+// OWNER, so do NOT filter by the session user_id.
 sourceRoutes.patch("/:id/items/:itemId", zValidator("json", updateItemSchema), async (c) => {
   const userId = c.var.userId;
   const sourceId = c.req.param("id");
@@ -925,7 +926,7 @@ sourceRoutes.patch("/:id/items/:itemId", zValidator("json", updateItemSchema), a
   return c.json({ item: prepared.effects[0] });
 });
 
-// DELETE /:id/items/:itemId — apaga item permanentemente. Dono OU membro; escopo pela FONTE.
+// DELETE /:id/items/:itemId: deletes an item permanently. Owner OR member; scoped by SOURCE.
 sourceRoutes.delete("/:id/items/:itemId", async (c) => {
   const userId = c.var.userId;
   const sourceId = c.req.param("id");

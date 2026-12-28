@@ -1,11 +1,10 @@
-// src/i18n/fetchLocale.ts — busca de um catálogo de idioma sem prender a abertura do app.
-// A primeira tentativa usa o caminho normal (service worker e cache HTTP) com prazo curto; se ela
-// travar ou falhar, a seguinte vai direto à rede (marcador que o service worker deixa passar e
-// cache "reload"), para não ficar presa a um service worker lento nem a uma resposta velha. Só
-// depois disso quem chama decide cair no inglês.
+// src/i18n/fetchLocale.ts: fetching a language catalog without holding up app opening. The first attempt uses the
+// normal path (service worker and HTTP cache) with a short deadline; if it hangs or fails, the next one goes
+// straight to the network (a marker the service worker lets through and "reload" cache), so it is not stuck on a
+// slow service worker or a stale response. Only after that does the caller decide to fall back to English.
 
 export const LOCALE_ATTEMPT_TIMEOUTS_MS = [3000, 5000] as const;
-/** Parâmetro que o service worker (scripts/offlineAssetsWorker.js) não intercepta. */
+/** Parameter the service worker (scripts/offlineAssetsWorker.js) does not intercept. */
 export const FRESH_PARAM = "eut-fresh";
 
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
@@ -23,7 +22,7 @@ async function attempt(
   timeoutMs: number,
 ): Promise<Record<string, string>> {
   const controller = new AbortController();
-  // setTimeout (e não AbortSignal.timeout): o prazo também vale para quem simula o relógio.
+  // setTimeout (and not AbortSignal.timeout): the deadline also applies to whoever fakes the clock.
   let timer: ReturnType<typeof setTimeout> | undefined;
   const expired = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
@@ -45,7 +44,9 @@ async function attempt(
   }
 }
 
-/** Baixa um JSON de idioma: tentativa normal com prazo curto e, se falhar, uma direto à rede. */
+/**
+ * Downloads a language JSON: normal attempt with a short deadline and, if it fails, one straight to the network.
+ */
 export async function fetchLocaleJson(
   url: string,
   fetcher: Fetch = (input, init) => fetch(input, init),

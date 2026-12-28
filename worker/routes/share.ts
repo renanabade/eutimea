@@ -1,13 +1,12 @@
-// worker/routes/share.ts — compartilhamento de fonte entre contas (fase 1, 2026-07-06).
+// worker/routes/share.ts: source sharing between accounts (phase 1, 2026-07-06).
 //
-// Convite por LINK: o dono gera um token (1 link vivo por fonte, validade 7 dias, multi-uso
-// até o teto de membros); quem abre /invite/:token logado entra como 'editor'. O dono
-// gerencia membros; o membro pode sair. Só SHAREABLE_TYPES compartilham (fase 1: 'list').
-// Privacidade entre membros: expõe display_name, NUNCA e-mail.
-// Escopo: TODA decisão de acesso passa por sourceAccess (worker/lib/access.ts, CONTRACTS §9).
+// Invite by LINK: the owner generates a token (1 live link per source, valid 7 days, multi-use up to the member
+// cap); whoever opens /invite/:token logged in joins as 'editor'. The owner manages members; a member can leave.
+// Only SHAREABLE_TYPES can be shared (phase 1: 'list'). Privacy between members: exposes display_name, NEVER email.
+// Scope: EVERY access decision goes through sourceAccess (worker/lib/access.ts, CONTRACTS §9).
 //
-// Montado em worker/index.ts com caminhos completos a partir de /api ("/sources/:id/invite",
-// "/sources/:id/members", "/invites/:token/..."). Erros são CÓDIGOS — a UI traduz depois.
+// Mounted in worker/index.ts with full paths from /api ("/sources/:id/invite", "/sources/:id/members",
+// "/invites/:token/..."). Errors are CODES: the UI translates them later.
 
 import { Hono } from "hono";
 import type { AppBindings, Env } from "../env";
@@ -26,17 +25,19 @@ const INVITE_DAYS = 7;
 const nowIso = () => new Date().toISOString();
 const newToken = () => (crypto.randomUUID() + crypto.randomUUID()).replace(/-/g, ""); // ~64 hex, URL-safe
 
-// --- LINK DE CONVITE (só o dono) -----------------------------------------------------
+// --- INVITE LINK (owner only) ---
 
-/** POST /sources/:id/invite — (re)cria o link. 1 link vivo por fonte: recriar REVOGA o
- *  anterior (o link antigo morre na hora). Só o dono; só tipo compartilhável. */
+/**
+ * POST /sources/:id/invite: (re)creates the link. 1 live link per source: recreating REVOKES the previous one (the
+ * old link dies on the spot). Owner only; shareable types only.
+ */
 shareRoutes.post("/sources/:id/invite", async (c) => {
   const userId = c.var.userId;
   const sourceId = c.req.param("id");
 
   const access = await sourceAccess(c.env.DB, sourceId, userId);
   if (!access || access.role !== "owner") return c.json({ error: "not_found" }, 404);
-  // Assinatura por link não se compartilha nesta versão: o link é segredo de quem assinou (#75).
+  // A link subscription cannot be shared in this version: the link is a secret of whoever subscribed (#75).
   if (access.subscribed) return c.json({ error: "not_shareable" }, 422);
 
   const src = await c.env.DB.prepare("SELECT type FROM sources WHERE id = ?1").bind(sourceId).first<{ type: string }>();
@@ -44,8 +45,8 @@ shareRoutes.post("/sources/:id/invite", async (c) => {
     return c.json({ error: "not_shareable" }, 422);
   }
 
-  // Anti-spam de link: teto de links vivos por usuário (recriar no MESMO source não conta,
-  // porque troca 1 por 1). O teto morde quem tenta abrir link em fontes demais.
+  // Link anti-spam: cap on live links per user (recreating on the SAME source does not count, since it swaps 1 for
+  // 1). The cap bites whoever tries to open links on too many sources.
   const live = await c.env.DB.prepare(
     "SELECT COUNT(*) AS n FROM share_invites WHERE created_by = ?1 AND source_id != ?2 AND expires_at > ?3",
   )
@@ -66,7 +67,7 @@ shareRoutes.post("/sources/:id/invite", async (c) => {
   return c.json({ token, expires_at: expires }, 201);
 });
 
-/** GET /sources/:id/invite — o link vivo (se houver), pro painel do dono. */
+/** GET /sources/:id/invite: the live link (if any), for the owner's panel. */
 shareRoutes.get("/sources/:id/invite", async (c) => {
   const userId = c.var.userId;
   const sourceId = c.req.param("id");
@@ -80,7 +81,7 @@ shareRoutes.get("/sources/:id/invite", async (c) => {
   return c.json({ link: { token: row.token, expires_at: row.expires_at } });
 });
 
-/** DELETE /sources/:id/invite — revoga o link (membros que já entraram continuam). */
+/** DELETE /sources/:id/invite: revokes the link (members who already joined stay). */
 shareRoutes.delete("/sources/:id/invite", async (c) => {
   const userId = c.var.userId;
   const sourceId = c.req.param("id");
@@ -91,9 +92,9 @@ shareRoutes.delete("/sources/:id/invite", async (c) => {
   return c.json({ deleted: true });
 });
 
-// --- LINK PARA ENVIAR UMA CÓPIA ------------------------------------------------------
+// --- LINK TO SEND A COPY ---
 
-/** Cria um link de uso único. Dono ou membro pode enviar o conteúdo que já enxerga. */
+/** Creates a single-use link. Owner or member can send the content they already see. */
 shareRoutes.post("/sources/:id/copy-invite", async (c) => {
   const userId = c.var.userId;
   const sourceId = c.req.param("id");
@@ -148,10 +149,12 @@ shareRoutes.delete("/sources/:id/copy-invite", async (c) => {
   return c.json({ deleted: true });
 });
 
-// --- MEMBROS (dono + convidados) -----------------------------------------------------
+// --- MEMBERS (owner + guests) ---
 
-/** GET /sources/:id/members — dono + convidados. Nome de exibição, NUNCA e-mail.
- *  Visível a qualquer um com acesso à fonte (dono ou membro). */
+/**
+ * GET /sources/:id/members: owner + guests. Display name, NEVER email. Visible to anyone with access to the source
+ * (owner or member).
+ */
 shareRoutes.get("/sources/:id/members", async (c) => {
   const userId = c.var.userId;
   const sourceId = c.req.param("id");
@@ -174,28 +177,30 @@ shareRoutes.get("/sources/:id/members", async (c) => {
   return c.json({ members });
 });
 
-/** DELETE /sources/:id/members/:userId — dono remove qualquer um; membro remove a si (sair).
- *  Efeito imediato: a próxima query do removido devolve not_found (CONTRACTS §9). */
+/**
+ * DELETE /sources/:id/members/:userId: owner removes anyone; a member removes themselves (leave). Immediate effect:
+ * the removed person's next query returns not_found (CONTRACTS §9).
+ */
 shareRoutes.delete("/sources/:id/members/:userId", async (c) => {
   const userId = c.var.userId;
   const sourceId = c.req.param("id");
   const target = c.req.param("userId");
   const access = await sourceAccess(c.env.DB, sourceId, userId);
   if (!access) return c.json({ error: "not_found" }, 404);
-  // membro só pode remover a si mesmo; dono remove qualquer membro. (Ninguém "remove" o dono.)
+  // a member can only remove themselves; the owner removes any member. (Nobody "removes" the owner.)
   if (access.role !== "owner" && target !== userId) return c.json({ error: "not_found" }, 404);
 
   await c.env.DB.batch([
     c.env.DB.prepare("DELETE FROM source_item_assignees WHERE source_id = ?1 AND user_id = ?2").bind(sourceId, target),
     c.env.DB.prepare("DELETE FROM agenda_event_assignees WHERE source_id = ?1 AND user_id = ?2").bind(sourceId, target),
     c.env.DB.prepare("DELETE FROM source_members WHERE source_id = ?1 AND user_id = ?2").bind(sourceId, target),
-    // Quem entrou pelo link com um convite de amigo ainda aberto não pode voltar por ele.
+    // Whoever joined by link with a friend invitation still open cannot come back through it.
     c.env.DB.prepare("DELETE FROM share_requests WHERE source_id = ?1 AND to_user = ?2").bind(sourceId, target),
   ]);
   return c.json({ deleted: true });
 });
 
-// --- TRANSFERÊNCIA DE PROPRIEDADE ----------------------------------------------------
+// --- OWNERSHIP TRANSFER ---
 
 shareRoutes.get("/sources/:id/transfer", async (c) => {
   const userId = c.var.userId;
@@ -336,13 +341,15 @@ shareRoutes.post("/sources/:id/transfer/accept", async (c) => {
   return c.json({ source_id: sourceId, transferred: true });
 });
 
-// --- CONVITE (o lado do convidado) ---------------------------------------------------
+// --- INVITE (the guest's side) ---
 
-/** GET /invite-preview/:token — prévia PÚBLICA (SEM sessão) do convite: valida o token e
- *  devolve o nome da lista + quem convidou. Serve a tela deslogada de /invite/:token, que
- *  antes virava funil de cadastro sem validar o token (achado #24: link forjado/morto colhia
- *  signups). Rate-limited no index.ts (30/min). NUNCA expõe e-mail; token inválido/expirado
- *  → 404 invite_invalid, sem revelar nada. Fica FORA do requireAuth (path != /invites/*). */
+/**
+ * GET /invite-preview/:token: PUBLIC preview (NO session) of the invitation. Validates the token and returns the
+ * list name + who invited. Serves the signed-out /invite/:token screen, which would otherwise be a sign-up funnel
+ * that does not validate the token (a forged/dead link would harvest sign-ups). Rate-limited in index.ts (30/min).
+ * NEVER exposes an email; an invalid/expired token → 404 invite_invalid, revealing nothing. It stays OUTSIDE
+ * requireAuth (path != /invites/*).
+ */
 shareRoutes.get("/invite-preview/:token", async (c) => {
   const token = c.req.param("token");
   const row = await c.env.DB.prepare(
@@ -364,8 +371,8 @@ shareRoutes.get("/invite-preview/:token", async (c) => {
       owner_name: string | null;
     }>();
   if (row && row.expires_at > nowIso()) {
-    // 0023: sources.title é Classe C — sem decifrar aqui a prévia (tela DESLOGADA) mostraria
-    // título em branco pra quem ainda nem entrou (mesmo pacto de noteInvitePreview abaixo).
+    // 0023: sources.title is Class C. Without decrypting here, the preview (LOGGED OUT screen) would show a blank
+    // title to someone who has not even joined yet (same pact as noteInvitePreview below).
     const title = await decryptTitle(c.env.DB, c.env, "sources", {
       id: row.source_id,
       user_id: row.owner_id,
@@ -381,14 +388,14 @@ shareRoutes.get("/invite-preview/:token", async (c) => {
     return c.json({ invite: { title: copy.title, owner_name: copy.sender_name, mode: "copy" } });
   }
 
-  // fallback: convite de PÁGINA/PASTA do Caderno (note_invites) — mesma tela /invite/:token
+  // fallback: invite to a Notebook PAGE/FOLDER (note_invites): same /invite/:token screen
   const note = await noteInvitePreview(c.env, c.env.DB, token);
   if (note) return c.json({ invite: { title: note.title, owner_name: note.owner_name } });
 
   return c.json({ error: "invite_invalid" }, 404);
 });
 
-/** GET /invites/:token — prévia calma do convite (título + quem convida) p/ a tela de aceite. */
+/** GET /invites/:token: calm preview of the invite (title + who invites) for the acceptance screen. */
 shareRoutes.get("/invites/:token", async (c) => {
   const userId = c.var.userId;
   const token = c.req.param("token");
@@ -416,7 +423,7 @@ shareRoutes.get("/invites/:token", async (c) => {
       (await c.env.DB.prepare("SELECT 1 FROM source_members WHERE source_id = ?1 AND user_id = ?2")
         .bind(row.source_id, userId)
         .first()) !== null;
-    // 0023: mesma decifra da prévia pública acima — o título nunca deve chegar em branco aqui.
+    // 0023: same decryption as the public preview above: the title must never arrive blank here.
     const title = await decryptTitle(c.env.DB, c.env, "sources", {
       id: row.source_id,
       user_id: row.owner_id,
@@ -445,7 +452,7 @@ shareRoutes.get("/invites/:token", async (c) => {
     });
   }
 
-  // fallback: convite de nó do Caderno — a UI navega pra `target` (/writing) em vez de /source/:id
+  // fallback: Notebook node invite: the UI navigates to `target` (/writing) instead of /source/:id
   const note = await noteInvitePreview(c.env, c.env.DB, token);
   if (note) {
     const already =
@@ -461,9 +468,11 @@ shareRoutes.get("/invites/:token", async (c) => {
   return c.json({ error: "invite_invalid" }, 404);
 });
 
-/** POST /invites/:token/accept — entra na fonte como 'editor'. Idempotente (quem já é membro
- *  ou é o dono não duplica). Exige sessão: é o passo que fecha o growth loop (o convidado
- *  cria conta e ENTÃO aceita). */
+/**
+ * POST /invites/:token/accept: joins the source as 'editor'. Idempotent (someone already a member, or the owner, is
+ * not duplicated). Requires a session: it is the step that closes the growth loop (the guest creates an account and
+ * THEN accepts).
+ */
 shareRoutes.post("/invites/:token/accept", async (c) => {
   const userId = c.var.userId;
   const token = c.req.param("token");
@@ -489,18 +498,18 @@ shareRoutes.post("/invites/:token/accept", async (c) => {
       return c.json({ error: "limit_reached", limit: "members" }, 422);
     }
 
-    // A leitura acima só evita trabalho no caminho comum. Dois isolates ainda podem passar por
-    // ela antes de qualquer INSERT; a PK (source_id, user_id) é a barreira de verdade. OR IGNORE
-    // transforma essa corrida no segundo retorno idempotente, nunca em 500.
+    // The read above only avoids work in the common path. Two isolates may still pass it before any INSERT; the PK
+    // (source_id, user_id) is the real barrier. OR IGNORE turns this race into the second idempotent return, never
+    // a 500.
     const inserted = await c.env.DB.prepare(
       `INSERT OR IGNORE INTO source_members (source_id, user_id, role)
                 VALUES (?1, ?2, 'editor') RETURNING user_id`,
     )
       .bind(inv.source_id, userId)
       .first<{ user_id: string }>();
-    // D1 pode reportar em meta.changes o último efeito de um trigger. Tarefas têm um trigger de
-    // versionamento de sync, então RETURNING é a prova da linha inserida e mantém a corrida
-    // idempotente: uma chamada recebe a linha; a outra recebe null.
+    // D1 may report in meta.changes the last effect of a trigger. Tasks have a sync versioning trigger, so
+    // RETURNING is the proof of the inserted row and keeps the race idempotent: one call receives the row; the
+    // other receives null.
     const joined = inserted !== null;
     return c.json({ source_id: inv.source_id, joined }, joined ? 201 : 200);
   }
@@ -529,8 +538,8 @@ shareRoutes.post("/invites/:token/accept", async (c) => {
         ...built.copy.statements,
       ]);
     } catch (error) {
-      // Uma aceitação concorrente pode vencer o UNIQUE(token). Se foi esta mesma conta,
-      // o fluxo continua idempotente; qualquer outro erro preserva o rollback do batch.
+      // A concurrent acceptance may win the UNIQUE(token). If it was this same account, the flow stays idempotent;
+      // any other error preserves the batch rollback.
       const accepted = await c.env.DB.prepare(
         "SELECT accepted_by, accepted_source_id FROM copy_invite_acceptances WHERE token = ?1",
       )
@@ -544,7 +553,7 @@ shareRoutes.post("/invites/:token/accept", async (c) => {
     return c.json({ source_id: copiedSourceId, copied: true }, 201);
   }
 
-  // fallback: aceitar convite de nó do Caderno → entra em note_page_members (idempotente).
+  // fallback: accept a Notebook node invite → joins note_page_members (idempotent).
   const note = await noteInvitePreview(c.env, c.env.DB, token);
   if (note) {
     if (note.owner_id === userId) return c.json({ target: "/writing", joined: false });
@@ -625,13 +634,15 @@ async function copyInvitePreview(
   };
 }
 
-/** Prévia de um convite de nó do Caderno (note_invites), viva. Compartilha a lógica das 3 rotas
- *  unificadas /invite-preview e /invites/:token[/accept] — o MESMO link resolve fonte OU Caderno.
+/**
+ * Preview of a Notebook node invite (note_invites), if live. Shares the logic of the 3 unified routes
+ * /invite-preview and /invites/:token[/accept]: the SAME link resolves a source OR the Notebook.
  *
- *  0021: se a página estiver no regime 'server' (cifra do Worker), `title` vem vazio do banco —
- *  decifra aqui com a DEK do DONO (np.user_id) antes de devolver, senão a prévia do convite
- *  mostraria um título em branco pra quem ainda nem entrou. Regime 'e2e' não decifra (comportamento
- *  de sempre: o Worker não tem a chave). */
+ *  0021: if the page is in the 'server' regime (Worker encryption), `title` comes empty from the database: decrypt
+ *  here with the OWNER's DEK (np.user_id) before returning, otherwise the invite preview would show a blank title
+ *  to someone who has not even joined yet. The 'e2e' regime does not decrypt (usual behavior: the Worker does not
+ *  have the key).
+ */
 async function noteInvitePreview(
   env: Env,
   db: D1Database,

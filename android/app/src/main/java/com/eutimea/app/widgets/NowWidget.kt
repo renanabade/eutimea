@@ -51,7 +51,7 @@ import androidx.glance.currentState
 import androidx.glance.state.GlanceStateDefinition
 import androidx.glance.state.PreferencesGlanceStateDefinition
 
-// Agora: the draw lives on the widget, as on the Now screen it is never saved ("estado efêmero").
+// NOW: the draw lives on the widget; as on the NOW screen it is never saved (ephemeral state).
 private val Drawn = stringPreferencesKey("drawn")   // "day|itemId|phase"
 private val StepParam = ActionParameters.Key<String>("step")
 

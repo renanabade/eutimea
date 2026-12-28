@@ -1,6 +1,6 @@
-// Avisos do aparelho para o Financeiro: cada conta ou fatura a pagar, às 9h do dia em que vence,
-// nos próximos 14 dias. Mesma regra do painel do Hoje (FinanceTodayPanel): fora o que é débito
-// automático, vai no cartão ou está em outra moeda. Montado só no app e só com o Financeiro.
+// Device notifications for Finance: each bill or statement to pay, at 9am on the due day, within the next 14 days.
+// Same rule as the Today panel (FinanceTodayPanel): excluding what is automatic debit, goes on a card or is in
+// another currency. Mounted only in the app and only with Finance.
 import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/lib/auth";

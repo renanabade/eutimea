@@ -2,7 +2,7 @@ import { useAuth } from "@/lib/auth";
 import { deviceTemporalPreferences } from "@/lib/region";
 import type { TemporalPreferences } from "@/lib/temporal";
 
-/** Região, data e relógio da conta. O aparelho só entra quando a conta ainda não tem região. */
+/** Account region, date and clock. The device only counts while the account has no region yet. */
 export function useAccountTemporal(): TemporalPreferences {
   const user = useAuth().data;
   const device = deviceTemporalPreferences();

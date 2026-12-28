@@ -1,12 +1,12 @@
-// shared/founder.ts — Lote Fundador 2027: datas, vagas e a regra ÚNICA de estado do lote.
-// O Worker decide páginas, formulário, banner e disparo por esta função; o cliente só usa as datas
-// (o banner some sozinho no fim mesmo com a resposta da API em cache).
+// shared/founder.ts: 2027 Founder batch: dates, slots and the SINGLE rule for the batch state.
+// The Worker decides pages, form, banner and sending with this function; the client only uses the dates
+// (the banner disappears on its own at the end even with the API response cached).
 
-/** 00h00 de 01/01/2027 em Brasília: o lote fecha. */
+/** 00h00 on 01/01/2027 in Brasília: the batch closes. */
 export const FOUNDER_END = Date.parse("2027-01-01T03:00:00Z");
-/** Quem pagou no último minuto ainda registra o Pix por mais um dia. */
+/** Whoever paid at the last minute can still register the Pix for one more day. */
 export const FOUNDER_FORM_GRACE_END = Date.parse("2027-01-02T03:00:00Z");
-/** 00h00 de 30/12 em Brasília: o banner passa a dizer "últimas horas". */
+/** 00h00 on 30/12 in Brasília: the banner starts saying "last hours". */
 export const FOUNDER_FINAL_HOURS = Date.parse("2026-12-30T03:00:00Z");
 export const FOUNDER_SPOTS = 50;
 
@@ -15,13 +15,13 @@ export type FounderClosed = "ended" | "sold_out" | null;
 
 export interface FounderState {
   mode: FounderMode;
-  /** Páginas respondem (com ou sem aviso de prévia). */
+  /** Pages respond (with or without a preview notice). */
   visible: boolean;
-  /** Por que a página mostra "lote encerrado" em vez da oferta. */
+  /** Why the page shows "batch closed" instead of the offer. */
   closed: FounderClosed;
-  /** Banner da web e disparo de e-mails. */
+  /** Web banner and email sending. */
   banner: boolean;
-  /** POST do formulário Pix grava. */
+  /** The Pix form POST writes. */
   formAccepts: boolean;
 }
 

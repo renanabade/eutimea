@@ -1,49 +1,54 @@
-// worker/lib/assistantRouting.ts — QUEM ATENDE O TURNO, E POR QUÊ.
+// worker/lib/assistantRouting.ts: WHO HANDLES THE TURN, AND WHY.
 //
-// O defeito que este arquivo existe para fechar: `mode` (read | write | ambiguous) estava sendo
-// usado como proxy de COMPLEXIDADE. "eu quero começar o hábito de correr" não é escrita, logo não
-// era "simples", logo herdava o modelo avançado no preflight E no loop — duas inferências caras,
-// com raciocínio ligado, para chegar a uma pergunta de uma linha. Medido em produção: ~40s.
+// The defect this file exists to close: `mode` (read | write | ambiguous) was being used as a proxy for COMPLEXITY.
+// "eu quero começar o hábito de correr" is not a write, so it was not "simple", so it inherited the advanced model
+// in the preflight AND in the loop: two expensive inferences, with reasoning on, to arrive at a one-line question.
+// Measured in production: ~40s.
 //
-// Os eixos agora são quatro, e nenhum é derivado do outro:
+// There are now four axes, and none is derived from another:
 //
-//   task_kind        o que a pessoa quer que aconteça
-//   complexity       quanto da rotina precisa ser lido
-//   write_requested  se ela pediu alteração (nunca autoridade sozinha — ver assistantWritePolicy)
-//   missing_fields   o que falta para a intenção ser executável
+//   task_kind what the person wants to happen
+//   complexity how much of the routine needs to be read
+//   write_requested whether they asked for a change (never authority on its own, see assistantWritePolicy)
+//   missing_fields what is missing for the intent to be executable
 //
-// O roteamento lê os quatro. A AUTORIDADE não passa por aqui: `hot_path` só sinaliza que existe
-// uma proposta completa; quem autoriza continua sendo authorizeAssistantWrite, e quem executa
-// continua sendo executeTool, com allowlist, schema e proveniência.
+// Routing reads all four. AUTHORITY does not go through here: `hot_path` only signals that there is a complete
+// proposal; what authorizes remains authorizeAssistantWrite, and what executes remains executeTool, with allowlist,
+// schema and provenance.
 
 import type { AssistantUserIntent } from "./assistantIntent";
 
 export type AssistantRouteKind =
-  /** O compilador determinou capability e argumentos: o Worker executa e responde, sem um segundo
-   *  modelo. Cai para o agente se qualquer validação recusar — nunca falha em silêncio. */
+  /**
+   * The compiler determined capability and arguments: the Worker executes and responds, without a second model.
+   * Falls back to the agent if any validation refuses; never fails silently.
+   */
   | "hot_path"
-  /** Falta um dado essencial e o destino é conhecido: a pergunta sai do Worker, sem modelo. */
+  /**
+   * An essential piece of data is missing and the target is known: the question comes from the Worker, without a
+   * model.
+   */
   | "clarify"
-  /** Trabalho agentic normal: uma estrutura, leitura local, o agente padrão. */
+  /** Normal agentic work: one structure, local read, the standard agent. */
   | "default_agent"
-  /** Análise que atravessa a rotina, turno inclassificável ou recuperação: o modelo avançado. */
+  /** Analysis spanning the routine, unclassifiable turn or recovery: the advanced model. */
   | "advanced_agent";
 
 export type AssistantRoute = { kind: AssistantRouteKind; reason: string };
 
 /**
- * Decide o atendimento do turno a partir do que o compilador já apurou. Sem inferência adicional e
- * sem tocar o banco: é função pura, e é por isso que ela é testável caso a caso.
+ * Decides how to handle the turn from what the compiler has already established. No additional inference and no
+ * database access: it is a pure function, which is why it is testable case by case.
  */
 export function routeAssistantTurn(
   intent: AssistantUserIntent | undefined,
   options: { writeAuthorized: boolean },
 ): AssistantRoute {
-  // Sem compilador (harness legado) não há eixo nenhum para ler: o fail-safe é o cérebro maior.
+  // Without a compiler (legacy harness) there is no axis to read: the fail-safe is the bigger brain.
   if (!intent) return { kind: "advanced_agent", reason: "unclassified" };
 
-  // CAMINHO QUENTE. A proposta só chega aqui completa (o parser descarta a incompleta), e só vale
-  // com escrita autorizada pela política do Worker — a proposta do modelo nunca é a autorização.
+  // HOT PATH. The proposal only gets here complete (the parser discards incomplete ones), and only counts with a
+  // write authorized by the Worker policy: the model's proposal is never the authorization.
   if (
     intent.proposal &&
     options.writeAuthorized &&
@@ -53,11 +58,11 @@ export function routeAssistantTurn(
     return { kind: "hot_path", reason: `proposal:${intent.proposal.capability}` };
   }
 
-  // CLARIFICAÇÃO LOCAL. A pessoa expressou uma vontade e falta dado; o destino provável já é
-  // conhecido. Nada é gravado, e a pergunta não custa uma inferência.
+  // LOCAL CLARIFICATION. The person expressed a wish and data is missing; the likely target is already known.
+  // Nothing is saved, and the question costs no inference.
   //
-  // Uma intenção de ESCRITA autorizada nunca cai aqui: se ela pediu a alteração e falta um
-  // parâmetro, quem resolve é o agente (ele pode buscar o item, ver a rotina e concluir).
+  // An authorized WRITE intent never lands here: if they asked for the change and a parameter is missing, the agent
+  // resolves it (it can search for the item, look at the routine and conclude).
   if (
     !options.writeAuthorized &&
     intent.complexity === "local" &&
@@ -68,13 +73,13 @@ export function routeAssistantTurn(
     return { kind: "clarify", reason: `missing:${intent.missing_fields.join("+")}` };
   }
 
-  // ALCANCE DE LEITURA decide o cérebro, não o poder de escrita. Um turno que atravessa a rotina
-  // inteira é trabalho de análise; um pedido determinado é trabalho de execução.
+  // READ REACH decides the brain, not the write power. A turn that spans the whole routine is analysis work; a
+  // specific request is execution work.
   if (intent.complexity === "cross_domain" || intent.scope === "broad" || intent.task_kind === "analyze") {
     return { kind: "advanced_agent", reason: "cross_domain" };
   }
-  // Conceito fora do mapa é incerteza semântica: o turno recebe a superfície ampla de leitura
-  // (registry) e merece o cérebro maior para não deformar a intenção em algo executável.
+  // A concept outside the map is semantic uncertainty: the turn gets the broad read surface (registry) and deserves
+  // the bigger brain so as not to deform the intent into something executable.
   if (intent.concept === "other") return { kind: "advanced_agent", reason: "concept_other" };
 
   return { kind: "default_agent", reason: `local:${intent.concept}` };

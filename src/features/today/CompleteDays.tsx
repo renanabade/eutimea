@@ -1,18 +1,19 @@
-// src/features/today/CompleteDays.tsx — o Ritmo de hoje no cabeçalho do Ritmo, numa linha. A semana
-// em pontos saiu daqui na reforma de 2026-11: o cartão da sequência já mostra a semana no Hoje.
-// Um dia completo é um dia em que tudo o que o Ritmo tinha para ele foi marcado. O número só sobe:
-// o servidor guarda cada dia reconhecido (rhythm_day_recognitions) e desmarcar depois ou passar
-// dias parado não tira nada. A semana e o reconhecimento vêm de GET /completion/rhythm-streak;
-// o dia de hoje acompanha as marcas locais na hora, antes da sincronização. O total de dias
-// completos aparece no painel da sequência da conta (AccountStreak).
+// src/features/today/CompleteDays.tsx: today's Rhythm in the Rhythm header, in one line. The week in dots left this
+// place in the 2026-11 redesign: the streak card already shows the week in Today. A complete day is a day on which
+// everything the Rhythm had for it was checked. The number only goes up: the server stores each recognized day
+// (rhythm_day_recognitions) and unchecking later or spending days idle takes nothing away. The week and the
+// recognition come from GET /completion/rhythm-streak; today follows the local checks immediately, before sync. The
+// total of complete days appears in the account streak panel (AccountStreak).
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useRhythmStreak } from "@/lib/completion";
 import styles from "./completeDays.module.css";
 
-/** `dayProgress` (a partir do 2º dia contado, R2-09): a linha diz "X de Y hábitos hoje" e ganha a
- *  barra fina do dia logo abaixo do cabeçalho. */
+/**
+ * `dayProgress` (from the 2nd counted day on, R2-09): the line says "X of Y habits today" and gets the thin day bar
+ * right below the header.
+ */
 export function CompleteDays({
   sourceId,
   done,
@@ -42,8 +43,8 @@ export function CompleteDays({
     return () => window.clearTimeout(timer);
   }, [data, todayComplete, celebrate]);
 
-  // O texto vem do Ritmo já na tela; a leitura do servidor só diz se o progresso está oculto. Sem
-  // esperar por ela, a linha não entra depois empurrando o hábito.
+  // The text comes from the Rhythm already on screen; the server read only says whether progress is hidden. Without
+  // waiting for it, the line does not come in later and push the habit.
   if (isError || data?.progress_hidden) return null;
 
   return (
@@ -57,8 +58,8 @@ export function CompleteDays({
         <circle cx="8" cy="8" r="6.5" />
         <path d="M5.2 8.3l1.9 1.9 3.8-4" />
       </svg>
-      {/* Só o Ritmo de HOJE: o total de dias completos mora no painel da sequência, para o topo do
-          Hoje ter um número só. */}
+      {/* Only TODAY's Rhythm: the total of complete days lives in the streak panel, so the top of Today has a
+         single number. */}
       {total === 0 ? (
         <span className={styles.label}>{t("today.complete.rest")}</span>
       ) : todayComplete ? (
@@ -74,7 +75,7 @@ export function CompleteDays({
   );
 }
 
-/** A barra fina do dia (3 px), embaixo do cabeçalho do Ritmo. O texto fica na linha do cabeçalho. */
+/** The thin day bar (3 px), below the Rhythm header. The text stays on the header line. */
 export function DayProgressBar({ done, total }: { done: number; total: number }) {
   const { t } = useTranslation();
   if (total <= 0) return null;

@@ -1,7 +1,7 @@
 @import "../../theme/publicSurfaces.css";
 
-/* A voz da marca: títulos na serifa Literata, tinta sobre papel neutro, linhas finas no lugar de
-   cartões. Quem dá cor à página são as capturas do app real. O verde só aparece em coisa feita. */
+/* The brand voice: headings in the Literata serif, ink on neutral paper, thin lines instead of cards. What gives
+   color to the page are the captures of the real app. Green only appears on a done thing. */
 :root .eut-landing {
   --font-display: "Literata", Georgia, "Times New Roman", serif;
   --lp-rail: min(1160px, calc(100% - 64px));
@@ -93,7 +93,7 @@ html[data-js] [data-static-home] {
   max-width: 44ch;
 }
 
-/* Botões limpos, sem degrau 3D. */
+/* Clean buttons, no 3D step. */
 .ld-btn {
   position: relative;
   display: inline-flex;
@@ -196,7 +196,7 @@ html[data-js] [data-static-home] {
   top: 12px;
 }
 
-/* Lojas: selo escuro no claro, claro no escuro, alinhado aos botões sem degrau 3D. */
+/* Stores: dark badge in light mode, light in dark mode, aligned with the buttons without a 3D step. */
 .eut-landing .eut-store {
   border: 1px solid var(--lp-line);
   border-radius: 11px;
@@ -234,7 +234,7 @@ html[data-js] [data-static-home] {
   background: #ffffff;
 }
 
-/* Navegação */
+/* Navigation */
 .ld-header {
   position: sticky;
   top: 0;
@@ -355,7 +355,7 @@ html[data-js] [data-static-home] {
 .ld-nav-panel-prefs .ld-text-link {
   color: var(--lp-ink-2);
 }
-/* Abertura: a frase, o que é, e o Hoje de verdade ocupando a largura da página. */
+/* Opening: the phrase, what it is, and the real Today occupying the page width. */
 .ld-hero {
   padding-block: 64px 88px;
   scroll-margin-top: var(--ld-head);
@@ -409,7 +409,7 @@ html[data-js] [data-static-home] {
   margin-top: 28px !important;
 }
 
-/* Como funciona: três passos em texto e um dia comum para marcar. */
+/* How it works: three steps in text and an ordinary day to check off. */
 .ld-how {
   background: var(--lp-bg-2);
 }
@@ -531,7 +531,7 @@ html[data-js] [data-static-home] {
   font-variant-numeric: tabular-nums;
 }
 
-/* As partes: uma faixa por ferramenta, texto de um lado e a tela do outro, alternando. */
+/* The parts: one band per tool, text on one side and the screen on the other, alternating. */
 .ld-tools h2 {
   max-width: 18ch;
 }
@@ -609,7 +609,7 @@ html[data-js] [data-static-home] {
   color: var(--lp-ink-2);
 }
 
-/* Quem usa: a fala da pessoa em serifa, sem cartão nem aspas gigantes. */
+/* Who uses it: the person's words in serif, no card or giant quotes. */
 .ld-proof {
   border-top: 1px solid var(--lp-line);
 }
@@ -658,7 +658,7 @@ html[data-js] [data-static-home] {
   font-weight: 600;
 }
 
-/* Plano: a conta grátis é o caminho; o Premium é opcional. */
+/* Plan: the free account is the path; Premium is optional. */
 .ld-pricing {
   background: var(--lp-bg-2);
 }
@@ -834,7 +834,7 @@ html[data-js] [data-static-home] {
   text-align: center;
 }
 
-/* Dúvidas */
+/* FAQ */
 .ld-faq-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
@@ -888,7 +888,7 @@ html[data-js] [data-static-home] {
   color: var(--lp-ink-2);
 }
 
-/* Fim: a mesma voz do começo. */
+/* End: the same voice as the beginning. */
 .ld-end {
   border-top: 1px solid var(--lp-line);
 }
@@ -924,7 +924,7 @@ html[data-js] [data-static-home] {
   font-size: 14px;
 }
 
-/* Tela cheia de uma captura. Sheet cuida do foco, do Esc e de devolver o foco. */
+/* Full screen of a capture. Sheet takes care of focus, Esc and returning focus. */
 .eut-sheet-backdrop:has(.ld-screen) {
   z-index: 80;
   align-items: center;
@@ -980,7 +980,7 @@ html[data-js] [data-static-home] {
   border-radius: 24px;
 }
 
-/* Entrada das seções: só o que estava abaixo da dobra espera (landingMotion.ts). */
+/* Section entrance: only what was below the fold waits (landingMotion.ts). */
 .eut-landing [data-reveal="wait"] {
   opacity: 0;
   transform: translateY(16px);
@@ -1069,7 +1069,7 @@ html[data-js] [data-static-home] {
     padding-top: 28px;
   }
 }
-/* Mesmo corte do <picture> do Hoje: abaixo dele a captura é a do celular. */
+/* Same breakpoint as the Today <picture>: below it the capture is the phone one. */
 @media (max-width: 700px) {
   .ld-screenshot {
     width: min(100%, 360px);
@@ -1204,7 +1204,7 @@ html[data-js] [data-static-home] {
   }
 }
 
-/* Seletor de idioma: uma linha por idioma, sem estouro a 320px. */
+/* Language selector: one line per language, no overflow at 320px. */
 .eut-landing .eut-langselect .eut-dropdown-opt,
 .eut-landing .eut-langselect .eut-dropdown-label {
   white-space: nowrap;

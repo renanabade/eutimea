@@ -1,11 +1,11 @@
-// tests/noteImages.test.ts — imagens privadas do Caderno (shared/noteImages.ts, CONTRACTS §20).
+// tests/noteImages.test.ts: private Notebook images (shared/noteImages.ts, CONTRACTS §20).
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomBytes } from "node:crypto";
 import { makeHarness, type Harness } from "./helpers/worker";
 
 const KEK = randomBytes(32).toString("base64");
 
-describe("imagens do Caderno", () => {
+describe("Notebook images", () => {
   let h: Harness;
   beforeAll(async () => {
     h = await makeHarness({ CONTENT_KEK: KEK });
@@ -14,11 +14,11 @@ describe("imagens do Caderno", () => {
     await h.dispose();
   });
 
-  // Bytes ASCII para comparar pelo texto da resposta; maior que um pedaço para cruzar a divisão.
+  // ASCII bytes so the response text can be compared; larger than one chunk to cross the split.
   const plain = "imagem-sintetica-".repeat(5000);
   const data = Buffer.from(plain).toString("base64");
 
-  it("guarda em pedaços cifrados, devolve só a quem acessa a página e some com a página", async () => {
+  it("stores in encrypted chunks, returns only to whoever has access to the page, and disappears with the page", async () => {
     const owner = await h.createUser("Pessoa sintética");
     const other = await h.createUser("Outra pessoa");
     const page = (await h.request(owner.token, "POST", "/api/writing", { kind: "page", title: "Diário" })).json.page;
@@ -63,13 +63,13 @@ describe("imagens do Caderno", () => {
 import { blocksToMd, mdToBlocks } from "../src/features/writing/richtext";
 import { blocksToTiptapDoc, tiptapDocToBlocks } from "../src/features/writing/tiptapBridge";
 
-describe("imagem no corpo da página", () => {
-  it("o corpo guarda só a referência e ela passa pelo editor sem perder nada", () => {
+describe("image in the page body", () => {
+  it("the body stores only the reference and it goes through the editor without losing anything", () => {
     const md = "Antes\n\n[[image:abc-123]]\n\nDepois";
     const blocks = mdToBlocks(md);
     expect(blocks).toContainEqual({ kind: "image", imageId: "abc-123" });
     expect(blocksToMd(tiptapDocToBlocks(blocksToTiptapDoc(blocks)))).toBe(blocksToMd(blocks));
-    // Um link de imagem externa não vira imagem do Caderno.
+    // A link to an external image does not become a Notebook image.
     expect(mdToBlocks("![x](https://example.test/a.png)").some((block) => block.kind === "image")).toBe(false);
   });
 });

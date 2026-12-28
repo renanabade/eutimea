@@ -149,7 +149,7 @@ export function TimetableView({ source, embedded = false }: { source: SourceWith
                 onSuccess: () => {
                   setAdding(false);
                   setEditing(null);
-                  // Liga a camada da grade na Agenda pra o slot novo (ex.: Dom 8–9h) aparecer.
+                  // Turns on the timetable layer in the Calendar so the new slot (e.g. Sun 8-9h) appears.
                   try {
                     const key = "eut:cal_layers_on";
                     const raw: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
@@ -157,7 +157,7 @@ export function TimetableView({ source, embedded = false }: { source: SourceWith
                     const layer = `grade:${source.id}`;
                     if (!list.includes(layer)) localStorage.setItem(key, JSON.stringify([...list, layer]));
                   } catch {
-                    /* sessão */
+                    /* session */
                   }
                 },
               });

@@ -25,8 +25,8 @@ async function create(token: string) {
   expect(res.status).toBe(201);
   return res.json.conversation.id as string;
 }
-describe("conversas privadas da Assistente", () => {
-  it("encerra uma conexão de streaming perdida com estado interrompido confirmado em waitUntil", async () => {
+describe("private Assistant conversations", () => {
+  it("closes a lost streaming connection with interrupted state confirmed in waitUntil", async () => {
     const user = await setup();
     const id = await create(user.token);
     const request_id = crypto.randomUUID();
@@ -64,7 +64,7 @@ describe("conversas privadas da Assistente", () => {
     release();
     await cancelled;
     await Promise.all(jobs);
-    // Aguarda o encerramento também no RED, para o teardown não fechar o D1 durante a gravação.
+    // Awaits completion in RED too, so teardown does not close D1 during the write.
     let state = "pending";
     for (let i = 0; i < 100 && state === "pending"; i++) {
       state = (await h.db
@@ -76,7 +76,7 @@ describe("conversas privadas da Assistente", () => {
     expect(jobs).toHaveLength(1);
     expect(state).toBe("interrupted");
   });
-  it("serializa envios concorrentes sem duplicar mensagens nem executar um segundo pedido", async () => {
+  it("serializes concurrent sends without duplicating messages or running a second request", async () => {
     let started!: () => void;
     let release!: () => void;
     let calls = 0;
@@ -112,10 +112,10 @@ describe("conversas privadas da Assistente", () => {
     expect(calls).toBe(1);
     expect((await h.request(user.token, "GET", `/api/assistant/conversations/${id}`)).json.messages).toHaveLength(2);
   });
-  it("falha fechada ao perder a chave de uma conversa cifrada", async () => {
+  it("fails closed when the key of an encrypted conversation is lost", async () => {
     const user = await setup();
     const id = await create(user.token);
-    __resetCryptoCachesForTests(); // Novo deploy também perde as DEKs em memória da isolate anterior.
+    __resetCryptoCachesForTests(); // A new deploy also loses the in-memory DEKs of the previous isolate.
     const response = await h.requestWithEnv(
       { CONTENT_KEK: undefined },
       user.token,
@@ -130,7 +130,7 @@ describe("conversas privadas da Assistente", () => {
       .first();
     expect(JSON.stringify(raw)).not.toContain("Não gravar em claro");
   });
-  it("recupera um pedido abandonado como interrompido sem manter a cobrança da tentativa", async () => {
+  it("recovers an abandoned request as interrupted without keeping the attempt's charge", async () => {
     const user = await setup();
     const id = await create(user.token);
     const request_id = crypto.randomUUID();
@@ -153,7 +153,7 @@ describe("conversas privadas da Assistente", () => {
     expect(recovered.json.state).toBe("interrupted");
     expect((await h.request(user.token, "GET", "/api/assistant/status")).json.trial_remaining).toBe(0);
   });
-  it("permite ler o histórico mesmo quando o limite de inferências foi atingido", async () => {
+  it("allows reading history even when the inference limit has been reached", async () => {
     const user = await setup();
     const response = await h.requestWithEnv(
       { RL_ASSISTANT: { limit: async () => ({ success: false }) } },
@@ -163,7 +163,7 @@ describe("conversas privadas da Assistente", () => {
     );
     expect(response.status).toBe(200);
   });
-  it("cria, pagina, renomeia e exclui apenas conversas da própria conta", async () => {
+  it("creates, paginates, renames and deletes only conversations of one's own account", async () => {
     const user = await setup();
     const other = await h.createUser();
     const first = await create(user.token);
@@ -190,7 +190,7 @@ describe("conversas privadas da Assistente", () => {
     expect((await h.request(user.token, "DELETE", `/api/assistant/conversations/${first}`)).status).toBe(204);
     expect((await h.request(user.token, "GET", `/api/assistant/conversations/${first}`)).status).toBe(404);
   });
-  it("persiste antes da inferência e recupera a resposta antes de repetir cobrança ou efeitos", async () => {
+  it("persists before inference and recovers the response before repeating a charge or effects", async () => {
     let calls = 0;
     let conversation = "";
     let owner = "";
@@ -221,7 +221,7 @@ describe("conversas privadas da Assistente", () => {
     const changed = await h.request(user.token, "POST", "/api/assistant/chat", { ...body, message: "Outro pedido" });
     expect(changed.status).toBe(409);
   });
-  it("cifra título, mensagens e resultado, exporta legível e apaga em cascata", async () => {
+  it("encrypts title, messages and result, exports readably and cascade deletes", async () => {
     const user = await setup();
     const id = await create(user.token);
     await h.request(user.token, "POST", "/api/assistant/chat", {
@@ -242,7 +242,7 @@ describe("conversas privadas da Assistente", () => {
       (await h.db.prepare("SELECT * FROM assistant_messages WHERE user_id=?1").bind(user.id).all()).results,
     ).toEqual([]);
   });
-  it("0069 preserva conteúdo e cifra existentes ao migrar uma conta populada", async () => {
+  it("0069 preserves existing content and encryption when migrating a populated account", async () => {
     h = await makeHarness({ CONTENT_KEK: KEK }, { migrationThrough: 68 });
     const user = await h.createUser();
     const note = await h.request(user.token, "POST", "/api/writing", {
@@ -261,7 +261,7 @@ describe("conversas privadas da Assistente", () => {
       keys.results,
     );
     expect((await h.request(user.token, "GET", "/api/writing")).json.pages[0].body).toBe("Conteúdo anterior");
-    // O resto da cadeia traz o plano e a cota que a rota de conversas consulta.
+    // The rest of the chain brings the plan and quota the conversations route queries.
     await applyMigrationsChain(h.db, { after: 69 });
     await h.db
       .prepare("INSERT INTO entitlements (id,user_id,key,source) VALUES (?1,?2,'ai:assistant','test')")
@@ -269,7 +269,7 @@ describe("conversas privadas da Assistente", () => {
       .run();
     expect(await create(user.token)).toBeTruthy();
   });
-  it("usa somente oito falas verificadas do servidor e ignora histórico injetado pelo cliente", async () => {
+  it("uses only eight server-verified messages and ignores history injected by the client", async () => {
     const modelInputs: Array<Array<{ role: string; content: string }>> = [];
     h = await makeHarness({
       CONTENT_KEK: KEK,
@@ -311,7 +311,7 @@ describe("conversas privadas da Assistente", () => {
     expect(older.json.messages).toHaveLength(3);
     expect(new Set([...first.json.messages, ...older.json.messages].map((m: { id: string }) => m.id)).size).toBe(6);
   });
-  it("mantém histórico legível sem crédito e barra envio antes de persistir", async () => {
+  it("keeps history readable without credit and blocks sending before persisting", async () => {
     const user = await setup();
     const other = await h.createUser();
     const id = await create(user.token);
@@ -342,7 +342,7 @@ describe("conversas privadas da Assistente", () => {
     ).toBe(404);
     expect((await h.request(user.token, "GET", `/api/assistant/conversations/${id}`)).json.messages).toHaveLength(2);
   });
-  it("interrompe um pedido em andamento, conserva o usuário e não o executa novamente", async () => {
+  it("interrupts an in-progress request, keeps the user message and does not run it again", async () => {
     let entered!: () => void;
     let resume!: () => void;
     const started = new Promise<void>((resolve) => {
@@ -379,7 +379,7 @@ describe("conversas privadas da Assistente", () => {
     expect((await h.request(user.token, "GET", "/api/assistant/status")).json.trial_remaining).toBe(0);
   });
   it.each(["cancelled", "failed"])(
-    "guarda o recibo de um efeito confirmado antes de %s e o recupera sem duplicar o efeito",
+    "stores the receipt of a confirmed effect before %s and recovers it without duplicating the effect",
     async (outcome) => {
       let atSecond!: () => void;
       let release!: () => void;

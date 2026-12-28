@@ -1,10 +1,10 @@
-// Pausa planejada da sequência (ARCHITECTURE §13): só Premium, dentro do limite, e o dia pausado
-// não derruba a sequência.
+// Planned streak pause (ARCHITECTURE §13): Premium only, within the limit, and the paused day does not bring down
+// the streak.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PAUSE_MAX_DAYS } from "../shared/accountStreak";
 import { makeHarness, type Harness } from "./helpers/worker";
 
-describe("pausa planejada da sequência", () => {
+describe("planned streak pause", () => {
   let h: Harness;
   beforeAll(async () => {
     h = await makeHarness();
@@ -28,7 +28,7 @@ describe("pausa planejada da sequência", () => {
     return d.toISOString().slice(0, 10);
   };
 
-  it("conta grátis vê a pausa como recurso do Premium e não pausa", async () => {
+  it("a free account sees the pause as a Premium feature and does not pause", async () => {
     const user = await h.createUser("Pessoa sintética", { timeZone: "UTC" });
     expect((await read(user.token)).pause).toMatchObject({ allowed: false, days: [], used: 0, limit: PAUSE_MAX_DAYS });
     const refused = await pause(user.token, { start: day(0), days: 3 });
@@ -36,7 +36,7 @@ describe("pausa planejada da sequência", () => {
     expect(refused.json).toEqual({ error: "premium_required" });
   });
 
-  it("Premium pausa, respeita o limite e encerra", async () => {
+  it("Premium pauses, respects the limit and ends", async () => {
     const user = await h.createUser("Pessoa sintética", { timeZone: "UTC" });
     await premium(user.id);
     const ok = await pause(user.token, { start: day(0), days: 3 });
@@ -49,7 +49,7 @@ describe("pausa planejada da sequência", () => {
     expect(ended.json.pause).toMatchObject({ days: [], used: 0 });
   });
 
-  it("dia pausado ou resgatado pelo suporte não derruba a sequência", async () => {
+  it("a paused day or one rescued by support does not bring down the streak", async () => {
     const user = await h.createUser("Pessoa sintética", { timeZone: "UTC" });
     await h.db
       .prepare("INSERT INTO sources(id,user_id,type,title) VALUES ('rit-' || ?1,?1,'rhythm','Ritmo')")

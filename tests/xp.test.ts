@@ -1,4 +1,4 @@
-// tests/xp.test.ts — a regra do XP e do nível da conta (shared/xp.ts, ARCHITECTURE §13).
+// tests/xp.test.ts: the XP and account level rule (shared/xp.ts, ARCHITECTURE §13).
 import { describe, expect, it } from "vitest";
 import { levelForXp, levelProgress, markXp, totalXp, xpForLevel, type XpMark } from "../shared/xp";
 
@@ -11,28 +11,28 @@ const mark = (over: Partial<XpMark>): XpMark => ({
 });
 
 describe("XP", () => {
-  it("o planejado vale mais: Ritmo 10, sessão de treino 15, série 2, o resto 5", () => {
+  it("planned work is worth more: Rhythm 10, workout session 15, set 2, the rest 5", () => {
     expect(markXp(mark({ type: "rhythm" }))).toBe(10);
     expect(markXp(mark({ type: "workout", sourceKey: "w|2026-11-03|A" }))).toBe(15);
     expect(markXp(mark({ type: "workout", sourceKey: "w|2026-11-03|A:ex1:s2" }))).toBe(2);
     expect(markXp(mark({ type: "tasks" }))).toBe(5);
-    expect(markXp(mark({ type: null }))).toBe(5); // fonte apagada: o crédito continua
+    expect(markXp(mark({ type: null }))).toBe(5); // source deleted: the credit remains
   });
 
-  it("criar e marcar no mesmo dia vale 1, até 5 por dia; dia com o Ritmo completo soma 20", () => {
+  it("creating and checking on the same day is worth 1, up to 5 per day; a day with the full Rhythm adds 20", () => {
     const unplanned = Array.from({ length: 8 }, (_, i) => mark({ planned: false, sourceKey: `s|o|${i}` }));
     expect(totalXp(unplanned, 0)).toBe(5);
     expect(totalXp([...unplanned, mark({ planned: false, localDate: "2026-11-04" })], 0)).toBe(6);
     expect(totalXp([mark({ type: "rhythm" })], 2)).toBe(10 + 40);
   });
 
-  it("dia de leitura soma 5; dia com lançamento no Financeiro ou escrita no Caderno soma 3", () => {
+  it("a reading day adds 5; a day with a Finance entry or Notebook writing adds 3", () => {
     expect(totalXp([], 0, { readingDays: 2, financeDays: 3 })).toBe(10 + 9);
     expect(totalXp([], 0, { writingDays: 2 })).toBe(6);
   });
 });
 
-describe("nível", () => {
+describe("level", () => {
   it("a curva: 0, 100, 300, 600, 1000", () => {
     expect([1, 2, 3, 4, 5].map(xpForLevel)).toEqual([0, 100, 300, 600, 1000]);
     expect(levelForXp(0)).toBe(1);
@@ -41,7 +41,7 @@ describe("nível", () => {
     expect(levelForXp(1000)).toBe(5);
   });
 
-  it("o progresso respeita o nível já alcançado, que nunca cai", () => {
+  it("progress respects the level already reached, which never drops", () => {
     expect(levelProgress(350)).toEqual({ level: 3, xp: 350, into: 50, span: 300 });
     expect(levelProgress(250, 3)).toMatchObject({ level: 3, into: 0 });
   });

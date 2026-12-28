@@ -1,8 +1,7 @@
-/* ObjectMenu.css — o "⋯" por objeto e seu painel. Piso tipográfico 14px e alvo de 44px. */
+/* ObjectMenu.css: the per-object "⋯" and its panel. 14px type floor and 44px target. */
 
-/* Wrapper do gatilho — NUNCA ganha pintura (fundo/borda/sombra/blur). Ele não tem
-   raio; qualquer material aplicado aqui vira um quadrado borrado atrás de um "⋯" redondo. Quem é
-   superfície flutuante é o .eut-omenu-panel lá embaixo. */
+/* Trigger wrapper: NEVER gets paint (background/border/shadow/blur). It has no radius; any material applied here
+   becomes a blurred square behind a round "⋯". The floating surface is .eut-omenu-panel below. */
 .eut-omenu {
   position: relative;
   display: inline-flex;
@@ -31,10 +30,10 @@
   background: color-mix(in srgb, var(--text) 8%, transparent);
 }
 
-/* fundo/borda/sombra vêm do retrofit Floating (app-surfaces-v2.css :where(), Fase 6) — já estava
-   listado lá mas as declarações próprias aqui sempre venciam por especificidade, retrofit morto. */
-/* Vive no body (portal) e é posicionado pelo ObjectMenu.tsx: nenhum card, transform ou
-   overflow de tela consegue cobri-lo ou cortá-lo. */
+/* background/border/shadow come from the Floating retrofit (app-surfaces-v2.css :where()): it was already listed
+   there, but the local declarations here always won by specificity, a dead retrofit. */
+/* Lives in body (portal) and is positioned by ObjectMenu.tsx: no card, transform or screen overflow can cover or
+   clip it. */
 .eut-omenu-panel {
   position: fixed;
   z-index: 300;
@@ -75,14 +74,14 @@
   cursor: default;
 }
 
-/* linha composta: rótulo pequeno + controle (Select de mover, ColorPicker…) */
+/* composite row: small label + control (move Select, ColorPicker…) */
 .eut-omenu-row {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
   padding: 0.3125rem 0.625rem;
 }
-/* ETAPA 3.1/3.2: era Cinzel versalete — rótulo de menu não é eyebrow de página. */
+/* It was Cinzel small caps: a menu label is not a page eyebrow. */
 .eut-omenu-rowlabel {
   font-family: var(--font-label);
   font-size: var(--fs-caption);
@@ -102,7 +101,7 @@
   font-size: var(--fs-body);
 }
 
-/* o apagar do painel: gatilho de TEXTO calmo; armado, a pergunta quebra em linha própria */
+/* the panel's delete: calm TEXT trigger; once armed, the question wraps onto its own line */
 .eut-omenu-del {
   display: flex;
   flex-direction: column;

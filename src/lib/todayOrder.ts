@@ -24,7 +24,7 @@ function read(uid: string): readonly string[] {
     const parsed = JSON.parse(localStorage.getItem(`${PREFIX}${uid}`) ?? "[]") as unknown;
     if (Array.isArray(parsed)) value = [...new Set(parsed.filter((item): item is string => typeof item === "string"))];
   } catch {
-    /* a ordem padrão continua disponível sem localStorage */
+    /* the default order stays available without localStorage */
   }
   cache.set(uid, value);
   return value;
@@ -36,7 +36,7 @@ function write(uid: string, order: readonly string[]) {
   try {
     localStorage.setItem(`${PREFIX}${uid}`, JSON.stringify(next));
   } catch {
-    /* mantém na sessão */
+    /* keeps it in the session */
   }
   emit();
 }

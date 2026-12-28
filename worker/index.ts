@@ -1,6 +1,6 @@
 import { nativeAuthRoutes } from "./routes/nativeAuth";
-// worker/index.ts — UM Worker: API em /api/*, resto delegado aos Static Assets (SPA).
-// ARCHITECTURE.md §3: nada de _worker.js "advanced mode" do Pages.
+// worker/index.ts: ONE Worker: API under /api/*, everything else delegated to Static Assets (SPA). ARCHITECTURE.md
+// §3: no Pages "advanced mode" _worker.js.
 
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
@@ -69,29 +69,28 @@ export { CryptoBackfillWorkflow } from "./workflows/cryptoBackfill";
 
 const app = new Hono<AppBindings>();
 
-// --- Segurança global (toda resposta, inclusive a SPA) --------------------------------
-// secureHeaders já liga por padrão HSTS, X-Content-Type-Options: nosniff, X-Frame-Options,
-// Referrer-Policy e remove X-Powered-By. Reforçamos frame contra clickjacking.
-// CSP AGORA ENFORÇADA (não mais Report-Only): scripts só de 'self' + o HASH do anti-flash inline
-// + Turnstile. O HASH TRAVA o <script> inline do index.html e vive em DOIS lugares — aqui e em
-// public/_headers (as páginas do Worker usam este; os assets diretos do CF usam o de lá). Mudou um
-// caractere no script, os dois têm que mudar juntos, senão o boot é bloqueado só numa metade do
-// site — foi o que houve em 2026-08-30, com /login e /app abrindo sempre no claro. Sentinela que
-// confere os dois: tests/api-cache.test.ts. Sem 'unsafe-inline' em script =
-// XSS injetado não executa. styleSrc mantém 'unsafe-inline' (estilos de tema + Turnstile).
-// Turnstile (captcha do /signup) precisa de challenges.cloudflare.com em script/frame/connect/img.
+// --- Global security (every response, including the SPA) ---
+// secureHeaders already enables by default HSTS, X-Content-Type-Options: nosniff, X-Frame-Options, Referrer-Policy
+// and removes X-Powered-By. We strengthen framing protection against clickjacking. CSP is now ENFORCED (no longer
+// Report-Only): scripts only from 'self' + the HASH of the inline anti-flash script + Turnstile. The HASH LOCKS the
+// inline <script> of index.html and lives in TWO places: here and in public/_headers (the Worker pages use this
+// one; CF's direct assets use the other). If one character of the script changes, both must change together,
+// otherwise boot is blocked on only one half of the site, which happened on 2026-08-30, with /login and /app always
+// opening in light mode. Sentinel that checks both: tests/api-cache.test.ts. Without 'unsafe-inline' in script,
+// injected XSS does not execute. styleSrc keeps 'unsafe-inline' (theme styles + Turnstile). Turnstile (/signup
+// captcha) needs challenges.cloudflare.com in script/frame/connect/img.
 const ANTIFLASH_HASH = "'sha256-rIfXANXhVWocuL7aMI6YFdn7vn0OqdlUiO7O8Yaa8oQ='";
 const TURNSTILE = "https://challenges.cloudflare.com";
 const GOOGLE_IDENTITY = "https://accounts.google.com";
 app.use(
   "*",
   secureHeaders({
-    // O GIS usa popup + postMessage para devolver o ID token. `same-origin` separa os
-    // contextos e pode deixar a janela branca depois da escolha da conta.
+    // GIS uses a popup + postMessage to return the ID token. `same-origin` separates the contexts and can leave the
+    // window blank after the account is chosen.
     crossOriginOpenerPolicy: "same-origin-allow-popups",
     xFrameOptions: "DENY",
-    // O iframe do botão do Google precisa do Origin no Referer: com no-referrer o GIS responde 400
-    // ("origin is not allowed"). Fora do site só a origem sai, nunca o caminho.
+    // The Google button iframe needs the Origin in the Referer: with no-referrer GIS answers 400 ("origin is not
+    // allowed"). Outside the site only the origin goes out, never the path.
     referrerPolicy: "strict-origin-when-cross-origin",
     permissionsPolicy: { camera: [], microphone: [], geolocation: [] },
     contentSecurityPolicy: {
@@ -101,9 +100,9 @@ app.use(
       frameAncestors: ["'none'"],
       formAction: ["'self'"],
       scriptSrc: ["'self'", ANTIFLASH_HASH, TURNSTILE, GOOGLE_IDENTITY],
-      // O GIS injeta a própria folha (accounts.google.com/gsi/style) para desenhar o botão.
-      // Sem a origem aqui o CSP bloqueia esse <link> e o "entrar com Google" aparece sem o
-      // estilo do Google — erro visível no console de produção desde que o botão existe.
+      // GIS injects its own stylesheet (accounts.google.com/gsi/style) to draw the button. Without the origin here
+      // the CSP blocks that <link> and "sign in with Google" shows up without Google's styling: an error visible in
+      // the production console since the button has existed.
       styleSrc: ["'self'", "'unsafe-inline'", GOOGLE_IDENTITY],
       imgSrc: ["'self'", "data:", TURNSTILE],
       connectSrc: ["'self'", TURNSTILE, GOOGLE_IDENTITY],
@@ -113,25 +112,25 @@ app.use(
   }),
 );
 
-// CSRF: barra POST/PATCH/DELETE de origem cruzada com content-type de formulário. A nossa
-// API é JSON (que <form> cross-site não forja) + SameSite=Lax — isto é defesa em profundidade.
+// CSRF: blocks cross-origin POST/PATCH/DELETE with a form content-type. Our API is JSON (which a cross-site <form>
+// cannot forge) + SameSite=Lax: this is defense in depth.
 const csrfGuard = csrf();
-// A volta do Sign in with Apple na web é um form_post de appleid.apple.com: a rota se garante pelo
-// state em cookie, pelo nonce e pela assinatura da Apple no identity token (routes/auth.ts).
-// O descadastro "one-click" (RFC 8058) chega do provedor de e-mail sem Origin; quem autentica é o
-// token assinado no link (worker/founder/routes.ts).
+// The return from Sign in with Apple on the web is a form_post from appleid.apple.com: the route protects itself
+// with the state in a cookie, the nonce and Apple's signature on the identity token (routes/auth.ts). The
+// "one-click" unsubscribe (RFC 8058) comes from the email provider without Origin; the signed token in the link is
+// what authenticates (worker/founder/routes.ts).
 const CSRF_EXEMPT = new Set(["/api/auth/apple/callback", "/api/public/unsubscribe"]);
 app.use("*", (c, next) => (CSRF_EXEMPT.has(c.req.path) ? next() : csrfGuard(c, next)));
 
-// Erro não tratado → log detalhado no servidor, resposta OPACA ao cliente (não vaza stack
-// nem estrutura). HTTPException (validação, csrf) mantém seu próprio status/corpo.
+// Unhandled error → detailed log on the server, OPAQUE response to the client (does not leak stack or structure).
+// HTTPException (validation, csrf) keeps its own status/body.
 //
-// ContentCryptoUnavailableError (docs/ENCRYPTION.md, item A/B): a cifra é obrigatória (ou esta
-// conta já tem conteúdo cifrado) e a chave não está disponível AGORA. Vira 503 com um erro
-// ESTÁVEL — nunca 500 genérico, nunca 200 com campo vazio (o furo que esta rodada fecha). O
-// cliente mostra "os dados não foram apagados", nunca deixa a pessoa achar que perdeu conteúdo.
+// ContentCryptoUnavailableError (docs/ENCRYPTION.md, item A/B): encryption is mandatory (or this account already
+// has encrypted content) and the key is not available NOW. It becomes a 503 with a STABLE error: never a generic
+// 500, never a 200 with an empty field. The client shows that the data was not deleted and never lets the person
+// think they lost content.
 app.onError((err, c) => {
-  // Corpo JSON inválido: o validador do Hono lança 400 com texto puro; devolvemos JSON estável.
+  // Invalid JSON body: Hono's validator throws a 400 with plain text; we return stable JSON.
   if (err instanceof HTTPException && err.status === 400 && err.message === "Malformed JSON in request body") {
     return c.json({ error: "invalid_json" }, 400);
   }
@@ -146,42 +145,42 @@ app.onError((err, c) => {
 // --- API ------------------------------------------------------------------------------
 const api = new Hono<AppBindings>();
 
-// Server-Timing em toda resposta da API: db (com nº de consultas), decrypt e total (#47).
+// Server-Timing on every API response: db (with the number of queries), decrypt and total (#47).
 api.use("*", serverTiming());
 
-// Dados da API dependem da sessao e mudam por mutacoes estreitas. Nenhuma resposta de /api pode
-// ser reaproveitada pelo cache HTTP do navegador/CDN: o cliente ja tem o cache consciente do
-// TanStack Query e o invalida por chave (CONTRACTS section 10).
+// API data depends on the session and changes through narrow mutations. No /api response may be reused by the
+// browser/CDN HTTP cache: the client already has TanStack Query's aware cache and invalidates it by key (CONTRACTS
+// section 10).
 api.use("*", async (c, next) => {
   await next();
-  // O feed de calendário (#75) é lido por outros apps a cada hora e define o próprio cache privado.
+  // The calendar feed (#75) is read by other apps every hour and defines its own private cache.
   if (c.req.path.startsWith("/api/calendar-feed/") && c.res.status === 200) return;
   c.header("Cache-Control", "no-store");
 });
 
-// Health check — público, útil p/ smoke test do deploy.
+// Health check: public, useful for the deploy smoke test.
 api.get("/health", (c) => c.json({ ok: true, env: c.env.APP_ENV }));
 
-// Link de assinatura de calendário (#75): público, o token é a credencial. Teto por IP contra
-// varredura de tokens; os apps de calendário buscam no máximo de hora em hora.
+// Calendar subscription link (#75): public, the token is the credential. Per-IP cap against token scanning;
+// calendar apps fetch at most once an hour.
 api.use("/calendar-feed/*", rateLimit("calendar_feed", 60, 60_000));
 api.route("/calendar-feed", calendarFeedPublicRoutes);
 
-// Preço do Premium para quem ainda não tem conta (landing): o país vem do IP. Sem IP útil, o
-// cliente desempata com o próprio fuso e idioma (`source: "default"`).
+// Premium price for those who do not have an account yet (landing): the country comes from the IP. Without a useful
+// IP, the client breaks the tie with its own time zone and language (`source: "default"`).
 api.get("/pricing", (c) => {
   const country = inferPriceCountry({ ip: ipCountry((n) => c.req.header(n)) });
   const { monthly_price_id: _m, annual_price_id: _a, ...price } = priceForCountry(country);
   return c.json({ ...price, country: country ?? null, source: country ? "ip" : "default" });
 });
 
-// Stripe assina o corpo cru e não tem sessão. A rota se autoriza exclusivamente pela assinatura.
+// Stripe signs the raw body and has no session. The route authorizes itself exclusively by the signature.
 api.route("/billing", billingWebhookRoutes);
 api.route("/native-purchases", nativePurchaseWebhookRoutes);
 
-// Auth — público (register/login/me/logout fazem o próprio controle de sessão).
-// Rate limit SÓ aqui: são os endpoints sem sessão onde força-bruta/enumeração compensa.
-// Por-isolate = proteção parcial (ver middleware/ratelimit.ts); produção soma regra WAF.
+// Auth: public (register/login/me/logout do their own session control). Rate limit ONLY here: these are the
+// sessionless endpoints where brute force/enumeration pays off. Per-isolate = partial protection (see
+// middleware/ratelimit.ts); production adds a WAF rule.
 api.use("/auth/login", rateLimit("login", 10, 60_000, "RL_LOGIN"));
 api.use("/auth/google", rateLimit("google_login", 10, 60_000, "RL_LOGIN"));
 api.use("/auth/apple", rateLimit("apple_login", 10, 60_000, "RL_LOGIN"));
@@ -191,37 +190,36 @@ api.use("/auth/verify/signup/confirm", rateLimit("signup-confirm", 10, 60_000, "
 api.use("/auth/register", rateLimit("register", 5, 60_000, "RL_REGISTER"));
 api.use("/auth/unlock/resend", rateLimit("unlock-resend", 3, 60_000, "RL_LOGIN"));
 api.use("/auth/unlock/confirm", rateLimit("unlock-confirm", 10, 60_000, "RL_LOGIN"));
-// reset é mais apertado: request dispara e-mail (custa reputação/quota) e confirm é onde
-// alguém tatearia tokens.
+// reset is tighter: request sends an email (costs reputation/quota) and confirm is where someone would probe for
+// tokens.
 api.use("/auth/reset/request", rateLimit("reset_request_edge", 10, 60_000, "RL_LOGIN"));
 api.use("/auth/reset/request", rateLimit("reset_request", 3, 300_000));
 api.use("/auth/reset/confirm", rateLimit("reset_confirm", 5, 300_000));
-// /keys (Fatia A do reset com recovery code): mesma família de risco do /confirm — sem sessão,
-// tateável por token. Mesmo teto.
+// /keys (Slice A of the reset with recovery code): same risk family as /confirm: no session, probeable by token.
+// Same cap.
 api.use("/auth/reset/keys", rateLimit("reset_keys", 5, 300_000));
-// Reset por código (app): o pedido manda e-mail; keys/confirm têm o contador de palpites por e-mail
-// no próprio banco, e este teto por IP segura quem varre vários e-mails.
+// Reset by code (app): the request sends an email; keys/confirm keep a per-email guess counter in the database
+// itself, and this per-IP cap holds back anyone sweeping many emails.
 api.use("/auth/reset/code/request", rateLimit("reset_code_request", 3, 60_000, "RL_LOGIN"));
 api.use("/auth/reset/code/keys", rateLimit("reset_code_keys", 10, 60_000, "RL_LOGIN"));
 api.use("/auth/reset/code/confirm", rateLimit("reset_code_confirm", 10, 60_000, "RL_LOGIN"));
-// Gestão de conta / confirmação de e-mail (logado, mas sem sessão-injetada aqui — cada rota
-// resolve à mão): troca de senha e envio de confirmação também custam, então limitados.
+// Account management / email confirmation (logged in, but without an injected session here: each route resolves it
+// by hand): password change and sending a confirmation also have a cost, so they are limited.
 api.use("/auth/password", rateLimit("password_change", 5, 300_000));
 api.use("/auth/verify/request", rateLimit("verify_request", 3, 300_000));
 api.use("/auth/verify/confirm", rateLimit("verify_confirm", 10, 300_000));
-// Exportar os dados é DIREITO (LGPD art. 18 / GDPR art. 20) e a Política promete "a qualquer
-// momento": não fica atrás de e-mail confirmado nem de teto de requisição. Cheguei a pôr um
-// rateLimit aqui e TIREI — o `rateLimit` chaveia por IP (worker/middleware/ratelimit.ts), e num
-// endereço compartilhado (casa, escritório, café, operadora com CGNAT) uma pessoa exportando
-// trancaria a outra pra fora de um direito. O abuso também não fecha: pro dump ser caro alguém
-// precisa ter posto os dados lá antes, então a conta descartável não tem o que exportar. Se um dia
-// precisar de teto aqui, ele tem que ser POR CONTA, não por IP — é outra mudança.
+// Exporting data is a RIGHT (LGPD art. 18 / GDPR art. 20) and the Privacy Policy promises "at any time": it is not
+// behind a confirmed email or a request cap. A rateLimit here was tried and REMOVED: `rateLimit` keys by IP
+// (worker/middleware/ratelimit.ts), and on a shared address (home, office, café, carrier with CGNAT) one person
+// exporting would lock another out of a right. The abuse case does not hold either: for the dump to be expensive
+// someone must have put the data there first, so a throwaway account has nothing to export. If a cap is ever needed
+// here, it must be PER ACCOUNT, not per IP: that is a different change.
 api.route("/auth/reset", authResetRoutes);
 api.use("/auth/native/*", rateLimit("native-auth", 10, 60000, "RL_LOGIN"));
 api.route("/auth/native", nativeAuthRoutes);
 api.route("/auth", authRoutes);
 
-// Tudo abaixo exige sessão; o middleware injeta c.var.userId (escopo em todo query).
+// Everything below requires a session; the middleware injects c.var.userId (scope in every query).
 api.use("/completion/*", requireAuth);
 api.route("/completion", completionRoutes);
 api.use("/today-priorities/*", requireAuth);
@@ -259,72 +257,71 @@ api.use("/writing/*", requireAuth);
 api.route("/writing/sync", writingSyncRoutes);
 api.use("/organization/*", requireAuth);
 api.route("/organization/sync", organizationSyncRoutes);
-// TRAZER calendário de fora exige e-mail confirmado; LEVAR o seu, não. `ics/fetch` é o único
-// lugar do produto onde o servidor sai buscando um endereço escolhido por quem pede — é o vetor
-// que motiva o gate. `preview` entra junto porque o gate tem que estar na PORTA: se só o import
-// fosse barrado, a pessoa escolheria o arquivo, esperaria, conferiria a lista e só então bateria
-// na parede. `ics/export` fica FORA de propósito (era wildcard e pegava ele junto): tirar o
-// próprio dado daqui nunca pede prova — não sai pra rede, não escreve, e conta descartável não
-// tem evento pra exportar. A regra é essa: trazer coisa de fora pede confirmação, levar a sua não.
+// BRINGING IN an outside calendar requires a confirmed email; TAKING OUT your own does not. `ics/fetch` is the only
+// place in the product where the server goes out to fetch an address chosen by the requester: that is the vector
+// that motivates the gate. `preview` is included because the gate has to be at the DOOR: if only the import were
+// blocked, the person would pick the file, wait, check the list and only then hit the wall. `ics/export` is
+// deliberately OUT (it used to be a wildcard and caught it too): taking your own data out never asks for proof: it
+// does not go out to the network, does not write, and a throwaway account has no events to export. The rule:
+// bringing something in from outside requires confirmation, taking yours out does not.
 api.use("/agenda/ics/preview", requireVerifiedEmail);
 api.use("/agenda/ics/fetch", requireVerifiedEmail);
 api.use("/agenda/ics/import", requireVerifiedEmail);
-// Buscar o link público de calendário é a única rota que faz o servidor sair para um endereço
-// escolhido pelo usuário. O crivo de host já mora em shared/calendarLink.ts; o teto aqui é
-// contra repetição — ninguém importa a agenda do iPhone seis vezes por minuto.
+// Fetching the public calendar link is the only route that makes the server go out to a user-chosen address. The
+// host screening already lives in shared/calendarLink.ts; the cap here is against repetition: nobody imports their
+// iPhone calendar six times a minute.
 api.use("/agenda/ics/fetch", rateLimit("ics_fetch", 6, 60_000, "RL_ICS_FETCH"));
 api.route("/agenda", agendaRoutes);
 
-// O callback OAuth nativo volta pelo Browser, que não compartilha o cookie HttpOnly da WebView.
-// Só o state nativo tipado atravessa sem sessão; a rota consome o state do D1 e vincula
-// exclusivamente ao user_id já salvo no início autenticado. O callback web mantém requireAuth.
+// The native OAuth callback comes back through the Browser, which does not share the WebView's HttpOnly cookie.
+// Only the typed native state crosses without a session; the route consumes the state from D1 and links exclusively
+// to the user_id already saved at the authenticated start. The web callback keeps requireAuth.
 api.use("/google-calendar/*", (c, next) => {
   if (c.req.path === "/api/google-calendar/callback" && c.req.query("state")?.startsWith("native.")) return next();
   return requireAuth(c, next);
 });
-// Conectar e sincronizar falam com a API do Google em nome da conta. `/status` fica de fora: ele
-// só relata, e a tela precisa dele pra saber o que dizer.
+// Connect and sync talk to the Google API on behalf of the account. `/status` stays outside: it only reports, and
+// the screen needs it to know what to say.
 api.use("/google-calendar/connect", requireVerifiedEmail);
 api.use("/google-calendar/sync", requireVerifiedEmail);
 api.route("/google-calendar", googleCalendarRoutes);
-// Assinar e atualizar buscam um link de fora em nome da conta: exigem e-mail confirmado, como a
-// importação por link. A lista fica aberta para a tela mostrar o estado.
+// Subscribing and refreshing fetch an outside link on behalf of the account: they require a confirmed email, like
+// import by link. The list stays open so the screen can show the state.
 api.use("/calendar-subscriptions/*", requireAuth);
 api.use("/calendar-subscriptions", requireAuth);
 api.on("POST", ["/calendar-subscriptions", "/calendar-subscriptions/*"], requireVerifiedEmail);
 api.on("POST", "/calendar-subscriptions", rateLimit("calendar_subscribe", 6, 60_000, "RL_ICS_FETCH"));
 api.route("/calendar-subscriptions", calendarSubscriptionRoutes);
-// Exportar por link é grátis e sem gate de e-mail: é levar o próprio dado para outro app.
+// Exporting by link is free and has no email gate: it is taking your own data to another app.
 api.use("/calendar-feeds/*", requireAuth);
 api.use("/calendar-feeds", requireAuth);
 api.route("/calendar-feeds", calendarFeedRoutes);
 
-// Rotinas trocáveis (perfis de rotina) — CRUD + trocar a ativa (worker/routes/scenarios.ts).
+// Swappable routines (routine profiles): CRUD + switching the active one (worker/routes/scenarios.ts).
 api.use("/scenarios/*", requireAuth);
 api.route("/scenarios", scenarioRoutes);
 
 api.route("/writing", writingRoutes);
 
-// Backfill CONSOLIDADO de cifra (docs/ENCRYPTION.md, worker/routes/encBackfill.ts): converte,
-// numa chamada só, TODAS as tabelas de Classe C ainda em claro (enc=0) da conta autenticada.
+// CONSOLIDATED encryption backfill (docs/ENCRYPTION.md, worker/routes/encBackfill.ts): converts, in a single call,
+// ALL Class C tables of the authenticated account that are still plaintext (enc=0).
 api.use("/enc/*", requireAuth);
 api.route("/enc", encBackfillRoutes);
 
-// Ativação da cifra obrigatória (docs/ENCRYPTION.md, item A) — rota de OPERADOR, protegida por
-// segredo próprio (CRYPTO_ADMIN_SECRET), NUNCA por sessão de conta (worker/routes/adminCrypto.ts).
-// Rate limit: mesma família de risco de /auth/reset (sem sessão, tateável por força bruta).
+// Activation of mandatory encryption (docs/ENCRYPTION.md, item A): OPERATOR route, protected by its own secret
+// (CRYPTO_ADMIN_SECRET), NEVER by an account session (worker/routes/adminCrypto.ts). Rate limit: same risk family
+// as /auth/reset (no session, probeable by brute force).
 api.use("/admin/crypto/*", rateLimit("admin_crypto", 10, 300_000));
 api.route("/admin/crypto", adminCryptoRoutes);
 
-// Lista de espera do app de celular (/app) — PÚBLICA, sem sessão (worker/routes/waitlist.ts).
-// Teto FOLGADO de propósito: quem defende de robô aqui é o Turnstile, e este limite é só contra
-// enxurrada. O `rateLimit` chaveia por IP, e a página nasceu pra receber gente vindo da rede
-// social PELO CELULAR — atrás do CGNAT da operadora, um bairro inteiro compartilha um endereço.
-// Um teto apertado (3, como o do reset de senha) trancaria pessoas de verdade num dia de pico
-// justamente quando a lista mais importa. 20 em 5 minutos segura script sem pegar ninguém real.
+// Waitlist for the mobile app (/app): PUBLIC, no session (worker/routes/waitlist.ts). The cap is deliberately
+// LOOSE: Turnstile is what defends against bots here, and this limit is only against floods. `rateLimit` keys by
+// IP, and the page was made to receive people coming from social media ON THEIR PHONES: behind carrier CGNAT, a
+// whole neighborhood shares one address. A tight cap (3, like password reset) would lock out real people on a peak
+// day, exactly when the list matters most. 20 in 5 minutes holds back scripts without catching anyone real.
 api.use("/waitlist", rateLimit("waitlist", 20, 300_000));
-// o complemento da confirmação ("qual celular?") é UPDATE puro, mas continua sendo
-// escrita sem sessão: mesmo teto.
+// the follow-up to the confirmation ("which phone?") is a pure UPDATE, but it is still a sessionless write: same
+// cap.
 api.use("/waitlist/platform", rateLimit("waitlist_platform", 20, 300_000));
 api.route("/waitlist", waitlistRoutes);
 
@@ -334,8 +331,8 @@ api.route("/suggestions", suggestionRoutes);
 api.use("/public/support/*", rateLimit("public_support", 10, 300_000));
 api.route("/public/support", publicSupportRoutes);
 
-// Lote Fundador 2027 (worker/founder): banner e descadastro são públicos; o disparo das ondas
-// é rota de operador, protegida por FOUNDER_ADMIN_SECRET.
+// Founder Batch 2027 (worker/founder): banner and unsubscribe are public; triggering the waves is an operator
+// route, protected by FOUNDER_ADMIN_SECRET.
 api.use("/public/unsubscribe", rateLimit("unsubscribe", 30, 300_000));
 api.route("/public", founderPublicRoutes);
 api.use("/admin/founder/*", rateLimit("admin_founder", 10, 300_000));
@@ -344,31 +341,31 @@ api.route("/admin/founder", founderAdminRoutes);
 api.use("/support/*", requireAuth);
 api.route("/support", supportRoutes);
 
-// Ferramentas internas: sessão + papel mod, sem link na navegação comum.
+// Internal tools: session + mod role, with no link in the common navigation.
 api.use("/mod/*", requireAuth);
 api.use("/mod/*", requireMod);
 api.route("/mod", modRoutes);
 
-// Chaves da cifra em repouso (worker/routes/keys.ts): envelopes que só o CLIENTE abre.
+// Encryption-at-rest keys (worker/routes/keys.ts): envelopes that only the CLIENT opens.
 api.use("/keys/*", requireAuth);
 api.use("/keys", requireAuth);
 
 api.use("/billing/*", requireAuth);
-// Assinar cria um CLIENTE e uma COBRANÇA reais na Stripe com o e-mail da conta. Sem confirmação,
-// esse e-mail não é prova de nada: o recibo, a fatura e o aviso de renovação saem daqui e caem na
-// caixa de outra pessoa — e o que volta é estorno e suporte, não venda. `/billing/status` fica de
-// fora porque a tela precisa dele pra saber o que dizer (inclusive pra oferecer a confirmação).
+// Subscribing creates a real Stripe CUSTOMER and CHARGE with the account email. Without confirmation, that email
+// proves nothing: the receipt, the statement and the renewal notice leave from here and land in someone else's
+// inbox, and what comes back is a chargeback and support, not a sale. `/billing/status` stays outside because the
+// screen needs it to know what to say (including to offer the confirmation).
 api.use("/billing/checkout", requireVerifiedEmail);
 api.use("/billing/portal", requireVerifiedEmail);
 api.route("/billing", billingRoutes);
 api.use("/native-purchases/*", requireAuth);
 api.route("/native-purchases", nativePurchaseRoutes);
-// Financeiro. requireAuth PRIMEIRO — cada grupo monta o seu, e sem ele `c.var.userId` chega
-// indefinido: a rota nem chega a ser um vazamento (o bind estoura), mas o gate de feature nunca
-// deve ser a ÚNICA porta. Autenticação e autorização são duas camadas, nesta ordem.
+// Finance. requireAuth FIRST: each group mounts its own, and without it `c.var.userId` arrives undefined: the route
+// would not even leak (the bind fails), but the feature gate must never be the ONLY door. Authentication and
+// authorization are two layers, in that order.
 api.use("/finance/*", requireAuth);
-// A checagem de plano mora DENTRO de cada rota (402 sem plano) e não aqui, de propósito: assim ela
-// fala a mesma língua da tela (`premium_required` + a feature) e os dados nunca somem por falta dela.
+// The plan check lives INSIDE each route (402 without a plan) and not here, on purpose: this way it speaks the same
+// language as the screen (`premium_required` + the feature) and data never disappears for lack of it.
 api.route("/finance", financeRoutes);
 api.use("/tasks/*", requireAuth);
 api.route("/tasks", taskRoutes);
@@ -376,10 +373,9 @@ api.use("/assistant/*", requireAuth);
 api.use("/assistant/chat", rateLimit("assistant", 12, 60_000, "RL_ASSISTANT"));
 api.use("/assistant/chat/stream", rateLimit("assistant", 12, 60_000, "RL_ASSISTANT"));
 api.use("/assistant/attachments/inspect", rateLimit("assistant_file_inspect", 6, 60_000, "RL_ASSISTANT"));
-// Cada mensagem do Assistente gasta inferência de verdade, e os cinco usos sem cartão são
-// exatamente o que uma conta descartável colhe de graça — é o vetor que este gate existe pra
-// barrar. Só `/chat` fecha: status, onboarding e preferências continuam abertos, porque é com eles
-// que a tela explica o que falta em vez de mostrar uma parede.
+// Each Assistant message spends real inference, and the five card-free uses are exactly what a throwaway account
+// harvests for free: that is the vector this gate exists to block. Only `/chat` closes: status, onboarding and
+// preferences stay open, because the screen uses them to explain what is missing instead of showing a wall.
 api.use("/assistant/chat", requireVerifiedEmail);
 api.use("/assistant/chat/stream", requireVerifiedEmail);
 api.route("/assistant", assistantRoutes);
@@ -391,19 +387,18 @@ api.use("/metrics/*", requireAuth);
 api.route("/metrics", metricRoutes);
 api.route("/keys", keyRoutes);
 
-// Compartilhamento de fonte entre contas (worker/routes/share.ts). As rotas do lado do dono
-// vivem sob /sources/:id/* (já cobertas pelo requireAuth de /sources/*); as do lado do
-// convidado sob /invites/* (aceitar exige sessão — é o passo que fecha o growth loop).
-// A prévia PÚBLICA do convite (/invite-preview/*) NÃO exige sessão (valida o token antes de
-// oferecer cadastro na tela deslogada, achado #24), mas é rate-limited: é um endpoint sem
-// sessão que tateia tokens compensaria.
+// Sharing a source between accounts (worker/routes/share.ts). The owner-side routes live under /sources/:id/*
+// (already covered by the requireAuth of /sources/*); the guest-side ones under /invites/* (accepting requires a
+// session: that is the step that closes the growth loop). The PUBLIC invitation preview (/invite-preview/*) does
+// NOT require a session (it validates the token before offering sign-up on the logged-out screen, finding #24), but
+// is rate-limited: it is a sessionless endpoint where probing tokens would pay off.
 api.use("/invite-preview/*", rateLimit("invite_preview", 30, 60_000));
 api.use("/invites/*", requireAuth);
 api.route("/", shareRoutes);
-// Compartilhar com um amigo: o lado do dono fica sob /sources/:id/*, o de quem recebe exige sessão aqui.
+// Sharing with a friend: the owner side lives under /sources/:id/*, the recipient side requires a session here.
 api.use("/share-requests/*", requireAuth);
 api.route("/", shareRequestRoutes);
-// Amigos: a prévia do convite é pública (tela deslogada), com limite de taxa como a de listas.
+// Friends: the invitation preview is public (logged-out screen), rate-limited like the list one.
 api.use("/friend-preview/*", rateLimit("invite_preview", 30, 60_000));
 api.route("/friend-preview", friendPreviewRoutes);
 api.use("/friends/*", requireAuth);
@@ -411,21 +406,22 @@ api.route("/friends", friendRoutes);
 
 app.route("/api", api);
 
-// 404 só para chamadas de API; rotas não-/api caem nos assets (SPA fallback no wrangler.toml).
+// 404 only for API calls; non-/api routes fall through to the assets (SPA fallback in wrangler.toml).
 app.all("/api/*", (c) => c.json({ error: "not_found" }, 404));
 
-// --- Static Assets (SPA) --------------------------------------------------------------
-// O fallback de SPA é DAQUI, não do wrangler.toml (lá está `not_found_handling = "none"`).
-// Motivo: com o fallback automático, TODO caminho respondia 200 com o index.html — inclusive
-// lixo como /pagina-que-nao-existe. Isso é "soft 404": o buscador recebe 200 em URL que não
-// existe, gasta rastreamento e embaralha canonicalização. Aqui o caminho conhecido continua
-// 200 e o desconhecido responde 404 DE VERDADE — com o mesmo HTML, então a pessoa ainda vê o
-// app renderizar, só o status muda.
+// --- Static Assets (SPA) ---
+// The SPA fallback belongs HERE, not in wrangler.toml (there it is `not_found_handling = "none"`). Reason: with the
+// automatic fallback, EVERY path answered 200 with index.html, including garbage like /page-that-does-not-exist.
+// That is a "soft 404": the search engine gets 200 on a URL that does not exist, wastes crawling and muddles
+// canonicalization. Here a known path stays 200 and an unknown one answers a REAL 404, with the same HTML, so the
+// person still sees the app render; only the status changes.
 
-/** Caminhos exatos que o cliente sabe pintar — espelha src/app/AuthGate.tsx + src/app/router.tsx.
- *  Rota nova no cliente entra AQUI também, senão responde 404 (renderiza, mas some do índice). */
+/**
+ * Exact paths the client knows how to render: mirrors src/app/AuthGate.tsx + src/app/router.tsx. A new client route
+ * goes in HERE too, otherwise it answers 404 (renders, but drops from the index).
+ */
 const CLIENT_PATHS = new Set([
-  // públicas (AuthGate, antes do /me)
+  // public (AuthGate, before /me)
   "/",
   "/pt",
   "/en",
@@ -442,8 +438,8 @@ const CLIENT_PATHS = new Set([
   "/signup",
   "/welcome",
   "/native-auth",
-  // app logado (router.tsx)
-  // /scott: link antigo da rotina de exemplo (removida); o router redireciona pro Hoje.
+  // logged-in app (router.tsx)
+  // /scott: old link to the sample routine (removed); the router redirects to Today.
   "/areas",
   "/now",
   "/settings",
@@ -459,26 +455,28 @@ const CLIENT_PATHS = new Set([
   "/rhythm",
   "/statistics",
   "/onboarding",
-  // aliases pt do router
+  // pt aliases from the router
   "/agenda",
   "/escrever",
   "/historico",
-  // caminhos antigos que o router redireciona (reforma de 2026-11)
+  // old paths the router redirects (2026-11 redesign)
   "/calendar-feeds",
   "/lists",
   "/shopping",
 ]);
 
-/** Rotas com parâmetro: /invite/:token, /friend/:token, /areas/:categoryId, /source/:sourceId. */
+/** Routes with a parameter: /invite/:token, /friend/:token, /areas/:categoryId, /source/:sourceId. */
 const CLIENT_PREFIXES = ["/invite/", "/friend/", "/areas/", "/source/"];
 
-/** As ÚNICAS que devem entrar no índice — as mesmas do public/sitemap.xml. Todo o resto
- *  serve o mesmo HTML atrás de sessão: indexar seria publicar N duplicatas da landing. */
-// /changelog entra: é a única com conteúdo NOVO recorrente — é por ela que o robô volta.
-// /novidades fica de fora de propósito: é alias, e indexar as duas seria publicar duplicata.
-// /app entra: é a resposta pública a uma pergunta que as pessoas fazem no buscador ("tem app do
-// eutimea?"). Página própria, conteúdo próprio — não é duplicata de nada.
-// /pt, /en e /es: a landing em cada idioma, com endereço próprio para o buscador de cada região.
+/**
+ * The ONLY ones that should be indexed: the same as in public/sitemap.xml. All the rest serves the same HTML behind
+ * a session: indexing it would publish N duplicates of the landing.
+ */
+// /changelog is included: it is the only one with recurring NEW content, and it is what brings the crawler back.
+// /novidades is deliberately left out: it is an alias, and indexing both would publish a duplicate. /app is
+// included: it is the public answer to a question people ask search engines ("tem app do eutimea?"). Its own page,
+// its own content: not a duplicate of anything. /pt, /en and /es: the landing in each language, with its own
+// address for each region's search engine.
 const INDEXABLE = new Set([
   "/",
   "/pt",
@@ -492,23 +490,25 @@ const INDEXABLE = new Set([
   "/app",
 ]);
 
-/** Landing por idioma: <html lang>, og:locale e os hreflang alternates (index.html) só valem nelas. */
+/** Landing per language: <html lang>, og:locale and the alternate hreflangs (index.html) only apply to these. */
 const LANDING_LOCALES: Record<string, { lang: string; ogLocale: string }> = {
   "/pt": { lang: "pt", ogLocale: "pt_BR" },
   "/en": { lang: "en", ogLocale: "en_US" },
   "/es": { lang: "es", ogLocale: "es_ES" },
 };
 
-/** Título/descrição PRÓPRIOS das públicas que não são a landing.
+/**
+ * OWN title/description for the public pages that are not the landing.
  *
- *  O <head> do index.html é ESTÁTICO — o mesmo byte pra todo caminho. Sem isto, /privacy e
- *  /terms herdavam três coisas da home: o título da landing, a descrição do produto e,
- *  o pior, `<link rel="canonical" href="https://eutimea.com/">` — ou seja, as duas páginas
- *  que o sitemap manda indexar se declaravam DUPLICATA da home e sairiam do índice.
+ *  The <head> of index.html is STATIC: the same bytes for every path. Without this, /privacy and /terms inherited
+ *  three things from the home page: the landing title, the product description and, worst, `<link rel="canonical"
+ *  href="https://eutimea.com/">`, meaning the two pages the sitemap asks to index declared themselves DUPLICATES of
+ *  the home page and would drop from the index.
  *
- *  Texto em pt (idioma do documento) e descrevendo o que a página realmente tem — as seções
- *  existem em src/i18n/locales/pt/common.json, nas chaves `privacy.` e `terms.`. São constantes
- *  deste arquivo, nunca dado de usuário; se um dia vierem de fora, escapar antes de interpolar. */
+ *  Text in pt (the document language) describing what the page really has: the sections exist in
+ *  src/i18n/locales/pt/common.json, under the `privacy.` and `terms.` keys. They are constants of this file, never
+ *  user data; if they ever come from outside, escape before interpolating.
+ */
 const PAGE_META: Record<string, { title: string; description: string }> = {
   "/pt": {
     title: "eutimea — Escolha um hábito. Volte amanhã.",
@@ -544,8 +544,8 @@ const PAGE_META: Record<string, { title: string; description: string }> = {
     description:
       "As condições de uso da eutimea: sua conta, seu conteúdo, uso aceitável, encerramento e limites de responsabilidade.",
   },
-  // /login e /signup ficam fora do índice, mas com título e canonical próprios: sem isto se
-  // declaravam duplicata da home (#89 D12).
+  // /login and /signup stay out of the index, but with their own title and canonical: without this they declared
+  // themselves duplicates of the home page (#89 D12).
   "/login": {
     title: "Entrar — eutimea",
     description: "Entre na sua conta da eutimea para ver o Hoje, o Ritmo semanal e as suas listas.",
@@ -566,15 +566,18 @@ const PAGE_META: Record<string, { title: string; description: string }> = {
   },
 };
 
-/** Reescreve os metadados do HTML estático para a página pedida.
+/**
+ * Rewrites the static HTML metadata for the requested page.
  *
- *  Substituição de TEXTO, não HTMLRewriter, de propósito: o HTMLRewriter só existe no workerd,
- *  então o teste não conseguiria rodar isto em Node — e este é justo o tipo de coisa que falha
- *  em silêncio (regex que não casa = página sem título próprio, ninguém percebe). O
- *  tests/seo.test.ts roda contra o index.html DE VERDADE por causa disso. */
-/** O index.html carrega uma abertura estática para a home ser compreensível sem JavaScript.
- * As demais rotas usam o mesmo casco da SPA, então removem esse trecho antes da resposta para
- * não fazer Privacidade, Termos ou telas internas parecerem duplicatas da landing aos crawlers. */
+ *  TEXT replacement, not HTMLRewriter, on purpose: HTMLRewriter only exists in workerd, so the test could not run
+ *  this in Node, and this is exactly the kind of thing that fails silently (a regex that does not match = a page
+ *  without its own title, nobody notices). tests/seo.test.ts runs against the REAL index.html because of this.
+ */
+/**
+ * index.html carries a static opening so the home page is understandable without JavaScript. The other routes use
+ * the same SPA shell, so they remove this part before the response, so that Privacy, Terms or internal screens do
+ * not look like duplicates of the landing to crawlers.
+ */
 function stripHomepageFallback(html: string): string {
   return html.replace(
     /<div id="root">\s*<!-- static-home:start[\s\S]*?<!-- static-home:end -->\s*<\/div>/,
@@ -601,12 +604,15 @@ function applyPageMeta(html: string, path: string, meta: { title: string; descri
     .replace(/(<meta property="og:url" content=")[^"]*(")/, `$1${canonical}$2`);
 }
 
-/** Os alternates por idioma descrevem a landing; em outra página diriam que ela é tradução da home. */
+/**
+ * The per-language alternates describe the landing; on another page they would say it is a translation of the home
+ * page.
+ */
 function stripHreflang(html: string): string {
   return html.replace(/\s*<link rel="alternate" hreflang="[^"]*" href="[^"]*" \/>/g, "");
 }
 
-/** Barra final não cria página nova: /privacy/ é /privacy (a raiz fica intacta). */
+/** A trailing slash does not create a new page: /privacy/ is /privacy (the root stays intact). */
 function normalizePath(path: string): string {
   return path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
 }
@@ -615,12 +621,14 @@ function isClientRoute(path: string): boolean {
   return CLIENT_PATHS.has(path) || CLIENT_PREFIXES.some((pre) => path.startsWith(pre) && path.length > pre.length);
 }
 
-/** Apelidos em português das públicas → 301 pro caminho canônico.
- *  Redirecionar em vez de RENDERIZAR nos dois endereços: sem PAGE_META próprio, o alias herdava
- *  o <title> e o canonical da HOME — ou seja, se declarava duplicata dela e sairia do índice
- *  levando junto a autoridade do endereço certo. (Os aliases do app logado — /agenda, /escrever,
- *  /historico — já redirecionam dentro do router; estes aqui são públicos, então é no servidor.) */
-// #89: endereços em pt que as pessoas digitam ou que circulavam em links antigos.
+/**
+ * Portuguese aliases of public pages → 301 to the canonical path. Redirect instead of RENDERING at both addresses:
+ * without its own PAGE_META, the alias inherited the HOME page's <title> and canonical, meaning it declared itself
+ * a duplicate of it and would drop from the index, taking the authority of the right address with it. (The
+ * logged-in app aliases, /agenda, /escrever, /historico, already redirect inside the router; these are public, so
+ * it happens on the server.)
+ */
+// #89: pt addresses that people type or that circulated in old links.
 const PUBLIC_ALIASES: Record<string, string> = {
   "/novidades": "/changelog",
   "/termos": "/terms",
@@ -631,9 +639,9 @@ const PUBLIC_ALIASES: Record<string, string> = {
   "/ajustes": "/settings",
 };
 
-// RFC 9116 — servido pelo Worker, não por asset (ver worker/securityTxt.ts: pasta com ponto
-// no nome faz a camada de assets responder 500). Antes do catch-all pra não virar casco de SPA.
-// Páginas do Lote Fundador: HTML do Worker, fora da SPA (preço e Pix não entram nos apps nativos).
+// RFC 9116: served by the Worker, not as an asset (see worker/securityTxt.ts: a folder with a dot in the name makes
+// the assets layer answer 500). Before the catch-all so it does not become an SPA shell. Founder Batch pages:
+// Worker HTML, outside the SPA (price and Pix do not go into the native apps).
 app.route("/", founderPageRoutes);
 
 app.get("/.well-known/security.txt", (c) =>
@@ -643,7 +651,7 @@ app.get("/.well-known/security.txt", (c) =>
   }),
 );
 
-// Universal Links e App Links só para convites. Sem configuração respondem 404.
+// Universal Links and App Links only for invitations. Without configuration they answer 404.
 const appLinkHeaders = { "content-type": "application/json", "cache-control": "public, max-age=3600" };
 app.get("/.well-known/apple-app-site-association", (c) => {
   const body = appleAppSiteAssociation(c.env);
@@ -661,25 +669,25 @@ app.all("*", async (c) => {
   const alias = PUBLIC_ALIASES[path];
   if (alias) return c.redirect(alias, 301);
 
-  // 1) Arquivo real (JS, CSS, fonte, imagem, robots.txt, sitemap.xml): passa direto.
-  //    A Response do ASSETS vem com headers IMUTÁVEIS; re-embrulhamos numa Response mutável
-  //    para o secureHeaders conseguir aplicar CSP/HSTS/X-Frame também no HTML.
+  // 1) Real file (JS, CSS, font, image, robots.txt, sitemap.xml): passes straight through. The ASSETS Response
+  //    comes with IMMUTABLE headers; we re-wrap it in a mutable Response so secureHeaders can apply
+  //    CSP/HSTS/X-Frame to the HTML too.
   const asset = await c.env.ASSETS.fetch(c.req.raw);
   if (asset.status !== 404) {
     const res = new Response(asset.body, asset);
-    // "/" chega aqui como index.html: o documento leva CORP, os demais assets não (ver abaixo).
+    // "/" arrives here as index.html: the document gets CORP, the other assets do not (see below).
     if (res.headers.get("content-type")?.startsWith("text/html"))
       res.headers.set("Cross-Origin-Resource-Policy", "same-origin");
     return res;
   }
 
-  // 2) Não é arquivo: serve o casco da SPA e deixa o cliente rotear.
+  // 2) Not a file: serve the SPA shell and let the client route.
   const known = isClientRoute(path);
   const shell = await c.env.ASSETS.fetch(new Request(new URL("/index.html", url), { headers: c.req.raw.headers }));
   const status = known ? shell.status : 404;
   const meta = PAGE_META[path];
 
-  // Sem metadados próprios: remove a abertura estática da home antes de servir outra rota.
+  // No own metadata: remove the home page's static opening before serving another route.
   if (!meta) {
     const headers = new Headers(shell.headers);
     headers.delete("content-length");
@@ -690,8 +698,8 @@ app.all("*", async (c) => {
     return res;
   }
 
-  // Com metadados próprios: o corpo muda, então content-length e etag do index.html deixam de
-  // valer — mantê-los entregaria resposta truncada / cache errado.
+  // With own metadata: the body changes, so index.html's content-length and etag no longer apply: keeping them
+  // would deliver a truncated response / wrong cache.
   const headers = new Headers(shell.headers);
   headers.delete("content-length");
   headers.delete("etag");
@@ -702,14 +710,14 @@ app.all("*", async (c) => {
     headers,
   });
   if (!INDEXABLE.has(path)) res.headers.set("X-Robots-Tag", "noindex");
-  // Só no documento HTML (#89 E2): os assets e a API seguem sem CORP, porque o app nativo os
-  // carrega de outra origem (capacitor://localhost, https://localhost).
+  // Only on the HTML document (#89 E2): assets and API stay without CORP, because the native app loads them from
+  // another origin (capacitor://localhost, https://localhost).
   res.headers.set("Cross-Origin-Resource-Policy", "same-origin");
   return res;
 });
 
-// O Worker roda tarefas agendadas a cada 10 minutos (wrangler.toml · [triggers]): Google Calendar,
-// assinaturas de calendário, compras nativas e web push. Lembretes por e-mail estão desligados.
+// The Worker runs scheduled tasks every 10 minutes (wrangler.toml · [triggers]): Google Calendar, calendar
+// subscriptions, native purchases and web push. Email reminders are off.
 export default {
   fetch: app.fetch,
   async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {

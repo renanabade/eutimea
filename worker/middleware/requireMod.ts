@@ -1,10 +1,10 @@
-// Acesso às ferramentas internas: autenticação e papel são sempre decididos no Worker.
-// Retornar 404 para quem não é mod evita revelar que a área existe.
+// Access to internal tools: authentication and role are always decided in the Worker. Returning 404 to non-mods
+// avoids revealing that the area exists.
 import type { Context, Next } from "hono";
 import type { AppBindings } from "../env";
 
 export async function requireMod(c: Context<AppBindings>, next: Next) {
-  // Sem MOD_EMAIL configurado, ninguém é moderador.
+  // Without MOD_EMAIL configured, nobody is a moderator.
   const modEmail = c.env.MOD_EMAIL?.trim();
   if (!modEmail) return c.json({ error: "not_found" }, 404);
   const row = await c.env.DB.prepare(

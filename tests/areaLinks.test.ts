@@ -1,13 +1,13 @@
-// tests/areaLinks.test.ts — CONTRATO do vínculo por ÁREA (N17, migrations/0017).
+// tests/areaLinks.test.ts: CONTRACT of linking by AREA (N17, migrations/0017).
 //
-// Uma PASTA do Caderno pode apontar pra uma categoria (life-area) via note_pages.category_id; uma
-// SEÇÃO das Tarefas via sources.config.section_links. Estes testes falam HTTP de verdade com o
-// Worker sobre um D1 efêmero (as MESMAS migrations do repo — 0017 incluso), então provam:
-//   • vínculo CRIADO e devolvido no GET;
-//   • posse da categoria conferida (§9) — não dá pra vincular à área de outra conta;
-//   • cascade CALMO: apagar a área SOLTA o vínculo (Caderno → NULL; Tarefas → link removido) e
-//     NADA some (a pasta, o texto e a seção ficam);
-//   • um galho compartilhado NÃO expõe o category_id do dono (a categoria não é do membro).
+// A Notebook FOLDER can point to a category (life area) via note_pages.category_id; a Tasks SECTION via
+// sources.config.section_links. These tests speak real HTTP to the Worker over an ephemeral D1 (the SAME repo
+// migrations, 0017 included), so they prove:
+//   • link CREATED and returned in the GET;
+//   • category ownership checked (§9): cannot link to another account's area;
+//   • CALM cascade: deleting the area RELEASES the link (Notebook → NULL; Tasks → link removed) and NOTHING
+//     disappears (folder, text and section stay);
+//   • a shared branch does NOT expose the owner's category_id (the category does not belong to the member).
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { makeHarness, type Harness, type TestUser } from "./helpers/worker";
@@ -33,8 +33,8 @@ async function tree(token: string) {
 const find = (pages: any[], id: string) => pages.find((p) => p.id === id);
 
 // =====================================================================================
-describe("Caderno · pasta vinculada a uma Área (note_pages.category_id)", () => {
-  it("cria a pasta JÁ vinculada e o GET devolve o category_id", async () => {
+describe("Notebook · folder linked to an Area (note_pages.category_id)", () => {
+  it("creates the folder ALREADY linked and the GET returns the category_id", async () => {
     const user = await h.createUser("Ana");
     const catId = await mkCategory(user, "Casa");
 
@@ -51,7 +51,7 @@ describe("Caderno · pasta vinculada a uma Área (note_pages.category_id)", () =
     expect(folder.category_id).toBe(catId);
   });
 
-  it("§9 · não vincula à categoria de OUTRA conta nem a uma inexistente (422, nada criado)", async () => {
+  it("§9 · does not link to ANOTHER account's category nor a nonexistent one (422, nothing created)", async () => {
     const ana = await h.createUser("Ana");
     const beto = await h.createUser("Beto");
     const betoCat = await mkCategory(beto, "Casa do Beto");
@@ -71,12 +71,12 @@ describe("Caderno · pasta vinculada a uma Área (note_pages.category_id)", () =
     });
     expect(fantasma.status).toBe(422);
 
-    // nada dessas ficou na árvore da Ana
+    // none of these stayed in Ana's tree
     const t = await tree(ana.token);
     expect(t.some((p) => p.title === "Roubada" || p.title === "Fantasma")).toBe(false);
   });
 
-  it("cascade CALMO · apagar a Área solta o vínculo (category_id → NULL); a pasta e o texto FICAM", async () => {
+  it("CALM cascade · deleting the Area releases the link (category_id → NULL); folder and text STAY", async () => {
     const user = await h.createUser("Ana");
     const catId = await mkCategory(user, "Casa");
     const folder = (
@@ -86,7 +86,7 @@ describe("Caderno · pasta vinculada a uma Área (note_pages.category_id)", () =
         category_id: catId,
       })
     ).json.page.id as string;
-    // uma página DENTRO da pasta — não pode sumir quando a área cair
+    // a page INSIDE the folder: cannot disappear when the area goes
     const page = (
       await h.request(user.token, "POST", "/api/writing", {
         kind: "page",
@@ -108,7 +108,7 @@ describe("Caderno · pasta vinculada a uma Área (note_pages.category_id)", () =
     expect(p.body).toBe("senha: 1234");
   });
 
-  it("galho compartilhado NÃO expõe o category_id do dono (a categoria não é do membro)", async () => {
+  it("a shared branch does NOT expose the owner's category_id (the category is not the member's)", async () => {
     const owner = await h.createUser("Dona");
     const member = await h.createUser("Convidado");
     const catId = await mkCategory(owner, "Nossa casa");
@@ -125,7 +125,8 @@ describe("Caderno · pasta vinculada a uma Área (note_pages.category_id)", () =
     const joined = await h.request(member.token, "POST", `/api/invites/${inv.json.token}/accept`);
     expect(joined.status).toBe(201);
 
-    // o dono vê o vínculo; o membro vê a pasta, mas category_id vem NULL (não vaza a área alheia)
+    // the owner sees the link; the member sees the folder, but category_id comes NULL (does not leak someone else's
+    // area)
     expect(find(await tree(owner.token), folder).category_id).toBe(catId);
     const memberFolder = find(await tree(member.token), folder);
     expect(memberFolder).toBeDefined();
@@ -134,7 +135,7 @@ describe("Caderno · pasta vinculada a uma Área (note_pages.category_id)", () =
 });
 
 // =====================================================================================
-describe("Tarefas · seção vinculada a uma Área (sources.config.section_links)", () => {
+describe("Tasks · section linked to an Area (sources.config.section_links)", () => {
   async function mkTaskBoard(user: TestUser): Promise<string> {
     const r = await h.request(user.token, "POST", "/api/sources", {
       type: "tasks",
@@ -150,16 +151,15 @@ describe("Tarefas · seção vinculada a uma Área (sources.config.section_links
     return (r.json.sources as any[]).find((s) => s.id === id);
   }
 
-  // 0025 (docs/ENCRYPTION.md): sections passou de string[] (nome = id) pra [{id,label}] — o
-  // PATCH manda o formato LEGADO (string solta) de propósito: prova que a conversão nome→id
-  // acontece na hora e que section_links é remapeado JUNTO, pra chave nova (o id), sem quebrar o
-  // vínculo por Área.
-  it("grava e devolve o vínculo da seção; apagar a Área o SOLTA e a seção FICA", async () => {
+  // 0025 (docs/ENCRYPTION.md): sections went from string[] (name = id) to [{id,label}]. The PATCH sends the LEGACY
+  // format (loose string) on purpose: it proves the name→id conversion happens on the spot and that section_links
+  // is remapped TOGETHER, to the new key (the id), without breaking the Area link.
+  it("stores and returns the section link; deleting the Area RELEASES it and the section STAYS", async () => {
     const user = await h.createUser("Ana");
     const catId = await mkCategory(user, "Casa");
     const srcId = await mkTaskBoard(user);
 
-    // vincula a seção "Casa" à área (o que a página da Área faz ao clicar em "Tarefas desta área")
+    // links the "Casa" section to the area (what the Area page does when clicking "Tarefas desta área")
     const patched = await h.request(user.token, "PATCH", `/api/sources/${srcId}`, {
       config: { sections: ["Casa"], section_links: { Casa: catId } },
     });
@@ -172,7 +172,7 @@ describe("Tarefas · seção vinculada a uma Área (sources.config.section_links
     expect(before.config.sections.some((s: any) => s.id === sectionId && s.label === "Casa")).toBe(true);
     expect(before.config.section_links[sectionId]).toBe(catId);
 
-    // apaga a Área → cascade calmo: a SEÇÃO fica, o VÍNCULO é solto
+    // deletes the Area → calm cascade: the SECTION stays, the LINK is released
     const del = await h.request(user.token, "DELETE", `/api/categories/${catId}`);
     expect(del.status).toBe(200);
 
@@ -184,11 +184,10 @@ describe("Tarefas · seção vinculada a uma Área (sources.config.section_links
     expect(after.config.section_links?.[sectionId], "o vínculo foi solto").toBeUndefined();
   });
 
-  it("renomear a Área NÃO órfã o vínculo (chave é o category_id, não o nome)", async () => {
-    // M11 registrava "vínculo chaveado pelo NOME da área — renomear órfã em silêncio".
-    // O vínculo real é section_links[<id da SEÇÃO>] = <category_id>: o nome da ÁREA não participa
-    // da chave (e, desde 0025, nem o nome da SEÇÃO — a chave é o id opaco). PATCH no nome da área
-    // e o link por id segue inteiro.
+  it("renaming the Area does NOT orphan the link (the key is category_id, not the name)", async () => {
+    // M11 recorded "link keyed by the area NAME: renaming silently orphans". The real link is
+    // section_links[<SECTION id>] = <category_id>: the AREA name is not part of the key (and, since 0025, neither
+    // is the SECTION name: the key is the opaque id). PATCH the area name and the link by id stays intact.
     const user = await h.createUser("Ana");
     const catId = await mkCategory(user, "Casa");
     const srcId = await mkTaskBoard(user);
@@ -204,22 +203,22 @@ describe("Tarefas · seção vinculada a uma Área (sources.config.section_links
     const src = await getSource(user.token, srcId);
     const links = src.config.section_links as Record<string, string>;
     const sections = src.config.sections as { id: string; label: string }[];
-    // o vínculo e a seção continuam exatamente como estavam
+    // the link and the section stay exactly as they were
     expect(links[sectionId], "o link por id sobrevive ao rename").toBe(catId);
     expect(sections.find((s) => s.id === sectionId)?.label, "a seção continua listada").toBe("Casa");
 
-    // a busca do TasksBoard (por VALOR: sectionLinks[id] === category.id && sections tem esse id)
-    // continua achando a seção → a etiqueta "· nome" não quebra
+    // the TasksBoard lookup (by VALUE: sectionLinks[id] === category.id && sections has that id) still finds the
+    // section → the "· name" label does not break
     const found = Object.keys(links).find((id) => links[id] === catId && sections.some((s) => s.id === id));
     expect(found).toBe(sectionId);
 
-    // e o leitor das Tarefas (catById.get(catId)) resolve pro nome NOVO — a etiqueta acompanha
+    // and the Tasks reader (catById.get(catId)) resolves to the NEW name: the label follows
     const cats = await h.request(user.token, "GET", "/api/categories");
     const cat = (cats.json.categories as any[]).find((c) => c.id === catId);
     expect(cat?.name, "a etiqueta da seção mostra o nome novo").toBe("Lar");
   });
 
-  it("apagar UMA área não mexe no vínculo de OUTRA seção (scrub cirúrgico)", async () => {
+  it("deleting ONE area does not touch ANOTHER section's link (surgical scrub)", async () => {
     const user = await h.createUser("Ana");
     const casa = await mkCategory(user, "Casa");
     const trabalho = await mkCategory(user, "Trabalho");
@@ -237,7 +236,7 @@ describe("Tarefas · seção vinculada a uma Área (sources.config.section_links
     const src = (r.json.sources as any[]).find((s) => s.id === srcId);
     expect(src.config.section_links[casaId]).toBeUndefined();
     expect(src.config.section_links[trabalhoId], "o vínculo da outra área sobrevive").toBe(trabalho);
-    // as seções ficam intactas (mesmos ids, mesmos rótulos)
+    // the sections stay intact (same ids, same labels)
     expect(src.config.sections).toEqual(
       expect.arrayContaining([
         { id: casaId, label: "Casa" },

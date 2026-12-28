@@ -1,23 +1,23 @@
-// O mês do Financeiro: o que sai, o que já foi pago e o que falta, sem exigir saldo de conta.
+// The Finance month: what goes out, what is already paid and what is left, without requiring an account balance.
 //
-// Recorrentes valem em todo mês a partir do primeiro, mesmo sem dia definido, até a data de fim.
-// Cobranças ligadas a um cartão entram na fatura dele; em débito automático se pagam sozinhas na
-// data; as demais a pessoa marca como pagas. A fatura pertence ao mês em que vence; pagar não muda o
-// valor, só marca como paga. Mês passado sem registro não vira dívida: fica neutro.
+// Recurring charges count in every month from the first, even without a set day, until the end date.
+// Charges linked to a card go into its statement; on automatic debit they pay themselves on the
+// date; the others the person marks as paid. The statement belongs to the month it is due; paying does not
+// change the amount, only marks it paid. A past month with no record does not become debt: it stays neutral.
 
 import type { Account, FinanceCategory, StatementEntry, Subscription, Transaction } from "./contracts";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const DAY = 86_400_000;
 
-/** Desloca YYYY-MM por meses, sem depender de fuso. */
+/** Shifts YYYY-MM by months, without depending on time zone. */
 export function shiftMonth(month: string, n: number): string {
   const [y, m] = month.split("-").map(Number);
   const total = y! * 12 + (m! - 1) + n;
   return `${Math.floor(total / 12)}-${pad((total % 12) + 1)}`;
 }
 
-/** Meses de `from` até `to` (negativo quando `to` vem antes). */
+/** Months from `from` to `to` (negative when `to` comes before). */
 export function monthsBetween(from: string, to: string): number {
   const [fy, fm] = from.split("-").map(Number);
   const [ty, tm] = to.split("-").map(Number);
@@ -29,7 +29,7 @@ function lastDay(month: string): number {
   return new Date(Date.UTC(y!, m!, 0)).getUTCDate();
 }
 
-/** Dia do mês, usando o último dia quando o mês é curto (31 em fevereiro vira 28/29). */
+/** Day of the month, using the last day when the month is short (31 in February becomes 28/29). */
 export function dayInMonth(month: string, day: number): string {
   return `${month}-${pad(Math.min(Math.max(1, day), lastDay(month)))}`;
 }
@@ -47,35 +47,37 @@ const daysBetween = (a: string, b: string) => {
   return Math.round((Date.UTC(by!, bm! - 1, bd!) - Date.UTC(ay!, am! - 1, ad!)) / DAY);
 };
 
-/** Datas conhecidas da cobrança, da mais antiga para a mais nova. */
+/** Known dates of the charge, oldest to newest. */
 function knownDates(sub: Subscription): string[] {
   return [sub.next_charge, ...(sub.paid_charges ?? []).map((p) => p.charge_on)].filter((d): d is string => !!d).sort();
 }
 
-/** Primeiro mês em que a recorrente existe: a data mais antiga conhecida, ou o mês de criação. */
+/** First month the recurring charge exists: the oldest known date, or the creation month. */
 export function firstMonth(sub: Subscription): string {
   return monthOf(knownDates(sub)[0] ?? createdDay(sub));
 }
 
-/** Dia de referência: o da data guardada, ou o de um pagamento já registrado. */
+/** Reference day: that of the stored date, or of an already recorded payment. */
 function anchorDate(sub: Subscription): string | null {
   return sub.next_charge ?? knownDates(sub).at(-1) ?? null;
 }
 
 export interface MonthCharge {
-  /** Primeira data da cobrança no mês; null quando a pessoa não definiu o dia. */
+  /** First date of the charge in the month; null when the person did not set the day. */
   on: string | null;
-  /** Todas as datas no mês (semanal tem várias). Vazio quando não há dia. */
+  /** All dates in the month (weekly has several). Empty when there is no day. */
   dates: string[];
-  /** Quantas vezes cobra no mês. */
+  /** How many times it charges in the month. */
   count: number;
 }
 
 const ended = (sub: Subscription, month: string) => !!sub.ends_on && month > monthOf(sub.ends_on);
 
-/** Se a cobrança acontece no mês e em que dias. Mensal: todo mês desde o primeiro; anual: no mesmo
- *  mês do ano; semanal: a cada 7 dias; única: só no mês da própria data. Todas param na data de
- *  fim. Pausada só aparece onde já tem pagamento. */
+/**
+ * Whether the charge happens in the month and on which days. Monthly: every month since the first; yearly: in the
+ *  same month of the year; weekly: every 7 days; one-off: only in the month of its own date. All stop at the
+ *  end date. Paused only appears where there is already a payment.
+ */
 export function chargeInMonth(sub: Subscription, month: string): MonthCharge | null {
   const paidHere = (sub.paid_charges ?? []).find((p) => monthOf(p.charge_on) === month);
   const one = (on: string | null): MonthCharge => ({ on, dates: on ? [on] : [], count: 1 });
@@ -99,7 +101,7 @@ export function chargeInMonth(sub: Subscription, month: string): MonthCharge | n
     for (let d = plusDays(start, offset * 7); monthOf(d) === month; d = plusDays(d, 7)) {
       if (d >= start && (!sub.ends_on || d <= sub.ends_on)) dates.push(d);
     }
-    // Sem dia escolhido, a semana não tem dia fixo: conta as ocorrências, sem data na tela.
+    // With no chosen day, the week has no fixed day: it counts the occurrences, with no date on screen.
     if (dates.length === 0) return null;
     return sub.next_charge || (sub.paid_charges ?? []).length
       ? { on: dates[0]!, dates, count: dates.length }
@@ -108,7 +110,7 @@ export function chargeInMonth(sub: Subscription, month: string): MonthCharge | n
   return one(anchor ? dayInMonth(month, dayOf(anchor)) : null);
 }
 
-/** Primeiro mês, a partir de `from`, em que a recorrente cobra. null se terminou ou está pausada. */
+/** First month, from `from`, in which the recurring charge bills. null if ended or paused. */
 export function nextChargeMonth(sub: Subscription, from: string): string | null {
   if (!sub.active || sub.period === "one_time") return null;
   for (let i = 0; i <= 13; i++) {
@@ -119,7 +121,7 @@ export function nextChargeMonth(sub: Subscription, from: string): string | null 
   return null;
 }
 
-/** Quanto já foi registrado como pago para a cobrança no mês (confirmações e lançamentos ligados). */
+/** How much has already been recorded as paid for the charge in the month (confirmations and linked entries). */
 export function paidInMonth(sub: Subscription, month: string, transactions: Transaction[]): number {
   const confirmed = (sub.paid_charges ?? [])
     .filter((p) => monthOf(p.charge_on) === month)
@@ -130,7 +132,7 @@ export function paidInMonth(sub: Subscription, month: string, transactions: Tran
   return confirmed + linked;
 }
 
-/** Dia de fechamento usado: o informado ou, sem ele, uma semana antes do vencimento. */
+/** Closing day used: the one entered or, without it, one week before the due date. */
 export function closingDay(card: Pick<Account, "closing_day" | "due_day">): { day: number | null; estimated: boolean } {
   if (card.closing_day) return { day: card.closing_day, estimated: false };
   if (!card.due_day) return { day: null, estimated: false };
@@ -138,8 +140,10 @@ export function closingDay(card: Pick<Account, "closing_day" | "due_day">): { da
   return { day: day < 1 ? day + 30 : day, estimated: true };
 }
 
-/** Período de compras da fatura que vence no mês. Sem vencimento nem fechamento, é o mês do
- *  calendário. Nunca inclui compras posteriores ao vencimento. */
+/**
+ * Purchase period of the statement due in the month. Without due or closing day, it is the calendar
+ *  month. It never includes purchases after the due date.
+ */
 export function statementWindow(
   card: Pick<Account, "closing_day" | "due_day">,
   month: string,
@@ -147,14 +151,14 @@ export function statementWindow(
   const closing = closingDay(card).day;
   if (!closing) return { from: `${month}-01`, to: dayInMonth(month, 31) };
   const closingFor = (m: string) => {
-    // Fechamento depois do vencimento no calendário significa que fechou no mês anterior.
+    // A closing day after the due day in the calendar means it closed in the previous month.
     const closesBefore = card.due_day && closing >= card.due_day ? shiftMonth(m, -1) : m;
     return dayInMonth(closesBefore, closing);
   };
   return { from: plusDays(closingFor(shiftMonth(month, -1)), 1), to: closingFor(month) };
 }
 
-/** Mês de vencimento da fatura em que cai uma compra feita no cartão nessa data. */
+/** Due month of the statement that a card purchase made on this date falls into. */
 export function statementMonthFor(card: Pick<Account, "closing_day" | "due_day">, date: string): string {
   for (const n of [-1, 0, 1, 2]) {
     const m = shiftMonth(monthOf(date), n);
@@ -164,15 +168,20 @@ export function statementMonthFor(card: Pick<Account, "closing_day" | "due_day">
   return monthOf(date);
 }
 
-/** paid: registrado; partial: pagamento menor que o previsto ligado por lançamento; overdue: venceu
- *  no mês atual; pending: ainda vai vencer; scheduled: débito automático ainda não debitado;
- *  on_card: segue a fatura; unrecorded: mês passado sem registro, sem cobrança de atenção. */
+/**
+ * paid: recorded; partial: a payment smaller than expected linked by entry; overdue: fell due
+ *  in the current month; pending: still to fall due; scheduled: automatic debit not yet debited;
+ *  on_card: follows the statement; unrecorded: past month without record, no attention prompt.
+ */
 export type ChargeStatus = "paid" | "partial" | "overdue" | "pending" | "scheduled" | "on_card" | "unrecorded";
 
 export interface RecurringLine {
   sub: Subscription;
   on: string | null;
-  /** Valor do mês: o pago quando há registro (conta variável), senão o previsto vezes as ocorrências. */
+  /**
+   * Month amount: what was paid when there is a record (variable bill), otherwise the expected times the
+   * occurrences.
+   */
   amount_cents: number;
   expected_cents: number;
   paid_cents: number;
@@ -180,9 +189,9 @@ export interface RecurringLine {
   status: ChargeStatus;
   card_id: string | null;
   autopay: boolean;
-  /** Moeda diferente da do livro: aparece, mas fica fora das somas. */
+  /** Currency different from the book's: it appears but stays out of the sums. */
   foreign: boolean;
-  /** Parcela atual e total quando há data de fim (ex.: 3 de 10). */
+  /** Current and total installment when there is an end date (e.g. 3 of 10). */
   installment: { index: number; total: number } | null;
 }
 
@@ -202,45 +211,45 @@ export interface CardStatement {
   window: { from: string; to: string };
   closing_estimated: boolean;
   lines: StatementLine[];
-  /** Soma do que está lançado; a fatura informada pela pessoa prevalece quando existe. */
+  /** Sum of what is entered; the statement amount entered by the person prevails when it exists. */
   computed_cents: number;
   informed_cents: number | null;
   amount_cents: number;
   paid_on: string | null;
-  /** Mês passado sem pagamento registrado: neutro, sem cobrança de atenção. */
+  /** Past month with no recorded payment: neutral, no attention prompt. */
   unrecorded: boolean;
-  /** Limite tomado: esta fatura enquanto aberta mais as compras que já caíram na próxima. */
+  /** Limit used: this statement while open plus the purchases already in the next one. */
   limit_used_cents: number | null;
   limit_share: number | null;
 }
 
 export interface UpcomingRecurring {
   sub: Subscription;
-  /** Mês da próxima cobrança, ou null se terminou. */
+  /** Month of the next charge, or null if ended. */
   next_month: string | null;
   foreign: boolean;
 }
 
 export interface MonthView {
   month: string;
-  /** "past" | "current" | "future", relativo a hoje. */
+  /** "past" | "current" | "future", relative to today. */
   tense: "past" | "current" | "future";
   recurring: RecurringLine[];
-  /** Recorrentes ativas que não cobram neste mês (anuais, futuras) ou já terminaram. */
+  /** Active recurring charges that do not bill this month (yearly, future) or have already ended. */
   upcoming: UpcomingRecurring[];
-  /** Contas de uma vez só (boleto, imposto), fora dos recorrentes. */
+  /** One-time bills (boleto, tax), outside the recurring ones. */
   oneOff: RecurringLine[];
   statements: CardStatement[];
-  /** Gastos lançados fora de cartão, já pagos por definição. */
+  /** Expenses entered off-card, paid by definition. */
   spending: Transaction[];
   income: Transaction[];
   income_cents: number;
   total_cents: number;
   paid_cents: number;
   due_cents: number;
-  /** Mês passado: o que não foi marcado nem como pago nem ficou pendente. */
+  /** Past month: what was not marked either as paid or stayed pending. */
   unrecorded_cents: number;
-  /** Custo mensal dos recorrentes ativos: anuais divididos por 12, semanais vezes 52/12. */
+  /** Monthly cost of active recurring charges: yearly ones divided by 12, weekly ones times 52/12. */
   recurring_monthly_cents: number;
   byCategory: Array<{ category: FinanceCategory | "uncategorized" | "card_unsorted"; cents: number; share: number }>;
 }
@@ -252,7 +261,9 @@ export function statementEntry(card: Pick<Account, "statements">, month: string)
 const tenseOf = (month: string, today: string): MonthView["tense"] =>
   month < monthOf(today) ? "past" : month > monthOf(today) ? "future" : "current";
 
-/** Monta a fatura que vence no mês: recorrentes do cartão cobradas no período e compras lançadas nele. */
+/**
+ * Builds the statement due in the month: card recurring charges billed in the period and purchases entered in it.
+ */
 export function cardStatement(
   card: Account,
   month: string,
@@ -271,7 +282,7 @@ export function cardStatement(
       if (!charge) continue;
       const amount = chargeAmount(sub, m);
       if (charge.dates.length === 0) {
-        // Sem dia definido, a cobrança fica na fatura do próprio mês.
+        // Without a set day, the charge stays in that month's own statement.
         if (m === month)
           lines.push({ kind: "charge", id: `${sub.id}:${m}`, on: null, amount_cents: amount * charge.count, sub });
         continue;
@@ -317,8 +328,11 @@ export function cardStatement(
   };
 }
 
-/** Dia da cobrança mensal ancorado no mês. Recorrente NOVA cujo dia já passou no mês de hoje começa
- *  no próximo ciclo (#68): nunca nasce atrasada. `hoje` é a data no fuso da conta. */
+/**
+ * Monthly charge day anchored in the month. A NEW recurring charge whose day has already passed in the current
+ * month starts
+ *  in the next cycle (#68): it is never born overdue. `hoje` is the date in the account's time zone.
+ */
 export function primeiraCobrancaMensal(ancora: string, dia: number, hoje: string, nova: boolean): string {
   const data = dayInMonth(ancora, dia);
   if (!nova || data >= hoje) return data;
@@ -326,14 +340,16 @@ export function primeiraCobrancaMensal(ancora: string, dia: number, hoje: string
   return esteMes >= hoje ? esteMes : dayInMonth(shiftMonth(monthOf(hoje), 1), dia);
 }
 
-/** Valor de cada parcela de um total: os centavos que sobram vão na última (100 em 3 = 33,33 + 33,33 + 33,34). */
+/** Amount of each installment of a total: leftover cents go on the last (100 in 3 = 33,33 + 33,33 + 33,34). */
 export function installmentAmounts(total_cents: number, count: number): { each: number; last: number } {
   const n = Math.max(1, Math.trunc(count));
   const each = Math.floor(total_cents / n);
   return { each, last: total_cents - each * (n - 1) };
 }
 
-/** Valor da cobrança no mês. Numa compra parcelada com total guardado, a última parcela fecha o total. */
+/**
+ * Charge amount in the month. For an installment purchase with stored total, the last installment closes the total.
+ */
 export function chargeAmount(sub: Subscription, month: string): number {
   const installment = sub.total_cents != null ? installmentOf(sub, month) : null;
   if (!installment || installment.index !== installment.total) return sub.amount_cents;
@@ -359,7 +375,7 @@ function lineFor(
   if (!charge) return null;
   const tense = tenseOf(month, today);
   const card_id = sub.account_id && cards.has(sub.account_id) ? sub.account_id : null;
-  // Cobrança ligada a uma conta que não é cartão é débito automático: paga sozinha na data.
+  // A charge linked to an account that is not a card is automatic debit: it pays itself on the date.
   const autopay = !card_id && !!sub.account_id && others.has(sub.account_id);
   const expected = chargeAmount(sub, month) * charge.count;
   const registered = (sub.paid_charges ?? []).some((p) => monthOf(p.charge_on) === month);
@@ -375,13 +391,13 @@ function lineFor(
           ? "scheduled"
           : tense === "past"
             ? "unrecorded"
-            : // Semanal só atrasa depois da última ocorrência do mês; as outras ainda vão acontecer.
+            : // Weekly is overdue only after the month's last occurrence; the others are still to happen.
               tense === "current" && (charge.dates.at(-1) ?? charge.on ?? "9999") < today
               ? "overdue"
               : "pending";
-  // Com registro, vale o que foi pago (conta de luz que veio maior ou menor).
+  // With a record, what was paid counts (an electricity bill that came higher or lower).
   const amount = registered ? paid : expected;
-  // No mês atual, a data mostrada de uma semanal é a próxima ocorrência.
+  // In the current month, the date shown for a weekly one is the next occurrence.
   const on =
     tense === "current" && charge.dates.length > 1
       ? (charge.dates.find((d) => d >= today) ?? charge.dates.at(-1)!)
@@ -408,8 +424,10 @@ const byDate = (a: RecurringLine, b: RecurringLine) =>
       ? 1
       : a.sub.name.localeCompare(b.sub.name);
 
-/** Transações podem vir de meses vizinhos (o período da fatura atravessa o mês); os gastos soltos
- *  e as categorias usam só as datas do mês. */
+/**
+ * Transactions may come from neighboring months (the statement period crosses the month); loose expenses
+ *  and categories use only the month's dates.
+ */
 export function monthView(input: {
   month: string;
   today: string;
@@ -425,7 +443,8 @@ export function monthView(input: {
   const otherIds = new Set(accounts.filter((a) => a.kind !== "card").map((a) => a.id));
   const sameCurrency = (s: Subscription) => (s.currency || currency) === currency;
 
-  // Conta única sem data e sem pagamento não pertence a mês nenhum; fica no mês atual para não sumir.
+  // A one-time bill with no date and no payment belongs to no month; it stays in the current month so it does not
+  // vanish.
   const undated = (s: Subscription) => s.period === "one_time" && !s.next_charge && !(s.paid_charges ?? []).length;
   const lines = subscriptions
     .map((s): RecurringLine | null => {
@@ -450,7 +469,7 @@ export function monthView(input: {
 
   const inMonth = transactions.filter((t) => monthOf(t.occurred_on) === month);
   const knownSubs = new Set(subscriptions.map((s) => s.id));
-  // Lançamento ligado a uma cobrança já conta como pagamento dela, não como gasto à parte.
+  // An entry linked to a charge already counts as its payment, not as a separate expense.
   const spending = inMonth.filter(
     (t) =>
       t.kind === "expense" && !cardIds.has(t.account_id) && !(t.subscription_id && knownSubs.has(t.subscription_id)),
@@ -494,7 +513,7 @@ export function monthView(input: {
     if (t.kind !== "expense" || (t.subscription_id && knownSubs.has(t.subscription_id))) continue;
     addCategory(t.category, t.amount_cents);
   }
-  // Fatura informada maior que o detalhado: a diferença aparece, para o gráfico não esconder dinheiro.
+  // Entered statement larger than the itemized one: the difference appears, so the chart does not hide money.
   for (const s of statements) {
     if (s.informed_cents !== null && s.informed_cents > s.computed_cents)
       addCategory("card_unsorted", s.informed_cents - s.computed_cents);
@@ -528,8 +547,10 @@ export function monthView(input: {
   };
 }
 
-/** Registra o mês como pago (ou desfaz), preservando outros meses. `amount` é o valor deste mês
- *  quando difere do cadastro (conta variável). */
+/**
+ * Records the month as paid (or undoes it), preserving other months. `amount` is this month's amount
+ *  when it differs from the registered one (variable bill).
+ */
 export function togglePaidCharge(
   sub: Subscription,
   month: string,
@@ -547,7 +568,7 @@ export function togglePaidCharge(
   );
 }
 
-/** Atualiza a fatura de um mês. Entrada vazia (sem valor nem pagamento) sai da lista. */
+/** Updates a month's statement. An empty entry (no amount and no payment) leaves the list. */
 export function withStatement(
   card: Pick<Account, "statements">,
   month: string,
@@ -560,7 +581,7 @@ export function withStatement(
   return list.sort((a, b) => (a.month < b.month ? -1 : a.month > b.month ? 1 : 0)).slice(-240);
 }
 
-/** Data de fim de uma compra parcelada: a última das `count` parcelas mensais a partir da compra. */
+/** End date of an installment purchase: the last of the `count` monthly installments from the purchase. */
 export function installmentEnd(firstCharge: string, count: number): string {
   return dayInMonth(shiftMonth(monthOf(firstCharge), count - 1), dayOf(firstCharge));
 }

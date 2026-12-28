@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { inferPriceCountry, priceForCountry, type CountryPrice } from "@shared/pricing";
 import { detectBrowserTimeZone } from "./region";
 
-// O preço do Premium vem de shared/pricing.ts (país → faixa → preço), o mesmo módulo do Checkout.
-// O país é `users.price_country` na conta logada e GET /api/pricing (IP) fora dela; idioma,
-// `users.region` e `users.currency` não decidem preço.
+// The Premium price comes from shared/pricing.ts (country → tier → price), the same module as Checkout. The country
+// is `users.price_country` for a logged-in account and GET /api/pricing (IP) otherwise; language, `users.region`
+// and `users.currency` do not decide price.
 export { annualPerMonth, formatPrice, priceForCountry, type CountryPrice } from "@shared/pricing";
 
 function browserGuess(): CountryPrice {
@@ -16,8 +16,10 @@ function browserGuess(): CountryPrice {
   );
 }
 
-/** Preço para quem ainda não tem conta: o país do IP (GET /api/pricing). O navegador só desempata
- *  quando o servidor não sabe o país. */
+/**
+ * Price for whoever has no account yet: the IP country (GET /api/pricing). The browser only breaks the tie when the
+ * server does not know the country.
+ */
 export function useVisitorPrice(): CountryPrice {
   const [price, setPrice] = useState(browserGuess);
   useEffect(() => {

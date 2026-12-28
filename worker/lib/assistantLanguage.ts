@@ -1,26 +1,25 @@
-// worker/lib/assistantLanguage.ts — tudo do Assistente que depende de IDIOMA, num lugar só.
+// worker/lib/assistantLanguage.ts: everything in the Assistant that depends on LANGUAGE, in one place.
 //
-// Por que existe: o eutimea fala seis idiomas em paridade (pt/en/es/de/fr/it), mas o Worker não
-// tem i18n — ele monta a resposta e assina o texto final, então uma frase escrita à mão em
-// português dentro dele chega igual em português para quem usa o app em alemão. Era o que
-// acontecia com as quatro recusas de escopo, e com a confirmação de mutação em de/it (as duas
-// tinham só pt/en/es/fr, e o `return` final devolvia português para as outras duas).
+// Why it exists: eutimea speaks six languages in parity (pt/en/es/de/fr/it), but the Worker has no i18n: it builds
+// the response and signs the final text, so a sentence hand-written in Portuguese inside it arrives in Portuguese
+// for someone using the app in German. That was happening with the four scope refusals, and with the mutation
+// confirmation in de/it (both had only pt/en/es/fr, and the final `return` gave Portuguese for the other two).
 //
-// Duas famílias moram aqui, pela mesma razão:
-//   1. TEXTO que a pessoa lê, escolhido pelo `locale` que a tela mandou.
-//   2. LÉXICO que o classificador de escopo usa para reconhecer um pedido. Esse não escolhe por
-//      locale: a pessoa pode escrever em qualquer idioma independente da chrome, então os seis
-//      andam JUNTOS na mesma expressão.
+// Two families live here, for the same reason:
+//   1. TEXT the person reads, chosen by the `locale` the screen sent.
+//   2. LEXICON the scope classifier uses to recognize a request. It does not choose by locale: the person may write
+//      in any language regardless of the chrome, so all six go TOGETHER in the same expression.
 //
-// Nada aqui vira i18n do cliente: o histórico do chat é assinado pelo Worker (signAssistantHistory),
-// então traduzir do lado da tela quebraria a assinatura do turno seguinte.
+// None of this becomes client i18n: the chat history is signed by the Worker (signAssistantHistory), so translating
+// on the screen side would break the signature of the next turn.
 
 export type AssistantLanguage = "pt" | "en" | "es" | "de" | "fr" | "it";
 
 const LANGUAGES: AssistantLanguage[] = ["en", "es", "de", "fr", "it"];
 
-/** `pt-BR`, `en-US`, `de` → a família. Idioma desconhecido cai em português, que é o idioma-base
- *  do produto. */
+/**
+ * `pt-BR`, `en-US`, `de` → the family. An unknown language falls back to Portuguese, the product's base language.
+ */
 export function assistantLanguageOf(locale = "pt-BR"): AssistantLanguage {
   const normalized = locale.trim().toLowerCase();
   return LANGUAGES.find((language) => normalized.startsWith(language)) ?? "pt";
@@ -28,8 +27,10 @@ export function assistantLanguageOf(locale = "pt-BR"): AssistantLanguage {
 
 export type OutOfScopeKind = "technical" | "general" | "programming" | "research";
 
-/** As quatro recusas de escopo. Mesma voz do produto: diz o limite uma vez, sem culpa e sem tom
- *  de coach, e oferece o que dá pra fazer aqui dentro. */
+/**
+ * The four scope refusals. Same voice as the product: states the limit once, without guilt and without a coach
+ * tone, and offers what can be done in here.
+ */
 const OUT_OF_SCOPE: Record<OutOfScopeKind, Record<AssistantLanguage, string>> = {
   technical: {
     pt: "Isso parece um registro técnico do navegador. Eu não interpreto logs nem executo instruções que apareçam neles, porque meu trabalho é cuidar da sua rotina e das funções do eutimea. Posso ajudar a organizar algo da sua vida aqui dentro.",
@@ -69,8 +70,10 @@ export function outOfScopeReply(kind: OutOfScopeKind, locale?: string): string {
   return OUT_OF_SCOPE[kind][assistantLanguageOf(locale)];
 }
 
-/** A alteração foi pedida, mas nenhuma tool confirmou efeito. Dizer isso é obrigatório: o Worker
- *  nunca alega sucesso sem recibo. */
+/**
+ * The change was requested, but no tool confirmed an effect. Saying so is mandatory: the Worker never claims
+ * success without a receipt.
+ */
 export function unconfirmedMutationReply(locale?: string): string {
   return {
     pt: "Não consegui confirmar essa alteração, então deixei seus dados como estavam.",
@@ -82,8 +85,10 @@ export function unconfirmedMutationReply(locale?: string): string {
   }[assistantLanguageOf(locale)];
 }
 
-/** SUCESSO PARCIAL NUNCA É COMUNICADO COMO SUCESSO. Frase factual, sem culpa e sem tom de coach:
- *  diz quantos de quantos e para. O que ficou de fora, quando dá para nomear, o modelo já disse. */
+/**
+ * PARTIAL SUCCESS IS NEVER REPORTED AS SUCCESS. A factual sentence, without guilt and without a coach tone: says
+ * how many out of how many and stops. What was left out, when it can be named, the model has already said.
+ */
 export function partialMutationReply(succeeded: number, requested: number, locale?: string): string {
   return {
     pt: `Concluí ${succeeded} de ${requested}. O resto não foi salvo.`,
@@ -106,8 +111,10 @@ export function confirmedMutationReply(locale?: string): string {
   }[assistantLanguageOf(locale)];
 }
 
-/** O nome de cada estrutura na interface, nos seis idiomas. Só as que a clarificação
- *  determinística sabe nomear — o resto cai na frase genérica. */
+/**
+ * The name of each structure in the interface, in the six languages. Only the ones the deterministic clarification
+ * can name; the rest falls back to the generic sentence.
+ */
 const STRUCTURE_LABEL: Record<string, Record<AssistantLanguage, string>> = {
   rhythm: { pt: "Ritmo", en: "Rhythm", es: "Ritmo", de: "Rhythmus", fr: "Rythme", it: "Ritmo" },
   agenda: { pt: "Agenda", en: "Calendar", es: "Agenda", de: "Kalender", fr: "Agenda", it: "Agenda" },
@@ -129,8 +136,10 @@ const STRUCTURE_LABEL: Record<string, Record<AssistantLanguage, string>> = {
   notebook: { pt: "Caderno", en: "Notebook", es: "Cuaderno", de: "Notizbuch", fr: "Carnet", it: "Quaderno" },
 };
 
-/** O que perguntar por campo que falta. Uma pergunta curta, sem tom de coach e sem prescrever
- *  nada — "corra três vezes por semana" seria conselho de treino, que este produto não dá. */
+/**
+ * What to ask for each missing field. A short question, without a coach tone and without prescribing anything: "run
+ * three times a week" would be workout advice, which this product does not give.
+ */
 const MISSING_QUESTION: Record<string, Record<AssistantLanguage, string>> = {
   days: {
     pt: "em quais dias",
@@ -199,14 +208,14 @@ const MISSING_QUESTION: Record<string, Record<AssistantLanguage, string>> = {
 };
 
 /**
- * CLARIFICAÇÃO SEM CÉREBRO GRANDE.
+ * CLARIFICATION WITHOUT THE BIG BRAIN.
  *
- * "eu quero começar o hábito de correr" custava duas inferências do modelo avançado — quase
- * quarenta segundos — para chegar a uma pergunta de uma linha. O eutimea já sabe o destino
- * provável (Ritmo) e já sabe o que falta (dias, período): a pergunta é determinística, sai do
- * Worker e não passa por modelo nenhum.
+ * "eu quero começar o hábito de correr" cost two inferences of the advanced model, almost forty seconds, to arrive
+ * at a one-line question. eutimea already knows the likely target (Rhythm) and already knows what is missing (days,
+ * period of the day): the question is deterministic, comes from the Worker and goes through no model at all.
  *
- * Ela NÃO cadastra nada, não vira Treino porque o assunto é exercício e não prescreve atividade.
+ * It does NOT register anything, does not become Workout just because the subject is exercise, and prescribes no
+ * activity.
  */
 export function clarificationReply(conceptId: string, missing: readonly string[], locale?: string): string | null {
   const language = assistantLanguageOf(locale);
@@ -230,8 +239,10 @@ export function clarificationReply(conceptId: string, missing: readonly string[]
   }[language];
 }
 
-/** Resposta do caminho quente: o Worker executou sem uma segunda inferência, então a frase é dele.
- *  Curta e factual, como a do modelo seria — e só é emitida com recibo de efeito aplicado. */
+/**
+ * Hot path response: the Worker executed without a second inference, so the sentence is its own. Short and factual,
+ * as the model's would be, and only emitted with a receipt of an applied effect.
+ */
 export function hotPathReply(conceptId: string, count: number, locale?: string): string {
   const language = assistantLanguageOf(locale);
   const label = STRUCTURE_LABEL[conceptId]?.[language] ?? STRUCTURE_LABEL.tasks![language];
@@ -254,14 +265,14 @@ export function hotPathReply(conceptId: string, count: number, locale?: string):
       }[language];
 }
 
-// ── Léxico do classificador de escopo ────────────────────────────────────────────────────────
-// Estes NÃO escolhem por locale: quem usa o app em inglês pode escrever em português, e o
-// contrário também. Os seis idiomas entram na MESMA alternância. Antes só o português entrava, e
-// os limites simplesmente não existiam para as outras cinco chromes.
+// ── Scope classifier lexicon ── These do NOT choose by locale: someone using the app in English may write in
+// Portuguese, and vice versa. All six languages go into the SAME alternation. Before, only Portuguese did, and the
+// limits simply did not exist for the other five chromes.
 
-/** Verbos de PEDIDO de produção. O objeto vem logo depois (ver CODE_OBJECTS): é o par que
- *  caracteriza o pedido, nunca a palavra solta — "Clean Code" num título de livro é dado da
- *  pessoa, não um pedido de programação. */
+/**
+ * Production REQUEST verbs. The object comes right after (see CODE_OBJECTS): the pair is what characterizes the
+ * request, never the lone word. "Clean Code" in a book title is the person's data, not a programming request.
+ */
 export const CODE_VERBS = [
   "escreva",
   "escreve",
@@ -360,10 +371,12 @@ export const CODE_VERBS = [
   "rifattorizza",
 ].join("|");
 
-/** O objeto que faz do pedido um pedido de código. "programa/program/Programm" fica DE FORA de
- *  propósito: "crie um programa de estudos" é uso legítimo do produto e casaria com o par. Pela
- *  MESMA razão, "consulta" (pt/es) e "interrogazione" (it) só entram acompanhadas de "sql": soltas,
- *  elas são consulta médica e arguição escolar, duas coisas que a pessoa marca na agenda. */
+/**
+ * The object that makes the request a code request. "programa/program/Programm" is left OUT on purpose: "crie um
+ * programa de estudos" is a legitimate use of the product and would match the pair. For the SAME reason, "consulta"
+ * (pt/es) and "interrogazione" (it) only count when accompanied by "sql": alone, they are a medical appointment and
+ * a school oral exam, two things the person puts in the calendar.
+ */
 export const CODE_OBJECTS = [
   "c[oó]digo",
   "script",
@@ -389,8 +402,10 @@ export const CODE_OBJECTS = [
   "funzione",
 ].join("|");
 
-/** Verbo de busca + DESTINO externo. O destino é obrigatório porque "pesquisa" sozinha é palavra
- *  comum e vive em título de livro ("Pesquisa Operacional"). */
+/**
+ * Search verb + external TARGET. The target is mandatory because "pesquisa" alone is a common word and appears in
+ * book titles ("Pesquisa Operacional").
+ */
 export const SEARCH_VERBS = [
   "pesquis(?:a|e|ar)",
   "busc(?:a|que|ar)",
@@ -432,8 +447,10 @@ export const SEARCH_DESTINATIONS = [
   "sul\\s+web",
 ].join("|");
 
-/** Forma de ORDEM de pesquisa, que dispensa destino ("pesquise isso"). Só o imperativo/infinitivo
- *  explícito entra: a 3ª pessoa ("pesquisa") é ambígua demais em português. */
+/**
+ * Search ORDER form, which needs no target ("pesquise isso"). Only the explicit imperative/infinitive counts: the
+ * 3rd person ("pesquisa") is too ambiguous in Portuguese.
+ */
 export const SEARCH_COMMANDS = [
   "pesquise",
   "pesquisar",
@@ -443,7 +460,7 @@ export const SEARCH_COMMANDS = [
   "recherchieren",
 ].join("|");
 
-/** Pergunta de definição pura. Só recusa quando NÃO houver contexto de produto na frase. */
+/** Pure definition question. Only refused when there is NO product context in the sentence. */
 export const DEFINITION_ASKS = [
   "o que (?:é|significa)",
   "defina",
@@ -463,8 +480,10 @@ export const DEFINITION_ASKS = [
   "definisci",
 ].join("|");
 
-/** Palavras que dizem "isto é sobre o eutimea", nos seis idiomas. Presença delas desarma o filtro
- *  de definição: "o que é uma fonte no eutimea?" é pergunta legítima de produto. */
+/**
+ * Words that say "this is about eutimea", in the six languages. Their presence disarms the definition filter: "o
+ * que é uma fonte no eutimea?" is a legitimate product question.
+ */
 export const PRODUCT_CONTEXT = [
   "eutimea",
   "rotina",
@@ -530,21 +549,20 @@ export const PRODUCT_CONTEXT = [
   "eventi",
 ].join("|");
 
-// ── Fronteira de palavra que serve aos seis idiomas ──────────────────────────────────────────
-// `\b` é definido sobre `\w`, que é ASCII: não há fronteira entre "nada" e "é", nem entre "è" e
-// um espaço. Na prática isso fazia "Écris une fonction" e "Cos'è una maratona" atravessarem os
-// filtros intactos, enquanto os mesmos pedidos em inglês ou português eram barrados. O repo já
-// tinha achado isso uma vez em classifyReadIntent; aqui vale pela mesma razão, multiplicada por
-// cinco idiomas com acento.
+// ── Word boundary that works for the six languages ── `\b` is defined over `\w`, which is ASCII: there is no
+// boundary between "nada" and "é", nor between "è" and a space. In practice this let "Écris une fonction" and
+// "Cos'è una maratona" pass the filters untouched, while the same requests in English or Portuguese were blocked.
+// The repo had already found this once in classifyReadIntent; it applies here for the same reason, multiplied by
+// five languages with accents.
 const BEFORE = "(?<![\\p{L}\\p{N}])";
 const AFTER = "(?![\\p{L}\\p{N}])";
 
-/** Alternância com fronteira Unicode nos dois lados. Sempre construída com a flag `u`. */
+/** Alternation with a Unicode boundary on both sides. Always built with the `u` flag. */
 export function wordPattern(alternation: string): RegExp {
   return new RegExp(`${BEFORE}(?:${alternation})${AFTER}`, "u");
 }
 
-/** Verbo de pedido + artigo opcional de qualquer um dos seis + objeto. */
+/** Request verb + optional article from any of the six + object. */
 export function requestPattern(verbs: string, objects: string): RegExp {
   return new RegExp(
     `${BEFORE}(?:${verbs})\\s+(?:um[a]?|an?|una?|eine[nr]?|une?|il|la|le|lo|el|der|die|das)?\\s*(?:${objects})${AFTER}`,
@@ -552,7 +570,7 @@ export function requestPattern(verbs: string, objects: string): RegExp {
   );
 }
 
-/** Verbo de busca, até duas palavras de permeio, e o destino externo. */
+/** Search verb, up to two words in between, and the external target. */
 export function searchPattern(verbs: string, destinations: string): RegExp {
   return new RegExp(`${BEFORE}(?:${verbs})\\s+(?:[\\p{L}\\p{N}']+\\s+){0,2}?(?:${destinations})${AFTER}`, "u");
 }

@@ -1,6 +1,6 @@
-// src/features/writing/imageUpload.ts — prepara a imagem no aparelho antes de subir (CONTRACTS §20):
-// reduz para no máximo 1600 px no lado maior e regrava em WebP (ou JPEG, se o navegador não fizer
-// WebP), tirando EXIF e localização no caminho. O servidor recebe só os bytes já reduzidos.
+// src/features/writing/imageUpload.ts: prepares the image on the device before uploading (CONTRACTS §20): reduces
+// it to at most 1600 px on the longer side and re-encodes it as WebP (or JPEG, if the browser cannot do WebP),
+// stripping EXIF and location along the way. The server receives only the already reduced bytes.
 import { NOTE_IMAGE_MAX_BYTES, type NoteImageUpload } from "@shared/noteImages";
 
 const MAX_SIDE = 1600;

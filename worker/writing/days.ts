@@ -1,6 +1,6 @@
-// worker/writing/days.ts — o dia de escrita do Caderno (migration 0114, ARCHITECTURE.md §13).
-// Escrever é mexer no corpo de uma página; renomear, mover e cifrar não contam. O crédito é
-// gravado DEPOIS da escrita aceita, e uma falha nele nunca impede salvar a página.
+// worker/writing/days.ts: the Notebook writing day (migration 0114, ARCHITECTURE.md §13). Writing means touching
+// the body of a page; renaming, moving and encrypting do not count. The credit is recorded AFTER the accepted
+// write, and a failure in it never prevents saving the page.
 import { localDay } from "../lib/accountStreak";
 
 export function writesBody(data: { body?: string; body_enc?: string | null }): boolean {

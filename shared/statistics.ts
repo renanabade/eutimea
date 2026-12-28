@@ -5,11 +5,13 @@ import { isWorkoutSetKey } from "./workout";
 
 export type StatisticsPeriod = "week" | "month" | "year";
 export const STATISTICS_PERIODS: readonly StatisticsPeriod[] = ["week", "month", "year"];
-/** Dias anteriores a hoje que a consulta alcança; o histórico de sequências usa a mesma janela. */
+/** Days before today that the query reaches; the streak history uses the same window. */
 export const STATISTICS_HISTORY_DAYS = 731;
 
-/** Cobertura diz respeito só ao PREVISTO do Ritmo: conclusões contam sempre, desde o início da conta.
- *  `schedule_changed` = a programação mudou nesse dia; o previsto usa o estado do fim do dia. */
+/**
+ * Coverage concerns only what was EXPECTED from the Rhythm: completions always count, since the start of the
+ * account. `schedule_changed` = the schedule changed on that day; expected uses the end-of-day state.
+ */
 export type StatisticsCoverage = "covered" | "before_tracking" | "schedule_changed";
 export type DayPart = "morning" | "afternoon" | "evening" | "night";
 
@@ -27,12 +29,12 @@ export interface StatisticsHabit {
   title: string | null;
   /** Current state; historical planned/done counts still use the schedule ledger. */
   status?: "active" | "paused" | "removed";
-  /** Previstas e realizadas nos dias com programação registrada. */
+  /** Expected and done on days with a recorded schedule. */
   planned: number;
   performed: number;
-  /** Todas as marcas do período, inclusive em dias sem programação registrada. */
+  /** All checks in the period, including on days without a recorded schedule. */
   done: number;
-  /** Ocorrências previstas seguidas e realizadas, contando para trás a partir de hoje. */
+  /** Consecutive expected occurrences that were done, counting backwards from today. */
   streak: number;
   best_streak: number;
 }
@@ -40,8 +42,10 @@ export interface StatisticsSummary {
   day_count: number;
   planned: number | null;
   performed: number;
-  /** Feitas só nos dias com previsto registrado: é o numerador da taxa. `performed` soma também os
-   *  dias antes do registro, e dividir isso pelo previsto dava taxas acima de 100%. */
+  /**
+   * Done only on days with a recorded expectation: it is the numerator of the rate. `performed` also adds days
+   * before the record, and dividing that by the expected gave rates above 100%.
+   */
   performed_planned: number;
   completions: number;
   tasks: number;
@@ -57,11 +61,11 @@ export interface StatisticsResponse extends StatisticsSummary {
   end: string;
   today: string;
   coverage_started_at: string;
-  /** Dia local em que o previsto do Ritmo passou a ser registrado. */
+  /** Local day on which the Rhythm expectation started being recorded. */
   coverage_day: string;
   covered_days: number;
   total_days: number;
-  /** O mesmo trecho do período anterior (mesmo número de dias já vividos). */
+  /** The same stretch of the previous period (same number of days already lived). */
   previous: StatisticsSummary;
   streaks: { active: StatisticsStreak; rhythm: StatisticsStreak };
   /** Segunda a domingo (dow 1..6, 0). */
@@ -72,9 +76,9 @@ export interface StatisticsResponse extends StatisticsSummary {
   tools: { type: string; completions: number }[];
   sources: { source_id: string; type: string; title: string | null; completions: number }[];
   areas: { category_id: string; name: string; completions: number }[];
-  /** Tudo o que já foi contado na conta, independentemente do período. */
+  /** Everything already counted on the account, regardless of period. */
   history: StatisticsHistory;
-  /** Prévia sem Premium: os últimos dias (`shared/premium/limits.ts`), sem comparação nem outro período. */
+  /** Preview without Premium: the last days (`shared/premium/limits.ts`), with no comparison or other period. */
   preview?: true;
 }
 export interface StatisticsHistory {
@@ -107,7 +111,7 @@ export interface CompletionState {
   active: number;
 }
 
-/** Séries do Treino são progresso dentro da sessão; só a sessão concluída conta como conclusão. */
+/** Workout sets are progress within the session; only the completed session counts as a completion. */
 function countsAsCompletion(row: CompletionState): boolean {
   return row.active === 1 && !(row.source_type === "workout" && isWorkoutSetKey(row.source_key));
 }
@@ -130,7 +134,7 @@ function normalizeInstant(value: string): Date {
 export function localDay(value: string, timeZone: string): string {
   return instantToZonedWall(normalizeInstant(value), timeZone).date;
 }
-/** `weekStart` (0=domingo…6=sábado) vem de `accountWeekStart`; o padrão segunda mantém chamadas antigas. */
+/** `weekStart` (0=Sunday…6=Saturday) comes from `accountWeekStart`; the Monday default keeps old calls. */
 export function periodBounds(
   period: StatisticsPeriod,
   anchor: string,
@@ -153,7 +157,7 @@ export function periodBounds(
   for (let day = start; day <= end; day = addDays(day, 1)) dates.push(day);
   return { start, end, dates };
 }
-/** Âncora do período imediatamente anterior. */
+/** Anchor of the immediately previous period. */
 export function previousAnchor(period: StatisticsPeriod, anchor: string, weekStart = 1): string {
   const { start } = periodBounds(period, anchor, weekStart);
   return periodBounds(period, addDays(start, -1), weekStart).start;
@@ -167,7 +171,7 @@ function dow(value: string | null): unknown {
     return Number.isInteger(n) ? n : undefined;
   }
 }
-/** Dia da ocorrência de uma chave semanal do Ritmo (`week-<segunda>-dow-N`); null fora desse formato. */
+/** Occurrence day of a weekly Rhythm key (`week-<monday>-dow-N`); null outside this format. */
 export function occurrenceDate(key: string): string | null {
   const match = /^week-(\d{4}-\d{2}-\d{2})-dow-([0-6])$/.exec(key);
   if (!match) return null;
@@ -188,7 +192,7 @@ interface Marked {
   part: DayPart;
 }
 
-/** Marcas por dia local (no fuso da conta) e, no Ritmo, as práticas feitas por dia de ocorrência. */
+/** Checks per local day (in the account time zone) and, for the Rhythm, the practices done per occurrence day. */
 function indexCompletions(completions: CompletionState[], timeZone: string, today: string, since?: string) {
   const byDay = new Map<string, Marked[]>();
   const rhythmByDay = new Map<string, Set<string>>();
@@ -210,7 +214,7 @@ function indexCompletions(completions: CompletionState[], timeZone: string, toda
       set.add(`${parsed.sourceId}|${parsed.itemKey}`);
       rhythmByDay.set(occurrence, set);
     } catch {
-      /* chaves antigas malformadas não provam uma ocorrência */
+      /* old malformed keys do not prove an occurrence */
     }
   }
   return { byDay, rhythmByDay, firstDay };
@@ -221,8 +225,10 @@ export interface RhythmLedgerDay {
   scheduled: { item_id: string; source_id: string; done: boolean }[];
 }
 
-/** O previsto do Ritmo dia a dia (`from` até `today`), com a programação de cada dia e o que foi
- *  feito nele: a mesma régua das Estatísticas, para os Padrões da rotina. */
+/**
+ * The Rhythm expectation day by day (`from` to `today`), with each day's schedule and what was done in it: the same
+ * rule as Statistics, for the routine Patterns.
+ */
 export function rhythmLedger(input: {
   from: string;
   today: string;
@@ -246,7 +252,7 @@ export function rhythmLedger(input: {
   }).map((day) => ({ date: day.date, scheduled: day.scheduled }));
 }
 
-/** Um dia de cada vez, do primeiro ao último: estado da programação no fim do dia e marcas do dia. */
+/** One day at a time, from first to last: schedule state at end of day and the day's checks. */
 function buildLedger(
   dates: string[],
   input: {
@@ -314,7 +320,7 @@ function buildLedger(
       coverage,
       scheduled,
       planned: covered ? scheduled.length : null,
-      // Sem programação registrada, o realizado continua sendo o que foi marcado de fato.
+      // Without a recorded schedule, "done" is still what was actually checked.
       performed: covered ? scheduled.filter((entry) => entry.done).length : future ? 0 : doneKeys.size,
       completions: records.length,
       tasks: records.filter((entry) => entry.row.source_type === "tasks").length,
@@ -336,8 +342,10 @@ function summarize(days: LedgerDay[]): StatisticsSummary {
   };
 }
 
-/** Sequência atual e melhor. `hit` = o dia conta; `skip` = o dia não conta nem quebra; hoje sem
- *  marca ainda não quebra a sequência atual. */
+/**
+ * Current and best streak. `hit` = the day counts; `skip` = the day neither counts nor breaks; today without a
+ * check does not yet break the current streak.
+ */
 function streak(
   days: LedgerDay[],
   today: string,
@@ -381,9 +389,12 @@ export function calculateStatistics(input: {
   habitStatuses?: Map<string, NonNullable<StatisticsHabit["status"]>>;
   sourceTitles?: Map<string, string>;
   areas?: SourceArea[];
-  /** Janela fixa no lugar do período (a prévia sem Premium); o anterior é o mesmo número de dias antes. */
+  /**
+   * Fixed window instead of the period (the preview without Premium); the previous one is the same number of days
+   * before.
+   */
   range?: { start: string; end: string };
-  /** Marcas anteriores a este dia não entram: a prévia não alcança o resto do histórico. */
+  /** Checks before this day are not included: the preview does not reach the rest of the history. */
   since?: string;
 }): StatisticsResponse {
   const weekStart = input.weekStart ?? 1;
@@ -406,8 +417,8 @@ export function calculateStatistics(input: {
     input.since,
   );
 
-  // Um razão contínuo do dia mais antigo necessário até o fim do período: período atual,
-  // anterior e a janela das sequências saem do mesmo cálculo.
+  // One continuous ledger from the oldest day needed to the end of the period: current period, previous one and the
+  // streak window come out of the same computation.
   const historyStart = addDays(input.today, -STATISTICS_HISTORY_DAYS);
   const ledgerStart = [previous.start, historyStart].sort()[0]!;
   const ledgerEnd = end > input.today ? end : input.today;
@@ -488,8 +499,8 @@ export function calculateStatistics(input: {
       sources.set(marked.row.source_id, source);
     }
   }
-  // Sequência por prática: ocorrências previstas em ordem, na janela do histórico. Uma prática de
-  // hoje ainda não marcada não quebra a sequência.
+  // Streak per practice: expected occurrences in order, within the history window. A practice for today not yet
+  // checked does not break the streak.
   for (const habit of habits.values()) {
     const occurrences: boolean[] = [];
     for (const day of historyDays) {
@@ -559,7 +570,7 @@ export function calculateStatistics(input: {
   };
 }
 
-/** O que a tela bloqueada pode mostrar: só totais que a pessoa já vê espalhados pelo app. */
+/** What the lock screen may show: only totals the person already sees spread across the app. */
 export function statisticsPreview(input: {
   today: string;
   timeZone: string;

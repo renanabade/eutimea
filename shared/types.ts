@@ -1,5 +1,5 @@
-// shared/types.ts — formas de dado compartilhadas entre worker e client.
-// Espelham migrations/0001_init.sql. Nomes FUNCIONAIS e NEUTROS (sem tema Dark Souls).
+// shared/types.ts: data shapes shared between worker and client. They mirror migrations/0001_init.sql. FUNCTIONAL
+// and NEUTRAL names (no Dark Souls theme).
 
 import type { OccurrenceGranularity } from "./occurrence";
 import type { DateFormat, HourCycle } from "./region";
@@ -8,7 +8,7 @@ export type Locale = "pt" | "en" | "es" | "fr" | "it" | "de";
 export type ColorMode = "light" | "dark" | "auto";
 export type Plan = "free" | "contributor" | "paid";
 
-/** sources.type — cada um é um motor que preserva um comportamento provado (ARCHITECTURE §5). */
+/** sources.type: each one is an engine that preserves a proven behavior (ARCHITECTURE §5). */
 export type SourceType =
   | "list"
   | "tasks"
@@ -27,16 +27,18 @@ export interface User {
   id: string;
   display_name: string | null;
   avatar?: string | null;
-  /** e-mail da identity 'password' — identidade primária na UI (Ajustes → Conta).
-   *  NUNCA exposto entre membros de fonte compartilhada (lá vale só display_name). */
+  /**
+   * e-mail of the 'password' identity: primary identity in the UI (Settings → Account). NEVER exposed between
+   * members of a shared source (only display_name applies there).
+   */
   email: string | null;
-  /** confirmação de e-mail (double opt-in). false = pendente — Ajustes oferece reenviar. */
+  /** email confirmation (double opt-in). false = pending: Settings offers to resend. */
   email_verified: boolean;
-  /** false em conta criada só com Google; evita oferecer ações que pedem uma senha inexistente. */
+  /** false on an account created only with Google; avoids offering actions that ask for a nonexistent password. */
   has_password: boolean;
   locale: Locale;
   region: string | null;
-  /** País de preço do Premium (#67); null até o primeiro /me. */
+  /** Premium pricing country (#67); null until the first /me. */
   price_country?: string | null;
   time_zone?: string | null;
   week_start: number | null;
@@ -45,108 +47,126 @@ export interface User {
   theme: string;
   color_mode: ColorMode;
   plan: Plan;
-  /** Papel operacional; mod nunca aparece na navegação comum. */
+  /** Operational role; mod never appears in the common navigation. */
   role: "user" | "mod";
   is_demo: boolean;
-  /** Rotina ATIVA (perfis de rotina). null = "Rotina 1" implícita (vê o que é NULL + o global). */
+  /** ACTIVE routine (routine profiles). null = implicit "Routine 1" (sees what is NULL + the global). */
   active_scenario_id: string | null;
-  /** Moeda de EXIBIÇÃO dos preços (ISO-4217, AJ1). null = 'BRL' legado. Só a máscara; o dado é número puro. */
+  /** DISPLAY currency of prices (ISO-4217, AJ1). null = legacy 'BRL'. Only the mask; the data is a pure number. */
   currency: string | null;
-  /** Temas DESTRAVADOS por esta conta (N23 · resgate de temas). O paywall futuro lê daqui pra saber
-   *  o que a pessoa já pode usar — quem adotou um tema antes da cobrança fica com ele pra sempre. */
+  /**
+   * Themes UNLOCKED by this account (N23, theme rescue). The future paywall reads from here to know what the person
+   * can already use: whoever adopted a theme before charging keeps it forever.
+   */
   theme_claims: string[];
-  /** Quando a conta nasceu (ISO do servidor). Quem decide "esta pessoa é nova" pergunta AQUI, nunca
-   *  infere de ter conteúdo — chegar com fontes (convite, rotina adotada) não é ter passado por aqui. */
+  /**
+   * When the account was born (server ISO). Whoever decides "this person is new" asks HERE, never infers it from
+   * having content: arriving with sources (invitation, adopted routine) is not having been through here.
+   */
   created_at: string;
-  /** Quando a conta concluiu (ou pulou) o onboarding. null = conta nova, ainda sem ele. Mora na
-   *  conta: um navegador novo nunca repete a introdução para quem já passou por ela. */
+  /**
+   * When the account completed (or skipped) onboarding. null = new account, still without it. Lives on the account:
+   * a new browser never repeats the introduction for someone who already went through it.
+   */
   onboarded_at: string | null;
-  /** Dicas de primeira visita já dispensadas nesta conta (chaves estáveis, ex.: "today"). */
+  /** First-visit tips already dismissed on this account (stable keys, e.g. "today"). */
   hints_seen: string[];
-  /** Métricas funcionais próprias, enumeradas e sem conteúdo pessoal. */
+  /** Our own functional metrics, enumerated and without personal content. */
   product_metrics_enabled: boolean;
   rhythm_progress_hidden: boolean;
   rhythm_celebrations_hidden: boolean;
-  /** Não mostrar sequência, nível nem o dia aos amigos. */
+  /** Do not show streak, level or the day to friends. */
   friends_hidden: boolean;
-  /** Não receber por web push o cutucão de um amigo. */
+  /** Do not receive a friend's nudge by web push. */
   nudge_push_off: boolean;
 }
 
-/** Uma ROTINA (perfil de rotina) — "Casa", "Viagem". Trocar a rotina ativa troca a lente do Hoje. */
+/** A ROUTINE (routine profile): "Home", "Travel". Switching the active routine switches the lens of Today. */
 export interface Scenario {
   id: string;
   user_id: string;
-  name: string; // dado do usuário — nunca i18n
+  name: string; // user data, never i18n
   position: number;
 }
 
-/** Tipos GLOBAIS às rotinas (nunca carimbados com scenario_id → aparecem em toda rotina):
- *  calendar/note por decisão (datas absolutas / escrever não é rotina). Fontes COMPARTILHADAS
- *  também são globais (regra à parte, por source_members). Os demais tipos trocam com a rotina. */
+/**
+ * Types GLOBAL to routines (never stamped with scenario_id → they appear in every routine): calendar/note by
+ * decision (absolute dates / writing is not a routine). SHARED sources are also global (separate rule, via
+ * source_members). The other types switch with the routine.
+ */
 export const GLOBAL_SCENARIO_TYPES: SourceType[] = ["calendar", "note", "timetable"];
 
 export interface Category {
   id: string;
   user_id: string;
-  parent_id: string | null; // null = topo; preenchido = "pasta"
-  name: string; // dado do usuário — nunca i18n
+  parent_id: string | null; // null = top level; set = "folder"
+  name: string; // user data, never i18n
   icon: string | null;
   color: string | null;
   position: number;
   hidden: boolean;
 }
 
-/** "Escrever": nó da árvore pasta→página (migrations/0004). folder agrupa; page tem `body`. */
+/** "Writing": node of the folder→page tree (migrations/0004). folder groups; page has `body`. */
 export interface NotePage {
   id: string;
-  user_id: string; // p/ um galho COMPARTILHADO comigo, é o DONO (não eu)
-  parent_id: string | null; // null = raiz do workspace
+  user_id: string; // for a branch SHARED with me, it is the OWNER (not me)
+  parent_id: string | null; // null = workspace root
   kind: "folder" | "page";
-  title: string; // dado do usuário — nunca i18n
-  body: string; // texto da página; vazio em folder
+  title: string; // user data, never i18n
+  body: string; // page text; empty on a folder
   position: number;
   updated_at: string;
-  /** presente só em nó COMPARTILHADO (migrations/0012): 'owner' = meu, com convidados;
-   *  'member' = de outra conta, sou convidado (edito conteúdo, não a estrutura do dono). */
+  /**
+   * present only on a SHARED node (migrations/0012): 'owner' = mine, with guests; 'member' = from another account,
+   * I am a guest (I edit content, not the owner's structure).
+   */
   shared_role?: "owner" | "member";
-  /** true no NÓ que foi diretamente compartilhado comigo (a raiz do galho que enxergo) —
-   *  o cliente o mostra em "Compartilhado"; descendentes vêm juntos, sem a flag. */
+  /**
+   * true on the NODE that was directly shared with me (the root of the branch I see): the client shows it under
+   * "Compartilhado"; descendants come along, without the flag.
+   */
   shared_root?: boolean;
-  /** true na página que EU criei dentro de um galho de outra conta (migrations/0042). A linha é
-   *  do dono (user_id é dele), mas quem escreveu fui eu — e é isso que me deixa apagá-la.
-   *  Só aparece junto de shared_role='member'. */
+  /**
+   * true on a page that I created inside another account's branch (migrations/0042). The row belongs to the owner
+   * (user_id is theirs), but I wrote it, and that is what lets me delete it. Appears only together with
+   * shared_role='member'.
+   */
   shared_mine?: boolean;
-  /** Cifra em repouso (migrations/0019, CHECKLIST_CIFRA): campos PARALELOS ao claro — o worker só
-   *  guarda e devolve, nunca decifra. `enc` é o flag que manda no leitor (nunca adivinhar pelo
-   *  conteúdo): true → decifrar title_enc/body_enc; false → usar title/body direto. Opcionais
-   *  porque o worker sempre manda os três juntos, mas nada no client deveria QUEBRAR se faltarem
-   *  (ex.: um fixture de teste que não os conhece). */
+  /**
+   * Encryption at rest (migrations/0019, CHECKLIST_CIFRA): fields PARALLEL to the plaintext: the worker only stores
+   * and returns them, never decrypts. `enc` is the flag that rules the reader (never guess from content): true →
+   * decrypt title_enc/body_enc; false → use title/body directly. Optional because the worker always sends the three
+   * together, but nothing on the client should BREAK if they are missing (e.g. a test fixture that does not know
+   * them).
+   */
   title_enc?: string | null;
   body_enc?: string | null;
   enc?: boolean;
 }
 
-/** Membro de um nó compartilhado do Caderno (rota GET /writing/:id/members). */
+/** Member of a shared Notebook node (route GET /writing/:id/members). */
 export interface NotePageMember {
   user_id: string;
-  name: string | null; // display_name — NUNCA e-mail (privacidade entre membros)
+  name: string | null; // display_name, NEVER email (privacy between members)
   role: "owner" | "editor";
   me: boolean;
 }
 
-/** config_json desserializado. occurrence_granularity é o campo carga-pesada (CONTRACTS §3). */
+/** deserialized config_json. occurrence_granularity is the load-bearing field (CONTRACTS §3). */
 export interface SourceConfig {
   occurrence_granularity?: OccurrenceGranularity;
   slots_per_day?: number;
   [k: string]: unknown;
 }
 
-/** Tipos que podem ser compartilhados entre contas. A camada de acesso é genérica
- *  (sourceAccess/source_members, §9-testada): o membro vê e marca (completion) e edita itens; as
- *  flags (reading "relendo", carga do treino) também são estado comum via sourceAccess (0010). Só o
- *  dono reconfigura a fonte. Os tipos POR-ITEM entram todos; falta calendar (agenda tem tabela
- *  própria, escopo a reescrever) e note (Caderno, precisa de source_id) — ondas seguintes. */
+/**
+ * Types that can be shared between accounts. The access layer is generic (sourceAccess/source_members, §9-tested):
+ * the member sees and checks (completion) and edits items; the flags (reading "relendo", workout load) are also
+ * common state via sourceAccess (0010). Only the owner reconfigures the source. All PER-ITEM types are in; missing
+ * are calendar (the calendar has its own table, scope to be rewritten) and note (Notebook, needs source_id), for
+ * later waves.
+ */
 export const SHAREABLE_TYPES: SourceType[] = [
   "list",
   "shopping",
@@ -159,38 +179,40 @@ export const SHAREABLE_TYPES: SourceType[] = [
   "tasks",
   "note",
 ];
-// `note` (a fonte Caderno-de-uma-página) guarda o corpo em source_items → já passa por sourceAccess.
-// (O /writing, tabela note_pages, é OUTRO recurso — nem é fonte, não entra aqui.)
-// FORA por decisão de produto: `rhythm` e `picker` são singletons PESSOAIS tecidos no Hoje (o ritmo
-// é o esqueleto do dia; o picker é o pool do Agora) — compartilhá-los poria dois ritmos/pools no Hoje.
+// `note` (the single-page Notebook source) keeps its body in source_items → already goes through sourceAccess.
+// (/writing, table note_pages, is ANOTHER resource: not even a source, not part of this.) OUT by product decision:
+// `rhythm` and `picker` are PERSONAL singletons woven into Today (the rhythm is the skeleton of the day; the picker
+// is the NOW pool), and sharing them would put two rhythms/pools on Today.
 
 export interface Source {
   archived_at?: string | null;
   id: string;
   user_id: string;
   type: SourceType;
-  title: string; // dado do usuário — nunca i18n
+  title: string; // user data, never i18n
   icon: string | null;
   color: string | null;
   config: SourceConfig;
   position: number;
   hidden: boolean;
   category_ids: string[]; // via source_categories (M:N)
-  /** A Rotina a que a fonte pertence (perfis de rotina). null = "Rotina 1" implícita (a base). */
+  /** The Routine the source belongs to (routine profiles). null = implicit "Routine 1" (the base). */
   scenario_id: string | null;
-  /** presente só quando a fonte tem compartilhamento: 'owner' = minha e compartilhada;
-   *  'member' = de outra conta, sou convidado (category_ids vem vazio pra mim). */
+  /**
+   * present only when the source has sharing: 'owner' = mine and shared; 'member' = from another account, I am a
+   * guest (category_ids comes empty for me).
+   */
   shared_role?: "owner" | "member";
-  /** quem compartilhou comigo (display_name, nunca e-mail) — só em shared_role='member'. */
+  /** who shared with me (display_name, never email), only with shared_role='member'. */
   owner_name?: string | null;
-  /** preferência MINHA (0013): true = esta fonte NÃO espelha no meu Hoje. Ausente = espelha. */
+  /** MY preference (0013): true = this source does NOT mirror on my Today. Absent = mirrors. */
   hide_today?: boolean;
 }
 
-/** Membro de uma fonte compartilhada (rota GET /sources/:id/members). */
+/** Member of a shared source (route GET /sources/:id/members). */
 export interface SourceMember {
   user_id: string;
-  name: string | null; // display_name — NUNCA e-mail (privacidade entre membros)
+  name: string | null; // display_name, NEVER email (privacy between members)
   role: "owner" | "editor";
   me: boolean;
 }
@@ -198,20 +220,22 @@ export interface SourceMember {
 export interface SourceItem {
   id: string;
   source_id: string;
-  user_id: string; // o DONO da fonte (denormalizado p/ escopo/limites)
+  user_id: string; // the source OWNER (denormalized for scope/limits)
   kind: string | null;
-  title: string; // dado do usuário — nunca i18n
+  title: string; // user data, never i18n
   payload: Record<string, unknown>;
   position: number;
   hidden: boolean;
-  /** quem criou o item; null = o dono. Numa fonte compartilhada, um item feito por membro
-   *  grava o id do membro aqui (autoria) — user_id continua o dono. */
+  /**
+   * who created the item; null = the owner. In a shared source, an item made by a member stores the member's id
+   * here (authorship); user_id remains the owner.
+   */
   created_by?: string | null;
-  /** Responsável opcional numa fonte compartilhada. Ausência não implica o dono. */
+  /** Optional assignee in a shared source. Absence does not imply the owner. */
   assignee_id?: string | null;
 }
 
-/** Sugestão do beta-tester (migrations/0006). `text` é DADO do usuário — verbatim, nunca i18n. */
+/** Beta tester suggestion (migrations/0006). `text` is user DATA: verbatim, never i18n. */
 export interface Suggestion {
   id: string;
   user_id: string;
@@ -219,7 +243,7 @@ export interface Suggestion {
   created_at: string;
 }
 
-/** Uma fatia riscável que o Today/NOW renderizam. A chave é a verdade; não há "done" local. */
+/** A crossable slice that Today/NOW render. The key is the truth; there is no local "done". */
 export interface CompletionItem {
   source_key: string; // shared/keys.ts
   source_id: string;
@@ -227,38 +251,40 @@ export interface CompletionItem {
   done: boolean;
 }
 
-/** Evento mestre da agenda (linha em agenda_events). Recorrência mora em recurrence (JSON). */
+/** Master calendar event (row in agenda_events). Recurrence lives in recurrence (JSON). */
 export interface AgendaEvent {
   id: string;
   user_id: string;
   source_id: string;
   series_id: string;
-  title: string; // dado do usuário — verbatim
-  location: string | null; // dado do usuário — verbatim, cifrado no servidor quando disponível
-  task_source_id: string | null; // lista de tarefas ligada ao evento; estrutural, nunca conclusão paralela
+  title: string; // user data, verbatim
+  location: string | null; // user data, verbatim, encrypted on the server when available
+  task_source_id: string | null; // task list linked to the event; structural, never a parallel completion
   event_kind?: "event" | "birthday";
   birth_year?: number | null;
   assignee_id?: string | null;
-  date: string; // 'YYYY-MM-DD' (início da série / data única)
+  date: string; // 'YYYY-MM-DD' (series start / single date)
   start_time: string | null; // 'HH:MM'
   end_time: string | null;
-  /** Ausente = tempo de parede legado. Presente = hora ancorada neste fuso IANA. */
+  /** Absent = legacy wall time. Present = time anchored in this IANA time zone. */
   time_zone?: string | null;
   all_day: boolean;
   tone: string | null;
   recurrence: Record<string, unknown> | null;
-  /** Lembrete por e-mail: antecedência em dias (0 = no dia). null = sem lembrete, o normal.
-   *  UM por evento, de propósito — ver shared/reminder.ts. */
+  /**
+   * Email reminder: lead time in days (0 = on the day). null = no reminder, the normal case. ONE per event, on
+   * purpose: see shared/reminder.ts.
+   */
   remind_days: 0 | 1 | 2 | null;
 }
 
-/** Uma ocorrência expandida em memória (CONTRACTS §7) — o que o calendário/Today renderizam. */
+/** An occurrence expanded in memory (CONTRACTS §7): what calendar/Today render. */
 export interface AgendaOccurrence {
   event_id: string;
   series_id: string;
   source_id: string;
   date: string; // 'YYYY-MM-DD'
-  /** Dia que a regra gerou, quando a ocorrência foi movida para `date`. A exceção mora nele. */
+  /** Day the rule generated, when the occurrence was moved to `date`. The exception lives on it. */
   original_date?: string;
   title: string;
   location: string | null;
@@ -269,15 +295,15 @@ export interface AgendaOccurrence {
   start_time: string | null;
   end_time: string | null;
   time_zone: string | null;
-  /** Projeção no fuso de quem lê; chaves e edição continuam nos campos originais. */
+  /** Projection in the reader's time zone; keys and editing remain on the original fields. */
   viewer_date?: string;
   viewer_start_time?: string | null;
   viewer_end_time?: string | null;
   all_day: boolean;
   tone: string | null;
-  modified: boolean; // true se uma exceção 'modify' incide neste dia
-  source_key: string; // chave de conclusão da ocorrência
-  recurrence: Record<string, unknown> | null; // regra do mestre (p/ o dialog editar a série)
-  /** lembrete do MESTRE (p/ o dialog): é propriedade da série, igual à recorrência. */
+  modified: boolean; // true if a 'modify' exception applies to this day
+  source_key: string; // completion key of the occurrence
+  recurrence: Record<string, unknown> | null; // master rule (for the dialog to edit the series)
+  /** MASTER reminder (for the dialog): it is a property of the series, like recurrence. */
   remind_days: 0 | 1 | 2 | null;
 }

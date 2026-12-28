@@ -1,4 +1,4 @@
-/* MasonryGrid: estilos próprios; independentes da tela Hoje. */
+/* MasonryGrid: its own styles; independent of the Today screen. */
 .eut-masonry-item {
   min-width: 0;
 }
@@ -17,15 +17,15 @@
     transform var(--dur-fast) var(--ease-soft),
     box-shadow var(--dur-fast) var(--ease-soft);
 }
-/* Os cards são linhas de marcar: no toque, marcar e desmarcar em seguida (toque duplo) ou um toque
-   demorado abriam seleção de texto ou o menu do sistema. */
+/* The cards are checklist rows: on touch, checking and unchecking right away (double tap) or a long press opened
+   text selection or the system menu. */
 @media (hover: none) {
   .eut-masonry-item {
     -webkit-touch-callout: none;
     -webkit-user-select: none;
     user-select: none;
   }
-  /* No Safari, campo dentro de ancestral sem seleção não aceita digitação. */
+  /* In Safari, a field inside an ancestor without selection does not accept typing. */
   .eut-masonry-item :is(input, textarea, [contenteditable="true"]) {
     -webkit-user-select: text;
     user-select: text;

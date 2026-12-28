@@ -1,20 +1,19 @@
 import "./MasonryGrid.css";
-// src/components/MasonryGrid.tsx — grade que EMPACOTA por coluna (masonry): cada card começa
-// logo abaixo do anterior da SUA coluna, sem esperar a linha do vizinho mais alto (pedido do
-// 2026-07-02: "esses gaps deixam tudo desorganizado; temos que aproveitar o espaço").
+// src/components/MasonryGrid.tsx: grid that PACKS by column (masonry): each card starts right below the previous
+// one in ITS column, without waiting for the row of a taller neighbor (2026-07-02: the gaps left everything
+// disorganized; use the space).
 //
-// Técnica: grid com linhas finas (4px, row-gap 0) + cada item recebe grid-row span calculado
-// da altura real do conteúdo (+ um respiro igual ao column-gap). A ordem do DOM continua
-// mandando (prioridade lê da esquerda pra direita no topo). ResizeObserver re-espaça quando
-// o conteúdo muda (marcar, quick-add, fonte carregando); MutationObserver cobre cards que
-// nascem depois (ex.: agenda esperando o fetch). Filho que renderiza null não ocupa célula
-// (wrapper :empty é display:none no CSS).
+// Technique: grid with thin rows (4px, row-gap 0) + each item gets a grid-row span computed from the real content
+// height (+ a breathing space equal to the column-gap). DOM order still rules (priority reads left to right at the
+// top). ResizeObserver re-spaces when content changes (checking, quick-add, source loading); MutationObserver
+// covers cards born later (e.g. calendar waiting for the fetch). A child that renders null takes no cell (the
+// :empty wrapper is display:none in CSS).
 //
-// Arrastar usa pointer events, não o drag-and-drop do HTML: no toque o `drop` nativo muitas vezes
-// nem dispara e o card voltava pro lugar. Mouse e toque arrastam só pela alça ([data-drag-handle]).
-// "Segurar o card em qualquer ponto" foi tentado e saiu: o dedo parado ao rolar virava arraste, a
-// página travava e descia sozinha, e o toque demorado não marcava. No toque, a alça também pede um
-// instante segurada (HOLD): encostar nela de passagem, rolando, movia o card sem querer.
+// Dragging uses pointer events, not HTML drag-and-drop: on touch the native `drop` often does not even fire and the
+// card went back to its place. Mouse and touch drag only by the handle ([data-drag-handle]). "Hold the card
+// anywhere" was tried and removed: a finger resting while scrolling became a drag, the page froze and scrolled down
+// by itself, and a long press did not check. On touch, the handle also requires a brief hold (HOLD): brushing it
+// while scrolling moved the card by accident.
 
 import {
   Children,
@@ -27,11 +26,11 @@ import {
   type ReactNode,
 } from "react";
 
-const ROW = 4; // px — passo da quantização (jitter máximo entre cards da mesma coluna)
-const SLOP = 4; // px — na alça, começa a arrastar ao se mover
-const HOLD = 260; // ms — no toque, quanto segurar a alça antes de o card soltar do lugar
-const TOUCH_SLOP = 8; // px — mexer mais que isso antes do HOLD é rolagem, não arraste
-const EDGE = 64; // px — perto da borda da tela, a página rola sozinha durante o arraste
+const ROW = 4; // px: quantization step (maximum jitter between cards in the same column)
+const SLOP = 4; // px: on the handle, movement starts the drag
+const HOLD = 260; // ms: on touch, how long to hold the handle before the card lifts
+const TOUCH_SLOP = 8; // px: moving more than this before HOLD is scrolling, not dragging
+const EDGE = 64; // px: near the screen edge, the page scrolls by itself during the drag
 
 export function reorderMasonryIds(ids: readonly string[], sourceId: string, targetId: string): string[] {
   const from = ids.indexOf(sourceId);
@@ -158,7 +157,7 @@ export function MasonryGrid({
     }
   }, [visualOrder]);
 
-  // O card arrastado mudou de célula na prévia: reposiciona sob o dedo antes de pintar.
+  // The dragged card changed cell in the preview: reposition it under the finger before painting.
   useLayoutEffect(() => {
     if (gesture.current?.active) follow(gesture.current);
   }, [visualOrder]);
@@ -168,7 +167,7 @@ export function MasonryGrid({
     if (!grid) return;
 
     const relayout = () => {
-      const gap = parseFloat(getComputedStyle(grid).columnGap) || 16; // respiro vertical = gap horizontal
+      const gap = parseFloat(getComputedStyle(grid).columnGap) || 16; // vertical spacing = horizontal gap
       for (const item of Array.from(grid.children) as HTMLElement[]) {
         const card = item.firstElementChild as HTMLElement | null;
         if (!card) continue;
@@ -281,15 +280,15 @@ export function MasonryGrid({
         easing: "cubic-bezier(.2,.8,.2,1)",
       });
     }
-    // Segurar e soltar não pode virar um toque: o clique que o navegador manda em seguida
-    // marcaria a linha embaixo do dedo.
+    // Holding and releasing must not become a tap: the click the browser sends next would check the row under the
+    // finger.
     const swallow = (event: MouseEvent) => {
       event.stopPropagation();
       event.preventDefault();
     };
     window.addEventListener("click", swallow, { capture: true, once: true });
     window.setTimeout(() => window.removeEventListener("click", swallow, { capture: true }), 400);
-    // A prévia já mostra onde o card vai ficar; soltar grava exatamente essa posição.
+    // The preview already shows where the card will land; releasing saves exactly that position.
     const targetId = idsRef.current[visualRef.current.indexOf(sourceId)];
     if (commit && onReorder && targetId && targetId !== sourceId && canReorder?.(sourceId, targetId) !== false) {
       onReorder(sourceId, targetId);
@@ -349,8 +348,8 @@ export function MasonryGrid({
     const cancel = (e: PointerEvent) => {
       if (e.pointerId === g.pointerId) finish(g, false);
     };
-    // Com o card preso ao dedo, o gesto é arraste e não rolagem. Precisa ser um listener não
-    // passivo registrado ANTES do movimento: é o que impede o navegador de rolar e cancelar o toque.
+    // With the card stuck to the finger, the gesture is a drag and not a scroll. It must be a non-passive listener
+    // registered BEFORE the movement: that is what prevents the browser from scrolling and cancelling the touch.
     const holdScroll = (e: TouchEvent) => {
       if (g.active) e.preventDefault();
     };

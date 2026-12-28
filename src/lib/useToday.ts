@@ -1,13 +1,13 @@
-// src/lib/useToday.ts — "hoje" REATIVO. O bug: cada tela fazia `new Date()` na render, e o React
-// não re-renderiza quando o relógio de parede avança — então, com a aba aberta, ao virar o dia o
-// conteúdo continuava no dia anterior. Estes hooks re-renderizam na virada do dia (e ao voltar o foco).
+// src/lib/useToday.ts: REACTIVE "today". The bug: each screen did `new Date()` during render, and React does not
+// re-render when the wall clock advances, so with the tab open, when the day rolled over the content stayed on the
+// previous day. These hooks re-render at day rollover (and on regaining focus).
 
 import { useEffect, useMemo, useState } from "react";
 import { isoDay, dateFromIso } from "./dates";
 import { isValidTimeZone } from "@shared/region";
 import { useAccountTimeZone } from "./accountTimeZone";
 
-/** Re-renderiza quando a aba volta ao foco/visibilidade e a cada `intervalMs`. */
+/** Re-renders when the tab regains focus/visibility and every `intervalMs`. */
 function useHeartbeat(intervalMs: number): number {
   const [beat, setBeat] = useState(0);
   useEffect(() => {
@@ -27,13 +27,13 @@ function useHeartbeat(intervalMs: number): number {
   return beat;
 }
 
-/** Data/hora atual, atualizada ~a cada minuto e ao voltar o foco. Para relógio/momento ao vivo. */
+/** Current date/time, updated ~every minute and on regaining focus. For a live clock/part of day. */
 export function useNow(): Date {
   useHeartbeat(60_000);
   return new Date();
 }
 
-/** Data de HOJE (meia-noite local). Só muda de identidade quando o DIA vira — re-render mínimo. */
+/** TODAY's date (local midnight). Only changes identity when the DAY changes: minimal re-render. */
 export function isoDayInTimeZone(date: Date, timeZone?: string | null): string {
   if (!timeZone || !isValidTimeZone(timeZone)) return isoDay(date);
   try {
@@ -48,13 +48,15 @@ export function isoDayInTimeZone(date: Date, timeZone?: string | null): string {
     const day = parts.find((part) => part.type === "day")?.value;
     if (year && month && day) return `${year}-${month}-${day}`;
   } catch {
-    /* uma preferência inválida nunca impede o Hoje de abrir */
+    /* an invalid preference never stops Today from opening */
   }
   return isoDay(date);
 }
 
-/** Hora de parede da conta para saudações/momentos. A data e a hora precisam usar o mesmo
- * fuso: misturar `useToday()` com `Date#getHours()` recoloca o bug nas bordas do dia. */
+/**
+ * Account wall-clock time for greetings/parts of day. Date and time must use the same time zone: mixing
+ * `useToday()` with `Date#getHours()` reintroduces the bug at the day's edges.
+ */
 export function hourInTimeZone(date: Date, timeZone?: string | null): number {
   if (!timeZone || !isValidTimeZone(timeZone)) return date.getHours();
   try {
@@ -72,7 +74,7 @@ export function hourInTimeZone(date: Date, timeZone?: string | null): number {
   }
 }
 
-/** "Hoje" no fuso da conta (Ajustes), o mesmo do Worker e do Assistente. */
+/** "Today" in the account time zone (Settings), the same as the Worker and the Assistant. */
 export function useToday(): Date {
   const timeZone = useAccountTimeZone();
   const [iso, setIso] = useState(() => isoDayInTimeZone(new Date(), timeZone));

@@ -17,9 +17,9 @@ export interface GoogleIdentity {
 }
 
 /**
- * Audiences aceitas: o client web (GOOGLE_CLIENT_ID, também o `serverClientId` do Android, então o
- * token do app Android vem com ele) mais os clients extras de GOOGLE_CLIENT_IDS, separados por
- * vírgula (ex.: o client iOS). Sem GOOGLE_CLIENT_IDS, vale só o client web, como antes.
+ * Accepted audiences: the web client (GOOGLE_CLIENT_ID, also the Android `serverClientId`, so the Android app token
+ * comes with it) plus the extra clients in GOOGLE_CLIENT_IDS, comma-separated (e.g. the iOS client). Without
+ * GOOGLE_CLIENT_IDS, only the web client applies, as before.
  */
 export function googleAudiences(env: Pick<Env, "GOOGLE_CLIENT_ID" | "GOOGLE_CLIENT_IDS">): string[] {
   const extra = (env.GOOGLE_CLIENT_IDS ?? "")
@@ -29,7 +29,7 @@ export function googleAudiences(env: Pick<Env, "GOOGLE_CLIENT_ID" | "GOOGLE_CLIE
   return [...new Set([env.GOOGLE_CLIENT_ID?.trim() ?? "", ...extra].filter(Boolean))];
 }
 
-/** Valida o ID token no servidor. `sub`, e nunca e-mail, é a identidade estável do Google. */
+/** Validates the ID token on the server. `sub`, never the email, is the stable Google identity. */
 export async function verifyGoogleCredential(env: Env, credential: string): Promise<GoogleIdentity | null> {
   const audiences = googleAudiences(env);
   if (audiences.length === 0) return null;

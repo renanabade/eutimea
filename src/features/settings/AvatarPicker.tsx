@@ -1,4 +1,4 @@
-// src/features/settings/AvatarPicker.tsx — escolha de avatar predefinido em Ajustes → Conta.
+// src/features/settings/AvatarPicker.tsx: preset avatar choice in Settings → Account.
 import { useRef, useState } from "react";
 import { useIsMutating } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";

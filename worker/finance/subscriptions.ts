@@ -1,4 +1,4 @@
-// Assinaturas, incluindo vínculos legados opcionais.
+// Subscriptions, including optional legacy links.
 import { FinanceError, requireFinance, type FinanceContext } from "./access";
 import type { Env } from "../env";
 import { LIMITS } from "../../shared/limits";
@@ -153,7 +153,7 @@ export async function createSubscription(ctx: FinanceContext, body: CreateSubscr
         body.account_id ?? null,
         body.category ?? null,
       );
-  // As colunas nascem NULL; só fim e total enviados na criação precisam da escrita extra.
+  // The columns are born NULL; only an end and total sent on creation need the extra write.
   const fim = body.ends_on
     ? [
         ctx.env.DB.prepare("UPDATE finance_subscriptions SET ends_on = ?1 WHERE id = ?2 AND user_id = ?3").bind(
@@ -194,9 +194,9 @@ export async function updateSubscription(
     .first<SubRow>();
   if (!atual) throw new FinanceError("not_found");
 
-  // book_id:null resolve o padrão, como na criação; omissão preserva até NULL legado.
-  // Persistir NULL explícito seria instável: overview adotaria a assinatura na leitura seguinte.
-  // Mudar o livro nunca troca nem remove a conta implicitamente (account_id:null a desliga).
+  // book_id:null resolves to the default, as on creation; omitting it preserves even a legacy NULL. Persisting an
+  // explicit NULL would be unstable: the overview would adopt the subscription on the next read. Changing the book
+  // never implicitly swaps or removes the account (account_id:null unlinks it).
   let bookId = atual.book_id;
   if (body.book_id !== undefined) {
     const livro = await livroDe(ctx, body.book_id ?? undefined);
@@ -210,7 +210,7 @@ export async function updateSubscription(
     throw new FinanceError("account_not_found");
   }
   if (bookId !== atual.book_id) {
-    // Não recortar por mês/data: qualquer lançamento ligado conserva seu livro original.
+    // Do not cut by month/date: any linked entry keeps its original book.
     const historicoIncompativel = await ctx.env.DB.prepare(
       "SELECT 1 FROM finance_transactions WHERE subscription_id = ?1 AND user_id = ?2 AND book_id IS NOT ?3 LIMIT 1",
     )
@@ -223,8 +223,8 @@ export async function updateSubscription(
   const vals: unknown[] = [];
   let n = 1;
 
-  // Texto: os três se re-cifram JUNTOS quando qualquer um muda — gravar um campo novo e deixar
-  // `enc` mentindo sobre os outros é como o dado corrompe em silêncio (mesmo pacto de categories).
+  // Text: the three are re-encrypted TOGETHER when any one changes. Writing one new field and leaving `enc` lying
+  // about the others is how data gets silently corrupted (same pact as categories).
   const mudouTexto = body.name !== undefined || body.card_label !== undefined || body.note !== undefined;
   if (mudouTexto) {
     const antes = await abrir(ctx.env.DB, ctx.env, T_SUB, atual);

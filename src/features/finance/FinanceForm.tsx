@@ -21,7 +21,7 @@ export function Modal({
   acoes: React.ReactNode;
 }) {
   const ref = useModalA11y<HTMLDivElement>(onClose);
-  // Fora do stacking context da página, como Sheet: o modal cobre também a navegação.
+  // Outside the page stacking context, like Sheet: the modal also covers the navigation.
   return createPortal(
     <div
       className={`${styles.page} ${styles.modalBack}`}
@@ -61,8 +61,10 @@ export function Campo({ rotulo, cheio, children }: { rotulo: string; cheio?: boo
   );
 }
 
-/** Campo de valor: a pessoa digita como fala ("10" = 10,00). Com texto, mostra por que não dá
- *  para salvar (negativo, zero, texto, acima do teto); o formulário bloqueia o Salvar pelo mesmo erro. */
+/**
+ * Amount field: the person types as they speak ("10" = 10,00). With text, shows why it cannot be saved (negative,
+ * zero, text, above the ceiling); the form blocks Save for the same error.
+ */
 export function CampoValor({
   moeda,
   valor,

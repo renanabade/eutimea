@@ -1,5 +1,5 @@
-// tests/calendarSubscriptions.test.ts — calendário assinado por link iCal (#75): o crivo contra
-// SSRF, o espelho do feed, somente leitura de verdade, os tetos 3/20/2000 e o link como segredo.
+// tests/calendarSubscriptions.test.ts: calendar subscribed by iCal link (#75): the SSRF filter, the feed mirror,
+// truly read-only, the 3/20/2000 ceilings and the link as a secret.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { randomBytes } from "node:crypto";
 import { makeHarness, type Harness } from "./helpers/worker";
@@ -59,7 +59,7 @@ const BASE = feed([
 ]);
 
 type Served = { status?: number; body?: string; headers?: Record<string, string> };
-/** O feed responde pelo que `serve` disser agora; o DNS é sempre simulado. */
+/** The feed answers with whatever `serve` says now; DNS is always simulated. */
 function stubFeed(serve: () => Served) {
   const calls: Array<{ url: string; headers: Headers }> = [];
   vi.stubGlobal(
@@ -107,7 +107,7 @@ const due = (sourceId: string) =>
     .bind(sourceId)
     .run();
 
-describe("crivo do link (SSRF)", () => {
+describe("link filter (SSRF)", () => {
   it.each([
     "https://localhost/a.ics",
     "https://127.0.0.1/a.ics",
@@ -125,18 +125,18 @@ describe("crivo do link (SSRF)", () => {
     "https://x.workers.dev/a.ics",
     "https://intranet.internal/a.ics",
     "https://printer.local/a.ics",
-  ])("recusa %s", (url) => {
+  ])("rejects %s", (url) => {
     expect(normalizeCalendarLink(url)).toEqual({ ok: false, error: "unsupported_host" });
   });
 
   it.each(["file:///etc/passwd", "ftp://cal.example.com/a.ics", "javascript:alert(1)"])(
-    "recusa o esquema de %s",
+    "rejects the scheme of %s",
     (url) => {
       expect(normalizeCalendarLink(url)).toEqual({ ok: false, error: "unsupported_scheme" });
     },
   );
 
-  it("aceita Google, Outlook e iCloud, sempre em https", () => {
+  it("accepts Google, Outlook and iCloud, always over https", () => {
     expect(normalizeCalendarLink("webcal://p52-caldav.icloud.com/published/2/X")).toEqual({
       ok: true,
       url: "https://p52-caldav.icloud.com/published/2/X",
@@ -160,11 +160,11 @@ describe("crivo do link (SSRF)", () => {
     ["0.0.0.0", true],
     ["8.8.8.8", false],
     ["2606:4700::1111", false],
-  ])("endereço resolvido %s bloqueado = %s", (address, blocked) => {
+  ])("resolved address %s blocked = %s", (address, blocked) => {
     expect(addressBlocked(address as string)).toBe(blocked);
   });
 
-  it("host público que resolve para IP interno, ou redirect para ele, não vira busca", async () => {
+  it("a public host that resolves to an internal IP, or a redirect to one, does not become a fetch", async () => {
     const user = await setup();
     const calls = stubFeed(() => ({ status: 302, headers: { location: "https://cal.privado.example.com/x.ics" } }));
     expect((await subscribe(user.token, "https://cal.privado.example.com/a.ics")).json.error).toBe(
@@ -177,8 +177,8 @@ describe("crivo do link (SSRF)", () => {
   });
 });
 
-describe("assinatura por link", () => {
-  it("cria um calendário somente leitura que espelha o feed, sem lembretes", async () => {
+describe("subscription by link", () => {
+  it("creates a read-only calendar that mirrors the feed, without reminders", async () => {
     const user = await setup();
     stubFeed(() => ({ headers: { etag: '"v1"' } }));
     const created = await subscribe(user.token);
@@ -187,7 +187,7 @@ describe("assinatura por link", () => {
     const sourceId = created.json.source_id as string;
 
     const events = await eventsOf(sourceId);
-    expect(events).toHaveLength(2); // aula semanal + feriado; o cancelado e o UID repetido não entram
+    expect(events).toHaveLength(2); // weekly class + holiday; the cancelled and the repeated UID do not enter
     expect(events.find((e) => e.all_day === 1)).toMatchObject({ date: "2026-11-15", time_zone: null });
     expect(events.find((e) => e.recurrence_json)).toMatchObject({
       date: "2026-11-02",
@@ -214,7 +214,7 @@ describe("assinatura por link", () => {
     expect(list.json.subscriptions[0].url_label).toBe("calendar.example.com/….ics");
   });
 
-  it("recusa criar, editar, apagar e mudar ocorrência de evento assinado", async () => {
+  it("refuses to create, edit, delete and change occurrences of a subscribed event", async () => {
     const user = await setup();
     stubFeed(() => ({}));
     const sourceId = (await subscribe(user.token)).json.source_id as string;
@@ -250,7 +250,7 @@ describe("assinatura por link", () => {
     expect(await eventsOf(sourceId)).toHaveLength(2);
   });
 
-  it("2ª busca sem mudança não regrava; mudança e remoção na origem aparecem; erro mantém os eventos", async () => {
+  it("a 2nd fetch without change does not rewrite; change and removal at the source show up; an error keeps the events", async () => {
     const user = await setup();
     let served: Served = { headers: { etag: '"v1"' } };
     const calls = stubFeed(() => served);
@@ -301,7 +301,7 @@ describe("assinatura por link", () => {
     expect(calls.at(-1)!.url).toBe(`https://calendar.example.com${SECRET_PATH}`);
   });
 
-  it("a busca do cron manda o pedido condicional", async () => {
+  it("the cron fetch sends a conditional request", async () => {
     const user = await setup();
     const calls = stubFeed(() => ({ headers: { etag: '"v7"', "last-modified": "Sat, 31 Oct 2026 10:00:00 GMT" } }));
     const sourceId = (await subscribe(user.token)).json.source_id as string;
@@ -311,7 +311,7 @@ describe("assinatura por link", () => {
     expect(calls.at(-1)!.headers.get("if-none-match")).toBe('"v7"');
   });
 
-  it("remover a assinatura apaga calendário, eventos e o link cifrado", async () => {
+  it("removing the subscription deletes the calendar, events and the encrypted link", async () => {
     const user = await setup();
     stubFeed(() => ({}));
     const sourceId = (await subscribe(user.token)).json.source_id as string;
@@ -322,7 +322,7 @@ describe("assinatura por link", () => {
     ).toBeNull();
   });
 
-  it("o link nunca aparece em log, nem quando a busca falha", async () => {
+  it("the link never appears in logs, not even when the fetch fails", async () => {
     const user = await setup();
     const logged: string[] = [];
     for (const level of ["log", "info", "warn", "error", "debug"] as const) {
@@ -346,7 +346,7 @@ describe("assinatura por link", () => {
 });
 
 describe("limites", () => {
-  it("Free assina 3 sem aviso e a 4ª recebe 402; premium vai a 20 e a 21ª é recusada", async () => {
+  it("Free subscribes to 3 without notice and the 4th gets 402; premium goes to 20 and the 21st is refused", async () => {
     const user = await setup();
     stubFeed(() => ({}));
     for (let i = 0; i < 3; i++) expect((await subscribe(user.token)).status).toBe(201);
@@ -363,7 +363,7 @@ describe("limites", () => {
     expect(over.json).toEqual({ error: "limit_reached", limit: 20 });
   });
 
-  it("assinatura grava até 2000 eventos, marca o corte e não ocupa os eventos próprios", async () => {
+  it("a subscription stores up to 2000 events, marks the cut and does not take up the person's own events", async () => {
     const user = await setup();
     const many = feed(
       Array.from({ length: 2001 }, (_, i) =>
@@ -391,5 +391,5 @@ describe("limites", () => {
         })
       ).status,
     ).toBe(201);
-  }, 120_000); // 2000 linhas: no D1 real a gravação passa dos 20 s padrão
+  }, 120_000); // 2000 rows: on real D1 the write exceeds the default 20 s
 });

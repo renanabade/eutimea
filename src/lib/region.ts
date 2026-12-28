@@ -1,5 +1,5 @@
-// Defaults sugeridos pelo aparelho no primeiro cadastro.
-// Região só é usada quando o navegador a informa explicitamente; não usamos geolocalização.
+// Defaults suggested by the device on first sign-up. Region is only used when the browser states it explicitly; we
+// do not use geolocation.
 
 export type DeviceTemporalPreferences = {
   region?: string;
@@ -19,8 +19,8 @@ function regionFromLocale(locale: string | null | undefined): string | undefined
 
 export function detectBrowserRegion(): string | undefined {
   if (typeof navigator === "undefined") return undefined;
-  // Usa somente a língua principal. Cair para uma segunda preferência (por exemplo, en-US
-  // depois de um pt sem região) inventaria uma região para a conta.
+  // Uses only the primary language. Falling back to a second preference (for example, en-US after a pt with no
+  // region) would invent a region for the account.
   return regionFromLocale(navigator.language);
 }
 
@@ -32,7 +32,7 @@ export function detectBrowserTimeZone(): string | undefined {
   }
 }
 
-/** Mantém o idioma escolhido na app, mas aplica as convenções territoriais do aparelho. */
+/** Keeps the language chosen in the app, but applies the device's territorial conventions. */
 export function localeForDevice(language: string, deviceLocale?: string | null): string {
   const base = language || "en";
   const region = regionFromLocale(deviceLocale ?? (typeof navigator !== "undefined" ? navigator.language : undefined));
@@ -44,7 +44,7 @@ export function localeForDevice(language: string, deviceLocale?: string | null):
   }
 }
 
-/** Região, relógio e data vêm do dispositivo; não há override salvo por conta. */
+/** Region, clock and date come from the device; there is no override saved per account. */
 export function deviceTemporalPreferences(deviceLocale?: string | null): DeviceTemporalPreferences {
   return {
     region: regionFromLocale(deviceLocale ?? (typeof navigator !== "undefined" ? navigator.language : undefined)),
@@ -53,7 +53,7 @@ export function deviceTemporalPreferences(deviceLocale?: string | null): DeviceT
   };
 }
 
-/** Payload mínimo para manter o último aparelho conhecido disponível ao cron. */
+/** Minimal payload to keep the last known device available to the cron. */
 export function deviceContextForSync(
   deviceLocale?: string | null,
   timeZone?: string | null,

@@ -18,8 +18,8 @@ const recurringIcs = [
   "END:VCALENDAR",
 ].join("\r\n");
 
-describe("ICS — parser e serializador", () => {
-  it("preserva recorrência semanal e exclusões sem materializar ocorrências", () => {
+describe("ICS: parser and serializer", () => {
+  it("preserves weekly recurrence and exclusions without materializing occurrences", () => {
     const parsed = parseIcs(recurringIcs, "America/Sao_Paulo");
     expect(parsed.name).toBe("Agenda antiga");
     expect(parsed.events).toHaveLength(1);
@@ -35,7 +35,7 @@ describe("ICS — parser e serializador", () => {
     });
   });
 
-  it("exporta um calendário válido e volta a ler os dados essenciais", () => {
+  it("exports a valid calendar and reads the essential data back", () => {
     const text = serializeIcs(
       [
         {
@@ -62,7 +62,7 @@ describe("ICS — parser e serializador", () => {
     });
   });
 
-  it("marca como não suportado o que perderia informação", () => {
+  it("marks as unsupported whatever would lose information", () => {
     const text = recurringIcs.replace(
       "RRULE:FREQ=WEEKLY;BYDAY=MO,WE;COUNT=8",
       "RRULE:FREQ=MONTHLY;BYSETPOS=-1;BYDAY=MO,FR",
@@ -70,11 +70,10 @@ describe("ICS — parser e serializador", () => {
     expect(parseIcs(text).events[0].issues).toContain("unsupported_recurrence");
   });
 
-  // ---------------------------------------------------------------------------
-  // O fuso no export. Antes daqui o eutimea exportava TODO evento como hora flutuante: o tipo
-  // `IcsExportEvent` nem carregava o fuso. Quem abrisse o arquivo do outro lado do mundo via o
-  // compromisso em outra hora, sem nenhum aviso.
-  // ---------------------------------------------------------------------------
+  // --- Time zone in the export ---
+  // Before this, eutimea exported EVERY event as floating time: the `IcsExportEvent` type did not even carry the
+  // time zone. Whoever opened the file on the other side of the world saw the appointment at a different hour, with
+  // no warning.
   const zonedEvent = {
     uid: "zonado@example.com",
     title: "Reunião",
@@ -87,26 +86,26 @@ describe("ICS — parser e serializador", () => {
     time_zone: "America/Sao_Paulo",
   };
 
-  it("evento com fuso sai com TZID e carrega o VTIMEZONE que a RFC §3.2.19 exige", () => {
+  it("an event with a time zone goes out with TZID and carries the VTIMEZONE that RFC §3.2.19 requires", () => {
     const text = serializeIcs([zonedEvent], "Minha agenda", new Date("2026-08-01T12:00:00Z"));
     expect(text).toContain("DTSTART;TZID=America/Sao_Paulo:20260820T140000");
     expect(text).toContain("DTEND;TZID=America/Sao_Paulo:20260820T150000");
-    // TZID sem VTIMEZONE seria PIOR que hora flutuante: cliente estrito cai em UTC calado
+    // TZID without VTIMEZONE would be WORSE than floating time: a strict client silently falls back to UTC
     expect(text).toContain("BEGIN:VTIMEZONE");
     expect(text).toContain("TZID:America/Sao_Paulo");
     expect(text).toContain("END:VTIMEZONE");
-    // o bloco vem antes do evento que o referencia
+    // the block comes before the event that references it
     expect(text.indexOf("BEGIN:VTIMEZONE")).toBeLessThan(text.indexOf("BEGIN:VEVENT"));
   });
 
-  it("evento legado SEM fuso continua flutuante — o §7 proíbe inventar um agora", () => {
+  it("a legacy event WITHOUT a time zone stays floating, since §7 forbids inventing one now", () => {
     const text = serializeIcs([{ ...zonedEvent, time_zone: null }], "Minha agenda", new Date("2026-08-01T12:00:00Z"));
     expect(text).toContain("DTSTART:20260820T140000");
     expect(text).not.toContain("TZID");
     expect(text).not.toContain("BEGIN:VTIMEZONE");
   });
 
-  it("dia inteiro nunca leva fuso, mesmo se a linha tiver um salvo", () => {
+  it("all-day never carries a time zone, even if the row has one saved", () => {
     const text = serializeIcs(
       [{ ...zonedEvent, all_day: true, start_time: null, end_time: null }],
       "Minha agenda",
@@ -117,9 +116,9 @@ describe("ICS — parser e serializador", () => {
     expect(text).not.toContain("BEGIN:VTIMEZONE");
   });
 
-  it("EXDATE e RECURRENCE-ID levam o MESMO TZID do DTSTART", () => {
-    // se as formas divergem, o cliente não casa a exclusão com a ocorrência expandida e sobra
-    // uma ocorrência fantasma que ninguém consegue apagar
+  it("EXDATE and RECURRENCE-ID carry the SAME TZID as DTSTART", () => {
+    // if the forms diverge, the client does not match the exclusion to the expanded occurrence and a ghost
+    // occurrence is left that nobody can delete
     const text = serializeIcs(
       [
         {
@@ -145,7 +144,7 @@ describe("ICS — parser e serializador", () => {
     expect(text).toContain("RECURRENCE-ID;TZID=America/Sao_Paulo:20260903T140000");
   });
 
-  it("ocorrência movida sai com RECURRENCE-ID do dia original e DTSTART do novo, e volta igual", () => {
+  it("a moved occurrence goes out with RECURRENCE-ID of the original day and DTSTART of the new one, and comes back the same", () => {
     const text = serializeIcs(
       [
         {
@@ -177,7 +176,7 @@ describe("ICS — parser e serializador", () => {
     ]);
   });
 
-  it("uma zona por arquivo, mesmo com vários eventos nela", () => {
+  it("one zone per file, even with several events in it", () => {
     const text = serializeIcs(
       [zonedEvent, { ...zonedEvent, uid: "outro@example.com", date: "2026-08-21" }],
       "Minha agenda",
@@ -186,7 +185,7 @@ describe("ICS — parser e serializador", () => {
     expect(text.match(/BEGIN:VTIMEZONE/g)).toHaveLength(1);
   });
 
-  it("dois fusos diferentes rendem dois blocos", () => {
+  it("two different time zones yield two blocks", () => {
     const text = serializeIcs(
       [zonedEvent, { ...zonedEvent, uid: "lisboa@example.com", time_zone: "Europe/Lisbon" }],
       "Minha agenda",
@@ -197,7 +196,7 @@ describe("ICS — parser e serializador", () => {
   });
 });
 
-describe("ICS — importação e exportação HTTP", () => {
+describe("ICS: HTTP import and export", () => {
   let h: Harness;
   let user: TestUser;
   let sourceId: string;
@@ -245,7 +244,7 @@ describe("ICS — importação e exportação HTTP", () => {
     "END:VCALENDAR",
   ].join("\r\n");
 
-  it("pré-visualiza sem gravar e diferencia duplicata de conflito", async () => {
+  it("previews without saving and distinguishes a duplicate from a conflict", async () => {
     const preview = await h.request(user.token, "POST", "/api/agenda/ics/preview", { source_id: sourceId, content });
     expect(preview.status).toBe(200);
     expect(preview.json.counts).toEqual({ ready: 1, conflict: 1, duplicate: 1, unsupported: 0 });
@@ -259,7 +258,7 @@ describe("ICS — importação e exportação HTTP", () => {
     ).toBe(1);
   });
 
-  it("importa a seleção, ignora duplicata e respeita manter ambos", async () => {
+  it("imports the selection, skips duplicates and respects keeping both", async () => {
     const result = await h.request(user.token, "POST", "/api/agenda/ics/import", {
       source_id: sourceId,
       content,
@@ -282,17 +281,17 @@ describe("ICS — importação e exportação HTTP", () => {
       )
       .bind(user.id)
       .all<{ title: string; time_zone: string | null }>();
-    // O evento com horário herda o fuso DA CONTA — antes vinha "UTC" porque a conta de teste
-    // nascia sem fuso e o import caía nesse default. Era o bug de QA: conta brasileira importava
-    // .ics e ficava com "UTC" carimbado em `agenda_events.time_zone`, um fuso que ninguém
-    // escolheu e que o CONTRACTS §7 proíbe reinterpretar depois. Dia inteiro segue flutuante.
+    // The timed event inherits the ACCOUNT's time zone. Before, it came out as "UTC" because the test account was
+    // born without a time zone and the import fell into that default. That was the QA bug: a Brazilian account
+    // imported an .ics and got "UTC" stamped into `agenda_events.time_zone`, a zone nobody chose and that CONTRACTS
+    // §7 forbids reinterpreting later. All-day events stay floating.
     expect(imported.results).toEqual([
       { title: "Novo compromisso", time_zone: null },
       { title: "Outra conversa", time_zone: "America/Sao_Paulo" },
     ]);
   });
 
-  it("a segunda prévia reconhece os UIDs importados e exporta ICS", async () => {
+  it("the second preview recognizes the imported UIDs and exports ICS", async () => {
     const preview = await h.request(user.token, "POST", "/api/agenda/ics/preview", { source_id: sourceId, content });
     expect(preview.json.counts.duplicate).toBe(3);
     const exported = await h.request(user.token, "POST", "/api/agenda/ics/export", {
@@ -305,7 +304,7 @@ describe("ICS — importação e exportação HTTP", () => {
     expect(exported.json).toContain("SUMMARY:Novo compromisso");
   });
 
-  it("limita intervalos de exportação excessivos antes de expandir recorrências", async () => {
+  it("limits excessive export ranges before expanding recurrences", async () => {
     const exported = await h.request(user.token, "POST", "/api/agenda/ics/export", {
       source_id: sourceId,
       scope: "range",
@@ -316,7 +315,7 @@ describe("ICS — importação e exportação HTTP", () => {
     expect(exported.json).toEqual({ error: "invalid_range" });
   });
 
-  it("não deixa outra conta inspecionar nem importar uma agenda alheia", async () => {
+  it("does not let another account inspect or import someone else's calendar", async () => {
     const stranger = await h.createUser();
     expect(
       (await h.request(stranger.token, "POST", "/api/agenda/ics/preview", { source_id: sourceId, content })).status,
@@ -336,12 +335,11 @@ describe("ICS — importação e exportação HTTP", () => {
     ).toBe(404);
   });
 
-  // Sem fuso alvo, importar é adivinhar a que horas o compromisso acontece. O default antigo era
-  // UTC: uma conta brasileira importava e os eventos entravam três horas fora do lugar, com "UTC"
-  // gravado em `agenda_events.time_zone` — um fuso que ninguém escolheu e que o CONTRACTS §7
-  // proíbe reinterpretar depois. Recusar com um código próprio (409, não 404) é o que permite a
-  // UI dizer "defina seu fuso" em vez de "não encontrado".
-  it("recusa importar quando não há fuso alvo — nem da conta, nem da borda", async () => {
+  // Without a target time zone, importing means guessing what time the appointment happens. The old default was
+  // UTC: a Brazilian account imported and the events landed three hours off, with "UTC" stored in
+  // `agenda_events.time_zone`, a zone nobody chose and that CONTRACTS §7 forbids reinterpreting later. Refusing
+  // with its own code (409, not 404) is what lets the UI say "set your time zone" instead of "not found".
+  it("refuses to import when there is no target time zone, neither from the account nor from the edge", async () => {
     const semFuso = await h.createUser("Sem fuso", { timeZone: null });
     const source = await h.request(semFuso.token, "POST", "/api/sources", {
       type: "calendar",
@@ -364,7 +362,7 @@ describe("ICS — importação e exportação HTTP", () => {
       conflict_strategy: "skip",
     });
     expect(imported.status).toBe(409);
-    // e nada foi gravado: recusa é recusa, não importação pela metade
+    // and nothing was saved: a refusal is a refusal, not a half import
     expect(
       (
         await h.db

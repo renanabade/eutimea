@@ -1,11 +1,11 @@
-// tests/assistantSourceAccess.test.ts — O ASSISTENTE PRECISA ENXERGAR O QUE A TELA ENXERGA.
+// tests/assistantSourceAccess.test.ts: THE ASSISTANT MUST SEE WHAT THE SCREEN SEES.
 //
-// O mapa de fontes e o resolvedor de fonte perguntavam `WHERE user_id = ?`: só fontes PRÓPRIAS. Mas
-// a Biblioteca mostra também as compartilhadas — a lista de compras que o casal divide, a rotina de
-// casa dos irmãos — e a pessoa fala delas com o Assistente exatamente como fala das suas.
+// The source map and the source resolver asked `WHERE user_id = ?`: only OWN sources. But the Library also shows
+// the shared ones (the shopping list the couple splits, the siblings' home routine) and the person talks about them
+// with the Assistant exactly as about their own.
 //
-// A consequência não era só "não encontrei": era o Assistente oferecer criar uma SEGUNDA fonte com
-// o mesmo nome de uma que já está na tela.
+// The consequence was not only "I could not find it": it was the Assistant offering to create a SECOND source with
+// the same name as one already on screen.
 
 import { afterEach, describe, expect, it } from "vitest";
 import { makeHarness, type Harness } from "./helpers/worker";
@@ -17,7 +17,7 @@ afterEach(async () => {
   await aberto?.dispose();
 });
 
-/** Duas contas: a de quem conversa e a de quem compartilhou uma fonte com ela. */
+/** Two accounts: the one chatting and the one that shared a source with them. */
 async function contasComFonteCompartilhada() {
   const leitor = await h!.createUser();
   const dono = await h!.createUser();
@@ -44,8 +44,8 @@ async function contasComFonteCompartilhada() {
   return { leitor, dono };
 }
 
-describe("paridade de acesso a fontes", () => {
-  it("entrega seções e responsáveis de Tarefas no mapa e preserva todos os campos ao criar e editar", async () => {
+describe("source access parity", () => {
+  it("delivers Tasks sections and assignees in the map and preserves all fields on create and edit", async () => {
     let round = 0;
     let mapa: unknown;
     let assigneeId = "";
@@ -161,7 +161,7 @@ describe("paridade de acesso a fontes", () => {
     expect(saved.assignee_id).toBeNull();
   });
 
-  it("o mapa da rotina traz a fonte compartilhada, marcada como tal", async () => {
+  it("the routine map includes the shared source, marked as such", async () => {
     let mapa: unknown;
     h = await makeHarness({
       AI: {
@@ -191,11 +191,11 @@ describe("paridade de acesso a fontes", () => {
       can_write: true,
     });
     expect(sources.find((entry) => entry.id === "propria")).toMatchObject({ shared: false });
-    // TRUNCAMENTO DECLARADO: "não achei" nunca pode ser lido como "não existe".
+    // DECLARED TRUNCATION: "not found" can never read as "does not exist".
     expect((mapa as { complete: boolean }).complete).toBe(true);
   });
 
-  it("escreve na fonte compartilhada gravando o item na casa do DONO", async () => {
+  it("writes to the shared source saving the item in the OWNER's house", async () => {
     h = await makeHarness({
       AI: {
         run: async (_model: string, input: { messages?: Array<{ role: string }> }) => {
@@ -234,12 +234,12 @@ describe("paridade de acesso a fontes", () => {
     const row = await h.db
       .prepare("SELECT user_id, created_by FROM source_items WHERE source_id='compartilhada'")
       .first<{ user_id: string; created_by: string }>();
-    // A fonte é a casa: o item é do DONO, e quem criou fica registrado como o convidado.
+    // The source is the house: the item belongs to the OWNER, and who created it is recorded as the guest.
     expect(row?.user_id).toBe(dono.id);
     expect(row?.created_by).toBe(leitor.id);
   });
 
-  it("busca depois o item da fonte compartilhada que a própria tela mostra", async () => {
+  it("then finds the item of the shared source that the screen itself shows", async () => {
     let toolResult = "";
     h = await makeHarness({
       AI: {
@@ -287,7 +287,7 @@ describe("paridade de acesso a fontes", () => {
     expect(toolResult).toContain("compartilhada");
   });
 
-  it("continua sem alcançar a fonte de quem não compartilhou nada", async () => {
+  it("still cannot reach the source of someone who shared nothing", async () => {
     h = await makeHarness({
       AI: {
         run: async (_model: string, input: { messages?: Array<{ role: string }> }) => {

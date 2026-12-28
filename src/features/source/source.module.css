@@ -5,7 +5,7 @@
 @import "./styles/note.css";
 @import "./styles/shopping.css";
 
-/* base: estilos com dono explícito; hooks de tema preservados. */
+/* base: styles with an explicit owner; theme hooks preserved. */
 :where(.page):global(.eut-source-page) {
   position: relative;
   z-index: 1;
@@ -106,9 +106,8 @@
     min-height: var(--touch-min);
   }
 }
-/* ═══ Moldura das fontes no padrão do Hoje (2026-10-08): título grande sem régua embaixo, o tipo
-   como rótulo em versalete no tom da fonte. Vem depois das regras acima: mesma especificidade,
-   vale a ordem. ═══ */
+/* --- Source frame in the Today style (2026-10-08): big title with no rule below, the type as a small-caps label
+   in the source tone. Comes after the rules above: same specificity, order wins. --- */
 :where(.page) :global(.src-header::after) {
   content: none;
 }
@@ -130,7 +129,7 @@
   display: flex;
   gap: 0.25rem;
 }
-/* Caderno e Tarefas da fonte: ícones redondos na linha do título, junto do ⋯. */
+/* Source's Notebook and Tasks: round icons on the title line, next to ⋯. */
 :where(.page) :global(.src-link) {
   display: inline-grid;
   place-items: center;
@@ -160,7 +159,7 @@
     width: var(--touch-min);
     height: var(--touch-min);
   }
-  /* No celular o tipo da fonte não ganha linha própria; a marca de compartilhada continua. */
+  /* On a phone the source type does not get its own line; the shared mark stays. */
   :where(.page) :global(.src-type-name) {
     display: none;
   }
@@ -629,8 +628,8 @@
   }
 }
 
-/* Celular: a seta de voltar divide a linha com o título, em vez de uma fileira só para ela (cerca
-   de 60px a menos antes do conteúdo em todas as fontes). A palavra continua lá para o leitor de tela. */
+/* Phone: the back arrow shares the line with the title, instead of a row just for it (about 60px less before
+   content on every source). The word is still there for the screen reader. */
 @media (max-width: 48rem) {
   :where(.page) {
     position: relative;
@@ -658,12 +657,12 @@
     flex-wrap: wrap;
     row-gap: 0.5rem;
   }
-  /* O Ritmo não tem seta de voltar (é destino da barra): o título começa na margem. */
+  /* The Rhythm has no back arrow (it is a bar destination): the title starts at the margin. */
   :where(.page)[data-source-type="rhythm"] :global(.src-header) {
     padding-left: 0;
   }
-  /* O título não encolhe por causa dos botões: quando os dois não cabem na linha, os botões descem.
-     Antes o título quebrava ("Ritmo / semanal") ou era cortado ("Tarefa" com o Sortear por cima). */
+  /* The title does not shrink because of the buttons: when both do not fit on the line, the buttons move down.
+     Before, the title broke ("Ritmo / semanal") or was cut ("Tarefa" with the Picker button on top). */
   :where(.page) :global(.src-header-body) {
     flex: 1 1 auto;
     min-width: min(100%, max-content);

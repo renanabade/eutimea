@@ -23,7 +23,7 @@ function liveSnapshot(messages: { role: string; content: string }[]): Snapshot |
   const message = messages.find((x) => x.content.startsWith("Current Today snapshot"));
   return message ? JSON.parse(message.content.slice(message.content.indexOf("\n") + 1)) : undefined;
 }
-/** O relógio dos testes é fixo em 2026-10: a conta precisa existir desde antes das semanas marcadas. */
+/** The test clock is fixed at 2026-10: the account must exist since before the checked weeks. */
 const since2020 = (...users: TestUser[]) =>
   Promise.all(
     users.map((user) =>

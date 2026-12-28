@@ -1,5 +1,5 @@
-// src/features/today/TodayExtras.tsx — cartões do Hoje que não têm o que marcar: a Nota (um
-// lembrete fixo) e o Agora (sortear o que fazer quando se trava). Ligam e desligam em Cartões.
+// src/features/today/TodayExtras.tsx: Today cards with nothing to check: the Note (a fixed reminder) and NOW (pick
+// something to do when you are stuck). Turned on and off in Cards.
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { sourceColor, type SourceWithItems } from "@/lib/sources";

@@ -496,8 +496,10 @@ function snapshotItems(c: Checkpoint): SnapshotItem[] {
   );
 }
 const ITEM_TARGETS = new Set(["complete_item", "reopen_item", "update_item", "delete_item", "update_rhythm_item"]);
-/** "Beber água" and "Beber 3L de água": when the person named one item exactly and the model picked a
- *  similar one, ask instead of changing the wrong item (A4). */
+/**
+ * "Beber água" and "Beber 3L de água": when the person named one item exactly and the model picked a similar one,
+ * ask instead of changing the wrong item (A4).
+ */
 function ambiguousTarget(c: Checkpoint, name: string, args: unknown) {
   if (!ITEM_TARGETS.has(name) || !args || typeof args !== "object") return null;
   const { source_key, item_id } = args as { source_key?: unknown; item_id?: unknown };
@@ -915,9 +917,11 @@ function recordResponse(c: Checkpoint, id: string, text: string, question: boole
   delete c.receipt_reminded;
 }
 
-/** A quote cannot turn a refusal into a write request by omitting its negation. Each clause of the
- *  quote is read with the turn text before it in the same clause, so a correction ("Não, coloque…")
- *  still requests a change while "não quero que você crie…" does not. */
+/**
+ * A quote cannot turn a refusal into a write request by omitting its negation. Each clause of the quote is read
+ * with the turn text before it in the same clause, so a correction ("Não, coloque…") still requests a change while
+ * "não quero que você crie…" does not.
+ */
 const NEGATIONS = new Set([
   "nao",
   "nem",

@@ -208,8 +208,8 @@ describe("assistant confirmation policy", () => {
 
   it("answers only with dates the writes really used", async () => {
     let tasks = "";
-    // Uma data que nenhuma escrita usou e que nunca é "hoje" nem "amanhã": fixa no calendário, o teste
-    // quebrava nos dias vizinhos a ela.
+    // A date no write used and that is never "today" or "tomorrow": pinned on the calendar, the test broke on the
+    // days next to it.
     const far = new Date(Date.now() + 200 * 86_400_000);
     const unused = `${String(far.getUTCDate()).padStart(2, "0")}/${String(far.getUTCMonth() + 1).padStart(2, "0")}`;
     const s = await setup([

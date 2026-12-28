@@ -10,7 +10,7 @@ import type { ListSyncPage, ListSyncPull } from "../shared/list/sync";
 
 Object.defineProperty(globalThis, "navigator", { configurable: true, value: {} });
 
-describe("LISTA-001: hidratação autorizada sem reset da réplica", () => {
+describe("authorized hydration without resetting the replica", () => {
   let h: Harness, owner: TestUser, member: TestUser, stranger: TestUser;
   beforeAll(async () => {
     h = await makeHarness({ CONTENT_KEK: Buffer.alloc(32, 19).toString("base64") });
@@ -81,7 +81,7 @@ describe("LISTA-001: hidratação autorizada sem reset da réplica", () => {
     });
     db.close();
   }
-  it("cursor anterior ao convite recebe itens e conclusão antigos em várias páginas; recarga não duplica nem repete hidratação", async () => {
+  it("a cursor older than the invitation receives old items and completions across several pages; reload neither duplicates nor repeats hydration", async () => {
     const { source, items, key } = await fixture(),
       deviceId = randomUUID(),
       t = transport(member);
@@ -141,7 +141,7 @@ describe("LISTA-001: hidratação autorizada sem reset da réplica", () => {
     expect(await ownStore.doneKeys()).toContain(key);
     await ownStore.close();
   }, 60_000);
-  it("recupera checkpoint antigo já afetado; falha de envio e resposta perdida preservam fila, recibo e IDs", async () => {
+  it("recovers an old checkpoint already affected; send failure and lost response preserve queue, receipt and IDs", async () => {
     const { source, items, key } = await fixture(),
       deviceId = randomUUID();
     const prior = await request(member, "/list/sync/pull", { after: 0, limit: 100 });
@@ -196,7 +196,7 @@ describe("LISTA-001: hidratação autorizada sem reset da réplica", () => {
     ).toEqual({ n: 1 });
     await store.close();
   }, 60_000);
-  it("revogação entre páginas não entrega conteúdo posterior; novo ingresso hidrata novamente; estranho e não-list ficam fora", async () => {
+  it("revocation between pages does not deliver later content; rejoining hydrates again; strangers and non-lists stay out", async () => {
     const { source, items } = await fixture(),
       t = transport(member),
       deviceId = randomUUID();
@@ -240,7 +240,7 @@ describe("LISTA-001: hidratação autorizada sem reset da réplica", () => {
     expect((await store.sources()).some((s) => s.id === nonList.id)).toBe(false);
     await store.close();
   }, 60_000);
-  it("retoma hidratação interrompida sem avançar o cursor da releitura; alteração e exclusão além de until chegam no delta seguinte", async () => {
+  it("resumes interrupted hydration without advancing the reread cursor; a change and a deletion beyond until arrive in the next delta", async () => {
     const { source, items, key } = await fixture(),
       t = transport(member),
       deviceId = randomUUID();

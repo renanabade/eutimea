@@ -17,7 +17,7 @@ function isOpenTaskItem(item: SourceItem, sectionId: string | null, isDone: (ite
   );
 }
 
-/** Sorteia uma tarefa aberta, de Tudo ou de uma seção, sem escrever nem reordenar dado algum. */
+/** Picks an open task, from All or from a section, without writing or reordering any data. */
 export function pickOpenTaskItem(
   items: SourceItem[],
   sectionId: string | null,
@@ -27,13 +27,13 @@ export function pickOpenTaskItem(
 ): SourceItem | null {
   const candidates = items.filter((item) => isOpenTaskItem(item, sectionId, isDone));
   if (candidates.length === 0) return null;
-  // Um único item continua podendo sair de novo: não existe outra escolha honesta.
+  // A single item can still come up again: there is no other honest choice.
   const withoutPrevious = previousItemId ? candidates.filter((item) => item.id !== previousItemId) : candidates;
   const pool = withoutPrevious.length > 0 ? withoutPrevious : candidates;
   return pool[Math.min(pool.length - 1, Math.floor(random() * pool.length))] ?? null;
 }
 
-/** Reencontra o item no dado atual para o resultado não sobreviver a uma marcação ou arquivo. */
+/** Finds the item again in the current data so the result does not survive a check or an archive. */
 export function resolveOpenTaskItem(
   items: SourceItem[],
   itemId: string | null,
@@ -44,7 +44,7 @@ export function resolveOpenTaskItem(
   return items.find((item) => item.id === itemId && isOpenTaskItem(item, sectionId, isDone)) ?? null;
 }
 
-/** Compatibilidade do caminho de seção que já existia antes da escolha "Tudo". */
+/** Compatibility with the section path that existed before the "All" choice. */
 export const pickOpenSectionItem = (
   items: SourceItem[],
   sectionId: string,

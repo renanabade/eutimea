@@ -11,7 +11,7 @@ import {
 import { detectBrowserTimeZone } from "@/lib/region";
 import { useUIStore } from "@/lib/store";
 
-/** 402: a cota do Free acabou. Não é falha: a tela mostra o limite a partir do status. */
+/** 402: the Free quota ran out. It is not a failure: the screen shows the limit from the status. */
 const isQuotaExceeded = (error: unknown) => error instanceof Error && "status" in error && error.status === 402;
 
 export type Conversation = { id: string; title: string; updated_at: string };
@@ -55,14 +55,16 @@ const empty = (): RuntimeState => ({
   retry: null,
 });
 
-/** Memória da sessão autenticada. O transporte pertence a este objeto, nunca ao painel que o lê.
- * Nenhum texto é salvo em localStorage; sair da conta descarta a memória e aborta o transporte. */
+/**
+ * Memory of the authenticated session. The transport belongs to this object, never to the panel that reads it. No
+ * text is saved in localStorage; signing out discards the memory and aborts the transport.
+ */
 export function createAssistantRuntime(ownerId: string) {
   let state = empty();
   let disposed = false;
   let request: AbortController | null = null;
   let poll: ReturnType<typeof setTimeout> | undefined;
-  // conversas já carregadas e pedidos cuja alteração já recarregou os dados
+  // conversations already loaded and requests whose change already reloaded the data
   const known = new Set<string>();
   const confirmed = new Set<string>();
   const listeners = new Set<() => void>();
@@ -110,8 +112,8 @@ export function createAssistantRuntime(ownerId: string) {
         older: { ...state.older, [id]: page.next_before },
         error: state.retry?.conversation_id === state.activeId,
       });
-      // Só alteração que esta sessão ainda não tinha visto recarrega os dados do app. Reabrir a
-      // conversa a cada resposta repetia todas as antigas e recarregava o app inteiro por mensagem.
+      // Only a change this session had not yet seen reloads the app data. Reopening the conversation on every reply
+      // repeated all the old ones and reloaded the whole app per message.
       const firstLook = !known.has(id);
       known.add(id);
       for (const message of page.messages) {
@@ -186,7 +188,8 @@ export function createAssistantRuntime(ownerId: string) {
           confirmed.add(body.request_id);
           dispatchAssistantMutationConfirmed(undefined, body.request_id);
         }
-        // Cota do mês esgotada: nada foi gravado. O texto volta para o campo e a tela mostra o limite.
+        // Monthly quota exhausted: nothing was saved. The text goes back to the field and the screen shows the
+        // limit.
         const quota = isQuotaExceeded(error);
         update({
           error: !(error instanceof AssistantStreamCancelledError) && !quota,
@@ -378,7 +381,7 @@ export function AssistantRuntimeProvider({ ownerId, children }: { ownerId: strin
     return () => {
       window.removeEventListener("focus", refresh);
       mounted.current = null;
-      // StrictMode ensaia cleanup/setup no mesmo commit; só a saída real encerra a sessão.
+      // StrictMode rehearses cleanup/setup in the same commit; only a real exit ends the session.
       queueMicrotask(() => {
         if (mounted.current !== runtime) runtime.dispose();
       });

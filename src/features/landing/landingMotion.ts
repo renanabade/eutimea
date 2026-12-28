@@ -1,7 +1,6 @@
-// src/features/landing/landingMotion.ts — movimento da landing: as seções entram de leve quando
-// aparecem na tela. A rolagem é sempre a do navegador: nada intercepta a roda do mouse (a versão de #126
-// suavizava a roda com inércia, e a página respondia com atraso). Com "reduzir movimento", nada
-// se mexe e tudo já aparece no lugar.
+// src/features/landing/landingMotion.ts: landing motion: sections enter gently when they appear on screen.
+// Scrolling is always the browser's: nothing intercepts the mouse wheel (the #126 version smoothed the wheel with
+// inertia, and the page responded with delay). With "reduce motion", nothing moves and everything appears in place.
 import { useEffect, type RefObject } from "react";
 
 export function useLandingMotion(root: RefObject<HTMLElement | null>) {
@@ -14,7 +13,7 @@ export function useLandingMotion(root: RefObject<HTMLElement | null>) {
       return;
     }
 
-    // Só o que ainda está abaixo da dobra espera para entrar; o que já está à vista aparece direto.
+    // Only what is still below the fold waits to enter; what is already in view appears directly.
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {

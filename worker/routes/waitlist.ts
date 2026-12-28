@@ -1,14 +1,14 @@
-// worker/routes/waitlist.ts — lista de espera do app de celular (montada em /api/waitlist).
+// worker/routes/waitlist.ts: phone app waitlist (mounted at /api/waitlist).
 //
-// PÚBLICA de propósito: quem chega da rede social e quer saber do app ainda não tem conta — pedir
-// cadastro pra entrar numa lista de "avise-me" seria trocar o pedido pequeno pelo grande.
+// PUBLIC on purpose: someone arriving from social media who wants to know about the app has no account yet. Asking
+// them to sign up to join a "notify me" list would trade the small ask for the big one.
 //
-// Defesas, na ordem: rate limit por IP (worker/index.ts) → Turnstile (mesmo regime do /register:
-// exigido só quando o segredo existe no ambiente) → UNIQUE no e-mail. O endereço vira minúsculas
-// e sem espaço ANTES de gravar; pedir duas vezes atualiza a linha em vez de duplicar.
+// Defenses, in order: per-IP rate limit (worker/index.ts) → Turnstile (same regime as /register: required only when
+// the secret exists in the environment) → UNIQUE on the email. The address is lowercased and stripped of spaces
+// BEFORE saving; asking twice updates the row instead of duplicating it.
 //
-// Sem anti-enumeração aqui (e é decisão, não esquecimento): a resposta é a MESMA pra e-mail novo
-// e repetido — {ok:true} —, então este endpoint não responde "esta pessoa está na lista".
+// No anti-enumeration here (a decision, not an oversight): the response is the SAME for a new and a repeated email
+// ({ok:true}), so this endpoint does not answer "is this person on the list".
 
 import { Hono } from "hono";
 import { zValidator } from "../lib/validator";
@@ -33,12 +33,12 @@ waitlistRoutes.post("/", zValidator("json", waitlistSchema), async (c) => {
 
   const normEmail = email.trim().toLowerCase();
   const trimmedContact = contact?.trim() || null;
-  // Canal sem número/perfil não é canal: escolher "WhatsApp" e deixar o campo vazio volta a ser
-  // 'email' — assim a lista nunca diz "chame no WhatsApp" sem ter um WhatsApp pra chamar.
+  // A channel without a number/profile is not a channel: choosing "WhatsApp" and leaving the field empty goes back
+  // to 'email', so the list never says "reach out on WhatsApp" without having a WhatsApp to reach.
   const channel = trimmedContact ? (contact_channel ?? "email") : "email";
 
-  // Voltar e mandar de novo (trocou de aparelho, lembrou do Instagram) atualiza a MESMA linha —
-  // a lista tem uma pessoa por endereço, e o que vale é a última coisa que ela disse.
+  // Coming back and submitting again (changed device, remembered Instagram) updates the SAME row: the list has one
+  // person per address, and what counts is the last thing they said.
   await c.env.DB.prepare(
     `INSERT INTO app_waitlist (id, email, contact_channel, contact, platform, locale, created_at)
      VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
@@ -56,15 +56,14 @@ waitlistRoutes.post("/", zValidator("json", waitlistSchema), async (c) => {
   return c.json({ ok: true });
 });
 
-// POST /platform {email, platform} — o complemento da tela de CONFIRMAÇÃO ("qual celular você
-// usa?"), perguntado depois do envio pra não cobrar uma decisão a mais de quem só queria deixar
-// o contato.
+// POST /platform {email, platform}: the complement of the CONFIRMATION screen ("which phone do you use?"), asked
+// after submission so as not to demand one more decision from someone who only wanted to leave a contact.
 //
-// SEM captcha de propósito, e pode: isto é um UPDATE puro. E-mail que não está na lista não vira
-// linha nenhuma — então não existe caminho daqui pra dentro da lista sem passar pelo Turnstile.
-// Responde sempre {ok:true}, exista o endereço ou não: assim também não vira oráculo de "quem
-// está na lista?". O único poder de quem chutasse um e-mail alheio seria trocar Android por
-// iPhone numa linha, e o teto por IP já limita a brincadeira.
+// No captcha on purpose, and that is fine: this is a pure UPDATE. An email that is not on the list does not become
+// a row, so there is no path from here into the list without going through Turnstile. It always responds {ok:true},
+// whether the address exists or not, so it does not become an oracle of "who is on the list?" either. The only
+// power of someone guessing another person's email would be switching Android to iPhone in a row, and the per-IP
+// cap already limits the prank.
 waitlistRoutes.post("/platform", zValidator("json", waitlistPlatformSchema), async (c) => {
   const { email, platform } = c.req.valid("json");
   await c.env.DB.prepare("UPDATE app_waitlist SET platform = ?1 WHERE email = ?2")

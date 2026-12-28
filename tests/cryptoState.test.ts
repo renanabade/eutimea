@@ -1,13 +1,13 @@
-// tests/cryptoState.test.ts — Falha A (estado persistente da cifra, migrations/0024) e Falha B
-// (falha alta em vez de campo vazio) da revisão de segurança pré-produção (docs/ENCRYPTION.md).
+// tests/cryptoState.test.ts: Failure A (persistent encryption state, migrations/0024) and Failure B (loud failure
+// instead of an empty field) from the pre-production security review (docs/ENCRYPTION.md).
 //
-// Cobre exatamente o que o briefing desta rodada pede como teste obrigatório:
-//   • 'off' + KEK ausente: comportamento legado intacto (dev sem segredo continua funcionando).
-//   • 'active' + KEK ausente: leitura devolve 503 `encrypted_content_unavailable`; ESCRITA é
-//     recusada (nova E sobre linha já cifrada); nenhuma linha em claro nova aparece no banco.
-//   • a transição 'off' → 'active' funciona pela rota admin protegida (segredo + timing-safe);
-//     'active' → 'off' não existe por rota nem por qualquer efeito de código.
-//   • a rota de ativação recusa sem o segredo certo e recusa ligar sem CONTENT_KEK configurada.
+// Covers exactly what this round's brief requires as mandatory tests:
+//   • 'off' + KEK absent: legacy behavior intact (dev without the secret keeps working).
+//   • 'active' + KEK absent: read returns 503 `encrypted_content_unavailable`; WRITE is refused (new AND over an
+//     already encrypted row); no new plaintext row appears in the database.
+//   • the 'off' → 'active' transition works through the protected admin route (secret + timing-safe); 'active' →
+//     'off' exists by no route nor any code effect.
+//   • the activation route refuses without the right secret and refuses to turn on without CONTENT_KEK configured.
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { randomBytes } from "node:crypto";
@@ -18,23 +18,23 @@ import { decryptPlannerText, type PlannerTextRow } from "../worker/lib/sourceCry
 const KEK = randomBytes(32).toString("base64");
 const ADMIN_SECRET = `segredo-de-teste-${randomBytes(8).toString("hex")}`;
 
-// worker/middleware/ratelimit.ts conta por IP (CF-Connecting-IP; "local" quando ausente) — sem um
-// IP distinto por describe, todas as chamadas deste ARQUIVO cairiam no mesmo balde "local" (o
-// limitador em memória é module-level, sobrevive entre describes/harnesses no mesmo processo) e
-// estourariam o teto de 10/5min só de rodar a suíte. Um IP sintético por describe isola cada grupo,
-// como esperaríamos de operadores reais batendo de máquinas diferentes.
+// worker/middleware/ratelimit.ts counts per IP (CF-Connecting-IP; "local" when absent): without a distinct IP per
+// describe, all calls in this FILE would fall in the same "local" bucket (the in-memory limiter is module-level,
+// survives across describes/harnesses in the same process) and would blow the 10/5min ceiling just by running the
+// suite. A synthetic IP per describe isolates each group, as we would expect from real operators hitting from
+// different machines.
 const adminHeaders = (secret: string, ip: string) => ({ "x-crypto-admin-secret": secret, "CF-Connecting-IP": ip });
 
-describe("estado da cifra · 'off' + KEK ausente (legado intacto)", () => {
+describe("encryption state · 'off' + KEK absent (legacy intact)", () => {
   let h: Harness;
   beforeAll(async () => {
-    h = await makeHarness(); // sem CONTENT_KEK, sem CRYPTO_ADMIN_SECRET — dev local puro
+    h = await makeHarness(); // no CONTENT_KEK, no CRYPTO_ADMIN_SECRET: pure local dev
   });
   afterAll(async () => {
     await h.dispose();
   });
 
-  it("escreve e lê em claro normalmente — nada muda pra quem não ligou nada", async () => {
+  it("writes and reads in plaintext normally: nothing changes for whoever turned nothing on", async () => {
     const user = await h.createUser("Legado");
     const created = await h.request(user.token, "POST", "/api/writing", { kind: "page", title: "T", body: "B" });
     expect(created.status).toBe(201);
@@ -49,7 +49,7 @@ describe("estado da cifra · 'off' + KEK ausente (legado intacto)", () => {
     expect(row!.enc).toBe(0);
   });
 
-  it("a rota de ativação recusa: sem CONTENT_KEK, nem o segredo certo liga nada", async () => {
+  it("the activation route refuses: without CONTENT_KEK, not even the right secret turns anything on", async () => {
     const res = await h.request(
       null,
       "POST",
@@ -57,13 +57,13 @@ describe("estado da cifra · 'off' + KEK ausente (legado intacto)", () => {
       undefined,
       adminHeaders("qualquer-coisa", "10.0.0.1"),
     );
-    // sem CRYPTO_ADMIN_SECRET configurado neste ambiente, a rota NUNCA autoriza (fail-closed) —
-    // 403 antes mesmo de checar a KEK.
+    // without CRYPTO_ADMIN_SECRET configured in this environment, the route NEVER authorizes (fail-closed): 403
+    // before even checking the KEK.
     expect(res.status).toBe(403);
   });
 });
 
-describe("estado da cifra · rota admin de ativação (proteção)", () => {
+describe("encryption state · admin activation route (protection)", () => {
   let h: Harness;
   beforeAll(async () => {
     h = await makeHarness({ CONTENT_KEK: KEK, CRYPTO_ADMIN_SECRET: ADMIN_SECRET });
@@ -72,12 +72,12 @@ describe("estado da cifra · rota admin de ativação (proteção)", () => {
     await h.dispose();
   });
 
-  it("GET /admin/crypto/state sem segredo é recusado", async () => {
+  it("GET /admin/crypto/state without the secret is refused", async () => {
     const res = await h.request(null, "GET", "/api/admin/crypto/state", undefined, { "CF-Connecting-IP": "10.0.0.2" });
     expect(res.status).toBe(403);
   });
 
-  it("GET /admin/crypto/state com segredo ERRADO é recusado", async () => {
+  it("GET /admin/crypto/state with a WRONG secret is refused", async () => {
     const res = await h.request(
       null,
       "GET",
@@ -88,7 +88,7 @@ describe("estado da cifra · rota admin de ativação (proteção)", () => {
     expect(res.status).toBe(403);
   });
 
-  it("GET /admin/crypto/state com o segredo CERTO devolve 'off' (estado inicial)", async () => {
+  it("GET /admin/crypto/state with the RIGHT secret returns 'off' (initial state)", async () => {
     const res = await h.request(
       null,
       "GET",
@@ -101,7 +101,7 @@ describe("estado da cifra · rota admin de ativação (proteção)", () => {
     expect(res.json.content_kek_present).toBe(true);
   });
 
-  it("POST /admin/crypto/activate sem o segredo certo é recusado — estado continua 'off'", async () => {
+  it("POST /admin/crypto/activate without the right secret is refused: state stays 'off'", async () => {
     const res = await h.request(
       null,
       "POST",
@@ -114,7 +114,7 @@ describe("estado da cifra · rota admin de ativação (proteção)", () => {
     expect(state!.state).toBe("off");
   });
 
-  it("POST /admin/crypto/activate com o segredo certo liga 'active' — e é idempotente", async () => {
+  it("POST /admin/crypto/activate with the right secret turns on 'active', and is idempotent", async () => {
     const res = await h.request(
       null,
       "POST",
@@ -131,7 +131,7 @@ describe("estado da cifra · rota admin de ativação (proteção)", () => {
     expect(state!.state).toBe("active");
     expect(state!.activated_at).not.toBeNull();
 
-    // chamar de novo não quebra nem regride — permanece 'active' (transição é de mão única)
+    // calling again does not break or regress: stays 'active' (the transition is one-way)
     const again = await h.request(
       null,
       "POST",
@@ -143,8 +143,8 @@ describe("estado da cifra · rota admin de ativação (proteção)", () => {
     expect(again.json.state).toBe("active");
   });
 
-  it("não existe rota pra desativar — 'active' → 'off' não acontece por HTTP nenhum", async () => {
-    // nenhuma rota deste tipo existe no app inteiro; cai no 404 genérico de /api/*
+  it("there is no route to deactivate: 'active' → 'off' does not happen over any HTTP", async () => {
+    // no route of this kind exists anywhere in the app; falls into the generic /api/* 404
     const attempts = [
       await h.request(null, "POST", "/api/admin/crypto/deactivate", undefined, adminHeaders(ADMIN_SECRET, "10.0.0.2")),
       await h.request(null, "PUT", "/api/admin/crypto/state", { state: "off" }, adminHeaders(ADMIN_SECRET, "10.0.0.2")),
@@ -158,24 +158,24 @@ describe("estado da cifra · rota admin de ativação (proteção)", () => {
     ];
     expect(attempts[0]!.status).toBe(404);
     expect(attempts[1]!.status).toBe(404);
-    // o 3º chama a rota real de ativar (que só sabe ligar) — mandar {state:"off"} no corpo não
-    // tem efeito nenhum (a rota nem lê o corpo); confirma que o estado continua 'active'.
+    // the 3rd calls the real activate route (which only knows how to turn on): sending {state:"off"} in the body
+    // has no effect (the route does not even read the body); confirms the state stays 'active'.
     expect(attempts[2]!.status).toBe(200);
     const state = await h.db.prepare("SELECT state FROM app_crypto_state WHERE id = 1").first<{ state: string }>();
     expect(state!.state).toBe("active");
   });
 });
 
-describe("estado da cifra · ativar SEM CONTENT_KEK configurada é recusado", () => {
+describe("encryption state · activating WITHOUT CONTENT_KEK configured is refused", () => {
   let h: Harness;
   beforeAll(async () => {
-    h = await makeHarness({ CRYPTO_ADMIN_SECRET: ADMIN_SECRET }); // segredo de admin, mas SEM KEK
+    h = await makeHarness({ CRYPTO_ADMIN_SECRET: ADMIN_SECRET }); // admin secret, but NO KEK
   });
   afterAll(async () => {
     await h.dispose();
   });
 
-  it("422 content_kek_missing — ativar sem chave brickaria a conta na hora", async () => {
+  it("422 content_kek_missing: activating without a key would brick the account at once", async () => {
     const res = await h.request(
       null,
       "POST",
@@ -190,7 +190,7 @@ describe("estado da cifra · ativar SEM CONTENT_KEK configurada é recusado", ()
   });
 });
 
-describe("estado da cifra · 'active' + KEK ausente (falha fechada — o mais importante desta rodada)", () => {
+describe("encryption state · 'active' + KEK absent (fails closed, the most important of this round)", () => {
   let h: Harness;
   let user: TestUser;
   let pageId: string;
@@ -219,22 +219,22 @@ describe("estado da cifra · 'active' + KEK ausente (falha fechada — o mais im
     const row = await h.db.prepare("SELECT enc FROM note_pages WHERE id = ?1").bind(pageId).first<{ enc: number }>();
     expect(row!.enc, "confirma que cifrou de verdade antes da chave sumir").toBe(1);
 
-    // simula "novo deploy sem o segredo": um isolate novo não teria cache nenhum. As chamadas
-    // abaixo usam requestWithEnv (CONTENT_KEK ausente) — sem resetar o cache, o dek já resolvido
-    // pra este usuário ficaria em memória e mascararia exatamente o cenário que este teste prova.
+    // simulates "new deploy without the secret": a new isolate would have no cache. The calls below use
+    // requestWithEnv (CONTENT_KEK absent): without resetting the cache, the dek already resolved for this user
+    // would stay in memory and mask exactly the scenario this test proves.
     __resetCryptoCachesForTests();
   });
   afterAll(async () => {
     await h.dispose();
   });
 
-  it("leitura falha alto: 503 encrypted_content_unavailable — NUNCA campo vazio", async () => {
+  it("reads fail loudly: 503 encrypted_content_unavailable, NEVER an empty field", async () => {
     const res = await h.requestWithEnv({ CONTENT_KEK: undefined }, user.token, "GET", "/api/writing");
     expect(res.status).toBe(503);
     expect(res.json.error).toBe("encrypted_content_unavailable");
   });
 
-  it("escrita NOVA é recusada — nenhuma linha em claro aparece no banco", async () => {
+  it("NEW writes are refused: no plaintext row appears in the database", async () => {
     const res = await h.requestWithEnv({ CONTENT_KEK: undefined }, user.token, "POST", "/api/writing", {
       kind: "page",
       title: "Tentativa sem chave",
@@ -250,7 +250,7 @@ describe("estado da cifra · 'active' + KEK ausente (falha fechada — o mais im
     expect(leaked!.n, "nenhuma linha em claro com este título deve existir").toBe(0);
   });
 
-  it("escrita sobre linha JÁ CIFRADA também é recusada — não sobrescreve com claro", async () => {
+  it("writing over an ALREADY ENCRYPTED row is also refused: does not overwrite with plaintext", async () => {
     const res = await h.requestWithEnv({ CONTENT_KEK: undefined }, user.token, "PATCH", `/api/writing/${pageId}`, {
       title: "Sobrescrita indevida",
     });
@@ -264,7 +264,7 @@ describe("estado da cifra · 'active' + KEK ausente (falha fechada — o mais im
     expect(row!.enc, "continua marcada como cifrada").toBe(1);
   });
 
-  it("usuário NOVO (nunca teve DEK) também é bloqueado — 'active' vale pra conta nenhuma escapar", async () => {
+  it("a NEW user (never had a DEK) is also blocked: 'active' applies so no account escapes", async () => {
     const newUser = await h.createUser("NuncaTeveChave");
     const res = await h.requestWithEnv({ CONTENT_KEK: undefined }, newUser.token, "POST", "/api/writing", {
       kind: "page",
@@ -284,8 +284,8 @@ describe("estado da cifra · 'active' + KEK ausente (falha fechada — o mais im
     expect(key!.n, "nem uma DEK deveria ter sido criada").toBe(0);
   });
 
-  it("com a KEK de volta, tudo continua legível — a tentativa sem chave não corrompeu nada", async () => {
-    const res = await h.request(user.token, "GET", "/api/writing"); // harness original, KEK presente
+  it("with the KEK back, everything stays readable: the keyless attempt corrupted nothing", async () => {
+    const res = await h.request(user.token, "GET", "/api/writing"); // original harness, KEK present
     expect(res.status).toBe(200);
     const page = (res.json.pages as any[]).find((p) => p.id === pageId);
     expect(page.title).toBe("Antes");
@@ -293,20 +293,20 @@ describe("estado da cifra · 'active' + KEK ausente (falha fechada — o mais im
   });
 });
 
-// SENTINELA (2026-08-25) — a recusa da camada de baixo não pode ser desfeita por um leitor.
+// SENTINEL (2026-08-25): the refusal of the lower layer cannot be undone by a reader.
 //
-// `getOrCreateDek()` lança ContentCryptoUnavailableError de propósito e worker/index.ts converte em
-// 503. Mas `decryptPlannerText()` chamava getOrCreateDek DENTRO de um `try { … } catch { return {} }`
-// — o catch engolia a recusa e devolvia `{}`. Efeito visível: a matéria voltava SEM NOME, porque o
-// `label` mora no sidecar cifrado (splitPlannerConfig). Indistinguível de matéria que nunca teve
-// nome: falha de cifra virando estado de produto aparentemente válido.
+// `getOrCreateDek()` throws ContentCryptoUnavailableError on purpose and worker/index.ts turns it into 503. But
+// `decryptPlannerText()` called getOrCreateDek INSIDE a `try { … } catch { return {} }`: the catch swallowed the
+// refusal and returned `{}`. Visible effect: the subject came back WITHOUT A NAME, because `label` lives in the
+// encrypted sidecar (splitPlannerConfig). Indistinguishable from a subject that never had a name: an encryption
+// failure turning into an apparently valid product state.
 //
-// POR QUE ESTE TESTE É DIRETO NA FUNÇÃO, e não numa rota. A primeira versão batia em
-// GET /api/sources e passou VERDE mesmo com o bug presente — porque a rota decifra o TÍTULO da
-// fonte antes de chegar no sidecar, e `decryptTitle` nunca teve try: ele já lança e a rota já
-// devolve 503. O teste media o irmão certo pelo motivo errado. Qualquer sentinela deste defeito
-// precisa isolar a função, senão prova o vizinho.
-describe("estado da cifra · o sidecar do config não pode engolir a recusa (regressão)", () => {
+// WHY THIS TEST IS DIRECT ON THE FUNCTION, not on a route. The first version hit GET /api/sources and passed GREEN
+// even with the bug present, because the route decrypts the source TITLE before reaching the sidecar, and
+// `decryptTitle` never had a try: it already throws and the route already returns 503. The test measured the right
+// sibling for the wrong reason. Any sentinel for this defect must isolate the function, otherwise it proves the
+// neighbor.
+describe("encryption state · the config sidecar cannot swallow the refusal (regression)", () => {
   let h: Harness;
   let user: TestUser;
   let row: PlannerTextRow;
@@ -328,8 +328,8 @@ describe("estado da cifra · o sidecar do config não pode engolir a recusa (reg
     expect(created.status).toBe(201);
     const sourceId = created.json.source.id as string;
 
-    // o `label` da matéria é expressão pessoal: splitPlannerConfig o tira do config_json e manda
-    // pro sidecar cifrado. `key` e `color` são estrutura e ficam em claro.
+    // the subject's `label` is personal expression: splitPlannerConfig takes it out of config_json and sends it to
+    // the encrypted sidecar. `key` and `color` are structure and stay in plaintext.
     const added = await h.request(user.token, "PATCH", `/api/sources/${sourceId}/planner-config`, {
       op: "add_discipline",
       discipline: { key: "calc2", label: "Cálculo II", color: "#8AA1C6" },
@@ -350,7 +350,7 @@ describe("estado da cifra · o sidecar do config não pode engolir a recusa (reg
     await h.dispose();
   });
 
-  it("KEK ausente: LANÇA — nunca devolve {} (a matéria de volta sem nome)", async () => {
+  it("KEK absent: THROWS, never returns {} (the subject coming back without a name)", async () => {
     const semChave = { CONTENT_KEK: undefined } as unknown as Parameters<typeof decryptPlannerText>[1];
     await expect(
       decryptPlannerText(h.db, semChave, "sources", row),
@@ -358,7 +358,7 @@ describe("estado da cifra · o sidecar do config não pode engolir a recusa (reg
     ).rejects.toBeInstanceOf(ContentCryptoUnavailableError);
   });
 
-  it("com a KEK presente, o nome da matéria volta — a recusa não é um catch-all", async () => {
+  it("with the KEK present, the subject's name comes back: the refusal is not a catch-all", async () => {
     const comChave = { CONTENT_KEK: KEK } as unknown as Parameters<typeof decryptPlannerText>[1];
     const text = await decryptPlannerText(h.db, comChave, "sources", row);
     expect(text.disciplines?.calc2?.label).toBe("Cálculo II");

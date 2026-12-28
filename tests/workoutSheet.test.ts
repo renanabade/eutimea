@@ -1,12 +1,13 @@
-// tests/workoutSheet.test.ts — a ficha executada (shared/workout.ts): a foto do dia não muda com a ficha.
+// tests/workoutSheet.test.ts: the executed workout plan (shared/workout.ts). The snapshot of the day does not
+// change with the plan.
 import { describe, expect, it } from "vitest";
 import { encodeExecutedEntry, executedSheet, loadKey, SHEET_FLAG, type WorkoutEntry } from "../shared/workout";
 import { buildWorkoutLog } from "../shared/workoutLog";
 
 const entry = (id: string, name: string): WorkoutEntry => ({ id, name, sets: 3, repMin: 8, repMax: 12, unit: "kg" });
 
-describe("ficha executada", () => {
-  it("lê a foto do dia na ordem gravada e ignora outros dias, sessões e séries", () => {
+describe("executed workout plan", () => {
+  it("reads the day's snapshot in the saved order and ignores other days, sessions and sets", () => {
     const flags = new Map<string, Map<string, string | null>>([
       [loadKey("s", "2026-11-04", "A", "e2"), new Map([[SHEET_FLAG, encodeExecutedEntry(entry("e2", "Remada"), 1)]])],
       [
@@ -27,7 +28,7 @@ describe("ficha executada", () => {
     ]);
     expect(executedSheet("s", "2026-11-04", "A", flags)?.map((e) => e.name)).toEqual(["Supino", "Remada"]);
     expect(executedSheet("s", "2026-11-05", "A", flags)).toBeNull();
-    // A flag da foto não vira registro de carga.
+    // The snapshot flag does not become a load record.
     expect(
       buildWorkoutLog("s", "A", flags, new Set())
         .get("e1")
@@ -35,7 +36,7 @@ describe("ficha executada", () => {
     ).toBe(true);
   });
 
-  it("cabe no limite da flag encolhendo só o nome", () => {
+  it("fits within the flag limit by shortening only the name", () => {
     const value = encodeExecutedEntry(entry("e1", "x".repeat(400)), 0);
     expect(value.length).toBeLessThanOrEqual(256);
     expect(JSON.parse(value)).toMatchObject({ o: 0, s: 3, a: 8, b: 12, u: "kg" });

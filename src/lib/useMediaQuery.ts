@@ -1,19 +1,19 @@
-// src/lib/useMediaQuery.ts — media query como estado do React.
+// src/lib/useMediaQuery.ts: media query as React state.
 //
-// Existe porque tem caso em que a diferença entre telas NÃO é de estilo, é de COMPONENTE: no
-// celular o seletor de seção de Tarefas é um menu vertical, no desktop é uma fileira de pílulas.
-// Resolver isso só com CSS exigiria montar os dois no DOM e esconder um — e aí o leitor de tela
-// anuncia a lista de seções duas vezes. Aqui só um dos dois chega a existir.
+// It exists because there are cases where the difference between screens is NOT style but COMPONENT: on mobile the
+// Tasks section selector is a vertical menu, on desktop it is a row of pills. Solving this with CSS alone would
+// require mounting both in the DOM and hiding one, and then the screen reader announces the section list twice.
+// Here only one of the two ever exists.
 //
-// Regra de uso: media query decide COMPONENTE. Espaçamento, tamanho de alvo e quebra de linha
-// continuam em CSS (tasks.css e afins), que é onde eles se leem melhor.
+// Usage rule: a media query decides the COMPONENT. Spacing, target size and line breaks stay in CSS (tasks.css and
+// the like), which is where they read best.
 
 import { useEffect, useState } from "react";
 
 export function useMediaQuery(query: string): boolean {
   const [matches, setMatches] = useState(() => {
-    // ambiente sem matchMedia (teste em node, render fora do navegador): assume o caso largo,
-    // que é o layout completo — nunca o recorte
+    // environment without matchMedia (test in node, render outside the browser): assume the wide case, which is the
+    // full layout, never the cut-down one
     if (typeof window === "undefined" || !window.matchMedia) return false;
     return window.matchMedia(query).matches;
   });
@@ -24,7 +24,7 @@ export function useMediaQuery(query: string): boolean {
     const onChange = () => {
       setMatches(mq.matches);
     };
-    onChange(); // a query pode ter mudado entre o primeiro render e o efeito
+    onChange(); // the query may have changed between the first render and the effect
     mq.addEventListener("change", onChange);
     return () => {
       mq.removeEventListener("change", onChange);

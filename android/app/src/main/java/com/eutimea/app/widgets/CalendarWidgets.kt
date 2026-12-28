@@ -82,7 +82,7 @@ private fun selectedDay(today: LocalDate, valid: (LocalDate) -> Boolean): LocalD
     return runCatching { LocalDate.parse(stored[1]) }.getOrNull()?.takeIf(valid) ?: today
 }
 
-/** Calendário. 2x2: the next event, time large (1h). 4x2/4x3: the agenda by day. 4x4: the month (1j). */
+/** Calendar. 2x2: the next event, time large (1h). 4x2/4x3: the agenda by day. 4x4: the month (1j). */
 class CalendarWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
     override val stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition

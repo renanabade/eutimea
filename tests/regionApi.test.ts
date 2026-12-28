@@ -11,8 +11,8 @@ afterAll(async () => {
   await h?.dispose();
 });
 
-describe("CONTRATO · contexto regional do dispositivo", () => {
-  it("persiste região e fuso detectados no cadastro e na sincronização do aparelho", async () => {
+describe("CONTRACT · regional context of the device", () => {
+  it("persists detected region and time zone at sign-up and in device sync", async () => {
     const registered = await h.request(null, "POST", "/api/auth/register", {
       email: "regional@example.com",
       password: "corrente-azul-9",
@@ -46,7 +46,8 @@ describe("CONTRATO · contexto regional do dispositivo", () => {
       time_zone: "Europe/Lisbon",
     });
     expect(updated.status).toBe(200);
-    // O fuso da conta é escolha de Ajustes: o aparelho em Lisboa não troca o fuso já gravado.
+    // The account's time zone is a Settings choice: the device in Lisbon does not change the time zone already
+    // saved.
     expect(updated.json.user).toMatchObject({
       region: "PT",
       time_zone: "America/Sao_Paulo",
@@ -62,7 +63,7 @@ describe("CONTRATO · contexto regional do dispositivo", () => {
     expect(invalid.status).toBe(400);
   });
 
-  it("o aparelho só preenche o fuso de uma conta que ainda não tem", async () => {
+  it("the device only fills in the time zone of an account that does not have one yet", async () => {
     const legacy = await h.createUser("Sem fuso", { timeZone: null });
     const filled = await h.request(legacy.token, "PATCH", "/api/auth/device-context", { time_zone: "America/Bahia" });
     expect(filled.json.user.time_zone).toBe("America/Bahia");
@@ -74,7 +75,7 @@ describe("CONTRATO · contexto regional do dispositivo", () => {
     expect(cleared.json.user.time_zone).toBe("America/Bahia");
   });
 
-  it("recusa fuso de dispositivo inválido sem gravar contexto parcial", async () => {
+  it("refuses an invalid device time zone without saving a partial context", async () => {
     const user = await h.createUser("Fuso");
     const response = await h.request(user.token, "PATCH", "/api/auth/device-context", { time_zone: "Mars/Scott" });
     expect(response.status).toBe(400);

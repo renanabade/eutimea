@@ -1,14 +1,13 @@
-// tests/assistantTelemetry.test.ts — a telemetria interna (worker/routes/assistant.ts) precisa
-// contar o que aconteceu (modelo, rodadas, tempo, motivo do erro) sem NUNCA carregar o que a
-// pessoa escreveu ou o que a rotina guarda (CONTRACTS §8) — e o loop de tools de ESCRITA precisa
-// continuar limitado mesmo quando o modelo nunca decide parar sozinho.
+// tests/assistantTelemetry.test.ts: internal telemetry (worker/routes/assistant.ts) must report what happened
+// (model, rounds, time, error reason) while NEVER carrying what the person wrote or what the routine holds
+// (CONTRACTS §8), and the WRITE tool loop must stay bounded even when the model never decides to stop on its own.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeHarness, type Harness } from "./helpers/worker";
 import { ASSISTANT_ADVANCED_MODEL, ASSISTANT_DEFAULT_MODEL } from "../worker/lib/assistant";
 
-// Descartado E esquecido: um `dispose()` repetido num harness já fechado estoura ("Server is not
-// running") e derruba o teste seguinte por um motivo que não tem nada a ver com o que ele afirma.
+// Discarded AND forgotten: a repeated `dispose()` on an already closed harness blows up ("Server is not running")
+// and takes down the next test for a reason unrelated to what it asserts.
 let h: Harness | undefined;
 afterEach(async () => {
   vi.restoreAllMocks();
@@ -17,8 +16,10 @@ afterEach(async () => {
   await aberto?.dispose();
 });
 
-/** Lista fechada: um campo novo na telemetria tem que ser adicionado AQUI de propósito. É o que
- *  impede conteúdo da pessoa de entrar no log por descuido — nenhum campo livre passa. */
+/**
+ * Closed list: a new telemetry field must be added HERE on purpose. That is what keeps the person's content from
+ * entering the log by carelessness: no free field passes.
+ */
 const TELEMETRY_FIELDS = new Set([
   "requestId",
   "model",
@@ -62,21 +63,19 @@ const TELEMETRY_FIELDS = new Set([
   "firstContentMs",
 ]);
 
-// ─────────────────────────────────────────────────────────────────────────────────────────────
-// CONTRATO · a resposta do loop de tools chega EM PEDAÇOS, e uma vez só.
+// CONTRACT · the tool loop response arrives IN PIECES, and only once.
 //
-// O caminho rápido de leitura sempre transmitiu; o loop de tools, não — ele juntava a resposta
-// inteira e mandava um único `delta` no fim, depois de a pessoa ter olhado o anel girar por
-// dezenas de segundos. O comentário do AssistantPanel prometia o contrário ("o texto chega em
-// pedaços... a pessoa não fica olhando um indicador parado") e a promessa era falsa do lado do
-// Worker.
+// The fast read path always streamed; the tool loop did not: it gathered the whole response and sent a single
+// `delta` at the end, after the person had watched the ring spin for tens of seconds. The AssistantPanel comment
+// promised the opposite ("the text arrives in pieces... the person does not stare at a stopped indicator") and the
+// promise was false on the Worker side.
 //
-// As duas metades do contrato:
-//   1. rodada DEPOIS da leitura de tool, turno sem mutação → transmite, e não repete no fim.
-//   2. turno com mutação a executar → NÃO transmite antes do recibo, porque o recibo pode
-//      substituir "pronto!" por "3 de 4", e ninguém deve ler o "pronto!" nascendo letra a letra.
-describe("a resposta do loop de tools chega em pedaços", () => {
-  /** Wire real do Workers AI (medido nos dois GLM e no Gemma): SSE OpenAI-compat, `data:` + LF duplo. */
+// The two halves of the contract:
+//   1. round AFTER the tool read, turn without mutation → streams, and does not repeat at the end.
+//   2. turn with a mutation to run → does NOT stream before the receipt, because the receipt may replace "done!"
+//      with "3 of 4", and nobody should read "done!" being born letter by letter.
+describe("the tool loop response arrives in pieces", () => {
+  /** Real Workers AI wire (measured on both GLMs and Gemma): OpenAI-compatible SSE, `data:` + double LF. */
   const sse = (chunks: unknown[]): ReadableStream<Uint8Array> => {
     const encoder = new TextEncoder();
     return new ReadableStream({
@@ -93,7 +92,7 @@ describe("a resposta do loop de tools chega em pedaços", () => {
       (match) => (JSON.parse(match[1]!) as { text: string }).text,
     );
 
-  it("transmite o texto conforme o modelo gera e não o repete no fim", async () => {
+  it("streams the text as the model generates it and does not repeat it at the end", async () => {
     let call = 0;
     h = await makeHarness({
       AI: {
@@ -126,8 +125,8 @@ describe("a resposta do loop de tools chega em pedaços", () => {
       .bind("ent-stream-loop", user.id)
       .run();
 
-    // Análise ampla: é o que continua exigindo o loop de tools depois desta rodada — a pergunta de
-    // encaixar hábito, que abriu a investigação, agora tem atalho determinístico próprio.
+    // Broad analysis: it is what still requires the tool loop after this round. The question about fitting a habit,
+    // which opened the investigation, now has its own deterministic shortcut.
     const result = await h.request(user.token, "POST", "/api/assistant/chat/stream", {
       message: "analisa minha semana inteira: conflitos, sobrecarga, o que tá pesando demais",
       request_id: crypto.randomUUID(),
@@ -135,19 +134,20 @@ describe("a resposta do loop de tools chega em pedaços", () => {
 
     const body = String(result.json);
     const deltas = deltasOf(body);
-    // Mais de um pedaço, e a soma deles é exatamente a resposta: chegou em partes, inteira.
+    // More than one piece, and their sum is exactly the response: it arrived in parts, whole.
     expect(deltas.length).toBeGreaterThan(1);
     expect(deltas.join("")).toBe(
       "Sua quarta de manhã é o único dia útil sem aula nem compromisso na agenda. O sábado à tarde também está livre.",
     );
-    // Chegou ANTES do fim do turno: é a diferença entre ler enquanto nasce e esperar o turno todo.
+    // Arrived BEFORE the end of the turn: that is the difference between reading as it is born and waiting for the
+    // whole turn.
     expect(body.indexOf("event: delta")).toBeLessThan(body.indexOf("event: result"));
-    // O raciocínio do modelo NUNCA é texto da pessoa.
+    // The model's reasoning is NEVER the person's text.
     expect(body).not.toContain("pensando alto");
     expect(body).toContain("event: result");
   });
 
-  it("não transmite antes do recibo quando o turno tem alteração a executar", async () => {
+  it("does not stream before the receipt when the turn has a change to execute", async () => {
     let call = 0;
     h = await makeHarness({
       AI: {
@@ -179,14 +179,14 @@ describe("a resposta do loop de tools chega em pedaços", () => {
       request_id: crypto.randomUUID(),
     });
 
-    // Nenhum pedaço solto: ou não houve delta, ou houve UM com a frase inteira já auditada.
+    // No loose pieces: either there was no delta, or there was ONE with the whole, already audited sentence.
     for (const text of deltasOf(String(result.json))) expect(text).not.toBe("Pronto, ");
   });
 
-  // Com a resposta pronta dava para conferir e recusar. Transmitindo, o que já saiu não volta —
-  // então o porteiro segura o começo do texto até dar para julgar. A forma real do vazamento é um
-  // bloco de protocolo ocupando a resposta inteira, e é essa que ele pega.
-  it("não deixa vazar bloco de protocolo como texto, nem transmitindo", async () => {
+  // With the response ready one could check and refuse. When streaming, what already went out does not come back,
+  // so the gatekeeper holds the start of the text until it can judge. The real form of the leak is a protocol block
+  // taking up the whole response, and that is what it catches.
+  it("does not let a protocol block leak as text, even when streaming", async () => {
     let call = 0;
     h = await makeHarness({
       AI: {
@@ -227,9 +227,9 @@ describe("a resposta do loop de tools chega em pedaços", () => {
     expect(body).toContain('event: error\ndata: {"error":"assistant_unavailable"}');
   });
 
-  // Alguns modelos escrevem a tool call como marcação dentro do conteúdo. O caminho não-transmitido
-  // já traduzia isso (assistantProvider); transmitir sem traduzir exporia a marcação como resposta.
-  it("executa tool call em XML que chega pelo stream, em vez de mostrá-la", async () => {
+  // Some models write the tool call as markup inside the content. The non-streamed path already translated it
+  // (assistantProvider); streaming without translating would expose the markup as the response.
+  it("executes a tool call in XML arriving through the stream, instead of showing it", async () => {
     let call = 0;
     h = await makeHarness({
       AI: {
@@ -265,7 +265,7 @@ describe("a resposta do loop de tools chega em pedaços", () => {
     const body = String(result.json);
     expect(body).not.toContain("tool_call>");
     expect(body).toContain("Sua semana está tranquila.");
-    // A tool do XML foi de fato executada: o turno conta as duas chamadas, não só a estruturada.
+    // The XML tool was actually executed: the turn counts both calls, not just the structured one.
     expect(body).toMatch(/"tool_calls":2/);
   });
 });
@@ -302,17 +302,17 @@ describe("assistant telemetry and tool-loop limits", () => {
       expect(line).not.toContain("Segredo-Pessoal-XYZ789");
       expect(line).not.toContain(secretMessage);
     }
-    // só forma e números do enum conhecido — nenhum campo livre.
+    // only shape and numbers from the known enum, no free field.
     const telemetry = JSON.parse(telemetryCalls[0]![1] as string) as Record<string, unknown>;
     expect(Object.keys(telemetry).length).toBeGreaterThan(0);
     for (const key of Object.keys(telemetry)) expect(TELEMETRY_FIELDS.has(key), key).toBe(true);
   });
 
-  // ── CONTRATO · a telemetria precisa acusar QUEM gastou o tempo ────────────────────────────────
-  // Sem isto, um turno de 12s em produção é só um número: não dá para saber se a culpa foi do
-  // preflight, do modelo no loop, do banco ou de rodadas demais. O campo antigo `aiCallMs` era
-  // ambíguo entre "uma chamada" e "todas", e só existia no caminho rápido.
-  it("decompõe o tempo do turno em preflight, modelo e tools, e conta as inferências", async () => {
+  // ── CONTRACT · telemetry must point out WHO spent the time ──
+  // Without this, a 12s turn in production is just a number: one cannot tell whether the fault was preflight, the
+  // model in the loop, the database or too many rounds. The old `aiCallMs` field was ambiguous between "one call"
+  // and "all", and existed only in the fast path.
+  it("breaks down turn time into preflight, model and tools, and counts inferences", async () => {
     const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
     let call = 0;
     h = await makeHarness({
@@ -382,21 +382,22 @@ describe("assistant telemetry and tool-loop limits", () => {
 
     const line = logSpy.mock.calls.filter((entry) => entry[0] === "assistant_telemetry").at(-1)!;
     const telemetry = JSON.parse(line[1] as string) as Record<string, number>;
-    // O preflight é uma inferência que a pessoa paga: conta junto, ou o total não acusa ninguém.
+    // Preflight is an inference the person pays for: it counts too, or the total accuses nobody.
     expect(telemetry.modelCalls).toBe(3);
     expect(telemetry.preflightMs).toBeGreaterThanOrEqual(0);
     expect(telemetry.modelMsTotal).toBeGreaterThanOrEqual(telemetry.preflightMs);
     expect(telemetry.toolMsTotal).toBeGreaterThanOrEqual(0);
-    // O preflight roda em Promise.all com a leitura do mapa. Cronometrar o PAR e chamar isso de
-    // "preflight" atribuiria tempo de D1 ao modelo quando o banco fosse o ramo lento. Os dois ramos
-    // são reportados separados; o caminho crítico é max(preflightMs, routineMapMs).
-    // (Limite honesto desta asserção: ela prova a SEPARAÇÃO — um retorno ao cronômetro único faz o
-    // campo sumir e o teste falhar — não a exatidão sob um D1 lento, que exigiria instrumentar o banco.)
+    // Preflight runs in Promise.all with the map read. Timing the PAIR and calling it "preflight" would attribute
+    // D1 time to the model when the database was the slow branch. The two branches are reported separately; the
+    // critical path is max(preflightMs, routineMapMs).
+    // (Honest limit of this assertion: it proves the SEPARATION, since going back to a single timer makes the field
+    // disappear and the test fail, not the accuracy under a slow D1, which would require instrumenting the
+    // database.)
     expect(telemetry.routineMapMs).toBeGreaterThanOrEqual(0);
     expect(Object.keys(telemetry)).toContain("routineMapMs");
     expect(telemetry.toolsetSize).toBeGreaterThan(0);
     expect(telemetry.round).toBe(2);
-    // E o caminho de escrita continua sem carregar campo livre nenhum.
+    // And the write path still carries no free field at all.
     for (const key of Object.keys(telemetry)) expect(TELEMETRY_FIELDS.has(key), key).toBe(true);
   });
 
@@ -466,7 +467,7 @@ describe("assistant telemetry and tool-loop limits", () => {
 
     expect(result.status).toBe(503);
     expect(result.json).toEqual({ error: "assistant_unavailable" });
-    // uma inferência por rodada até MAX_TOOL_ROUNDS (worker/lib/assistant.ts)
+    // one inference per round up to MAX_TOOL_ROUNDS (worker/lib/assistant.ts)
     expect(calls).toBe(8);
   });
 
@@ -493,13 +494,13 @@ describe("assistant telemetry and tool-loop limits", () => {
 
     expect(result.status).toBe(200);
     expect(seenSignals.length).toBeGreaterThan(0);
-    // Antes, o AbortSignal só era conferido ENTRE chamadas — a inferência em si nunca recebia o
-    // sinal, então "Parar" não cancelava o env.AI.run() já em andamento (só parava de ouvir o SSE).
+    // Before, the AbortSignal was only checked BETWEEN calls: the inference itself never received the signal, so
+    // "Stop" did not cancel the env.AI.run() already in progress (it only stopped listening to the SSE).
     for (const signal of seenSignals) expect(signal).toBeInstanceOf(AbortSignal);
   });
 
-  // O fast path de leitura mantém o GLM-4.7-Flash sem raciocínio oculto; o loop agentic usa
-  // o GLM-5.3-Flash completo, portanto não recebe o tuning de desligamento do fast path.
+  // The read fast path keeps GLM-4.7-Flash without hidden reasoning; the agentic loop uses the full GLM-5.3-Flash,
+  // so it does not get the fast path's disabling tuning.
   it("keeps hidden reasoning off only on the 4.7 read-fast path", async () => {
     const inputs: Array<{
       model: string;
@@ -536,21 +537,20 @@ describe("assistant telemetry and tool-loop limits", () => {
       (entry) => entry.model === ASSISTANT_ADVANCED_MODEL && !("response_format" in entry.input),
     );
     expect(rapidos.length).toBeGreaterThan(0);
-    // Raciocínio DESLIGADO em tudo que não é o avançado. `reasoning_effort` é dialeto do GLM e só
-    // vai para ele; o que vale para todos é `enable_thinking: false` (Gemma: 4961 ms → 333 ms).
+    // Reasoning OFF on everything that is not the advanced model. `reasoning_effort` is GLM dialect and goes only
+    // to it; what applies to all is `enable_thinking: false` (Gemma: 4961 ms → 333 ms).
     for (const { input } of rapidos) expect(input.chat_template_kwargs).toEqual({ enable_thinking: false });
-    // O avançado é o ÚNICO que pensa — e é isso que ele custa. Fora do compilador, que também é
-    // GLM-5.3 mas roda com o raciocínio desligado de propósito.
+    // The advanced model is the ONLY one that thinks, and that is what it costs. Except in the compiler, which is
+    // also GLM-5.3 but runs with reasoning off on purpose.
     for (const { input } of avancados) expect(input.chat_template_kwargs).toBeUndefined();
   });
 
-  // O raciocínio (ligado à força no GLM-5.3-Flash) consome o mesmo orçamento de saída; 700 tokens
-  // — o valor único antigo — cortava a resposta do modelo avançado antes do texto, a MESMA falha
-  // MODEL_NO_OUTPUT do modelo padrão. Orçamentos distintos: 1536 (padrão, sem raciocínio) e 8192
-  // (avançado, com raciocínio). O avançado subiu de 2048 porque numa chamada de LOTE ele repete
-  // cada item na saída — uma lista de 80 livros são ~1,4 mil tokens só de argumento, e o corte
-  // chegava no meio da tool call. `max_completion_tokens` é TETO, não alvo: resposta curta
-  // continua curta. Reverter qualquer um dos dois traz a falha de volta.
+  // Reasoning (forced on in GLM-5.3-Flash) consumes the same output budget; 700 tokens, the old single value, cut
+  // the advanced model's response before the text, the SAME MODEL_NO_OUTPUT failure as the default model. Distinct
+  // budgets: 1536 (default, no reasoning) and 8192 (advanced, with reasoning). The advanced one went up from 2048
+  // because in a BATCH call it repeats each item in the output: a list of 80 books is ~1.4k tokens of arguments
+  // alone, and the cut came in the middle of the tool call. `max_completion_tokens` is a CEILING, not a target: a
+  // short response stays short. Reverting either brings the failure back.
   it("gives the advanced model a larger output budget than the default so forced reasoning still leaves room for text", async () => {
     const budgets: Array<{ model: string; max: unknown }> = [];
     h = await makeHarness({
@@ -584,13 +584,12 @@ describe("assistant telemetry and tool-loop limits", () => {
     for (const b of advanced) expect(b.max).toBe(8192);
   });
 
-  // ── REGRESSÃO PEGA NA REVISÃO ────────────────────────────────────────────────────────────────
-  // No dia em que escrita focada de `reading` passou a começar no modelo rápido, ela herdou o teto
-  // de 1536 — que existia para RESPOSTA DE TEXTO. Argumento de tool sai do mesmo bolso, e
-  // `create_reading_list` com 80 livros são ~1.400 tokens só de argumento: o corte chega no meio da
-  // tool call e o cadastro morre como resposta malformada. É a mesma falha que já custou o cadastro
-  // no modelo avançado quando o teto dele era 2048.
-  it("dá ao rápido um teto maior quando ele está escrevendo tool call, não só texto", async () => {
+  // ── REGRESSION CAUGHT IN REVIEW ──
+  // The day focused `reading` writes started on the fast model, they inherited the 1536 ceiling, which existed for
+  // TEXT RESPONSES. Tool arguments come out of the same pocket, and `create_reading_list` with 80 books is ~1,400
+  // tokens of arguments alone: the cut comes in the middle of the tool call and the insert dies as a malformed
+  // response. It is the same failure that already cost the insert on the advanced model when its ceiling was 2048.
+  it("gives the fast model a higher ceiling when it is writing a tool call, not just text", async () => {
     const budgets: Array<{ model: string; max: unknown; comTools: boolean }> = [];
     let call = 0;
     h = await makeHarness({
@@ -646,16 +645,16 @@ describe("assistant telemetry and tool-loop limits", () => {
     for (const entry of rapidoComTools) expect(entry.max).toBe(4096);
   });
 
-  // O avançado PENSA, e continua pensando — mas com teto. Medido em 2026-09-04 contra o Workers AI,
-  // mesma rodada final e mesmas mensagens, 5 amostras por braço: sem knob, p50 31.372 ms e 1.329
-  // tokens de saída; com `reasoning_effort: "low"`, p50 7.244 ms e 336 tokens. No corpus de 12 casos
-  // do bench de ponta a ponta o acerto de estado final foi de 11/12 para 12/12, e a análise ampla —
-  // a pergunta que motivou a rodada — caiu de 57,2 s para 17,0 s.
+  // The advanced model THINKS, and keeps thinking, but with a ceiling. Measured on 2026-09-04 against Workers AI,
+  // same final round and same messages, 5 samples per arm: without the knob, p50 31,372 ms and 1,329 output tokens;
+  // with `reasoning_effort: "low"`, p50 7,244 ms and 336 tokens. In the 12-case corpus of the end-to-end bench,
+  // final state accuracy went from 11/12 to 12/12, and the broad analysis, the question that motivated the round,
+  // fell from 57.2 s to 17.0 s.
   //
-  // O que este teste PROÍBE, e é a metade que importa: `chat_template_kwargs` no avançado. Desligar
-  // o raciocínio do GLM-5.3 não o desliga — faz ele derramar o rascunho como resposta (medido:
-  // texto em inglês começando por "Let me analyze the user's routine", e uma passada com `</think>`
-  // literal no meio do texto). Constranger é o contrato; desligar é o defeito.
+  // What this test FORBIDS, and this is the half that matters: `chat_template_kwargs` on the advanced model.
+  // Disabling GLM-5.3 reasoning does not turn it off: it makes it spill the draft as the response (measured:
+  // English text starting with "Let me analyze the user's routine", and one run with a literal `</think>` in the
+  // middle of the text). Constraining is the contract; disabling is the bug.
   it("constrains reasoning on the advanced model instead of disabling it", async () => {
     const inputs: Array<{ reasoning_effort?: string; chat_template_kwargs?: unknown }> = [];
     h = await makeHarness({
@@ -683,32 +682,28 @@ describe("assistant telemetry and tool-loop limits", () => {
   });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────────────────────
-// CONTRATO · o turno não gasta uma inferência para descobrir onde as coisas ficam.
+// CONTRACT · the turn does not spend an inference to find out where things are.
 //
-// O desenho anterior mandava o modelo chamar get_routine_map antes de decidir a fonte de destino,
-// e isso é a primeira coisa que quase todo pedido de escrita precisa saber. Era uma rodada
-// inteira do modelo avançado, com raciocínio ligado, gasta numa query D1 de alguns milissegundos.
+// The previous design had the model call get_routine_map before deciding the destination source, and that is the
+// first thing almost every write request needs to know. It was a whole round of the advanced model, with reasoning
+// on, spent on a D1 query of a few milliseconds.
 
 describe("assistant turn cost", () => {
-  // ── CONTRATO NOVO (substitui "todo caminho agentic vai ao avançado") ─────────────────────────
+  // ── NEW CONTRACT (replaces "every agentic path goes to the advanced model") ──
   //
-  // O contrato antigo dizia que qualquer turno agentic precisava do 5.3 porque ele resolve
-  // referente, capability e argumento. A medição de ponta a ponta (scripts/assistant-e2e-bench.ts,
-  // com resultados de tool REALISTAS: id inexistente devolve not_found, como no Worker) mostrou que
-  // isso não vale para toda escrita determinada — mas vale para Agenda.
+  // The old contract said any agentic turn needed 5.3 because it resolves referent, capability and argument.
+  // End-to-end measurement (scripts/assistant-e2e-bench.ts, with REALISTIC tool results: a nonexistent id returns
+  // not_found, as in the Worker) showed this does not hold for every determined write, but holds for Calendar.
   //
-  // LIÇÃO CARA, registrada aqui de propósito: a primeira versão deste benchmark tinha o ORACLE de
-  // data errado. 2026-09-02 é quarta, logo "sexta" é 2026-09-04 — e o oracle exigia 2026-09-05,
-  // que é sábado. Ele reprovava justamente quem acertava. Uma afirmação sobre data relativa não se
-  // confere de cabeça: calcula-se. Enquanto o oracle esteve errado, a conclusão sobre qual modelo
-  // era melhor ficou INVERTIDA.
+  // EXPENSIVE LESSON, recorded here on purpose: the first version of this benchmark had the date ORACLE wrong.
+  // 2026-09-02 is a Wednesday, so "Friday" is 2026-09-04, and the oracle demanded 2026-09-05, which is a Saturday.
+  // It failed exactly those who got it right. A claim about a relative date is not checked in one's head: it is
+  // computed. While the oracle was wrong, the conclusion about which model was better was INVERTED.
   //
-  // A régua agora é a COMPLEXIDADE, e não o `mode` nem uma allowlist de domínios: trabalho local
-  // — escrita ou leitura, de qualquer estrutura — é do agente padrão; o avançado fica com o que
-  // atravessa a rotina, com a análise e com a incerteza semântica, e é também o fallback.
-  // Dividido em dois casos de propósito: cada harness custa ~5s e seis deles estouram o teto de
-  // 20s do vitest — o mesmo motivo pelo qual o teste que este substitui já vivia no limite.
+  // The yardstick is now COMPLEXITY, not `mode` or a domain allowlist: local work (write or read, of any structure)
+  // belongs to the default agent; the advanced one gets what spans the routine, analysis and semantic uncertainty,
+  // and is also the fallback. Deliberately split into two cases: each harness costs ~5s and six of them exceed
+  // vitest's 20s ceiling, the same reason the test this one replaces already lived at the limit.
   const modelosDe = async (message: string, intent: Record<string, unknown>) => {
     const modelos: string[] = [];
     h = await makeHarness({
@@ -742,25 +737,24 @@ describe("assistant turn cost", () => {
     subject: "self",
   };
 
-  // UM CASO POR `it`, e não um laço dentro de um só: cada harness sobe um D1 e roda as migrations
-  // (~5 s), então três casos num teste ficam a um passo do teto de 20 s do vitest — e viviam
-  // estourando dele quando qualquer coisa no caminho quente ficava um pouco mais cara. O laço
-  // economizava linhas e pagava com um teste que falhava por relógio, não por comportamento.
+  // ONE CASE PER `it`, not a loop inside one: each harness boots a D1 and runs the migrations (~5 s), so three
+  // cases in one test are one step from vitest's 20 s ceiling, and they kept blowing it when anything on the hot
+  // path got a bit more expensive. The loop saved lines and paid with a test failing by clock, not by behavior.
 
-  // Trabalho LOCAL — de qualquer estrutura, e agora inclusive Agenda, que a régua antiga excluía
-  // por domínio. A exclusão por domínio era uma segunda régua paralela; hoje existe uma só.
+  // LOCAL work, of any structure, and now including Calendar, which the old yardstick excluded by domain. Domain
+  // exclusion was a second parallel yardstick; today there is only one.
   for (const concept of ["tasks", "rhythm", "completion", "agenda"] as const) {
-    it(`começa no modelo padrão uma escrita local de ${concept}`, async () => {
+    it(`starts a local write of ${concept} on the default model`, async () => {
       const modelos = await modelosDe("Crie uma tarefa amanhã", { ...base, mode: "write", concept, scope: "focused" });
-      // O turno COMEÇA no rápido. Este mock nunca executa mutação nenhuma, então a escalação
-      // dispara logo depois e a rodada seguinte é do avançado — o comportamento certo, e a razão
-      // de a asserção ser sobre a primeira inferência e não sobre todas.
+      // The turn STARTS on the fast model. This mock never executes any mutation, so escalation fires right after
+      // and the next round is the advanced one's: the correct behavior, and the reason the assertion is about the
+      // first inference and not all of them.
       expect(modelos[0]).toBe(ASSISTANT_DEFAULT_MODEL);
     });
   }
 
-  // O AVANÇADO VIROU FALLBACK: fica com o que atravessa a rotina, com a análise e com a incerteza
-  // semântica. Nenhuma inferência do padrão nesses turnos.
+  // THE ADVANCED MODEL BECAME THE FALLBACK: it gets what spans the routine, analysis and semantic uncertainty. No
+  // default-model inference in those turns.
   for (const [nome, intent] of [
     [
       "análise cross-domain",
@@ -783,16 +777,16 @@ describe("assistant turn cost", () => {
       { ...base, mode: "ambiguous", concept: "other", scope: "focused", explicit_write: false, task_kind: "clarify" },
     ],
   ] as const) {
-    it(`guarda o avançado para ${nome}`, async () => {
+    it(`reserves the advanced model for ${nome}`, async () => {
       const modelos = await modelosDe("Analise minha semana inteira, conflitos e sobrecarga", intent);
       expect(modelos.length).toBeGreaterThan(0);
       expect(modelos.every((model) => model === ASSISTANT_ADVANCED_MODEL)).toBe(true);
     });
   }
 
-  // O atalho de leitura determinística continua no rápido DE PROPÓSITO: o Worker já resolveu o dado
-  // no snapshot, então o modelo só compara e explica.
-  it("mantém a leitura determinística no rápido, sem passar pelo loop", async () => {
+  // The deterministic read shortcut stays on the fast model ON PURPOSE: the Worker already resolved the data in the
+  // snapshot, so the model only compares and explains.
+  it("keeps deterministic reading on the fast model, without going through the loop", async () => {
     const modelos: string[] = [];
     h = await makeHarness({
       AI: {
@@ -814,11 +808,11 @@ describe("assistant turn cost", () => {
     expect(modelos).toEqual([ASSISTANT_DEFAULT_MODEL]);
   });
 
-  // ── A escalação existe e é de UMA via ────────────────────────────────────────────────────────
-  // Um turno de escrita que começou no rápido e terminou sem nenhuma mutação bem-sucedida é
-  // incapacidade, não auto-correção: a segunda tentativa recebe o avançado, com o contexto e os
-  // resultados de tool já obtidos preservados — o trabalho feito não se repete.
-  it("escala do rápido para o avançado quando a escrita não se concretiza, preservando o contexto", async () => {
+  // ── Escalation exists and is ONE-way ──
+  // A write turn that started on the fast model and ended without any successful mutation is inability, not
+  // self-correction: the second attempt gets the advanced model, with the context and tool results already obtained
+  // preserved, so work done is not repeated.
+  it("escalates from fast to advanced when the write does not materialize, preserving context", async () => {
     const modelos: string[] = [];
     let tamanhoDoContextoNaEscalada = 0;
     h = await makeHarness({
@@ -848,10 +842,11 @@ describe("assistant turn cost", () => {
               ],
             };
           modelos.push(model);
-          // 1ª rodada: o rápido desiste sem executar nada → escala.
+          // 1st round: the fast model gives up without executing anything → escalates.
           if (modelos.length === 1)
             return { choices: [{ message: { content: "Não consegui fazer isso.", tool_calls: [] } }] };
-          // 2ª: o avançado executa. Da 3ª em diante responde texto, senão o loop criaria uma tarefa por rodada.
+          // 2nd: the advanced model executes. From the 3rd on it answers with text, otherwise the loop would create
+          // a task per round.
           if (modelos.length > 2)
             return { choices: [{ message: { content: "Pronto, criei a tarefa.", tool_calls: [] } }] };
           tamanhoDoContextoNaEscalada = (input.messages ?? []).length;
@@ -895,14 +890,14 @@ describe("assistant turn cost", () => {
 
     expect(modelos[0]).toBe(ASSISTANT_DEFAULT_MODEL);
     expect(modelos[1]).toBe(ASSISTANT_ADVANCED_MODEL);
-    // O avançado herda o turno inteiro em vez de recomeçar do zero.
+    // The advanced model inherits the whole turn instead of starting from zero.
     expect(tamanhoDoContextoNaEscalada).toBeGreaterThan(3);
     expect(
       await h.db.prepare("SELECT COUNT(*) AS n FROM source_items WHERE source_id='tasks-1'").first<{ n: number }>(),
     ).toEqual({ n: 1 });
   });
 
-  it("entrega o mapa da rotina no prompt em vez de cobrar uma rodada por ele", async () => {
+  it("delivers the routine map in the prompt instead of charging a round for it", async () => {
     const prompts: string[] = [];
     h = await makeHarness({
       AI: {
@@ -925,14 +920,14 @@ describe("assistant turn cost", () => {
       request_id: crypto.randomUUID(),
     });
 
-    // a fonte real da conta chega ao modelo pelo prompt, com id e título, antes da primeira rodada
+    // the account's real source reaches the model through the prompt, with id and title, before the first round
     const comMapa = prompts.filter((prompt) => prompt.includes("Faculdade"));
     expect(comMapa.length).toBeGreaterThan(0);
     expect(comMapa[0]).toContain(fonte.json.source.id as string);
     expect(comMapa[0]).toContain("get_routine_map");
   });
 
-  it("não vaza o mapa de uma conta no turno de outra", async () => {
+  it("does not leak one account's map into another's turn", async () => {
     const prompts: string[] = [];
     h = await makeHarness({
       AI: {

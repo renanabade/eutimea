@@ -59,15 +59,15 @@ afterAll(async () => {
   await h?.dispose();
 });
 
-describe("snapshot financeiro de leitura", () => {
-  it("exporta schema com defaults e tipos explícitos de entrada e saída", () => {
+describe("read-only finance snapshot", () => {
+  it("exports a schema with defaults and explicit input and output types", () => {
     expect(sync.financeSyncSnapshotSchema).toBeDefined();
     const input: z.input<typeof sync.financeSyncSnapshotSchema> = {};
     const parsed: sync.FinanceSyncSnapshotRequest = sync.financeSyncSnapshotSchema.parse(input);
     expect(parsed).toEqual({ after: 0, limit: 100, operations: [] });
   });
 
-  it("expõe POST autenticado com documentos canônicos e cursor global", async () => {
+  it("exposes authenticated POST with canonical documents and a global cursor", async () => {
     const result = await snapshot();
     expect(result.status).toBe(200);
     const page: sync.FinanceSyncSnapshotPage = result.json;
@@ -81,7 +81,7 @@ describe("snapshot financeiro de leitura", () => {
     expect(bank.data).not.toHaveProperty("invoice_cents");
   });
 
-  it("pagina desde zero com floor positivo, inclui vivos antigos e omite tombstones", async () => {
+  it("pages from zero with a positive floor, includes old live ones and omits tombstones", async () => {
     const op = operation();
     expect((await push(op)).status).toBe(200);
     expect((await h.request(user.token, "DELETE", `/api/finance/transactions/${op.id}`)).status).toBe(200);
@@ -106,7 +106,7 @@ describe("snapshot financeiro de leitura", () => {
     }
   });
 
-  it("confirma resposta perdida sem escrever e conserva recibo depois da exclusão e floor", async () => {
+  it("confirms a lost response without writing and keeps the receipt after deletion and floor", async () => {
     const op = operation(),
       applied = await push(op);
     expect(applied.status).toBe(200);
@@ -122,7 +122,7 @@ describe("snapshot financeiro de leitura", () => {
     expect(await state()).toEqual(before);
     expect((await h.request(user.token, "DELETE", `/api/finance/transactions/${op.id}`)).status).toBe(200);
     await h.db.prepare("UPDATE finance_sync_clock SET retained_from=version WHERE singleton=1").run();
-    // Simula somente no D1 efêmero uma janela cujos tombstones já foram removidos.
+    // Simulates, only in the ephemeral D1, a window whose tombstones have already been removed.
     await h.db
       .prepare("DELETE FROM finance_sync_versions WHERE user_id=?1 AND id=?2 AND deleted=1")
       .bind(user.id, op.id)
@@ -141,7 +141,7 @@ describe("snapshot financeiro de leitura", () => {
     }
   });
 
-  it("recibo ausente não executa a operação e recibos são isolados por dono", async () => {
+  it("a missing receipt does not execute the operation and receipts are isolated per owner", async () => {
     const known = operation(),
       unknown = operation();
     expect((await push(known)).status).toBe(200);
@@ -160,7 +160,7 @@ describe("snapshot financeiro de leitura", () => {
     expect(await state()).toEqual(before);
   });
 
-  it("compara input completo, preserva ordem dos recibos e aceita propriedades JSON reordenadas", async () => {
+  it("compares the full input, preserves receipt order and accepts reordered JSON properties", async () => {
     const op = operation(),
       unknown = operation();
     expect((await push(op)).status).toBe(200);
@@ -187,7 +187,7 @@ describe("snapshot financeiro de leitura", () => {
     expect(await state()).toEqual(before);
   });
 
-  it("mudar apenas a base também conflita e recibo de exclusão continua aplicado", async () => {
+  it("changing only the base also conflicts and a deletion receipt stays applied", async () => {
     const op = operation(),
       created = await push(op);
     expect(created.status).toBe(200);
@@ -222,7 +222,7 @@ describe("snapshot financeiro de leitura", () => {
     expect(result.json.documents.some((doc: sync.FinanceSyncDocument) => doc.id === op.id)).toBe(false);
   });
 
-  it("recusa recibos inconsistentes em resource/id e versão incompleta", async () => {
+  it("rejects receipts inconsistent in resource/id and incomplete version", async () => {
     const op = operation(),
       saved = await push(op);
     expect(saved.status).toBe(200);
@@ -241,7 +241,7 @@ describe("snapshot financeiro de leitura", () => {
         expect(result.status).toBe(status);
         if (status !== 500) expect(result.json.error).toBe(error);
         expect(await state()).toEqual(before);
-        // O caminho push usa a mesma validação privada de recibos.
+        // The push path uses the same private receipt validation.
         expect((await push(op)).status).toBe(status);
       } finally {
         await h.db
@@ -254,7 +254,7 @@ describe("snapshot financeiro de leitura", () => {
     }
   });
 
-  it("mudança de outro dono conserva fence; mudança do dono invalida inclusive exclusão", async () => {
+  it("another owner's change keeps the fence; the owner's change invalidates, including deletion", async () => {
     const first = await snapshot({ limit: 1 });
     expect(first.status).toBe(200);
     expect(first.json.has_more).toBe(true);
@@ -276,7 +276,7 @@ describe("snapshot financeiro de leitura", () => {
     );
   });
 
-  it("retention que ultrapassa until invalida a janela mesmo sem mudança do dono", async () => {
+  it("retention that goes beyond until invalidates the window even without an owner change", async () => {
     const first = await snapshot({ limit: 1 });
     expect(first.status).toBe(200);
     expect(
@@ -293,9 +293,9 @@ describe("snapshot financeiro de leitura", () => {
     }
   });
 
-  it("exige sessão, plano e identidade esperada antes de expor os dados", async () => {
+  it("requires session, plan and expected identity before exposing the data", async () => {
     expect((await snapshot({}, null)).status).toBe(401);
-    // Sem plano, a prévia: só a janela do mês corrente, marcada no `scope`.
+    // Without a plan, the preview: only the current month window, marked in `scope`.
     const free = await h.createUser("Sem plano sintético");
     const preview = await snapshot({}, free.token);
     expect(preview.status).toBe(200);
@@ -306,7 +306,7 @@ describe("snapshot financeiro de leitura", () => {
     expect((await snapshot({}, user.token, { "X-Finance-Account": user.id })).status).toBe(200);
   });
 
-  it("valida limites, IDs únicos, operações e campos extras", async () => {
+  it("validates limits, unique IDs, operations and extra fields", async () => {
     const op = operation();
     const invalid = [
       { after: -1 },
@@ -332,7 +332,7 @@ describe("snapshot financeiro de leitura", () => {
     expect(await state()).toEqual(before);
   });
 
-  it("recusa cursor sem fence, além de until, e fence além do relógio", async () => {
+  it("rejects a cursor without fence, beyond until, and a fence beyond the clock", async () => {
     const first = await snapshot({ limit: 1 });
     expect(first.status).toBe(200);
     for (const body of [
@@ -361,7 +361,7 @@ describe("snapshot financeiro de leitura", () => {
     });
   });
 
-  it("sem plano, pull e snapshot só entregam lançamentos do mês corrente; o resto fica guardado", async () => {
+  it("without a plan, pull and snapshot only deliver entries of the current month; the rest stays stored", async () => {
     const owner = await h.createUser("Prévia sintética");
     await grant(owner);
     const ownBook = (await h.request(owner.token, "GET", "/api/finance/books")).json.books[0].id as string;

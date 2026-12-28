@@ -1,24 +1,24 @@
-// shared/eventTime.ts — a semântica de um evento com horário que atravessa a meia-noite.
+// shared/eventTime.ts: the semantics of a timed event that crosses midnight.
 //
-// O eutimea guarda evento como TEMPO DE PAREDE: uma data (`date`) mais `start_time` e `end_time`
-// (CONTRACTS §7). Não existe coluna de data-fim, e isso não é falta: com um dia só de referência,
-// `end_time < start_time` JÁ significa "terminou no dia seguinte", e a duração máxima
-// representável fica automaticamente abaixo de 24h. Nada de migration pra isso.
+// eutimea stores an event as WALL-CLOCK TIME: a date (`date`) plus `start_time` and `end_time`
+// (CONTRACTS §7). There is no end-date column, and that is not a gap: with a single reference day,
+// `end_time < start_time` ALREADY means "ended the next day", and the maximum representable
+// duration is automatically under 24h. No migration needed for this.
 //
-// Antes, o app recusava esse evento em três camadas de uma vez: o zod rejeitava
-// `end_time <= start_time`, o pull do Google descartava a hora de fim quando ela caía no dia
-// seguinte, e o import de ICS marcava a linha como `multi_day` e pulava. Era coerente, mas
-// recusava algo que a RFC 5545 §3.6.1 considera perfeitamente legal — ela só exige que o fim
-// seja posterior ao início NO INSTANTE, nunca na mesma data. Plantão, virada de ano e show que
-// acaba 00:30 existem.
+// Previously the app rejected such an event in three layers at once: zod rejected
+// `end_time <= start_time`, the Google pull dropped the end time when it fell on the next
+// day, and the ICS import marked the row as `multi_day` and skipped it. It was consistent, but it
+// rejected something RFC 5545 §3.6.1 considers perfectly legal: it only requires the end to be
+// later than the start AT THE INSTANT, never on the same date. Night shifts, New Year's Eve and
+// shows that end at 00:30 exist.
 //
-// A chave de ocorrência continua sendo a do DIA DO INÍCIO (decisão de 2026-08-14): o
-// CONTRACTS §3 amarra `occurrenceKey` a uma data só, e um evento de quinta 23:00 é um
-// compromisso "de quinta à noite" pra qualquer pessoa que o tenha marcado.
+// The occurrence key is still that of the START DAY (2026-08-14 decision): CONTRACTS §3 ties
+// `occurrenceKey` to a single date, and a Thursday 23:00 event is a "Thursday night" appointment
+// to anyone who booked it.
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** `YYYY-MM-DD` + N dias, sem passar por fuso nenhum (é aritmética de calendário, não de tempo). */
+/** `YYYY-MM-DD` + N days, without going through any time zone (calendar arithmetic, not time arithmetic). */
 export function addIsoDays(iso: string, days: number): string {
   const [y, m, d] = iso.split("-").map(Number);
   const out = new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, (d ?? 1) + days));
@@ -26,14 +26,14 @@ export function addIsoDays(iso: string, days: number): string {
 }
 
 /**
- * O evento atravessa a meia-noite? Só é verdade com os dois horários presentes e o fim ESTRITAMENTE
- * menor que o início. Igual não atravessa: é duração zero, e isso segue recusado na entrada.
+ * Does the event cross midnight? True only with both times present and the end STRICTLY
+ * less than the start. Equal does not cross: that is zero duration, still rejected on input.
  */
 export function crossesMidnight(startTime: string | null | undefined, endTime: string | null | undefined): boolean {
   return !!startTime && !!endTime && endTime < startTime;
 }
 
-/** A data em que o evento REALMENTE termina — a mesma, ou a seguinte quando atravessa. */
+/** The date on which the event REALLY ends: the same one, or the next when it crosses. */
 export function endDateOf(
   date: string,
   startTime: string | null | undefined,
@@ -42,7 +42,7 @@ export function endDateOf(
   return crossesMidnight(startTime, endTime) ? addIsoDays(date, 1) : date;
 }
 
-/** Duração zero: único caso que continua inválido num evento com começo e fim. */
+/** Zero duration: the only case that remains invalid in an event with start and end. */
 export function isEmptyRange(startTime: string | null | undefined, endTime: string | null | undefined): boolean {
   return !!startTime && !!endTime && endTime === startTime;
 }

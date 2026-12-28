@@ -1,7 +1,7 @@
-// AssistantOverlay — a moldura do Assistente como CAMADA sobre o app (montada uma vez no
-// RootLayout). Desktop/tablet: janela flutuante ancorada no canto, o app segue visível atrás.
-// Mobile: tela cheia própria, respeitando safe-area e teclado. A conversa em si é AssistantPanel,
-// idêntica nos dois. Fechar (×, Esc, clique fora) devolve a pessoa exatamente para onde estava.
+// AssistantOverlay: the Assistant's frame as a LAYER over the app (mounted once in RootLayout). Desktop/tablet:
+// floating window anchored in the corner, the app stays visible behind. Mobile: its own full screen, respecting
+// safe area and keyboard. The conversation itself is AssistantPanel, identical in both. Closing (×, Esc, outside
+// click) returns the person exactly where they were.
 
 import { useEffect, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
@@ -20,8 +20,8 @@ export function AssistantOverlay() {
   const checkoutOpen = useUIStore((s) => s.assistantCheckoutOpen);
   const close = useUIStore((s) => s.closeAssistant);
   const navigate = useNavigate();
-  // No celular o painel já ocuparia a tela inteira: abre a página do Assistente, que tem o
-  // layout próprio para essa largura. Quem abriu para assinar segue no checkout (store).
+  // On mobile the panel would already take the whole screen: open the Assistant page, which has its own layout for
+  // that width. Whoever opened it to subscribe goes on to checkout (store).
   const phone = typeof window !== "undefined" && window.matchMedia("(max-width: 600px)").matches;
   const asPage = open && phone;
   useLayoutEffect(() => {

@@ -46,7 +46,7 @@ async function databases() {
   return new Set((await indexedDB.databases()).map((db) => db.name));
 }
 
-it("a exclusão de conta apaga do aparelho todas as réplicas e chaves da conta, e só dela", async () => {
+it("account deletion wipes from the device all the account's replicas and keys, and only its own", async () => {
   const deleted = crypto.randomUUID(),
     other = crypto.randomUUID();
   expect(Object.keys(openers).sort()).toEqual(LOCAL_REPLICAS.map((replica) => replica.device).sort());

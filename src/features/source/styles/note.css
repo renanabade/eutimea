@@ -1,4 +1,4 @@
-/* note: estilos com dono explícito; hooks de tema preservados. */
+/* note: styles with an explicit owner; theme hooks preserved. */
 
 :where(.page):where(:global([data-source-type="note"])) :global(.src-write) {
   display: flex;

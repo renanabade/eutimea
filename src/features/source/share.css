@@ -1,5 +1,5 @@
-/* share.css — painel de compartilhamento da fonte (SharePanel) e marcador "compartilhada".
-   Calmo: superfície discreta, régua fina, nenhum badge barulhento. */
+/* share.css: source sharing panel (SharePanel) and "shared" marker. Calm: discreet surface, thin rule, no loud
+   badge. */
 
 .eut-share {
   display: flex;
@@ -55,7 +55,7 @@
   color: var(--urgent, var(--accent));
 }
 
-/* --- linha do link --- */
+/* --- link row --- */
 .eut-share-linkrow {
   display: flex;
   gap: var(--space-2);
@@ -81,7 +81,7 @@
   display: flex;
 }
 
-/* --- botões do painel --- */
+/* --- panel buttons --- */
 .eut-share-btn {
   min-height: var(--touch-min);
   padding: 0 var(--space-4);
@@ -125,7 +125,7 @@
   border-color: color-mix(in srgb, var(--urgent, var(--accent)) 45%, transparent);
 }
 
-/* --- confirmação inline --- */
+/* --- inline confirmation --- */
 .eut-share-confirm {
   display: inline-flex;
   align-items: center;
@@ -138,7 +138,7 @@
   color: var(--text-muted);
 }
 
-/* --- lista de membros --- */
+/* --- member list --- */
 .eut-share-members {
   list-style: none;
   margin: 0;
@@ -197,7 +197,7 @@
   white-space: nowrap;
   min-width: 0;
 }
-/* FB5: índice de desambiguação quando dois membros têm o mesmo nome (dois "Ana") */
+/* FB5: disambiguation index when two members have the same name (two "Ana") */
 .eut-share-member-dup {
   flex: none;
   font-size: var(--fs-caption);
@@ -232,21 +232,21 @@
   margin-top: var(--space-2);
 }
 
-/* --- marcador discreto "compartilhada" (glifo de pessoas na chrome) --- */
+/* --- discreet "shared" marker (people glyph in the chrome) --- */
 .eut-shared-mark {
   display: inline-flex;
   align-items: center;
   color: var(--text-muted);
   flex: none;
 }
-/* marcador no cabeçalho da página-fonte, ao lado do tipo */
+/* marker in the source page header, next to the type */
 .src-shared-mark {
   margin-left: var(--space-2);
   gap: 4px;
   font-size: var(--fs-caption);
 }
 
-/* --- "quem marcou" num item de fonte compartilhada (informação, nunca placar) --- */
+/* --- "who checked" on a shared source item (information, never a scoreboard) --- */
 .eut-mark-by {
   font-family: var(--font-body);
   font-size: var(--fs-caption);

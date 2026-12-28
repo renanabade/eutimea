@@ -15,9 +15,9 @@ const filled: Draft = {
 const composing = (draft = filled) =>
   composerReducer(composerReducer(closedState(), { type: "compose", section: "principal" }), { type: "draft", draft });
 
-describe("TAREFAS-006 · confirmar antes de perder o rascunho", () => {
+describe("TAREFAS-006 · confirm before losing the draft", () => {
   it.each(["open", "done", "archived", "trash"] as const)(
-    "retém rascunho e destino do filtro %s até confirmação",
+    "keeps the draft and target of filter %s until confirmation",
     (filter) => {
       const next = composerReducer(composing(), { type: "switch", target: { type: "filter", filter } });
       expect(next.draft).toEqual(filled);
@@ -27,13 +27,13 @@ describe("TAREFAS-006 · confirmar antes de perder o rascunho", () => {
     },
   );
 
-  it.each(["", "study"])("retém o destino de seção %s sem mudar a seção do rascunho", (section) => {
+  it.each(["", "study"])("keeps the section target %s without changing the draft's section", (section) => {
     const next = composerReducer(composing(), { type: "switch", target: { type: "sectionFilter", section } });
     expect(next.draft).toEqual(filled);
     expect(next.switchTarget).toEqual({ type: "sectionFilter", section });
   });
 
-  it("continuar preserva todos os campos e limpa o alvo anterior", () => {
+  it("continuing preserves every field and clears the previous target", () => {
     const waiting = composerReducer(composing(), { type: "switch", target: { type: "filter", filter: "trash" } });
     const next = composerReducer(waiting, { type: "keep-editing" });
     expect(next.draft).toEqual(filled);
@@ -41,7 +41,7 @@ describe("TAREFAS-006 · confirmar antes de perder o rascunho", () => {
     expect(composerReducer(next, { type: "discard-switch" })).toEqual(next);
   });
 
-  it("cliques rápidos substituem o alvo e descartar consome apenas o último", () => {
+  it("rapid clicks replace the target and discarding consumes only the last one", () => {
     let next = composerReducer(composing(), { type: "switch", target: { type: "sectionFilter", section: "study" } });
     next = composerReducer(next, { type: "switch", target: { type: "filter", filter: "done" } });
     expect(next.switchTarget).toEqual({ type: "filter", filter: "done" });
@@ -50,7 +50,7 @@ describe("TAREFAS-006 · confirmar antes de perder o rascunho", () => {
     expect(composerReducer(next, { type: "discard-switch" })).toEqual(next);
   });
 
-  it("rascunho vazio com seção inicial troca sem aviso", () => {
+  it("an empty draft with an initial section switches without warning", () => {
     const next = composerReducer(composing({ ...EMPTY_DRAFT, section: "principal", title: "  " }), {
       type: "switch",
       target: { type: "sectionFilter", section: "study" },
@@ -59,7 +59,7 @@ describe("TAREFAS-006 · confirmar antes de perder o rascunho", () => {
   });
 
   it.each(["note", "date", "priority", "tone", "assignee", "subtasks", "recurrence"] as const)(
-    "protege rascunho preenchido apenas em %s",
+    "protects a draft filled in only in %s",
     (key) => {
       const draft = { ...EMPTY_DRAFT, section: "principal", [key]: filled[key] };
       const next = composerReducer(composing(draft), { type: "switch", target: { type: "filter", filter: "done" } });
@@ -68,7 +68,7 @@ describe("TAREFAS-006 · confirmar antes de perder o rascunho", () => {
     },
   );
 
-  it("preserva a confirmação existente entre compositores", () => {
+  it("preserves the existing confirmation between composers", () => {
     const next = composerReducer(composing(), { type: "switch", target: { type: "compose", section: "study" } });
     expect(next.draft).toEqual(filled);
     const discarded = composerReducer(next, { type: "discard-switch" });
@@ -83,7 +83,7 @@ describe("TAREFAS-006 · confirmar antes de perder o rascunho", () => {
     { type: "created", keepOpen: false },
     { type: "created", keepOpen: true },
     { type: "saved" },
-  ] as const)("$type limpa aviso e alvo sem alterar o contrato de fechamento/Enter", (event) => {
+  ] as const)("$type clears the warning and target without changing the close/Enter contract", (event) => {
     const next = composerReducer(
       composerReducer(composing(), { type: "switch", target: { type: "filter", filter: "done" } }),
       event,

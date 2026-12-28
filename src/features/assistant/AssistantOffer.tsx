@@ -1,11 +1,12 @@
-// src/features/assistant/AssistantOffer.tsx — o Assistente oferecido no contexto, em voz baixa.
+// src/features/assistant/AssistantOffer.tsx: the Assistant offered in context, quietly.
 //
-// O Assistente é pago; o que é pago não ocupa o lugar nobre de quem não paga. Por isso a oferta:
-//   • aparece só onde ele poupa trabalho real (quem chama passa o pedido daquele momento);
-//   • abre o Assistente com o pedido JÁ ESCRITO, sem enviar: a pessoa revisa antes de gastar um uso;
-//   • some de vez com o ×, por conta e por oferta (o "não" é respeitado);
-//   • não aparece para quem já gastou os usos grátis e não assina: anunciar a tela de pagamento no
-//     meio do trabalho seria cobrança. O ícone fixo do Assistente continua lá para quem quiser.
+// The Assistant is paid; what is paid does not take the prime spot of those who do not pay. So the offer:
+//   • appears only where it saves real work (the caller passes the request for that moment);
+//   • opens the Assistant with the request ALREADY WRITTEN, without sending: the person reviews it before spending
+//     a use;
+//   • goes away for good with the ×, per account and per offer (the "no" is respected);
+//   • does not appear for those who have used up the free uses and do not subscribe: advertising the payment screen
+//     in the middle of work would be charging them. The fixed Assistant icon is still there for whoever wants it.
 
 import { useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
@@ -56,7 +57,7 @@ export function AssistantOffer({ id, label, prompt }: { id: string; label: strin
     try {
       localStorage.setItem(keyOf(uid, id), "1");
     } catch {
-      /* some só nesta sessão */
+      /* disappears for this session only */
     }
     listeners.forEach((listener) => listener());
   };

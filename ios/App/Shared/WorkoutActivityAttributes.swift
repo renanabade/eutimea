@@ -69,7 +69,7 @@ extension WorkoutActivityAttributes.ContentState {
 }
 
 /**
- * "Série feita" on the Live Activity and on the Série em andamento widget. A LiveActivityIntent
+ * "Série feita" on the Live Activity and on the set-in-progress widget. A LiveActivityIntent
  * runs in the app's process, so the mark is sent and the activity follows it at once.
  */
 @available(iOS 17.0, *)

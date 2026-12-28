@@ -18,7 +18,8 @@ it("restores encrypted bytes and removes partial plaintext after a wrong passwor
   expect(await digestFile(input)).toBe(await digestFile(restored));
   expect((await readFile(encrypted)).includes(Buffer.from("synthetic"))).toBe(false);
   await removePlaintext(restored);
-  // O CBC não autentica: em ~1 de 256 sais a senha errada passa pelo padding e devolve lixo. O que nunca pode é voltar o original.
+  // CBC does not authenticate: in ~1 of 256 salts a wrong password passes the padding and returns garbage. What can
+  // never happen is the original coming back.
   const wrong = await decryptBackup(encrypted, restored, "wrong-passphrase").then(
     () => digestFile(restored),
     () => null,

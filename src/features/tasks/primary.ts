@@ -1,24 +1,26 @@
-// src/features/tasks/primary.ts — QUEM É "o quadro" quando ninguém diz qual.
+// src/features/tasks/primary.ts: WHO is "the board" when nobody says which.
 //
-// A fonte `tasks` é POR ROTINA: `GLOBAL_SCENARIO_TYPES` (shared/types.ts) tem só calendar e note,
-// e o singleton de criação no worker casa por cenário ("... AND scenario_id IS ?3", sources.ts).
-// Quem tem duas rotinas tem dois quadros — de propósito.
+// The `tasks` source is PER ROUTINE: `GLOBAL_SCENARIO_TYPES` (shared/types.ts) has only calendar and note, and the
+// creation singleton in the worker matches by scenario ("... AND scenario_id IS ?3", sources.ts). Whoever has two
+// routines has two boards, on purpose.
 //
-// O Hoje sempre respeitou isso (TodayPage filtra por `inScenario`), mas três leitores procuravam
-// a fonte só por `type === "tasks"` e ficavam com a PRIMEIRA da lista (que vem ORDER BY position,
-// na prática o quadro da Rotina 1). Resultado: numa rotina que não fosse a base, a pessoa criava
-// tarefa pelo Hoje — que grava no quadro da rotina ativa — e o "Ver o quadro" abria outro quadro,
-// sem a tarefa. Nada se perdia; sumia da vista, calado (relato de usuário, 2026-08-05).
+// Today always respected this (TodayPage filters by `inScenario`), but three readers looked for the source only by
+// `type === "tasks"` and got the FIRST in the list (which comes ORDER BY position, in practice Routine 1's board).
+// Result: in a routine other than the base, the person created a task from Today, which writes to the active
+// routine's board, and "See the board" opened another board, without the task. Nothing was lost; it vanished from
+// view, silently (user report, 2026-08-05).
 //
-// Os três eram TasksPage (a aba /tasks), AreasPage (o portal "A fazer") e SourceLinks (que cria a
-// seção "de bandeja" ao vincular uma fonte às Tarefas — esse escrevia no quadro errado). Agora a
-// regra mora aqui, uma vez: o mesmo predicado que o /tasks usa pra achar-ou-criar.
+// The three were TasksPage (the /tasks tab), AreasPage (the "To do" portal) and SourceLinks (which creates the
+// "tray" section when linking a source to Tasks; that one wrote to the wrong board). Now the rule lives here, once:
+// the same predicate /tasks uses to find or create.
 
 import { matchScenario } from "@/lib/scenarios";
 import type { Source } from "@shared/types";
 
-/** A fonte `tasks` primária da rotina ATIVA: minha (não compartilhada), visível e desta rotina.
- *  `null` quando esta rotina ainda não tem quadro — é o sinal pro /tasks criar o dela. */
+/**
+ * The primary `tasks` source of the ACTIVE routine: mine (not shared), visible and of this routine. `null` when
+ * this routine has no board yet: that is the signal for /tasks to create its own.
+ */
 export function primaryTaskSource<T extends Source>(
   sources: readonly T[] | undefined,
   activeScenario: string | null,

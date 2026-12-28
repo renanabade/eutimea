@@ -1,5 +1,5 @@
-// Guia operacional do produto para o modelo. A documentação completa para pessoas fica em
-// docs/ASSISTANT_CAPABILITIES.md; este recorte deliberadamente não expõe rotas, tabelas ou IDs.
+// Operational product guide for the model. The full documentation for people is in docs/ASSISTANT_CAPABILITIES.md;
+// this excerpt deliberately does not expose routes, tables or IDs.
 
 export const ASSISTANT_PRODUCT_GUIDE = `Mapa do eutimea para esta conversa:
 - A pessoa organiza a vida nas Áreas, em pastas. Cada pasta pode conter Fontes; uma Fonte pode aparecer em mais de uma pasta, ou em nenhuma. Nunca trate uma pasta como uma lista de tarefas duplicada.

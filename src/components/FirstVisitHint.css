@@ -89,16 +89,15 @@
 
 @media (max-width: 600px) {
   .eut-hint {
-    /* width:100% não desconta margin-inline — quando um consumidor (ex.: now.css, .eut-hint:has(+
-       .eut-now)) soma uma margem lateral pra alinhar com o conteúdo, a dica vazava exatamente essa
-       margem pra fora da viewport (achado real via npm run qa:responsivo, não cosmético). auto
-       resolve a largura contra o espaço disponível JÁ descontando a margem — mesmo resultado
-       quando a margem é zero, correto quando não é. */
+    /* width:100% does not subtract margin-inline: when a consumer (e.g. now.css, .eut-hint:has(+ .eut-now)) adds
+       a side margin to align with the content, the hint overflowed the viewport by exactly that margin (a real
+       finding via npm run qa:responsivo, not cosmetic). auto resolves the width against the available space
+       already subtracting the margin: same result when the margin is zero, correct when it is not. */
     width: auto;
     align-items: flex-start;
     gap: var(--space-2);
     padding: 0.5rem 0.45rem 0.5rem 0.75rem;
-    max-height: 20rem; /* em tela estreita e idioma longo o texto passa de 8rem */
+    max-height: 20rem; /* on narrow screens with a long language the text exceeds 8rem */
   }
   .eut-hint-text {
     font-size: var(--fs-caption);

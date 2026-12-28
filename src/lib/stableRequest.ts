@@ -1,5 +1,7 @@
-/** Identidade de criação fixa por conta e propósito: repetir a criação devolve o que já existe
- *  (o servidor deriva o id do request_id), em vez de criar outro. */
+/**
+ * Fixed creation identity per account and purpose: repeating the creation returns what already exists (the server
+ * derives the id from request_id) instead of creating another.
+ */
 export async function stableRequestId(...parts: string[]) {
   const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(parts))));
   const hex = Array.from(bytes.slice(0, 16), (value) => value.toString(16).padStart(2, "0")).join("");

@@ -35,8 +35,8 @@ export function calendarSourceChips(source: SourceWithItems, date: Date, grade =
       detail: slot.detail,
     }));
   if (source.type === "tasks") {
-    // No Calendário a tarefa aparece no dia do prazo (ou nos dias da repetição), nunca nos outros:
-    // o Hoje é que junta as sem data e as vencidas.
+    // On the Calendar a task appears on its due day (or on the repetition days), never on the others: it is Today
+    // that gathers the undated and overdue ones.
     const day = isoDate(date);
     return source.items
       .filter((it) => !it.hidden && (it.payload.state ?? "active") === "active")

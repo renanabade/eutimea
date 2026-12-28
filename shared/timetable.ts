@@ -1,35 +1,37 @@
-// shared/timetable.ts — leitura canônica de GRADE: horários fixos pertencentes a uma fonte.
+// shared/timetable.ts: canonical reading of TIMETABLE: fixed times belonging to a source.
 //
-// Por que na CONFIG da fonte e não em item: aula não é atividade a marcar, é o esqueleto do
-// semestre/semana. Vira item e o Hoje ganharia caixinhas que ninguém pediu — placar por presença,
-// exatamente o que a alma do app recusa. Grade é INFORMAÇÃO: aparece, diz a hora e o detalhe, e
-// pronto. A estrutura continua na config; strings pessoais vão para o mapa cifrado da fonte antes
-// de chegar ao D1.
+// Why in the source CONFIG and not in an item: a class is not an activity to check off, it is the skeleton of the
+// term/week. As an item, Today would gain checkboxes nobody asked for (an attendance score), exactly what the soul
+// of the app refuses. A timetable is INFORMATION: it shows up, says the time and the detail, and that is it. The
+// structure stays in the config; personal strings go to the source's encrypted map before reaching D1.
 //
-// A hora é guardada CANÔNICA em 24h ("HH:MM"); quem exibe formata pela preferência da conta
-// (`hour_cycle`), do mesmo jeito que a Agenda. Sala/professor são texto da pessoa — nunca
-// passam por i18n (CONTRACTS §8).
+// The time is stored CANONICAL in 24h ("HH:MM"); whoever displays it formats by the account preference
+// (`hour_cycle`), the same way as the Calendar. Room/teacher are the person's text and never go through i18n
+// (CONTRACTS §8).
 //
-// O período de cada aula sai de `momentOfTime` (shared/engines.ts): a MESMA régua da Agenda e
-// do ritmo. Uma segunda régua aqui faria a mesma aula cair de tarde na grade e de noite no Hoje.
+// The period of each class comes from `momentOfTime` (shared/engines.ts): the SAME rule as the Calendar and the
+// rhythm. A second rule here would make the same class fall in the afternoon on the timetable and in the evening on
+// Today.
 
 import { momentOfTime, rhythmTime, type Moment } from "./engines";
 
 export interface ClassSlot {
   id: string;
-  discipline: string; // key da matéria em config.disciplines ("" = sem matéria)
-  weekday: number; // 0=dom … 6=sáb
+  discipline: string; // subject key in config.disciplines ("" = no subject)
+  weekday: number; // 0=Sun … 6=Sat
   start: string; // "HH:MM"
-  end: string; // "HH:MM" — "" quando a pessoa não quis marcar o fim
-  room: string; // sala/prédio/professor: texto do usuário
+  end: string; // "HH:MM", "" when the person did not want to set an end
+  room: string; // room/building/teacher: user text
 }
 
-/** Slot genérico de grade. `label` e `detail` são dados da pessoa; o vínculo opcional com
- * disciplina existe só para o adaptador legado do Estudos. */
+/**
+ * Generic timetable slot. `label` and `detail` are the person's data; the optional link to a subject exists only
+ * for the legacy Studies adapter.
+ */
 export interface TimetableSlot {
   id: string;
   weekday: number;
-  /** Dia dentro do ciclo, contando a partir da segunda-feira. Ausente nas grades semanais antigas. */
+  /** Day within the cycle, counting from Monday. Absent in old weekly timetables. */
   cycle_day?: number;
   start: string;
   end: string;
@@ -38,12 +40,12 @@ export interface TimetableSlot {
   discipline?: string;
 }
 
-/** Durações suportadas pela Grade. 7 mantém o formato antigo; as demais repetem o ciclo inteiro. */
+/** Durations supported by the Timetable. 7 keeps the old format; the others repeat the whole cycle. */
 export const TIMETABLE_CYCLE_OPTIONS = [7, 14, 21, 28] as const;
 export const DEFAULT_TIMETABLE_CYCLE_DAYS = 7;
 export type TimetableCycleDays = (typeof TIMETABLE_CYCLE_OPTIONS)[number];
 
-/** Teto de sanidade: uma grade de semestre não passa disso, e evita config gigante. */
+/** Sanity ceiling: a term timetable does not go beyond this, and it avoids a giant config. */
 export const MAX_CLASS_SLOTS = 80;
 export const MAX_TIMETABLE_SLOTS = MAX_CLASS_SLOTS;
 
@@ -63,12 +65,12 @@ export function timetableCycleAnchor(config: Record<string, unknown>): string | 
   return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
 }
 
-/** Segunda-feira é o dia 0 do ciclo; o `weekday` continua 0=dom…6=sáb por compatibilidade. */
+/** Monday is day 0 of the cycle; `weekday` remains 0=Sun…6=Sat for compatibility. */
 export const cycleDayFromWeekday = (weekday: number) => (weekday + 6) % 7;
 export const weekdayFromCycleDay = (cycleDay: number) => (cycleDay + 1) % 7;
 export const timetableSlotCycleDay = (slot: TimetableSlot) => slot.cycle_day ?? cycleDayFromWeekday(slot.weekday);
 
-/** Lê a grade sem quebrar fonte criada antes dela. Linha inválida é descartada, não corrige. */
+/** Reads the timetable without breaking sources created before it. An invalid row is discarded, not corrected. */
 export function readClasses(config: Record<string, unknown>): ClassSlot[] {
   const raw = config.classes;
   if (!Array.isArray(raw)) return [];
@@ -84,8 +86,8 @@ export function readClasses(config: Record<string, unknown>): ClassSlot[] {
       discipline: typeof o.discipline === "string" ? o.discipline : "",
       weekday: o.weekday,
       start,
-      // fim antes do começo é dado quebrado: guarda o começo e ignora o fim, sem "consertar"
-      // a hora da pessoa inventando duração.
+      // end before start is broken data: keeps the start and ignores the end, without "fixing" the person's time by
+      // inventing a duration.
       end: end && end > start ? end : "",
       room: typeof o.room === "string" ? o.room.trim().slice(0, 80) : "",
     });
@@ -94,8 +96,10 @@ export function readClasses(config: Record<string, unknown>): ClassSlot[] {
   return out;
 }
 
-/** Leitura única das grades novas e da grade legada de Estudos. O legado não é duplicado:
- * ele é adaptado na borda até a próxima edição especializada da própria fonte. */
+/**
+ * Single reading of new timetables and the legacy Studies timetable. The legacy one is not duplicated: it is
+ * adapted at the edge until the next specialized edit of the source itself.
+ */
 export function readTimetable(config: Record<string, unknown>): TimetableSlot[] {
   const raw = Array.isArray(config.timetable) ? config.timetable : config.classes;
   if (!Array.isArray(raw)) return [];
@@ -168,7 +172,7 @@ function isoNoon(iso: string): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-/** Lê uma data concreta respeitando o início persistido do ciclo quinzenal. */
+/** Reads a concrete date respecting the persisted start of the fortnightly cycle. */
 export function timetableOnDate(slots: TimetableSlot[], date: Date, config: Record<string, unknown>): TimetableSlot[] {
   const cycleDays = timetableCycleDays(config);
   if (cycleDays === 7) return timetableOnWeekday(slots, date.getDay());
@@ -180,30 +184,32 @@ export function timetableOnDate(slots: TimetableSlot[], date: Date, config: Reco
   return timetableOnCycleDay(slots, cycleDay);
 }
 
-/** Ordem de leitura de uma coluna do dia: pela hora de começo, depois pelo fim. */
+/** Reading order of a day column: by start time, then by end. */
 export function sortSlots(slots: ClassSlot[]): ClassSlot[] {
   return [...slots].sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end));
 }
 
-/** As aulas de um dia da semana, em ordem de hora. */
+/** The classes of a weekday, in time order. */
 export function classesOnWeekday(slots: ClassSlot[], weekday: number): ClassSlot[] {
   return sortSlots(slots.filter((s) => s.weekday === weekday));
 }
 
-/** As aulas de uma célula da grade (dia × período), em ordem de hora. */
+/** The classes of a timetable cell (day × period), in time order. */
 export function classesInCell(slots: ClassSlot[], weekday: number, moment: Moment): ClassSlot[] {
   return classesOnWeekday(slots, weekday).filter((s) => momentOfTime(s.start) === moment);
 }
 
-// A ordem das colunas (começo de semana da conta) vem de `weekdayOrderFrom`
-// (src/features/calendar/weekStart.ts) — a mesma que o Calendário usa. Duas réguas de semana
-// dariam grade começando na segunda e calendário no domingo na mesma conta.
+// The column order (account week start) comes from `weekdayOrderFrom` (src/features/calendar/weekStart.ts), the
+// same one the Calendar uses. Two week rules would give a timetable starting on Monday and a calendar on Sunday in
+// the same account.
 
-/** A ordem dos períodos na grade. Quem desenha esconde o período sem nenhuma aula. */
+/** The order of periods in the timetable. The renderer hides a period with no classes. */
 export const TIMETABLE_MOMENTS: Moment[] = ["manha", "tarde", "noite"];
 
-/** A grade editável mantém os três períodos como portas de criação. Na leitura compartilhada,
- * períodos sem aula continuam quietos para não transformar informação em espaço vazio. */
+/**
+ * The editable timetable keeps all three periods as creation entry points. In shared reading, periods without
+ * classes stay quiet so as not to turn information into empty space.
+ */
 export function classMomentsForGrid(slots: ClassSlot[], editable: boolean): Moment[] {
   if (editable || slots.length === 0) return [...TIMETABLE_MOMENTS];
   return TIMETABLE_MOMENTS.filter((moment) => slots.some((slot) => momentOfTime(slot.start) === moment));

@@ -60,8 +60,8 @@ afterEach(async () => {
   vi.clearAllTimers();
   vi.useRealTimers();
 });
-describe("NOTA-001: editor montado antes da hidratação", () => {
-  it("mostra o corpo recebido e a edição seguinte atualiza o mesmo item", async () => {
+describe("NOTA-001: editor mounted before hydration", () => {
+  it("shows the received body, and the next edit updates the same item", async () => {
     vi.useFakeTimers();
     operations.update.mockResolvedValue({});
     const field = await render(source);
@@ -81,7 +81,7 @@ describe("NOTA-001: editor montado antes da hidratação", () => {
     });
     expect(operations.add).not.toHaveBeenCalled();
   });
-  it("a chegada do corpo não sobrescreve um rascunho sujo", async () => {
+  it("the arrival of the body does not overwrite a dirty draft", async () => {
     vi.useFakeTimers();
     const field = await render(source);
     await type(field, "Rascunho em edição");
@@ -89,23 +89,23 @@ describe("NOTA-001: editor montado antes da hidratação", () => {
     await render({ ...source, items: [item] });
     expect(field.value).toBe("Rascunho em edição");
   });
-  it("adota a revisão local hidratada do mesmo item quando ainda não houve edição", async () => {
+  it("adopts the hydrated local revision of the same item when there has been no edit yet", async () => {
     const field = await render({ ...source, items: [item] });
     await render({ ...source, items: [{ ...item, payload: { body: "Última revisão local recuperada" } }] });
     expect(field.value).toBe("Última revisão local recuperada");
   });
-  it("um HTTP atrasado mais curto não apaga a hidratação local mais longa", async () => {
+  it("a shorter late HTTP response does not erase the longer local hydration", async () => {
     const field = await render({ ...source, items: [{ ...item, payload: { body: "A".repeat(1500) } }] });
     expect(field.value.length).toBe(1500);
     await render({ ...source, items: [{ ...item, payload: { body: "Curto remoto" } }] });
     expect(field.value.length).toBe(1500);
   });
-  it("a hidratação não troca uma identidade já adotada", async () => {
+  it("hydration does not swap an identity already adopted", async () => {
     const field = await render({ ...source, items: [item] });
     await render({ ...source, items: [{ ...item, id: "another-item", payload: { body: "Outro item" } }] });
     expect(field.value).toBe("Corpo preexistente");
   });
-  it("uma revisão recebida não sobrescreve a escrita já confirmada", async () => {
+  it("a received revision does not overwrite the already confirmed write", async () => {
     vi.useFakeTimers();
     operations.update.mockResolvedValue({
       item: { ...item, payload: { body: "Minha edição confirmada" } },

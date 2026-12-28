@@ -3,11 +3,13 @@ import { storeState, type StorePlatform } from "@/lib/appStores";
 import { APP_STORE_BADGE_VISIBLE } from "@/lib/launchFlags";
 import "./StoreButtons.css";
 
-// O selo da App Store só aparece quando a flag é ligada (depois da aprovação da Apple); até lá, só o Android.
+// The App Store badge only appears once the flag is turned on (after Apple's approval); until then, only Android.
 const PLATFORMS: StorePlatform[] = APP_STORE_BADGE_VISIBLE ? ["ios", "android"] : ["android"];
 
-/** Os apps nativos liberados: botão da loja quando há link, aviso de data enquanto a revisão corre.
- *  Usa a paleta das superfícies públicas (--lp-*), então só cabe na landing, no login e em /app. */
+/**
+ * The released native apps: store button when there is a link, date notice while the review runs. Uses the public
+ * surfaces palette (--lp-*), so it only fits on the landing, login and /app.
+ */
 export function StoreButtons({ className = "" }: { className?: string }) {
   const { t, i18n } = useTranslation();
   const day = new Intl.DateTimeFormat(i18n.language, { day: "numeric", month: "long" });

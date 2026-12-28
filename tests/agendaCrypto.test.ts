@@ -1,13 +1,12 @@
-// tests/agendaCrypto.test.ts — CONTRATO do regime 'server' ponta a ponta (docs/ENCRYPTION.md,
-// migration 0022) nas rotas de worker/routes/agenda.ts. HTTP de verdade contra o Worker sobre um
-// D1 efêmero (mesmo harness dos outros testes de rota — ver tests/writingCrypto.test.ts, que
-// cobre o mesmo contrato pra note_pages). Cobre:
-//   • round-trip com unicode/emoji: banco guarda ciphertext, API devolve o título original.
-//   • série recorrente com UMA exceção que muda o título de um dia só: aquele dia vem com o
-//     título sobrescrito e decifrado; os outros dias vêm com o título da série.
-//   • agenda COMPARTILHADA: membro lê decifrado com a DEK do DONO; estranho continua not_found.
-//   • sem CONTENT_KEK: tudo em claro, nada quebra.
-//   • backfill: eventos e exceções antigos viram cifrados; idempotente; estado misto correto.
+// tests/agendaCrypto.test.ts: CONTRACT of the 'server' regime end to end (docs/ENCRYPTION.md, migration 0022) on
+// the routes of worker/routes/agenda.ts. Real HTTP against the Worker over an ephemeral D1 (same harness as the
+// other route tests; see tests/writingCrypto.test.ts, which covers the same contract for note_pages). Covers:
+//   • round-trip with unicode/emoji: the database stores ciphertext, the API returns the original title.
+//   • recurring series with ONE exception that changes the title of a single day: that day comes with the
+//     overridden, decrypted title; the other days come with the series title.
+//   • SHARED calendar: a member reads decrypted with the OWNER's DEK; a stranger is still not_found.
+//   • without CONTENT_KEK: everything in plaintext, nothing breaks.
+//   • backfill: old events and exceptions become encrypted; idempotent; mixed state correct.
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { randomBytes } from "node:crypto";
@@ -47,7 +46,7 @@ describe("cifra 'server' · agenda ponta a ponta (CONTENT_KEK presente)", () => 
     return r.json.occurrences as any[];
   }
 
-  it("POST cifra na hora: banco guarda ciphertext, API devolve o claro — unicode/emoji", async () => {
+  it("POST encrypts right away: the database stores ciphertext, the API returns plaintext, unicode/emoji", async () => {
     const user = await h.createUser("Ana");
     const sourceId = await makeCalendar(h, user.token);
 
@@ -74,7 +73,7 @@ describe("cifra 'server' · agenda ponta a ponta (CONTENT_KEK presente)", () => 
     expect(occ.find((o) => o.event_id === id)?.location).toBe("Clínica São João, sala 4");
   });
 
-  it("PATCH cifra o título novo e decifra de volta", async () => {
+  it("PATCH encrypts the new title and decrypts it back", async () => {
     const user = await h.createUser("Beto");
     const sourceId = await makeCalendar(h, user.token);
     const created = await h.request(user.token, "POST", "/api/agenda/events", {
@@ -93,7 +92,7 @@ describe("cifra 'server' · agenda ponta a ponta (CONTENT_KEK presente)", () => 
     expect(row!.enc).toBe(1);
   });
 
-  it("série recorrente + exceção que muda o título de UM dia — só aquele dia vem sobrescrito", async () => {
+  it("recurring series + exception changing the title of ONE day: only that day comes overridden", async () => {
     const user = await h.createUser("Carla");
     const sourceId = await makeCalendar(h, user.token);
 
@@ -106,7 +105,7 @@ describe("cifra 'server' · agenda ponta a ponta (CONTENT_KEK presente)", () => 
     expect(created.status).toBe(201);
     const seriesId = created.json.event.series_id as string;
 
-    // exceção "só este dia" (2026-09-08): muda o título, mantém o resto
+    // "only this day" exception (2026-09-08): changes the title, keeps the rest
     const ex = await h.request(user.token, "POST", "/api/agenda/exceptions", {
       series_id: seriesId,
       original_date: "2026-09-08",
@@ -115,7 +114,7 @@ describe("cifra 'server' · agenda ponta a ponta (CONTENT_KEK presente)", () => 
     });
     expect(ex.status).toBe(200);
 
-    // a exceção gravou title_enc cifrado, não title em claro no payload_json
+    // the exception stored encrypted title_enc, not a plaintext title in payload_json
     const exRow = await h.db
       .prepare("SELECT payload_json, title_enc, enc FROM agenda_exceptions WHERE series_id = ?1 AND original_date = ?2")
       .bind(seriesId, "2026-09-08")
@@ -135,7 +134,7 @@ describe("cifra 'server' · agenda ponta a ponta (CONTENT_KEK presente)", () => 
     expect(day15?.modified).toBe(false);
   });
 
-  it("§9 agenda compartilhada: membro lê decifrado com a DEK do dono; cria evento que o dono lê; estranho é not_found", async () => {
+  it("§9 shared calendar: a member reads decrypted with the owner's DEK; creates an event the owner reads; a stranger is not_found", async () => {
     const dono = await h.createUser("Dono");
     const membro = await h.createUser("Membro");
     const estranho = await h.createUser("Estranho");
@@ -148,7 +147,7 @@ describe("cifra 'server' · agenda ponta a ponta (CONTENT_KEK presente)", () => 
     });
     expect(created.status).toBe(201);
 
-    // confirma que cifrou de verdade (senão o teste não prova nada)
+    // confirms it really encrypted (otherwise the test proves nothing)
     const row = await rawEvent(created.json.event.id);
     expect(row!.enc).toBe(1);
     expect(row!.user_id).toBe(dono.id);
@@ -162,7 +161,7 @@ describe("cifra 'server' · agenda ponta a ponta (CONTENT_KEK presente)", () => 
     const vistoPeloMembro = await occurrences(membro.token, sourceId, "2026-10-01", "2026-10-31");
     expect(vistoPeloMembro.find((o) => o.title === "Segredo do dono")).toBeTruthy();
 
-    // o membro CRIA um evento (grava com a DEK do dono) — o dono precisa conseguir ler decifrado
+    // the member CREATES an event (stored with the owner's DEK): the owner must be able to read it decrypted
     const criadoPeloMembro = await h.request(membro.token, "POST", "/api/agenda/events", {
       source_id: sourceId,
       title: "Marcado pelo convidado",
@@ -173,7 +172,7 @@ describe("cifra 'server' · agenda ponta a ponta (CONTENT_KEK presente)", () => 
     const vistoPeloDono = await occurrences(dono.token, sourceId, "2026-10-01", "2026-10-31");
     expect(vistoPeloDono.find((o) => o.title === "Marcado pelo convidado")).toBeTruthy();
 
-    // estranho não enxerga a fonte nem os eventos
+    // a stranger sees neither the source nor the events
     const semAcesso = await h.request(
       estranho.token,
       "GET",
@@ -182,7 +181,7 @@ describe("cifra 'server' · agenda ponta a ponta (CONTENT_KEK presente)", () => 
     expect(semAcesso.status).toBe(404);
   });
 
-  it("backfill: eventos e exceções antigos viram cifrados; idempotente; estado misto correto", async () => {
+  it("backfill: old events and exceptions become encrypted; idempotent; mixed state correct", async () => {
     const user = await h.createUser("Elis");
     const sourceId = await makeCalendar(h, user.token);
 
@@ -195,14 +194,14 @@ describe("cifra 'server' · agenda ponta a ponta (CONTENT_KEK presente)", () => 
       });
       ids.push(r.json.event.id as string);
     }
-    // simula linhas "de antes da migration": título em claro, enc=0
+    // simulates rows "from before the migration": plaintext title, enc=0
     for (const [i, title] of ["Feira", "Dentista", "Aniversário"].entries()) {
       await h.db
         .prepare("UPDATE agenda_events SET title = ?1, title_enc = NULL, enc = 0 WHERE id = ?2")
         .bind(title, ids[i])
         .run();
     }
-    // uma exceção "antiga": título dentro do payload_json em claro, enc=0
+    // an "old" exception: title inside payload_json in plaintext, enc=0
     const created = await h.request(user.token, "POST", "/api/agenda/events", {
       source_id: sourceId,
       title: "Série antiga",
@@ -223,7 +222,7 @@ describe("cifra 'server' · agenda ponta a ponta (CONTENT_KEK presente)", () => 
 
     const first = await h.request(user.token, "POST", "/api/agenda/enc/backfill");
     expect(first.status).toBe(200);
-    expect(first.json.converted).toBe(5); // 3 eventos soltos + 1 série + 1 exceção
+    expect(first.json.converted).toBe(5); // 3 one-off events + 1 series + 1 exception
     expect(first.json.remaining).toBe(0);
 
     for (const id of [...ids, seriesId]) {
@@ -250,7 +249,7 @@ describe("cifra 'server' · agenda ponta a ponta (CONTENT_KEK presente)", () => 
   });
 });
 
-describe("cifra 'server' · agenda SEM CONTENT_KEK (dev local sem segredo)", () => {
+describe("'server' encryption · calendar WITHOUT CONTENT_KEK (local dev without the secret)", () => {
   let h: Harness;
   beforeAll(async () => {
     h = await makeHarness();
@@ -259,7 +258,7 @@ describe("cifra 'server' · agenda SEM CONTENT_KEK (dev local sem segredo)", () 
     await h.dispose();
   });
 
-  it("tudo em claro: evento, exceção e backfill não quebram", async () => {
+  it("everything in plaintext: event, exception and backfill do not break", async () => {
     const user = await h.createUser("SemKek");
     const sourceId = await makeCalendar(h, user.token);
 

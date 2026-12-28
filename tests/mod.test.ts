@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { makeHarness, type Harness } from "./helpers/worker";
 
-describe("painel mod", () => {
+describe("mod panel", () => {
   let h: Harness;
 
   beforeEach(async () => {
@@ -11,7 +11,7 @@ describe("painel mod", () => {
     await h.dispose();
   });
 
-  it("restringe o dashboard ao e-mail operacional autorizado", async () => {
+  it("restricts the dashboard to the authorized operational email", async () => {
     const allowed = await h.createUser("Dona");
     const otherMod = await h.createUser("Outro mod");
 

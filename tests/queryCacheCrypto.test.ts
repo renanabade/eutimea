@@ -30,7 +30,7 @@ async function rawRows(namespace: string): Promise<unknown[]> {
   });
 }
 
-it("o cache de consultas fica cifrado no aparelho, só reabre para a própria conta e deixa de fora o que não é permitido", async () => {
+it("the query cache stays encrypted on the device, only reopens for the same account and leaves out what is not allowed", async () => {
   const owner = user(crypto.randomUUID()),
     other = user(crypto.randomUUID());
   const source = new QueryClient();

@@ -31,8 +31,8 @@ async function addMember(owner: TestUser, member: TestUser, sourceId: string) {
   return invite.json.token as string;
 }
 
-describe("transferência explícita de propriedade", () => {
-  it("exige aceite, recifra o conteúdo e mantém o dono anterior como participante", async () => {
+describe("explicit ownership transfer", () => {
+  it("requires acceptance, re-encrypts the content and keeps the previous owner as a participant", async () => {
     const owner = await h.createUser("Dona atual");
     const nextOwner = await h.createUser("Nova dona");
     const category = await h.request(owner.token, "POST", "/api/categories", { name: "Casa" });
@@ -101,19 +101,19 @@ describe("transferência explícita de propriedade", () => {
     expect(history).toMatchObject({ from_user_id: owner.id, to_user_id: nextOwner.id });
   });
 
-  // SENTINELA (2026-08-26) — a Agenda atravessa a transferência INTEIRA, inclusive o local.
+  // SENTINEL (2026-08-26): the Calendar goes through the transfer WHOLE, location included.
   //
-  // O SELECT das exceções listava colunas à mão e ficou para trás quando a migration 0038
-  // acrescentou `location_enc`. O TS não reclamava (ExceptionRow declara a coluna; D1 não valida
-  // SQL contra o tipo), em runtime vinha `undefined`, a decifra do local nunca era tentada, e o
-  // UPDATE gravava `location_enc = NULL` na MESMA linha: ciphertext bom destruído, sem volta.
+  // The exceptions SELECT listed columns by hand and fell behind when migration 0038 added `location_enc`. TS did
+  // not complain (ExceptionRow declares the column; D1 does not validate SQL against the type), at runtime it came
+  // as `undefined`, the location decryption was never attempted, and the UPDATE wrote `location_enc = NULL` on the
+  // SAME row: good ciphertext destroyed, no way back.
   //
-  // O caso escolhido é exceção SÓ COM LOCAL, e não é capricho — é o pior: sem título, `title` e
-  // `location` ficavam os dois nulos e o flag `enc` voltava a 0. A linha perdia o local E a marca
-  // de que um dia foi cifrada. Com título junto, o `enc` sobrevive e a perda passa mais quieta.
+  // The chosen case is an exception with LOCATION ONLY, and it is not a whim: it is the worst. Without a title,
+  // `title` and `location` both stayed null and the `enc` flag went back to 0. The row lost the location AND the
+  // mark that it was once encrypted. With a title along, `enc` survives and the loss goes more quietly.
   //
-  // `CONTRACTS.md` §13: "Título, itens e Agenda são recifrados para a nova conta."
-  it("exceção de agenda com LOCAL atravessa a transferência — recifrada, nunca zerada", async () => {
+  // `CONTRACTS.md` §13: "Title, items and Calendar are re-encrypted for the new account."
+  it("a calendar exception with a LOCATION survives the transfer: re-encrypted, never zeroed", async () => {
     const owner = await h.createUser("Dona da agenda");
     const nextOwner = await h.createUser("Nova dona da agenda");
     const calendar = await createSource(owner, "calendar", "Compromissos");
@@ -127,7 +127,7 @@ describe("transferência explícita de propriedade", () => {
     expect(created.status).toBe(201);
     const seriesId = created.json.event.series_id as string;
 
-    // "só este dia foi noutro lugar": muda o LOCAL e nada mais.
+    // "only this day was somewhere else": changes the LOCATION and nothing more.
     const ex = await h.request(owner.token, "POST", "/api/agenda/exceptions", {
       series_id: seriesId,
       original_date: "2026-09-08",
@@ -162,29 +162,29 @@ describe("transferência explícita de propriedade", () => {
     expect(depois!.location_enc, "o local não pode virar NULL na transferência").toBeTruthy();
     expect(depois!.enc, "a linha não pode perder a marca de cifrada").toBe(1);
 
-    // e o que importa de verdade: a nova dona LÊ o local, decifrado com a DEK dela.
+    // and what really matters: the new owner READS the location, decrypted with their DEK.
     const agenda = await h.request(nextOwner.token, "GET", `/api/agenda?scope=calendars&from=2026-09-08&to=2026-09-08`);
     expect(agenda.status).toBe(200);
     const dia = (agenda.json.occurrences as any[]).find((o) => o.date === "2026-09-08");
     expect(dia?.location).toBe("Clínica da Avenida, sala 4");
   });
 
-  // SENTINELA (2026-08-26) — ler-para-gravar não pode usar o fallback de ler-para-mostrar.
+  // SENTINEL (2026-08-26): read-to-write cannot use the fallback of read-to-show.
   //
-  // decorateSectionsForClient engole falha de decifra e devolve o id no lugar do rótulo. Isso é
-  // pacto declarado (sourceCrypto.ts:235-238) e é CERTO para tela: melhor um id cru do que a página
-  // quebrada. Mas a transferência lê com esses mesmos decoradores e RECIFRA o resultado por cima da
-  // MESMA linha — ali o fallback grava {sec_x: "sec_x"} sobre o ciphertext bom e mata o rótulo para
-  // sempre. Uma corrupção de um campo, hoje detectável, viraria permanente e silenciosa.
+  // decorateSectionsForClient swallows a decryption failure and returns the id in place of the label. That is a
+  // declared pact (sourceCrypto.ts:235-238) and it is RIGHT for the screen: better a raw id than a broken page. But
+  // the transfer reads with those same decorators and RE-ENCRYPTS the result over the SAME row. There the fallback
+  // writes {sec_x: "sec_x"} over the good ciphertext and kills the label forever. A one-field corruption,
+  // detectable today, would become permanent and silent.
   //
-  // O caso é montado com AAD trocada: um ciphertext perfeitamente válido, cifrado com a chave certa
-  // mas amarrado a OUTRO id de linha. O GCM recusa. É a forma mais próxima de bit rot / restore
-  // parcial que dá pra produzir de propósito.
+  // The case is set up with a swapped AAD: a perfectly valid ciphertext, encrypted with the right key but bound to
+  // ANOTHER row id. GCM refuses it. It is the closest form of bit rot / partial restore that can be produced on
+  // purpose.
   //
-  // Corrompe SÓ sections_label_enc, de propósito: decryptTitle roda no mesmo caminho e não tem try.
-  // Corromper a linha inteira faria o `rejects` passar provando o TÍTULO, não o sidecar — a mesma
-  // armadilha que já derrubou uma sentinela desta rodada.
-  it("sidecar que não abre PARA a transferência, em vez de recifrar o id por cima", async () => {
+  // It corrupts ONLY sections_label_enc, on purpose: decryptTitle runs on the same path and has no try. Corrupting
+  // the whole row would make the `rejects` pass while proving the TITLE, not the sidecar, the same trap that
+  // already brought down one sentinel in this round.
+  it("a sidecar that does not open STOPS the transfer, instead of re-encrypting the id over it", async () => {
     const owner = await h.createUser("Dona das seções");
     const nextOwner = await h.createUser("Nova dona das seções");
     const created = await h.request(owner.token, "POST", "/api/sources", {
@@ -204,7 +204,7 @@ describe("transferência explícita de propriedade", () => {
     const antes = await row();
     expect(antes!.sections_label_enc, "o rótulo nasceu no sidecar cifrado").toBeTruthy();
 
-    // corrompe: mesmo formato, mesma chave, AAD de outra linha → o GCM recusa
+    // corrupts: same format, same key, AAD of another row → GCM refuses
     const dek = await getOrCreateDek(h.db, fakeEnv, owner.id);
     expect(dek, "a conta precisa ter DEK para o cenário existir").toBeTruthy();
     const amarradoNoutraLinha = await encryptField(
@@ -219,18 +219,18 @@ describe("transferência explícita de propriedade", () => {
       .bind(amarradoNoutraLinha, sourceId)
       .run();
 
-    // PASSO 1 — isola a causa: o decifrador de tela devolve {} e NÃO lança. Sem isto, o passo 2
-    // poderia estar passando por falta de chave, que é outro defeito com outro conserto.
+    // STEP 1, isolates the cause: the screen decryptor returns {} and does NOT throw. Without this, step 2 could be
+    // passing for lack of a key, which is another defect with another fix.
     const comCorrupcao = await row();
     await expect(
       decryptSectionLabels(h.db, fakeEnv, "sources", comCorrupcao!),
       "o pacto de tela continua valendo: degrada, não derruba",
     ).resolves.toEqual({});
 
-    // PASSO 2 — a sentinela: o caminho que RECIFRA recusa em vez de gravar o id como rótulo.
-    // Try/catch em vez de `.rejects`: no caminho de sucesso a função devolve statements do D1, que
-    // são proxies RPC — o vitest tenta formatá-los pra mensagem de falha e morre com "The RPC
-    // receiver does not implement the method inspect", escondendo o que de fato deu errado.
+    // STEP 2, the sentinel: the path that RE-ENCRYPTS refuses instead of writing the id as the label. Try/catch
+    // instead of `.rejects`: on the success path the function returns D1 statements, which are RPC proxies; vitest
+    // tries to format them for the failure message and dies with "The RPC receiver does not implement the method
+    // inspect", hiding what really went wrong.
     let recusou = false;
     try {
       await prepareOwnershipTransfer(h.db, fakeEnv, sourceId, owner.id, nextOwner.id, null);
@@ -243,7 +243,7 @@ describe("transferência explícita de propriedade", () => {
     expect(depois!.sections_label_enc, "nada pode ter sido gravado por cima").toBe(amarradoNoutraLinha);
   });
 
-  it("só permite escolher alguém que já participa", async () => {
+  it("only allows choosing someone who already participates", async () => {
     const owner = await h.createUser("Sem atalho");
     const stranger = await h.createUser("Estranha");
     const created = await createSource(owner);
@@ -254,7 +254,7 @@ describe("transferência explícita de propriedade", () => {
     expect(response.json.error).toBe("member_required");
   });
 
-  it("não entrega um singleton quando a rotina de destino já tem o mesmo papel", async () => {
+  it("does not hand over a singleton when the destination routine already has the same role", async () => {
     const owner = await h.createUser("Tarefas origem");
     const nextOwner = await h.createUser("Tarefas destino");
     const original = await createSource(owner, "tasks", "Tarefas da família");

@@ -28,27 +28,26 @@ html:has(.eut-app) {
   flex-direction: column;
 }
 
-/* 2026-09-02: o shell NÃO fabrica luz própria — nenhum radial-gradient mora aqui; a forma do
-   campo é do tema (--atmosphere, tokens.css). O que mora aqui é a REGRA: a luz é AMBIENTAL e fica
-   ATRÁS de tudo, numa única camada presa à viewport. Os cards não produzem luz nenhuma — são
-   vidro (materials.css: ~30% de opacidade real + backdrop-filter) e só deixam ver o pedaço do
-   campo que passa por trás deles. Por isso um mesmo card fica mais claro onde cruza um lobo e
-   mais escuro fora dele: mover o card muda a luz que ele mostra. (A versão de 09-02 cedo dizia o
-   contrário — "luz vindo de dentro dos próprios elementos" — e era essa premissa que produzia
-   halo igual no mesmo canto de todo card, independentemente de onde ele estava na tela.)
-   position: fixed é o que faz a camada ser um QUARTO e não um papel de parede esticado: .eut-app
-   tem a altura do documento, e em % o campo diluía na página longa e rolava pra fora. */
+/* 2026-09-02: the shell does NOT make its own light (no radial-gradient lives here); the shape of the field
+   belongs to the theme (--atmosphere, tokens.css). What lives here is the RULE: light is AMBIENT and stays
+   BEHIND everything, in a single layer fixed to the viewport. Cards produce no light at all: they are glass
+   (materials.css: ~30% real opacity + backdrop-filter) and only let through the piece of the field behind them.
+   That is why the same card is lighter where it crosses a lobe and darker outside it: moving the card changes
+   the light it shows. (An earlier version said the opposite, "light coming from inside the elements", and that
+   premise produced the same halo in the same corner of every card, regardless of where it was on screen.)
+   position: fixed is what makes the layer a ROOM and not a stretched wallpaper: .eut-app has the height of the
+   document, and in % the field diluted on long pages and scrolled away. */
 .eut-app > .eut-atmo {
   position: fixed;
-  /* DUAS camadas, não uma: a atmosfera é a LUZ do ambiente (campos grandes e moles) e a
-     --paper-rule é a MATÉRIA do canvas (hoje, a trama do linho). Separar as duas é o que deixa
-     um tema trocar de material sem reescrever a luz — e vice-versa.
-     `none` é camada válida, então tema sem uma das duas não quebra a declaração. */
+  /* TWO layers, not one: the atmosphere is the LIGHT of the environment (large, soft fields) and --paper-rule is
+     the MATTER of the canvas (today, the linen weave). Separating them is what lets a theme change material
+     without rewriting the light, and vice versa. `none` is a valid layer, so a theme without one of the two does
+     not break the declaration. */
   background-image: var(--atmosphere), var(--paper-rule, none);
   box-shadow: var(--atmosphere-vignette, none);
 }
-/* Terceira camada: trama parada com ladrilho próprio (--stars-size), por isso fora do background
-   da atmosfera. Hoje só a grade de pontos do Mono; os outros temas deixam `none`. */
+/* Third layer: a still weave with its own tile (--stars-size), hence outside the atmosphere background. Today
+   only Mono's dot grid; the other themes leave `none`. */
 .eut-app > .eut-atmo::after {
   content: "";
   position: absolute;
@@ -63,8 +62,8 @@ html:has(.eut-app) {
   }
 }
 
-/* Desktop: a navegação é uma coluna à esquerda (SideNav) e o resto do app fica à direita. A faixa
-   de "confirme seu e-mail" e o conteúdo dividem a coluna da direita. */
+/* Desktop: navigation is a column on the left (SideNav) and the rest of the app sits on the right. The "confirm
+   your email" bar and the content share the right column. */
 @media (min-width: 601px) {
   .eut-app {
     display: grid;
@@ -116,18 +115,18 @@ html:has(.eut-app) {
 }
 
 @media (max-width: 600px) {
-  /* A topbar mobile (a wordmark) saiu em 2026-09-02 e levava 48px de altura em TODA tela. O
-     conteúdo sobe — que era o ponto —, mas nada pode encostar na barra de status nem no notch.
-     O inset do topo é do SHELL, não do conteúdo: quem está no topo muda (a faixa de "confirme seu
-     e-mail" quando existe, senão o próprio conteúdo), e cobrar o inset do .eut-main contava duas
-     vezes justamente no caso em que a faixa aparecia. */
+  /* The mobile topbar (the wordmark) was removed on 2026-09-02 and took 48px of height on EVERY screen. The
+     content moves up, which was the point, but nothing may touch the status bar or the notch. The top inset
+     belongs to the SHELL, not the content: what is at the top changes (the "confirm your email" bar when it
+     exists, otherwise the content itself), and charging the inset to .eut-main counted it twice precisely when
+     the bar appeared. */
   .eut-app {
     padding-block-start: env(safe-area-inset-top);
   }
-  /* Sem respiro próprio no topo: a fileira de Assistente/Ajustes (44px) já separa o título da
-     barra de status, e somar os dois deixava um vão vazio acima do título grande.
-     A barra inferior é sticky e já ocupa a própria altura no fluxo: reservar a altura dela aqui
-     de novo deixava ~140px vazios no fim de toda tela e criava rolagem onde o conteúdo cabia. */
+  /* No breathing room of its own at the top: the Assistant/Settings row (44px) already separates the title from
+     the status bar, and adding both left an empty gap above the large title. The bottom bar is sticky and
+     already takes its own height in the flow: reserving its height here again left ~140px empty at the end of
+     every screen and created scrolling where the content fit. */
   .eut-main {
     padding-block-start: 0;
     padding-block-end: var(--space-5);

@@ -1,4 +1,4 @@
-/* assistant-offer.css — a oferta do Assistente: uma linha quieta, do tamanho de uma legenda. */
+/* assistant-offer.css: the Assistant offer: a quiet line, caption-sized. */
 .eut-assistant-offer {
   display: flex;
   align-items: center;

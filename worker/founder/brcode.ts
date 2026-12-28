@@ -1,10 +1,10 @@
-// worker/founder/brcode.ts — Pix "Copia e Cola" (BR Code, EMV MPM estático) do Lote Fundador.
-// Usa o código pronto (FOUNDER_PIX_BRCODE) só se ele se confere (CRC16 e valor 79.00); senão monta
-// o código a partir da chave. Sem nenhum dos dois válido, a opção Pix some da página.
+// worker/founder/brcode.ts: Pix "Copy and Paste" code (BR Code, static EMV MPM) for the Founder Batch. Uses the
+// ready-made code (FOUNDER_PIX_BRCODE) only if it checks out (CRC16 and amount 79.00); otherwise builds the code
+// from the key. With neither valid, the Pix option disappears from the page.
 
 export const FOUNDER_PIX_AMOUNT = "79.00";
 
-/** CRC16-CCITT (polinômio 0x1021, início 0xFFFF), 4 dígitos hexadecimais maiúsculos. */
+/** CRC16-CCITT (polynomial 0x1021, initial value 0xFFFF), 4 uppercase hexadecimal digits. */
 export function crc16(payload: string): string {
   let crc = 0xffff;
   for (let i = 0; i < payload.length; i++) {
@@ -18,7 +18,7 @@ function field(id: string, value: string): string {
   return `${id}${String(value.length).padStart(2, "0")}${value}`;
 }
 
-/** Nome e cidade do recebedor: só ASCII maiúsculo, sem acento, no tamanho do padrão. */
+/** Payee name and city: uppercase ASCII only, no accents, within the standard's length. */
 function plain(text: string, max: number): string {
   return text
     .normalize("NFD")
@@ -50,7 +50,7 @@ export function buildStaticPix(key: string, name: string, city: string, amount =
   return body + crc16(body);
 }
 
-/** Lê os campos de primeiro nível de um BR Code; null se a estrutura não fecha. */
+/** Reads the top-level fields of a BR Code; null if the structure does not close. */
 export function parseEmv(code: string): Map<string, string> | null {
   const fields = new Map<string, string>();
   let i = 0;
@@ -64,7 +64,7 @@ export function parseEmv(code: string): Map<string, string> | null {
   return fields;
 }
 
-/** O código pronto só vale se o CRC confere, o valor é 79.00 e ele é Pix. */
+/** The ready-made code is only valid if the CRC matches, the amount is 79.00 and it is Pix. */
 export function validFounderBrCode(code: string): boolean {
   const value = code.trim();
   if (value.length < 30 || value.length > 512 || /[^\x20-\x7e]/.test(value)) return false;
@@ -83,7 +83,7 @@ export interface PixEnv {
   FOUNDER_PIX_CITY?: string;
 }
 
-/** O código que a página mostra, ou null para esconder a opção Pix. */
+/** The code the page shows, or null to hide the Pix option. */
 export function founderPixPayload(env: PixEnv): string | null {
   const ready = env.FOUNDER_PIX_BRCODE?.trim();
   if (ready && validFounderBrCode(ready)) return ready;
@@ -92,15 +92,15 @@ export function founderPixPayload(env: PixEnv): string | null {
 }
 
 export interface FounderPix {
-  /** O BR Code exibido (QR e Copia e Cola). */
+  /** The displayed BR Code (QR and Copy and Paste). */
   payload: string;
-  /** Chave lida do próprio payload (campo 26.01): nunca diverge do QR. */
+  /** Key read from the payload itself (field 26.01): never diverges from the QR. */
   key: string;
-  /** Titular lido do payload (campo 59), em caixa de nome próprio. */
+  /** Holder read from the payload (field 59), in proper-name casing. */
   holder: string;
 }
 
-/** "MARIA EXEMPLO DA LUZ" → "Maria Exemplo da Luz"; partículas (da, de, do, dos, das, e) em minúsculas. */
+/** "MARIA EXEMPLO DA LUZ" → "Maria Exemplo da Luz"; particles (da, de, do, dos, das, e) in lowercase. */
 function properName(value: string): string {
   return value
     .toLowerCase()
@@ -112,7 +112,7 @@ function properName(value: string): string {
     .join(" ");
 }
 
-/** Chave e titular do BR Code mostrado; null se o payload não tem os dois. */
+/** Key and holder of the shown BR Code; null if the payload lacks either. */
 export function pixDetails(payload: string): FounderPix | null {
   const fields = parseEmv(payload);
   const key = parseEmv(fields?.get("26") ?? "")
@@ -123,7 +123,7 @@ export function pixDetails(payload: string): FounderPix | null {
   return { payload, key, holder: properName(holder) };
 }
 
-/** O Pix que a página mostra, ou null para esconder a opção. */
+/** The Pix the page shows, or null to hide the option. */
 export function founderPix(env: PixEnv): FounderPix | null {
   const payload = founderPixPayload(env);
   return payload ? pixDetails(payload) : null;

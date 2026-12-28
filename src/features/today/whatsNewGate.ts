@@ -1,13 +1,15 @@
-// src/features/today/whatsNewGate.ts — quem vê a janela de novidades (WhatsNewNotice). Regra pura:
+// src/features/today/whatsNewGate.ts: who sees the what's new window (WhatsNewNotice). Pure rule:
 //
-//   • Conta criada depois do lançamento desta versão, ou há menos de 12 horas: nunca vê. O marco é
-//     gravado em silêncio (já conhece o app como ele é).
-//   • Conta sem nenhum hábito: não vê agora. Por cima de "Crie seu primeiro hábito" a janela atrasava
-//     o primeiro passo; ela espera até a conta ter um hábito.
-//   • Com outra janela aberta (comemoração, reforma, tour), fica para o próximo carregamento limpo.
+// • Account created after this version's launch, or less than 12 hours ago: never sees it. The milestone is
+//   recorded silently (they already know the app as it is).
+// • Account with no habit at all: does not see it now. On top of "Crie seu primeiro hábito" the window delayed the
+//   first step; it waits until the account has a habit.
+// • With another window open (celebration, redesign, tour), it waits for the next clean load.
 
-/** Lançamento da versão que trouxe Estudos de volta (hint `whats-new-2027-01`). Acertar no dia de publicar:
- *  quem criou conta antes desta data e já tem um hábito vê a janela. */
+/**
+ * Launch of the version that brought Studies back (hint `whats-new-2027-01`). Set correctly on publish day: whoever
+ * created an account before this date and already has a habit sees the window.
+ */
 export const WHATS_NEW_RELEASE_DATE = "2026-12-28T00:00:00Z";
 export const EXISTING_ACCOUNT_MIN_AGE_MS = 12 * 60 * 60 * 1000;
 

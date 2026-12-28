@@ -1,16 +1,15 @@
-// src/features/legal/LegalPage.tsx — páginas públicas /privacy e /terms.
-// Deslogado E logado caem aqui pelo AuthGate (mesmo padrão do /reset-password): o router só monta
-// com sessão, então navegação aqui é <a href> (window), nunca TanStack Router. Só tokens de
-// tokens.css. Copy honesta ×6 idiomas, FIEL ao estado real do produto (GDPR+LGPD).
+// src/features/legal/LegalPage.tsx: public pages /privacy and /terms. Logged out AND logged in land here through
+// the AuthGate (same pattern as /reset-password): the router only mounts with a session, so navigation here is <a
+// href> (window), never TanStack Router. Only tokens from tokens.css. Honest copy ×6 languages, FAITHFUL to the
+// real state of the product (GDPR+LGPD).
 //
-// RASCUNHO JURÍDICO — descreve com honestidade o que o app faz hoje, mas PRECISA de revisão de um
-// advogado antes do lançamento. Nada aqui promete o que o código não cumpre: o conteúdo passa a
-// ser cifrado no SERVIDOR antes de gravar (docs/ENCRYPTION.md, regime 'server') — isto NÃO é
-// criptografia ponta a ponta nem "zero-knowledge" (a chave mora no Worker, não só com quem
-// escreveu), e privacy.storage é deliberadamente honesto sobre esse limite, nunca promete mais.
-// ESTE TEXTO SÓ PODE IR AO AR DEPOIS do passo 12 do cutover (docs/ENCRYPTION.md, "ponto de não
-// retorno") — antes disso a cifra existe no código mas ainda não está ligada, e a frase seria
-// falsa. Se mudar de novo, reconferir EFFECTIVE_DATE abaixo contra o dia real do deploy.
+// LEGAL DRAFT: honestly describes what the app does today, but NEEDS review by a lawyer before launch. Nothing here
+// promises what the code does not deliver: content is now encrypted on the SERVER before writing
+// (docs/ENCRYPTION.md, 'server' regime). This is NOT end-to-end encryption or "zero-knowledge" (the key lives in
+// the Worker, not only with whoever wrote), and privacy.storage is deliberately honest about that limit, never
+// promising more. THIS TEXT MAY ONLY GO LIVE AFTER step 12 of the cutover (docs/ENCRYPTION.md, "point of no
+// return"): before that the encryption exists in code but is not yet on, and the sentence would be false. If it
+// changes again, recheck EFFECTIVE_DATE below against the real deploy day.
 
 import { useTranslation } from "react-i18next";
 import { PublicFooter } from "@/components/PublicFooter";
@@ -26,12 +25,14 @@ import {
 import { isNativeApp } from "@/lib/native";
 import "./legal.css";
 
-// Datas efetivas e seções em shared/legal.ts: o Worker pré-renderiza o mesmo esboço em pt.
+// Effective dates and sections in shared/legal.ts: the Worker pre-renders the same draft in pt.
 const PRIVACY_EFFECTIVE_DATE = effectiveDate(PRIVACY_DATE);
 const TERMS_EFFECTIVE_DATE = effectiveDate(TERMS_DATE);
 
-/** A moldura das públicas (herói + corpo + rodapé). Exportada porque a página de Novidades usa a
- *  MESMA — ela é irmã de /privacy e /terms: pública, fora do router, indexável. */
+/**
+ * The frame of the public pages (hero + body + footer). Exported because the Novidades page uses the SAME one: it
+ * is a sibling of /privacy and /terms: public, outside the router, indexable.
+ */
 export function LegalShell({
   title,
   lede,
@@ -40,20 +41,22 @@ export function LegalShell({
 }: {
   title: string;
   lede: string;
-  /** linha "atualizado em ..." — só as legais têm data efetiva; /app não tem (é uma página de
-   *  estado, não um documento), e uma data ali só envelheceria sozinha na tela. */
+  /**
+   * "updated on ..." line: only the legal ones have an effective date; /app does not (it is a status page, not a
+   * document), and a date there would only age by itself on screen.
+   */
   updated?: string;
   children: React.ReactNode;
 }) {
   const { t } = useTranslation();
-  // "legal.back" já vem como "← Palavra" em todo idioma (conferido nos 6 common.json);
-  // separamos a seta do rótulo aqui pra ganhar o mesmo padrão seta+rótulo do resto do
-  // app (.src-back) sem precisar de chave i18n nova.
+  // "legal.back" already comes as "← Word" in every language (checked in the 6 common.json); we split the arrow
+  // from the label here to get the same arrow+label pattern as the rest of the app (.src-back) without needing a
+  // new i18n key.
   const backLabel = t("legal.back").replace(/^\s*←\s*/, "");
-  // No app, "/" já é o login nativo ou o Hoje (nunca a landing); voltar pela história devolve
-  // a pessoa à tela de onde abriu o termo (paywall, login), sem perder o lugar. Vale também para
-  // quem chegou de outra tela do site, como o /native-auth dos apps 1.0.0/1.0.1 (#89 E3): a
-  // landing tem preço e tiraria a pessoa do fluxo de cadastro.
+  // In the app, "/" is already the native login or Today (never the landing); going back through history returns
+  // the person to the screen they opened the terms from (paywall, login), without losing their place. Also applies
+  // to those coming from another site screen, like the /native-auth of apps 1.0.0/1.0.1 (#89 E3): the landing has
+  // pricing and would pull the person out of the sign-up flow.
   const backInApp = (event: React.MouseEvent<HTMLAnchorElement>) => {
     const fromSite = (() => {
       try {
@@ -99,14 +102,14 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-/** Data efetiva formatada no idioma ativo com Intl. */
+/** Effective date formatted in the active language with Intl. */
 function useUpdatedLine(key: string, effectiveDate: Date) {
   const { t, i18n } = useTranslation();
   const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: "long" }).format(effectiveDate);
   return t(key, { date });
 }
 
-/** Uma seção "título + parágrafo" a partir de um prefixo de chave (`.title` / `.text`). */
+/** A "title + paragraph" section from a key prefix (`.title` / `.text`). */
 function P({ k }: { k: string }) {
   const { t } = useTranslation();
   return (

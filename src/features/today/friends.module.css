@@ -1,4 +1,4 @@
-/* friends.module.css — a lista de amigos, mostrada no Progresso. */
+/* friends.module.css: the friends list, shown in Progress. */
 .friends {
   display: grid;
   gap: 0.6rem;
@@ -124,7 +124,7 @@
   background: var(--bg-1);
 }
 
-/* Gerar novo link: ação secundária, com alvo de toque inteiro e o aviso antes de confirmar. */
+/* Generate new link: secondary action, with a full touch target and the warning before confirming. */
 .renewButton {
   justify-self: start;
   min-height: 44px;

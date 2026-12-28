@@ -1,11 +1,11 @@
-// src/lib/syncPrefs.ts — ao hidratar /me, o SERVIDOR é a verdade das preferências entre
-// dispositivos: aplica theme/color_mode/locale da conta UMA vez por login.
+// src/lib/syncPrefs.ts: when hydrating /me, the SERVER is the truth for preferences across devices: applies the
+// account's theme/color_mode/locale ONCE per login.
 //
-// Sincroniza só quando o usuário MUDA (login/boot), não a cada alteração de theme/mode/locale.
-// Antes as deps eram [user?.theme, ...], então quando a PRÓPRIA escolha do usuário atualizava
-// o /me (setQueryData do PATCH), este efeito reaplicava o valor do servidor por cima da escolha
-// otimista — causava o FLICKER (pisca no tema antigo antes de assentar no novo). Sincronizar
-// por [user?.id] mata isso: a escolha local vale na hora, e o servidor só manda no 1º carregamento.
+// Syncs only when the user CHANGES (login/boot), not on every change of theme/mode/locale. Previously the deps were
+// [user?.theme, ...], so when the user's OWN choice updated /me (the PATCH's setQueryData), this effect reapplied
+// the server value on top of the optimistic choice, causing the FLICKER (flashing the old theme before settling on
+// the new one). Syncing on [user?.id] kills that: the local choice applies right away, and the server only rules on
+// the 1st load.
 
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -18,12 +18,12 @@ import { detectBrowserTimeZone, deviceContextForSync } from "./region";
 
 const LOCALE_PENDING = "eut:locale-pending";
 
-/** Idioma escolhido aqui que o servidor ainda não confirmou. */
+/** Language chosen here that the server has not confirmed yet. */
 export function markLocalePending(locale: string): void {
   try {
     localStorage.setItem(LOCALE_PENDING, locale);
   } catch {
-    /* sem armazenamento: só a sessão atual */
+    /* no storage: only the current session */
   }
 }
 export function clearLocalePending(locale?: string): void {
@@ -48,10 +48,10 @@ export function useSyncPreferences(user: User | null | undefined): void {
     const theme = normalizeTheme(user.theme);
     if (theme !== s.theme) s.setTheme(theme);
     if (user.color_mode && user.color_mode !== s.colorMode) s.setColorMode(user.color_mode);
-    // A escolha local mais recente vence até o servidor confirmar: o /me de um reload logo depois
-    // da troca ainda traz o idioma antigo, e aplicá-lo devolvia a tela ao inglês.
-    // A conta só recebe o idioma depois que o catálogo dele carregou aqui; se não carregar, a
-    // pendência fica para a próxima abertura. Falha no PATCH também preserva a pendência.
+    // The most recent local choice wins until the server confirms: the /me of a reload right after the switch still
+    // brings the old language, and applying it sent the screen back to English. The account only receives the
+    // language after its catalog has loaded here; if it does not load, the pending item waits for the next open. A
+    // failed PATCH also keeps it pending.
     const pending = pendingLocale() as Locale | null;
     if (pending && pending !== user.locale) {
       void s.setLocale(pending).then((applied) => {
@@ -82,9 +82,9 @@ function sameContext(
 }
 
 /**
- * Preenche região e fuso da conta quando ainda faltam. Nenhum dos dois é substituído depois:
- * a região define data, relógio, peso e o preço do Premium; o fuso da conta é a fonte única
- * de eventos, Hoje, Ritmo e Estatísticas e só muda em Ajustes.
+ * Fills the account's region and time zone when still missing. Neither is replaced afterwards: region defines date,
+ * clock, weight and the Premium price; the account time zone is the single source for events, Today, Rhythm and
+ * Statistics and only changes in Settings.
  */
 export function useSyncDeviceContext(user: User | null | undefined): void {
   const queryClient = useQueryClient();
@@ -110,10 +110,10 @@ export function useSyncDeviceContext(user: User | null | undefined): void {
 
   useEffect(() => {
     if (!user) return;
-    // A região já gravada na conta fica. Um aparelho em outro idioma não troca
-    // data, relógio, peso nem o preço do Premium. Só preenchemos quando ainda não há região.
+    // A region already saved in the account stays. A device in another language does not change date, clock, weight
+    // or the Premium price. We only fill it when there is no region yet.
     const needsRegion = !user.region && !!context.region;
-    // O fuso da conta é escolha de Ajustes. O aparelho só preenche uma conta que ainda não tem.
+    // The account time zone is a Settings choice. The device only fills an account that does not have one yet.
     const needsTimeZone = !!context.time_zone && !user.time_zone;
     if (!needsRegion && !needsTimeZone) return;
     const body = {

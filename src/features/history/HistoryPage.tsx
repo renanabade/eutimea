@@ -1,7 +1,6 @@
-// src/features/history/HistoryPage.tsx — Histórico do concluído (read-only, factual).
-// "O que você fez" nos últimos dias, agrupado por dia. Desde a reforma de 2026-11 mora dentro do
-// Progresso (/statistics); /history abre lá. Item removido sai daqui (o backend não resolve título
-// inexistente).
+// src/features/history/HistoryPage.tsx: history of what was completed (read-only, factual). "What you did" in the
+// last days, grouped by day. Since the 2026-11 redesign it lives inside Progress (/statistics); /history opens
+// there. A removed item leaves here (the backend does not resolve a nonexistent title).
 
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -17,8 +16,10 @@ import { FREE_HISTORY_DAYS } from "@shared/premium/limits";
 import { groupHistoryByDay, relativeHistoryDay } from "./historyDays";
 import "./history.css";
 
-/** O que foi concluído, do mais recente para o mais antigo: 30 dias com Premium, os mesmos 7 da
- *  prévia das Estatísticas sem ele. Os dias são os da conta, como no Hoje. */
+/**
+ * What was completed, from most recent to oldest: 30 days with Premium, the same 7 of the Statistics preview
+ * without it. The days are the account's, as on Today.
+ */
 export function HistoryDays() {
   const { t, i18n } = useTranslation();
   const billing = useBillingStatus();
@@ -56,7 +57,8 @@ export function HistoryDays() {
                   ✓
                 </span>
                 <span className="hist-item-title">{e.title}</span>
-                {/* De onde veio: o que saiu do Ritmo é "Hábito"; título padrão de fábrica sai traduzido. */}
+                {/* Where it came from: what came from the Rhythm is "Hábito"; a factory default title comes out
+                   translated. */}
                 {e.source_type === "rhythm" ? (
                   <span className="hist-item-src">{t("history.habit")}</span>
                 ) : (

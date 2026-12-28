@@ -1,8 +1,8 @@
-// worker/lib/turnstile.ts — verificação server-side do Cloudflare Turnstile (siteverify).
+// worker/lib/turnstile.ts: server-side verification of Cloudflare Turnstile (siteverify).
 //
-// O widget da UI só gera o token; quem decide é ESTA chamada — validar só no cliente é
-// teatro. Fail-closed de propósito: siteverify fora do ar/erro de rede = token inválido
-// (registro é raro; deixar bot passar durante uma queda seria o pior dos dois erros).
+// The UI widget only generates the token; THIS call decides. Validating only on the client is theater. Fail-closed
+// on purpose: siteverify down or a network error = invalid token (sign-up is rare; letting a bot through during an
+// outage would be the worse of the two errors).
 
 interface SiteverifyResponse {
   success: boolean;
@@ -11,8 +11,10 @@ interface SiteverifyResponse {
   hostname?: string;
 }
 
-/** A secret PÚBLICA de teste do Cloudflare ("sempre passa"), usada só no staging. O siteverify dela
- *  devolve hostname e action fictícios, então a conferência dos dois não se aplica. */
+/**
+ * Cloudflare's PUBLIC test secret ("always passes"), used only on staging. Its siteverify returns fictitious
+ * hostname and action, so checking both does not apply.
+ */
 const TEST_SECRET = "1x0000000000000000000000000000000AA";
 
 export async function verifyTurnstile(
@@ -23,7 +25,7 @@ export async function verifyTurnstile(
 ): Promise<boolean> {
   try {
     const body = new URLSearchParams({ secret, response: token });
-    if (ip) body.set("remoteip", ip); // amarra a validação ao IP que resolveu o desafio
+    if (ip) body.set("remoteip", ip); // binds the validation to the IP that solved the challenge
 
     const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
       method: "POST",

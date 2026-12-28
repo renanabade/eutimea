@@ -102,8 +102,8 @@ enum WidgetSync {
         if let rhythm = snapshot.rhythm, !rhythm.hideProgress, let streak = await Api.streak(cookie: cookie, sourceId: rhythm.sourceId) {
             changed = SharedStore.setStreak(account: account, sourceId: rhythm.sourceId, current: streak.current, best: streak.best) || changed
         }
-        // Compromissos: o widget do Calendário segue a agenda sem o app aberto (só os calendários
-        // que o app já mandou mostrar; o texto vem decifrado pelo servidor, como no app).
+        // Appointments: the Calendar widget keeps up with the agenda without the app open (only the calendars
+        // the app has already set to show; the text arrives decrypted by the server, as in the app).
         if let query = SharedStore.eventQuery(), let occurrences = await Api.agenda(cookie: cookie, from: query.from, to: query.to) {
             changed = SharedStore.setEvents(account: account, occurrences: occurrences) || changed
         }

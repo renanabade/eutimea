@@ -1,28 +1,26 @@
-// src/features/tasks/composer.ts — a máquina de estado de "o que está aberto" no quadro de Tarefas.
+// src/features/tasks/composer.ts: the state machine of "what is open" on the Tasks board.
 import type { TaskPriority, TaskSubtask } from "./details";
 import type { TaskRecurrenceFrequency } from "@shared/taskRecurrence";
+// Why this exists as a PURE module (same pact as ./when.ts): the 2026-08-17 bug was not one of rendering, it was
+// one of state. Creating and editing shared an `editing: null | "new" | string`, and an effect tied "empty board"
+// to "new": on saving the FIRST task, "new" came back in the gap between saving and the item arriving from the
+// server, and the board mounted with the entry sheet open and empty over the list. The user read it as: "I added
+// it, the modal won't go away and I can't see my tasks".
 //
-// Por que isto existe como módulo PURO (mesmo pacto de ./when.ts): o bug de 2026-08-17 não era de
-// renderização, era de estado. Criar e editar dividiam um `editing: null | "new" | string`, e um
-// efeito ligava "quadro vazio" a "new" — ao gravar a PRIMEIRA tarefa, "new" voltava no intervalo
-// entre gravar e o item chegar do servidor, e o quadro montava com a folha de cadastro aberta e
-// vazia por cima da lista. A leitura do usuário foi: "cadastrei e o modal não sai, e não vejo
-// minhas tarefas".
+// Separated like this, the rule becomes testable without a browser (tests/tasksComposer.test.ts) and the impossible
+// state can no longer be expressed: there are TWO fields, and the reducer never opens both together.
 //
-// Separado assim, a regra fica testável sem navegador (tests/tasksComposer.test.ts) e o estado
-// impossível deixa de ser expressável: são DOIS campos, e o redutor nunca abre os dois juntos.
-//
-// O que NÃO mora aqui: nada que fale com o servidor. O redutor decide o que fica aberto e o que
-// sobra no rascunho; quem grava é o TasksBoard.
+// What does NOT live here: nothing that talks to the server. The reducer decides what stays open and what remains
+// in the draft; TasksBoard does the writing.
 
-/** O rascunho da tarefa em escrita ou edição. Campos vazios = "não informado" (tudo opcional menos o título). */
+/** The draft of the task being written or edited. Empty fields = "not given" (all optional except the title). */
 export interface Draft {
   title: string;
   section: string;
   tone: string;
   note: string;
   date: string;
-  /** Prazo 'YYYY-MM-DD' ou "": separado de `date` (quando fazer). Chegando, a tarefa entra no Hoje. */
+  /** Due date 'YYYY-MM-DD' or "": separate from `date` (when to do). When it arrives, the task enters Today. */
   deadline: string;
   /** "HH:MM" on the task's day, or "": with a time, the phone reminds at it. Needs a date. */
   time: string;
@@ -30,11 +28,11 @@ export interface Draft {
   priority: TaskPriority | "";
   subtasks: TaskSubtask[];
   recurrence: TaskRecurrenceFrequency | "";
-  /** A cada quantos períodos (1–365). */
+  /** Every how many periods (1–365). */
   recurrenceInterval: number;
-  /** Semanal: dias da semana (0 = domingo); vazio = o dia da data inicial. */
+  /** Weekly: weekdays (0 = Sunday); empty = the weekday of the start date. */
   recurrenceDays: number[];
-  /** Última data da série, ou "". */
+  /** Last date of the series, or "". */
   recurrenceUntil: string;
 }
 
@@ -62,13 +60,13 @@ export type SwitchTarget =
   | { type: "sectionFilter"; section: string };
 
 /**
- * As duas superfícies do quadro, separadas de propósito:
- * - `composing` é a linha que se abre no PÉ da lista (criar), com o quadro vivo acima;
- * - `editingId` é a folha (editar), e guarda um id de tarefa REAL — não existe mais um "new".
+ * The two surfaces of the board, deliberately separate:
+ * - `composing` is the row that opens at the FOOT of the list (create), with the live board above;
+ * - `editingId` is the sheet (edit), and holds a REAL task id: there is no "new" anymore.
  */
 export interface ComposerState {
   composing: boolean;
-  /** Coluna onde a criação foi iniciada. Não muda quando "Detalhes" altera a seção do rascunho. */
+  /** Column where creation started. Does not change when "Details" changes the draft's section. */
   composeGroup: string | null;
   editingId: string | null;
   draft: Draft;
@@ -76,22 +74,22 @@ export interface ComposerState {
 }
 
 export type ComposerEvent =
-  /** abrir a linha de escrever. `section` vem do filtro atual: a tarefa nasce onde você está olhando. */
+  /** open the writing row. `section` comes from the current filter: the task is born where you are looking. */
   | { type: "compose"; section: string }
-  /** abrir a folha de edição de uma tarefa existente, com o rascunho já preenchido. */
+  /** open the edit sheet of an existing task, with the draft already filled. */
   | { type: "edit"; id: string; draft: Draft }
-  /** o formulário mexeu num campo. */
+  /** the form changed a field. */
   | { type: "draft"; draft: Draft }
-  /** seção escolhida (ou recém-criada) — evento próprio porque nasce fora do formulário. */
+  /** section chosen (or just created): its own event because it is born outside the form. */
   | { type: "section"; section: string }
   | { type: "switch"; target: SwitchTarget }
   | { type: "keep-editing" }
   | { type: "discard-switch" }
-  /** gravou uma tarefa NOVA. `keepOpen` = o gesto foi Enter ("e a próxima"), não o botão. */
+  /** saved a NEW task. `keepOpen` = the gesture was Enter ("and the next"), not the button. */
   | { type: "created"; keepOpen: boolean }
-  /** gravou a edição de uma tarefa existente. Não existe "próxima" ao editar. */
+  /** saved the edit of an existing task. There is no "next" when editing. */
   | { type: "saved" }
-  /** fechar sem gravar: Cancelar, Esc, ou trocar de visão/seção com algo aberto. */
+  /** close without saving: Cancel, Esc, or switching view/section with something open. */
   | { type: "close" };
 
 export function closedState(): ComposerState {
@@ -119,7 +117,7 @@ function applySwitch(state: ComposerState, target: SwitchTarget): ComposerState 
 export function composerReducer(state: ComposerState, event: ComposerEvent): ComposerState {
   switch (event.type) {
     case "compose":
-      // abrir uma fecha a outra: as duas superfícies nunca convivem
+      // opening one closes the other: the two surfaces never coexist
       return {
         composing: true,
         composeGroup: event.section,
@@ -149,8 +147,8 @@ export function composerReducer(state: ComposerState, event: ComposerEvent): Com
       return state.switchTarget ? applySwitch(state, state.switchTarget) : state;
 
     case "created":
-      // Enter mantém a linha aberta pra próxima, e SEÇÃO e DATA ficam — é o caso de despejar
-      // várias do mesmo dia. Título, tom, nota e responsável zeram: são de cada tarefa.
+      // Enter keeps the row open for the next one, and SECTION and DATE stay: it is the case of dumping several for
+      // the same day. Title, tone, note and assignee reset: they belong to each task.
       if (event.keepOpen) {
         return {
           composing: true,
@@ -168,7 +166,7 @@ export function composerReducer(state: ComposerState, event: ComposerEvent): Com
   }
 }
 
-/** O que vai para payload.recurrence a partir do rascunho (shared/taskRecurrence.ts). */
+/** What goes into payload.recurrence from the draft (shared/taskRecurrence.ts). */
 export function recurrenceFromDraft(draft: Draft): Record<string, unknown> | undefined {
   if (!draft.recurrence) return undefined;
   const interval = Math.min(365, Math.max(1, Math.round(draft.recurrenceInterval) || 1));

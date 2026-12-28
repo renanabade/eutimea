@@ -1,6 +1,6 @@
-// src/features/today/TodayPriorities.tsx — PRIORIDADES DO DIA (CONTRACTS §18). Até três coisas que
-// importam hoje, escolhidas entre o que já está no Hoje. Escolher não conclui; marcar a linha
-// conclui pelo mesmo caminho do resto do Hoje.
+// src/features/today/TodayPriorities.tsx: DAY PRIORITIES (CONTRACTS §18). Up to three things that matter today,
+// picked from what is already on Today. Picking does not complete; checking the row completes it through the same
+// path as the rest of Today.
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DoneItem } from "@/components/DoneItem";
@@ -33,7 +33,7 @@ export function TodayPriorities({
   if (!ready) return null;
 
   if (!editing && chosen.length === 0) {
-    // Só convida quando há o que escolher: com uma coisa só no dia, prioridade não ajuda.
+    // Only invite when there is something to pick: with a single thing in the day, a priority does not help.
     if (open.length < 2) return null;
     return (
       <button type="button" className={styles.start} onClick={() => setEditing(true)}>

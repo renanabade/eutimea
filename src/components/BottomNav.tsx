@@ -1,6 +1,6 @@
-// Navegação móvel: cinco destinos com ícone e nome (reforma de 2026-11; antes era só o ícone, e
-// quem chegava não sabia o que cada um abria). O Progresso entra na barra porque é para onde a
-// sequência leva; Áreas, Busca e Ajustes ficam na fileira de cima (TopNav).
+// Mobile navigation: five destinations with icon and name (2026-11 redesign; before it was just the icon, and
+// newcomers did not know what each one opened). Progress is in the bar because that is where the streak leads;
+// Areas, Search and Settings are in the top row (TopNav).
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -8,15 +8,17 @@ import { CalendarNavIcon, ProgressNavIcon, RhythmNavIcon, TasksNavIcon, TodayNav
 import { useRhythmNavActive } from "./useRhythmNavActive";
 import "./nav.css";
 
-/** Campos que abrem o teclado na tela. */
+/** Fields that open the on-screen keyboard. */
 const TYPING =
   'input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"], [type="color"], [type="file"]), textarea, [contenteditable="true"]';
-/** Quanto a barra espera para voltar depois que o campo perde o foco. */
+/** How long the bar waits before returning after the field loses focus. */
 const RETURN_DELAY_MS = 350;
 
-/** A pessoa está digitando? Volta a false só um pouco depois do foco sair: o toque em "Criar"
- *  tira o foco do campo antes do clique, e a barra que reaparecia na hora ficava sob o dedo e
- *  recebia o clique no lugar do botão. */
+/**
+ * Is the person typing? Goes back to false only a little after focus leaves: tapping "Create" removes focus from
+ * the field before the click, and a bar that reappeared immediately ended up under the finger and received the
+ * click instead of the button.
+ */
 function useTyping(): boolean {
   const [typing, setTyping] = useState(false);
   useEffect(() => {

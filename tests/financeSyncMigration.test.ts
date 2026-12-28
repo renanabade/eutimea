@@ -138,7 +138,7 @@ async function raw(user: TestUser): Promise<RawRows> {
 }
 
 async function canonical(f: Fixture) {
-  // Leitura do livro nomeado conserva o NULL legado até o teste explícito de adoção.
+  // Reading the named book keeps the legacy NULL until the explicit adoption test.
   const [overview, subscriptions] = await Promise.all([
     h.request<Overview>(f.user.token, "GET", `/api/finance/overview?book=${f.book.id}&month=2026-09`),
     h.request<{ subscriptions: Subscription[] }>(f.user.token, "GET", "/api/finance/subscriptions"),
@@ -192,9 +192,9 @@ afterAll(async () => {
   await h?.dispose();
 });
 
-describe.sequential("0054 sobre finanças existentes e cifradas", () => {
-  it("reverte DDL, relógio e bootstrap se uma instrução posterior falha no mesmo batch", async () => {
-    // A colisão ocorre depois de criar/preencher versions, antes de instalar os triggers.
+describe.sequential("0054 over existing, encrypted finance data", () => {
+  it("rolls back DDL, clock and bootstrap if a later statement fails in the same batch", async () => {
+    // The collision happens after creating/filling versions, before installing the triggers.
     await h.db.prepare("CREATE TABLE finance_sync_receipts(sentinel TEXT)").run();
     try {
       await expect(applyMigrations(h.db, { after: 53, through: 54 })).rejects.toThrow(/already exists/);
@@ -210,12 +210,12 @@ describe.sequential("0054 sobre finanças existentes e cifradas", () => {
     }
   });
 
-  it("preserva campos/IDs/cifra/saldos e captura a escrita legada concorrente à instalação", async () => {
+  it("preserves fields/IDs/encryption/balances and captures the legacy write concurrent with installation", async () => {
     const [, racingBook] = await Promise.all([
       applyMigrations(h.db, { after: 53 }),
       post<Book>(first.user, "books", "book", { name: "Livro concorrente sintético", currency: "EUR" }),
     ]);
-    __resetCryptoCachesForTests(); // A leitura seguinte reabre os envelopes persistidos.
+    __resetCryptoCachesForTests(); // The next read reopens the persisted envelopes.
     const fields = {
       book: ["name"],
       account: ["name", "institution"],
@@ -300,14 +300,14 @@ describe.sequential("0054 sobre finanças existentes e cifradas", () => {
       }
     }
     const all = [...(await versions(first.user)), ...(await versions(second.user))];
-    // Uma linha por recurso tanto se o INSERT vencer antes do bootstrap quanto depois dos triggers.
+    // One row per resource whether the INSERT wins before the bootstrap or after the triggers.
     expect(all.map((row) => row.version).sort((a, b) => a - b)).toEqual(
       Array.from({ length: all.length }, (_, i) => i + 1),
     );
     expect(await clock()).toEqual({ version: all.length, retained_from: 0 });
   });
 
-  it("versiona a adoção por leitura sem alterar o legado do outro usuário", async () => {
+  it("versions the adoption on read without changing the other user's legacy data", async () => {
     const after = (await clock()).version;
     const legacyBefore = (await raw(first.user)).subscription.find((row) => row.id === first.legacy.id)!;
     expect(legacyBefore).toMatchObject({ book_id: null, account_id: null });
@@ -337,7 +337,7 @@ describe.sequential("0054 sobre finanças existentes e cifradas", () => {
     });
   });
 
-  it("publica tombstones das cascatas e versões dos vínculos limpos ao excluir conta, assinatura e livro", async () => {
+  it("publishes tombstones of the cascades and versions of the cleared links when deleting account, subscription and book", async () => {
     const neighbor = await versions(second.user);
     const reverse = await post<Transaction>(first.user, "transactions", "transaction", {
       book_id: first.book.id,
@@ -403,8 +403,8 @@ describe.sequential("0054 sobre finanças existentes e cifradas", () => {
     expect((await h.db.prepare("PRAGMA foreign_key_check").all()).results).toEqual([]);
   });
 
-  it("DELETE FROM users apaga recursos, tombstones e recibos sem recriar metadados por FK", async () => {
-    // Repõe conta/movimentação no livro restante para exercitar as quatro cascatas do usuário.
+  it("DELETE FROM users removes resources, tombstones and receipts without recreating metadata via FK", async () => {
+    // Puts account/transaction back in the remaining book to exercise the four user cascades.
     const account = await post<Account>(first.user, "accounts", "account", {
       book_id: first.defaultBook.id,
       kind: "cash",
@@ -428,7 +428,7 @@ describe.sequential("0054 sobre finanças existentes e cifradas", () => {
     expect((await pull(second.user)).documents).toEqual(neighborFeed);
   });
 
-  it("DELETE /auth/me também purga versões e recibos após os DELETEs financeiros explícitos", async () => {
+  it("DELETE /auth/me also purges versions and receipts after the explicit financial DELETEs", async () => {
     await createReceipt(second);
     const last = (await clock()).version;
     const response = await h.request(second.user.token, "DELETE", "/api/auth/me", {});

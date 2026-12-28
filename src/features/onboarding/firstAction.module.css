@@ -30,7 +30,7 @@
 .hide:hover {
   color: var(--text);
 }
-/* O primeiro hábito nasce aqui mesmo: um cartão só, com o formulário dentro. */
+/* The first habit is born right here: a single card, with the form inside. */
 .habit {
   padding: clamp(1rem, 3vw, 1.5rem);
   border: 1px solid var(--material-border);
@@ -85,7 +85,7 @@
   outline-offset: 3px;
 }
 
-/* A proposta do app em uma frase, na primeira tela de quem acabou de chegar. */
+/* The app's proposal in one sentence, on the first screen of someone who has just arrived. */
 .proposal {
   max-width: 34rem;
   margin: 0 0 0.9rem;

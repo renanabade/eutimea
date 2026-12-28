@@ -24,8 +24,8 @@ export interface FinanceSyncTransport {
   snapshot(query: FinanceSyncSnapshotRequest, signal?: AbortSignal): Promise<FinanceSyncSnapshotPage>;
 }
 
-// A sessão expirada interrompe o sync. A integração F5C decide como apresentar o
-// desbloqueio sem desmontar conteúdo local que já estava disponível offline.
+// An expired session interrupts sync. Integration F5C decides how to present the unlock without unmounting local
+// content that was already available offline.
 async function request<T>(userId: string, path: string, signal?: AbortSignal, body?: unknown): Promise<T> {
   const response = await fetch(`/api${path}`, {
     method: body === undefined ? "GET" : "POST",

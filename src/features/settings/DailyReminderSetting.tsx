@@ -1,5 +1,5 @@
-// "Lembrete diário" em Ajustes (#73): o hábito, a hora e um toque que desliga. No app o lembrete é
-// o "Lembrar às" do hábito (agendado no aparelho); no navegador, também a inscrição de web push.
+// "Daily reminder" in Settings (#73): the habit, the time and one tap to turn it off. In the app the reminder is
+// the habit's "Remind at" (scheduled on the device); in the browser, also the web push subscription.
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSources, useUpdateItem, type SourceWithItems } from "@/lib/sources";
@@ -75,7 +75,7 @@ export function DailyReminderSetting() {
         .filter((item) => item.kind !== "anchor" && !item.hidden && typeof item.payload.remind === "string")
         .map((item) => ({ source, item })),
     );
-  // No navegador só aparece o lembrete que chega neste aparelho por push.
+  // In the browser, only the reminder that reaches this device by push is shown.
   if (!native && (!webPushSupported() || !webActive)) return null;
   if (!rows.length) return null;
   return (

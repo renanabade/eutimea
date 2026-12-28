@@ -9,28 +9,28 @@ import {
 } from "../finance/assistantCatalog";
 
 /**
- * DIA DA SEMANA NA BORDA DO MODELO — nome, nunca índice.
+ * WEEKDAY AT THE MODEL EDGE: name, never index.
  *
- * O contrato antigo pedia `weekday: 0..6` e o modelo deslocava a grade inteira em um dia: segunda
- * virava domingo, terça virava segunda. Não é falha de inteligência, é ambiguidade de convenção —
- * "0 = domingo" e "0 = segunda" são igualmente comuns e nada no contrato dizia qual.
+ * The old contract asked for `weekday: 0..6` and the model shifted the whole timetable by one day: Monday became
+ * Sunday, Tuesday became Monday. It is not a failure of intelligence, it is convention ambiguity: "0 = Sunday" and
+ * "0 = Monday" are equally common and nothing in the contract said which.
  *
- * O zod aceita os dois (o número já interno passa direto) e SEMPRE devolve o índice interno; o
- * contrato mostrado ao modelo, esse, oferece só os nomes. Ver shared/weekday.ts.
+ * The zod schema accepts both (the already internal number passes through) and ALWAYS returns the internal index;
+ * the contract shown to the model offers only the names. See shared/weekday.ts.
  */
 const weekdayField = z.union([z.enum(WEEKDAY_NAMES), z.number().int().min(0).max(6)]).transform(weekdayIndex);
 const WEEKDAY_JSON = { type: "string", enum: WEEKDAY_NAMES } as const;
 
 /**
- * CATÁLOGO CANÔNICO das capabilities do Assistente: contrato mostrado ao modelo, schema validado
- * no Worker, metadados de segurança e roteamento, e a semântica de estrutura por domínio.
+ * CANONICAL CATALOG of the Assistant's capabilities: contract shown to the model, schema validated in the Worker,
+ * security and routing metadata, and the structure semantics per domain.
  *
- * Vive fora de worker/lib/assistant.ts de propósito: aqui só entra zod, então benchmark, testes e
- * o próprio Worker leem A MESMA fonte sem arrastar D1, cifra ou globais de Workers. É isso que
- * impede o catálogo de virar uma segunda cópia mantida à mão para medição.
+ * It lives outside worker/lib/assistant.ts on purpose: only zod comes in here, so the benchmark, tests and the
+ * Worker itself read THE SAME source without dragging in D1, encryption or Workers globals. That keeps the catalog
+ * from becoming a second hand-maintained copy for measurement.
  *
- * O executor continua em assistant.ts — é lá que ele tem env, conta e cifra. O registry
- * (assistantCapabilityRegistry.ts) é quem casa as duas metades e recusa qualquer divergência.
+ * The executor stays in assistant.ts: that is where it has env, account and encryption. The registry
+ * (assistantCapabilityRegistry.ts) marries the two halves and refuses any divergence.
  */
 export const assistantToolDefinitions = [
   ...financeToolDefinitions,
@@ -1102,13 +1102,14 @@ export const assistantCapabilitySchemas = {
     .strict(),
 };
 
-/** `gate`/`domains`/`tier` são o roteamento (ver assistantCapabilityRegistry.ts); `mutates`,
- * `risk`, `authorization` e `sourceTypes` continuam sendo o que eram. Nada aqui autoriza escrita:
- * executeTool segue o único portão.
+/**
+ * `gate`/`domains`/`tier` are routing (see assistantCapabilityRegistry.ts); `mutates`, `risk`, `authorization` and
+ * `sourceTypes` remain what they were. Nothing here authorizes writing: executeTool is still the only gate.
  *
- * `textPolicy` marca os campos que são TEXTO DA PESSOA. Ele mora aqui, e não num arquivo à parte,
- * porque a pergunta "este campo é nomeado pela pessoa?" é parte do contrato da capability — numa
- * lista separada, uma capability nova nasceria fora da política sem ninguém notar. */
+ * `textPolicy` marks the fields that are THE PERSON'S TEXT. It lives here, not in a separate file, because "is this
+ * field named by the person?" is part of the capability contract: in a separate list, a new capability would be
+ * born outside the policy without anyone noticing.
+ */
 export const assistantCapabilityMetadata = {
   ...financeCapabilityMetadata,
   get_routine_map: {
@@ -1280,10 +1281,10 @@ export const assistantCapabilityMetadata = {
     domains: ["agenda"],
     textPolicy: { title: "verbatim" },
   },
-  // Única capability que faz APARECER uma fonte que não estava no mapa pré-carregado — e o mapa
-  // traz por fonte algo que o resultado da criação não traz: quais capabilities se aplicam a ela.
-  // (Renomear NÃO entra aqui: quem renomeou foi o próprio modelo, então o nome novo já é sabido e
-  // reler o mapa não acrescenta nada — era assim que get_routine_map voltava a todo turno de escrita.)
+  // The only capability that makes a source APPEAR that was not in the preloaded map, and the map brings per source
+  // something the creation result does not: which capabilities apply to it. (Renaming does NOT go here: the model
+  // itself did the rename, so the new name is already known and rereading the map adds nothing: that is how
+  // get_routine_map came back on every write turn.)
   create_reading_list: {
     mutates: true,
     sourceTypes: ["reading_list"],
@@ -1362,8 +1363,8 @@ export const assistantCapabilityMetadata = {
     gate: "domain",
     domains: ["routine", "tasks", "reading", "completion"],
   },
-  // Renomear vale para qualquer escrita, não para um domínio: a pessoa pode pedir junto de qualquer
-  // pedido, e o preflight não tem um domínio "fonte" para classificá-lo.
+  // Renaming applies to any write, not to a domain: the person can ask for it along with any request, and the
+  // preflight has no "source" domain to classify it.
   rename_source: {
     mutates: true,
     sourceTypes: [
@@ -1454,10 +1455,10 @@ export const assistantCapabilityMetadata = {
     gate: "domain",
     domains: ["agenda"],
   },
-  // A ÚNICA capability que pode fazer nascer a fonte em que ela mesma escreve — e é de propósito:
-  // sem isso, uma conta vazia tornava a Grade inexecutável e o modelo caía na Agenda, que é o
-  // defeito original. A criação é efeito auxiliar de uma escrita pedida, nunca uma tool própria de
-  // "criar fonte" solta na mesa (ver worker/lib/assistantStructure.ts).
+  // The ONLY capability that can create the source it writes to, on purpose: without it, an empty account made
+  // Timetable unexecutable and the model fell back to Calendar, which is the original defect. Creation is an
+  // auxiliary effect of a requested write, never a separate "create source" tool loose on the table (see
+  // worker/lib/assistantStructure.ts).
   upsert_timetable_slots: {
     mutates: true,
     sourceTypes: ["timetable"],
@@ -1469,12 +1470,12 @@ export const assistantCapabilityMetadata = {
     invalidatesRoutineMap: true,
     textPolicy: { "slots[].label": "verbatim", "slots[].detail": "verbatim" },
   },
-  // A capability que fecha o pacote acadêmico. Como `upsert_timetable_slots`, ela pode fazer nascer
-  // a fonte em que escreve — e pela mesma razão: sem isso, uma conta vazia tornava Estudos
-  // inexecutável e o modelo caía na estrutura disponível, que é o defeito original.
+  // The capability that closes the academic package. Like `upsert_timetable_slots`, it can create the source it
+  // writes to, for the same reason: without it, an empty account made Studies unexecutable and the model fell back
+  // to the available structure, which is the original defect.
   //
-  // `code`, `name`, `title` e `room` são texto que a PESSOA nomeia: passam pela política de
-  // proveniência. É ela que impede "GEO" de virar "Geografia" (worker/lib/assistantProvenance.ts).
+  // `code`, `name`, `title` and `room` are text the PERSON names: they go through the provenance policy. It is what
+  // keeps "GEO" from becoming "Geografia" (worker/lib/assistantProvenance.ts).
   upsert_study_plan: {
     mutates: true,
     sourceTypes: ["planner"],
@@ -1524,16 +1525,15 @@ export const assistantCapabilityMetadata = {
 } satisfies Record<keyof typeof assistantCapabilitySchemas, AssistantCapabilityMetadata>;
 
 /**
- * Semântica de ESTRUTURA entregue junto do bucket, não diluída num guia de vinte linhas.
+ * STRUCTURE semantics delivered with the bucket, not diluted in a twenty-line guide.
  *
- * Por que isto existe: o guia de produto já dizia, com todas as letras, que Ritmo é manhã/tarde/
- * noite + dias e que Ritmo ≠ Agenda — e ainda assim houve interpretação errada em produção. A
- * aposta aqui é de posição, não de conteúdo: a mesma regra, adjacente às tools a que ela se aplica
- * e presente só quando elas estão na mesa, é muito mais difícil de ignorar do que um parágrafo
- * distante competindo com outros dezenove.
+ * Why this exists: the product guide already said, in so many words, that Rhythm is morning/afternoon/evening +
+ * days and that Rhythm ≠ Calendar, and still there was a misinterpretation in production. The bet here is on
+ * position, not content: the same rule, adjacent to the tools it applies to and present only when they are on the
+ * table, is much harder to ignore than a distant paragraph competing with nineteen others.
  *
- * O ganho colateral é o do parágrafo de recorrência: ele desambigua SEIS capabilities de agenda e
- * era pago em todo turno, inclusive nos que não tocam a Agenda.
+ * The side gain is the recurrence paragraph: it disambiguates SIX calendar capabilities and was paid for on every
+ * turn, including those that never touch Calendar.
  */
 export const ASSISTANT_DOMAIN_NOTES: Partial<Record<AssistantCapabilityDomain, string>> = {
   finance: FINANCE_DOMAIN_NOTE,

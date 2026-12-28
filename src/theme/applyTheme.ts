@@ -1,5 +1,5 @@
-// src/theme/applyTheme.ts — contraparte em runtime do boot inline do index.html.
-// Mantém <html data-theme/data-mode> e o localStorage em sincronia quando o usuário troca.
+// src/theme/applyTheme.ts: runtime counterpart of the inline boot in index.html. Keeps <html data-theme/data-mode>
+// and localStorage in sync when the user switches.
 
 import type { ColorMode } from "@shared/types";
 import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
@@ -7,13 +7,13 @@ import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
 export const THEME_KEY = "eut:theme";
 export const MODE_KEY = "eut:color_mode";
 
-/** O catálogo, na ordem em que Ajustes e o onboarding mostram: Tinta livre e dez temas Premium.
- *  A curadoria de 2026-09-03 aposentou `papel`, `safira`, `granada` e `musgo`; os temas v3
- *  (2026-10-01) trouxeram `aurora` e `terracota` e tiraram `caderno` — a lista completa (e quem
- *  é livre/pago) vive em shared/themes.ts.
- *  Nota: as KEYS internas ("firelink"/"cosmos") ficam — só os RÓTULOS visíveis mudam (i18n
- *  settings.theme.*), pra não renomear token (DESIGN_HOOKS). "firelink" é o Abissal desde
- *  2026-09-03; era Jade antes. */
+/**
+ * The catalog, in the order Settings and onboarding show it: free Ink and ten Premium themes. The 2026-09-03
+ * curation retired `papel`, `safira`, `granada` and `musgo`; the v3 themes (2026-10-01) brought `aurora` and
+ * `terracota` and removed `caderno`. The full list (and who is free/paid) lives in shared/themes.ts. Note: the
+ * internal KEYS ("firelink"/"cosmos") stay; only the visible LABELS change (i18n settings.theme.*), so as not to
+ * rename tokens (DESIGN_HOOKS). "firelink" has been the Abyssal since 2026-09-03; it was Jade before.
+ */
 export const THEMES = [
   "tinta",
   "nord",
@@ -41,20 +41,21 @@ export const THEME_CREDITS: Partial<Record<ThemeId, { name: string; url: string;
     license: "/licenses/catppuccin.txt",
   },
 };
-// TINTA é o PADRÃO da marca (2026-09-03 — decisão do autor; substitui o Neutro de 09-01, que por
-// sua vez tinha substituído o próprio Tinta). Contas novas nascem aqui, é o tema pré-selecionado
-// pra quem ainda não escolheu, e é onde a conta CAI quando perde acesso a um tema Premium — ou
-// quando o tema salvo saiu do catálogo, que é o caso de quem estava em Papel/Safira/Granada/Musgo.
-// Usuário que já escolheu mantém o tema salvo (normalizeTheme só cai aqui em tema
-// ausente/desconhecido).
-// Efeito colateral bem-vindo: as telas PÚBLICAS (landing/login/app-store) já eram fixas em tinta
-// por N19 (publicSurfaces.css), então o app logado e o deslogado voltam a abrir com a mesma cara.
+// TINTA is the brand DEFAULT (2026-09-03, product decision; replaces the Neutral of 09-01, which in turn had
+// replaced Tinta itself). New accounts are born here, it is the preselected theme for whoever has not chosen yet,
+// and it is where the account FALLS when it loses access to a Premium theme, or when the saved theme left the
+// catalog, which is the case of whoever was on Papel/Safira/Granada/Musgo. A user who already chose keeps the saved
+// theme (normalizeTheme only falls here on a missing/unknown theme). Welcome side effect: the PUBLIC screens
+// (landing/login/app-store) were already fixed on tinta by N19 (publicSurfaces.css), so the logged-in and
+// logged-out app open with the same face again.
 export const DEFAULT_THEME: ThemeId = "tinta";
 
-/** Amostras de cor por tema pra prévia (fundo + acento + 2 tons), sem depender do tema ativo.
- *  Fonte única do swatch — consumida pelo onboarding E por Ajustes (paridade, F21).
- *  Os valores espelham o `--bg`/`--accent`/`--cat-N` de cada bloco em tokens.css: sincronizar lá
- *  e aqui na mesma mudança, senão a bolinha promete um tema que a tela não entrega. */
+/**
+ * Color samples per theme for the preview (background + accent + 2 tones), independent of the active theme. Single
+ * source of the swatch, consumed by onboarding AND Settings (parity, F21). The values mirror the
+ * `--bg`/`--accent`/`--cat-N` of each block in tokens.css: sync there and here in the same change, otherwise the
+ * dot promises a theme the screen does not deliver.
+ */
 export const THEME_SWATCH: Record<ThemeId, { bg: string; accent: string; a: string; b: string }> = {
   neutro: { bg: "#16110C", accent: "#EAB572", a: "#A9CC9A", b: "#E7A07A" },
   tinta: { bg: "#131518", accent: "#ECEFF3", a: "#4FD1C1", b: "#F28C52" },
@@ -69,10 +70,12 @@ export const THEME_SWATCH: Record<ThemeId, { bg: string; accent: string; a: stri
   catppuccin: { bg: "#1E1E2E", accent: "#FAB387", a: "#CBA6F7", b: "#94E2D5" },
 };
 
-/** A MESMA amostra no modo CLARO. O THEME_SWATCH acima nasceu quando o app era escuro por
- *  padrão e mostra o fundo noturno de cada tema — o que, com um tema claro por padrão, fazia o
- *  linho aparecer quase PRETO no exato momento da escolha. Os valores espelham o `--bg` de cada
- *  `[data-theme][data-mode="light"]` em tokens.css: sincronizar ao mudar lá. */
+/**
+ * The SAME sample in LIGHT mode. THEME_SWATCH above was born when the app was dark by default and shows each
+ * theme's night background, which, with a light theme by default, made linen look almost BLACK at the exact moment
+ * of choosing. The values mirror the `--bg` of each `[data-theme][data-mode="light"]` in tokens.css: sync when
+ * changing there.
+ */
 export const THEME_SWATCH_LIGHT: Record<ThemeId, { bg: string; accent: string; a: string; b: string }> = {
   neutro: { bg: "#EFE5D4", accent: "#8C5E24", a: "#4C7650", b: "#A04E2C" },
   tinta: { bg: "#F4F5F6", accent: "#181B1F", a: "#0F8F7E", b: "#C84B1C" },
@@ -87,21 +90,22 @@ export const THEME_SWATCH_LIGHT: Record<ThemeId, { bg: string; accent: string; a
   catppuccin: { bg: "#EFF1F5", accent: "#9D4B2E", a: "#8839EF", b: "#147D83" },
 };
 
-/** Amostra do tema NO MODO EM QUE A PESSOA ESTÁ. Use sempre esta no seletor: a prévia só
- *  ajuda a escolher se mostrar o que a pessoa vai realmente ver. */
+/**
+ * Theme sample IN THE MODE THE PERSON IS IN. Always use this in the selector: the preview only helps choose if it
+ * shows what the person will actually see.
+ */
 export function themeSwatch(theme: ThemeId, mode: ColorMode | string | null | undefined) {
   return (mode === "light" ? THEME_SWATCH_LIGHT : THEME_SWATCH)[theme];
 }
 
-/** Normaliza temas antigos/desconhecidos (ex.: "base-dark" do schema inicial) p/ o default. */
+/** Normalizes old/unknown themes (e.g. "base-dark" from the initial schema) to the default. */
 export function normalizeTheme(theme: string | null | undefined): string {
   return (THEMES as readonly string[]).includes(theme ?? "") ? (theme as string) : DEFAULT_THEME;
 }
 
-// A VOZ TIPOGRÁFICA (5 opções em [data-font]) foi removida em 2026-09-03, junto com a densidade:
-// preferências de aparelho que ninguém pedia e que dobravam a superfície visual a manter. O app
-// usa a voz editorial (Cinzel + Instrument Sans), que era o padrão. A limpeza da chave antiga do
-// localStorage mora em src/lib/store.ts.
+// The TYPOGRAPHIC VOICE (5 options in [data-font]) was removed on 2026-09-03, along with density: device
+// preferences nobody asked for that doubled the visual surface to maintain. The app uses the editorial voice
+// (Cinzel + Instrument Sans), which was the default. Cleanup of the old localStorage key lives in src/lib/store.ts.
 
 export function resolveMode(mode: ColorMode): "light" | "dark" {
   if (mode !== "auto") return mode;
@@ -124,13 +128,13 @@ export function applyTheme(theme: string, mode: ColorMode): void {
     localStorage.setItem(THEME_KEY, theme);
     localStorage.setItem(MODE_KEY, mode);
   } catch {
-    /* localStorage indisponível: aplica só na sessão */
+    /* localStorage unavailable: applies only in the session */
   }
 }
 
 /**
- * No modo "auto", segue o sistema AO VIVO: sem isto o auto resolvia uma vez no boot e congelava
- * (o SO virava dark à noite e o app ficava claro até recarregar).
+ * In "auto" mode, follows the system LIVE: without this, auto resolved once at boot and froze (the OS turned dark
+ * at night and the app stayed light until reload).
  */
 export function watchSystemColorScheme(getTheme: () => string, getMode: () => ColorMode): () => void {
   const mq = window.matchMedia("(prefers-color-scheme: dark)");

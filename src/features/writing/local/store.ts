@@ -339,7 +339,7 @@ export async function openWritingLocal(options: {
           (doc) => doc.id === selected.entry.change.id,
         ) ?? null;
     } catch {
-      /* A versão local segue guardada mesmo quando já não pode ser reaplicada. */
+      /* The local version stays stored even when it can no longer be reapplied. */
     }
     const digest = await crypto.subtle.digest(
       "SHA-256",

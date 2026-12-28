@@ -1,7 +1,7 @@
-// Tempos de abertura do app (#47): `boot` (até o primeiro render do React), `dexie-hydrate` (cache
-// cifrado local repondo as consultas) e `first-paint-hoje` (o Hoje pintado com conteúdo, quando é a
-// primeira tela). Ficam no painel Performance do navegador como `performance.measure`; uma fração
-// das aberturas manda só as durações ao servidor, se a pessoa não desligou as métricas.
+// App opening times (#47): `boot` (until React's first render), `dexie-hydrate` (local encrypted cache restoring
+// the queries) and `first-paint-hoje` (Today painted with content, when it is the first screen). They stay in the
+// browser's Performance panel as `performance.measure`; a fraction of openings sends only the durations to the
+// server, if the person has not turned metrics off.
 import { useEffect } from "react";
 import { Capacitor } from "@capacitor/core";
 import { BOOT_TIMING_SAMPLE_RATE, type BootTiming } from "@shared/performanceMetrics";
@@ -17,7 +17,7 @@ function measure(name: string, start: number) {
   try {
     performance.measure(name, { start, end: performance.now() });
   } catch {
-    /* navegador sem User Timing L3 */
+    /* browser without User Timing L3 */
   }
 }
 
@@ -26,13 +26,13 @@ function duration(name: string): number | null {
   return entry ? Math.min(120_000, Math.round(entry.duration)) : null;
 }
 
-/** Mede a reposição do cache local sem mudar o que ela devolve. */
+/** Measures the local cache restoration without changing what it returns. */
 export function measureHydrate<T>(work: Promise<T>): Promise<T> {
   const start = performance.now();
   return work.finally(() => measure("dexie-hydrate", start));
 }
 
-/** Chamado logo antes do primeiro render: do início da navegação até aqui. */
+/** Called right before the first render: from the start of navigation until here. */
 export function measureBoot(hadSession: boolean) {
   bootPath = location.pathname;
   remembered = hadSession;
@@ -53,7 +53,7 @@ function report(allowed: boolean) {
   void api.post("/metrics/boot-timing", sample).catch(() => {});
 }
 
-/** O Hoje chama quando tem conteúdo para mostrar; mede e reporta uma vez por abertura. */
+/** Today calls it when it has content to show; measures and reports once per opening. */
 export function useTodayPaintTiming(ready: boolean) {
   const { data: user } = useAuth();
   const local = useLocalSession();
@@ -61,8 +61,8 @@ export function useTodayPaintTiming(ready: boolean) {
   useEffect(() => {
     if (!ready || reported) return;
     reported = true;
-    // Aba aberta em segundo plano não pinta: sem quadro em 1 s, o Hoje fica sem medida em vez de
-    // mandar um tempo que é da espera, não do app.
+    // A tab opened in the background does not paint: without a frame within 1 s, Today goes unmeasured instead of
+    // sending a time that belongs to the waiting, not the app.
     let painted = false;
     const fallback = window.setTimeout(() => {
       if (!painted) report(allowed);

@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { makeHarness, type Harness, type TestUser } from "./helpers/worker";
 
-// O log de versões é global. Um tombstone (item ou fonte apagados) só pode chegar a quem é dono
-// ou ainda acessa a fonte; os demais nem descobrem que os ids existiram. Quem perde acesso limpa
-// a réplica pela lista de fontes acessíveis devolvida no fim do pull.
+// The version log is global. A tombstone (deleted item or source) can only reach whoever owns or still accesses the
+// source; the others do not even discover that the ids existed. Whoever loses access cleans the replica through the
+// list of accessible sources returned at the end of the pull.
 let h: Harness, owner: TestUser, stranger: TestUser;
 beforeAll(async () => {
   h = await makeHarness();
@@ -28,7 +28,7 @@ it.each([
   ["tasks", "/api/tasks/sync/pull", "X-Tasks-Account", {}],
   ["rhythm", "/api/rhythm/sync/pull", "X-Rhythm-Account", {}],
 ])(
-  "tombstones de %s não chegam a uma conta sem relação",
+  "%s tombstones do not reach an unrelated account",
   async (type, path, header, extra) => {
     const { sourceId, itemId } = await createAndDelete(type, extra);
     const pull = (user: TestUser) =>

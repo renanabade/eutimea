@@ -134,15 +134,17 @@ export function taskDoneKeys(documents: TaskSyncDocument[], prefix = ""): Set<st
   );
 }
 
-/** A réplica local é a autoridade para fontes de Tarefas quando está pronta. Isto remove também
- * conclusões remotas antigas ao reabrir offline; uma união simples só conseguia acrescentar. */
+/**
+ * The local replica is the authority for Tasks sources when it is ready. This also removes old remote completions
+ * when reopening offline; a simple union could only add.
+ */
 export function overlayTaskCompletions<T>(remote: Map<string, T>, local: Map<string, T>, taskSourceIds: Set<string>) {
   const result = new Map<string, T>();
   for (const [key, value] of remote) {
     try {
       if (taskSourceIds.has(parseKey(key).sourceId)) continue;
     } catch {
-      /* conserva chave legada */
+      /* preserves legacy key */
     }
     result.set(key, value);
   }

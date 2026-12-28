@@ -2,8 +2,8 @@ import { Hono } from "hono";
 import type { AppBindings } from "../env";
 import { createSubscription, listSubscriptions, refreshSubscription } from "../lib/calendarSubscriptions";
 
-// Calendários assinados por link iCal (#75). Remover a assinatura é apagar o calendário
-// (DELETE /api/sources/:id), que leva junto os eventos e o link cifrado.
+// Calendars subscribed by iCal link (#75). Removing the subscription means deleting the calendar (DELETE
+// /api/sources/:id), which takes the events and the encrypted link with it.
 export const calendarSubscriptionRoutes = new Hono<AppBindings>();
 
 const MANUAL_REFRESH_MIN_MS = 60_000;

@@ -61,12 +61,12 @@ export function RhythmSource({ source }: { source: SourceWithItems }) {
   const today = useToday(),
     currentMonday = mondayOf(today),
     todayIso = isoDate(today);
-  // Revisão: dá para voltar às semanas anteriores (só leitura) e ver quanto do Ritmo aconteceu.
-  // ?week=last abre direto na semana passada (aviso de segunda-feira no Hoje).
+  // Review: you can go back to previous weeks (read-only) and see how much of the Rhythm happened. ?week=last opens
+  // straight on last week (Monday notice in Today).
   const search = useSearch({ strict: false }) as { week?: string };
   const [weekOffset, setWeekOffset] = useState(() => (search.week === "last" ? -1 : 0));
-  // A semana aparece a partir do início escolhido em Ajustes. As chaves continuam presas à segunda
-  // (contrato `week-<segunda>-dow-N`), então uma semana visível pode cobrir duas segundas.
+  // The week is shown from the start day chosen in Settings. Keys remain tied to Monday (contract
+  // `week-<segunda>-dow-N`), so a visible week may span two Mondays.
   const weekStart = useWeekStart(),
     weekOrder = weekdayOrderFrom(weekStart);
   const currentStart = weekStartDay(todayIso, weekStart);
@@ -144,10 +144,10 @@ export function RhythmSource({ source }: { source: SourceWithItems }) {
     date.setDate(date.getDate() + index);
     return { date, dow, lines: getItemsForDate(source, source.items, date) };
   });
-  // Semanas anteriores usam as práticas e os dias atuais: a réplica local não guarda o histórico
-  // da programação (isso fica nas Estatísticas). O texto de ajuda diz isso à pessoa.
+  // Previous weeks use the current practices and days: the local replica does not keep the schedule history (that
+  // is in Statistics). The help text tells the person this.
   const weekItems = activeItems;
-  // Resumo: práticas previstas até hoje (a semana inteira, se já passou) e quantas foram feitas.
+  // Summary: practices due up to today (the whole week, if past) and how many were done.
   const planned = weekDays
     .filter(({ date }) => isoDate(date) <= todayIso && (!since || isoDate(date) >= since))
     .flatMap(({ lines }) => lines.filter((line) => weekItems.some((item) => item.id === line.item_id)));
@@ -309,8 +309,8 @@ export function RhythmSource({ source }: { source: SourceWithItems }) {
     </ul>
   );
 
-  // Sem nenhum hábito o formulário abre a tela; com hábitos, a semana vem primeiro e o botão de
-  // nova atividade fica depois dela (antes ocupava o topo, acima das abas).
+  // With no habits the form opens the screen; with habits, the week comes first and the new activity button sits
+  // after it (it used to take the top, above the tabs).
   const intro = (
     <div className={styles.intro}>
       <RhythmActivityForm
@@ -465,7 +465,8 @@ export function RhythmSource({ source }: { source: SourceWithItems }) {
                       {weekDays.map(({ date, dow, lines }) => {
                         const line = lines.find((entry) => entry.item_id === item.id),
                           done = !!line && isDone(line.source_key);
-                        // Dia futuro ou de antes da conta: fica visível, sem aceitar marca (desmarcar uma marca antiga continua possível).
+                        // A future day or one before the account: stays visible, without accepting a check
+                        // (unchecking an old check is still possible).
                         const locked = pastWeek || (!done && !rhythmDayMarkable(isoDate(date), todayIso, since));
                         return (
                           <div className={styles.day} role="cell" key={dow} data-today={isoDate(date) === todayIso}>
@@ -598,7 +599,7 @@ function RhythmExtras({ source }: { source: SourceWithItems }) {
           </div>
         </section>
       )}
-      {/* ── SISTEMA DE LEITURAS ──────────────────── */}
+      {/* ── READING SYSTEM ── */}
       {readingSystem && readingSystem.length > 0 && (
         <section>
           <SecDivider />
@@ -647,7 +648,7 @@ function RhythmExtras({ source }: { source: SourceWithItems }) {
         </section>
       )}
 
-      {/* ── MODO MANUTENÇÃO ──────────────────────── */}
+      {/* -- MAINTENANCE MODE -- */}
       {maintenance && (
         <section>
           <SecDivider />
@@ -683,7 +684,7 @@ export function RhythmItemEditor({
   disabled = false,
   weekOrder = WEEK_ORDER,
 }: {
-  /** Ordem dos dias no seletor: o início da semana de Ajustes (quem chama resolve). */
+  /** Day order in the selector: the week start from Settings (the caller resolves it). */
   weekOrder?: number[];
   item: SourceItem;
   onSave: (title: string, payload: Record<string, unknown>) => Promise<void>;
@@ -712,7 +713,7 @@ export function RhythmItemEditor({
   const timeErrorId = useId();
   const titleId = useId();
   const [invalidTime, setInvalidTime] = useState(false);
-  // Fechar devolve o foco a quem abriu (#63 B4): lido no render, antes do autoFocus do título.
+  // Closing returns focus to whoever opened it (#63 B4): read at render, before the title's autoFocus.
   const [opener] = useState(() => (document.activeElement instanceof HTMLElement ? document.activeElement : null));
   useEffect(
     () => () => {
@@ -732,7 +733,7 @@ export function RhythmItemEditor({
       return next;
     });
 
-  // mesma conversa do convite de criar: a hora só preenche período VAZIO; discordar é direito
+  // same logic as the create invitation: the time only fills an EMPTY period; disagreeing is allowed
   const setTimeSuggesting = (next: string) => {
     setTime(next);
     if (moment === "") {
@@ -764,7 +765,7 @@ export function RhythmItemEditor({
     setFailed(false);
     const payload: Record<string, unknown> = { ...item.payload };
     if (days.size > 0) payload.dow = WEEK_ORDER.filter((d) => days.has(d));
-    else delete payload.dow; // vazio = todo dia
+    else delete payload.dow; // empty = every day
     if (moment) payload.moment = moment;
     else delete payload.moment;
     if (validTime) payload.time = validTime;
@@ -782,7 +783,7 @@ export function RhythmItemEditor({
   };
 
   return (
-    // Formulário de verdade: Enter em qualquer campo salva, não só no título (#63 B4).
+    // A real form: Enter in any field saves, not just in the title (#63 B4).
     <form
       className={"src-wl-itemedit " + styles.editor}
       onSubmit={(e) => {
@@ -808,7 +809,7 @@ export function RhythmItemEditor({
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder={t("source.addItem")}
-          // Enter no título salva direto (e não duplica com o envio implícito do formulário).
+          // Enter in the title saves directly (and does not double with the form's implicit submit).
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();

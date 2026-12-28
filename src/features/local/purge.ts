@@ -1,9 +1,9 @@
-// Apaga do aparelho as réplicas e as chaves locais de uma conta. Usado na EXCLUSÃO de conta: o dado
-// já não existe no servidor, então nada aqui pode sobreviver no navegador. O logout NÃO chama isto,
-// porque apagar a fila local perderia escritas offline ainda não sincronizadas.
+// Deletes an account's local replicas and keys from the device. Used on account DELETION: the data no longer exists
+// on the server, so nothing here may survive in the browser. Logout does NOT call this, because deleting the local
+// queue would lose offline writes not yet synced.
 //
-// Cada ferramenta guarda um id de aparelho próprio no localStorage; sem ele, aquela réplica nunca
-// foi aberta neste navegador e não há o que apagar. Tarefas e Financeiro têm limpeza própria.
+// Each tool keeps its own device id in localStorage; without it, that replica was never opened in this browser and
+// there is nothing to delete. Tasks and Finance have their own cleanup.
 import { Dexie } from "dexie";
 import { academicLocalNamespace } from "@/features/academic/local/vault";
 import { agendaLocalNamespace } from "@/features/agenda/local/vault";
@@ -115,8 +115,10 @@ async function deleteKey(keyDb: string, namespace: string) {
   }
 }
 
-/** Apaga todas as réplicas da conta neste aparelho. Uma falha não interrompe as outras; o erro
- *  volta no fim para quem chamou decidir o que mostrar. */
+/**
+ * Deletes all of the account's replicas on this device. One failure does not stop the others; the error is returned
+ * at the end so the caller decides what to show.
+ */
 export async function purgeLocalReplicas(userId: string): Promise<void> {
   clearLocalTodayPriorities(userId);
   for (const close of [

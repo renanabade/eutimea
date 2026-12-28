@@ -1,6 +1,6 @@
-// src/features/legal/DeleteAccountPage.tsx — /delete-account, pública, sem sessão.
-// URL de exclusão de conta pedida pelo Data safety do Google Play. Mesma moldura de /support.
-// O caminho no app (Ajustes → Privacidade e dados → Apagar conta) segue SettingsPage.tsx.
+// src/features/legal/DeleteAccountPage.tsx: /delete-account, public, no session. Account deletion URL requested by
+// Google Play Data safety. Same frame as /support. The path in the app (Settings → Privacy and data → Delete
+// account) follows SettingsPage.tsx.
 
 import { useTranslation } from "react-i18next";
 import { SUPPORT_EMAIL } from "@/components/PublicFooter";

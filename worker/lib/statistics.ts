@@ -61,12 +61,12 @@ async function userClock(env: Env, userId: string, now: Date) {
     .bind(userId)
     .first<UserRow>();
   const timeZone = user?.time_zone && isValidTimeZone(user.time_zone) ? user.time_zone : "UTC";
-  // A semana das Estatísticas começa no mesmo dia que o Calendário e o Ritmo (Ajustes).
+  // The Statistics week starts on the same day as the Calendar and the Rhythm (Settings).
   return { timeZone, weekStart: accountWeekStart(user), today: localDay(now.toISOString(), timeZone) };
 }
 
 function completionsOf(env: Env, userId: string) {
-  // Marcas feitas POR esta conta (inclusive em fontes compartilhadas); todas as épocas.
+  // Completions made BY this account (including in shared sources); all time.
   return env.DB.prepare(
     "SELECT source_key,source_id,source_type,scope_key,completed_at,active FROM statistics_completion_state WHERE user_id=?1 AND active=1",
   )
@@ -74,8 +74,10 @@ function completionsOf(env: Env, userId: string) {
     .all<CompletionState>();
 }
 
-/** `preview`: conta sem Premium. Só a semana corrente é pedida, e a resposta é a janela móvel dos
- *  últimos 7 dias; outro período ou uma data anterior à janela é o limite (`preview_limit`). */
+/**
+ * `preview`: account without Premium. Only the current week is requested, and the response is the rolling window of
+ * the last 7 days; another period or a date before the window is the limit (`preview_limit`).
+ */
 export async function personalStatistics(
   env: Env,
   userId: string,
@@ -110,8 +112,8 @@ export async function personalStatistics(
     env.DB.prepare("SELECT id,user_id,title,title_enc,enc FROM statistics_rhythm_item_names WHERE user_id=?1")
       .bind(userId)
       .all<EncRow>(),
-    // Fontes em que a conta marcou algo: próprias ou compartilhadas com ela. O título é decifrado
-    // com a chave do DONO da fonte, como no resto do app.
+    // Sources in which the account checked something: its own or shared with it. The title is decrypted with the
+    // source OWNER's key, as in the rest of the app.
     env.DB.prepare(
       `SELECT s.id,s.user_id,s.title,s.title_enc,s.enc FROM sources s
       WHERE s.id IN (SELECT DISTINCT source_id FROM statistics_completion_state WHERE user_id=?1 AND active=1)
@@ -119,7 +121,7 @@ export async function personalStatistics(
     )
       .bind(userId)
       .all<EncRow>(),
-    // Áreas são sempre da própria conta: a Área atual de cada fonte.
+    // Areas always belong to the account itself: the current Area of each source.
     env.DB.prepare(
       "SELECT sc.source_id,c.id,c.user_id,c.name,c.name_enc,c.enc FROM source_categories sc JOIN categories c ON c.id=sc.category_id WHERE c.user_id=?1",
     )
@@ -174,7 +176,8 @@ export async function personalStatistics(
     since: range?.start,
   });
   if (!range) return result;
-  // Sem comparação com antes da janela; os totais desde o início já são de todos (a prévia de sempre).
+  // No comparison with anything before the window; the all-time totals are already for everyone (the usual
+  // preview).
   const empty = {
     day_count: 0,
     planned: null,
@@ -192,7 +195,7 @@ export async function personalStatistics(
   };
 }
 
-/** Totais da própria conta, sem detalhe: a contagem acontece para todos; ver o detalhe é Premium. */
+/** The account's own totals, without detail: counting happens for everyone; seeing the detail is Premium. */
 export async function personalStatisticsPreview(
   env: Env,
   userId: string,
@@ -207,8 +210,10 @@ interface InsightItemRow extends EncRow {
   payload_json: string | null;
 }
 
-/** Padrões da rotina (shared/routineInsights.ts). `premium = false`: só o melhor período, em 7 dias,
- *  e o resto só como metadado. Os dias vêm da história da agenda, no fuso da conta. */
+/**
+ * Routine patterns (shared/routineInsights.ts). `premium = false`: only the best period, over 7 days, and the rest
+ * only as metadata. The days come from the calendar history, in the account's time zone.
+ */
 export async function personalInsights(
   env: Env,
   userId: string,
@@ -256,7 +261,7 @@ export async function personalInsights(
     periods,
     premium,
   });
-  // O título só é decifrado quando o cartão vai mostrar a prática mais firme (nenhuma com período).
+  // The title is only decrypted when the card is going to show the most consistent practice (none with a period).
   const titles = new Map<string, string>();
   if ([...periods.values()].every((period) => period === null)) {
     for (const item of items.results) titles.set(item.id, await decryptTitle(env.DB, env, "source_items", item));

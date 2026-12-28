@@ -1,6 +1,6 @@
-// src/lib/suggestions.ts — canal de sugestões do beta via TanStack Query.
-// Mutação só-de-escrita: não há leitura no cliente (sugestão é caixa de entrada, não lista),
-// então nada a invalidar. Erros calmos ficam na UI (SettingsPage).
+// src/lib/suggestions.ts: beta suggestion channel via TanStack Query. Write-only mutation: there is no read on the
+// client (a suggestion is an inbox, not a list), so nothing to invalidate. Calm errors stay in the UI
+// (SettingsPage).
 
 import { useMutation } from "@tanstack/react-query";
 import type { CreateSuggestion } from "@shared/schemas";

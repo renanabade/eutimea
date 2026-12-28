@@ -42,7 +42,7 @@ metricRoutes.post("/onboarding", zValidator("json", onboardingMetricSchema), asy
   return c.json({ accepted: true });
 });
 
-// Tempos de abertura (#47): vão só para o Workers Logs, sem user_id, para tirar p50/p95.
+// Load times (#47): go only to Workers Logs, without user_id, to compute p50/p95.
 metricRoutes.post("/boot-timing", zValidator("json", bootTimingSchema), (c) => {
   console.log(JSON.stringify({ event: "perf_boot", ...c.req.valid("json") }));
   return c.json({ accepted: true });
@@ -51,6 +51,6 @@ metricRoutes.post("/boot-timing", zValidator("json", bootTimingSchema), (c) => {
 metricRoutes.post("/event", zValidator("json", productMetricEventSchema), async (c) => {
   const input = c.req.valid("json");
   await recordProductMetric(c.env.DB, c.var.userId, input.event, input.occurrence_id);
-  // Opt-out e repetição conservam o mesmo contrato para o emissor não virar fonte de estado.
+  // Opt-out and repetition keep the same contract so the sender does not become a source of state.
   return c.json({ accepted: true });
 });

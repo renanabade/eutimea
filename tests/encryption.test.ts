@@ -1,11 +1,12 @@
-// tests/encryption.test.ts — CONTRATO do guarda-volumes das chaves e das colunas paralelas
-// (cifra em repouso, migrations/0019). O worker guarda envelopes que só o CLIENTE abre.
-// HTTP de verdade contra o Worker sobre um D1 efêmero (mesmas migrations do repo). Provam:
-//   • conta sem cifra responde 'off' com envelopes nulos (nunca 404);
-//   • PUT é idempotente — re-embrulhar sobrescreve, não acumula;
-//   • §9: as chaves de uma conta NUNCA aparecem para outra;
-//   • ligar a cifra sem envelope é recusado (trancaria a conta com chave que ninguém tem);
-//   • o cifrado entra AO LADO do claro; o commit só esvazia o claro de quem tem ciphertext.
+// tests/encryption.test.ts: CONTRACT of the key locker and the parallel columns (encryption at rest,
+// migrations/0019). The worker stores wrapped envelopes that only the CLIENT opens. Real HTTP against the Worker
+// over an ephemeral D1 (same repo migrations). They prove:
+//   • an account without encryption answers 'off' with null envelopes (never 404);
+//   • PUT is idempotent: re-wrapping overwrites, does not accumulate;
+//   • §9: one account's keys NEVER show to another;
+//   • turning encryption on without an envelope is refused (would lock the account with a key nobody has);
+//   • the ciphertext goes NEXT TO the plaintext; the commit only empties the plaintext of rows that have
+//     ciphertext.
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { makeHarness, type Harness, type TestUser } from "./helpers/worker";
@@ -36,8 +37,8 @@ async function putKeys(user: TestUser, tag = "A") {
   expect(r.status).toBe(200);
 }
 
-describe("cifra · guarda-volumes das chaves", () => {
-  it("conta sem cifra responde 'off' com envelopes nulos (não 404)", async () => {
+describe("encryption · key locker", () => {
+  it("an account without encryption answers 'off' with null envelopes (not 404)", async () => {
     const user = await h.createUser("Ana");
     const r = await h.request(user.token, "GET", "/api/keys");
     expect(r.status).toBe(200);
@@ -46,19 +47,19 @@ describe("cifra · guarda-volumes das chaves", () => {
     expect(r.json.scopes).toEqual({});
   });
 
-  it("grava o par de envelopes; re-embrulhar SOBRESCREVE (idempotente)", async () => {
+  it("stores the envelope pair; re-wrapping OVERWRITES (idempotent)", async () => {
     const user = await h.createUser("Ana");
     await putKeys(user, "A");
     const first = await h.request(user.token, "GET", "/api/keys");
     expect(first.json.keys.mk_wrapped_pw).toContain("pwA");
 
-    await putKeys(user, "B"); // troca de senha → novo envelope
+    await putKeys(user, "B"); // password change → new envelope
     const second = await h.request(user.token, "GET", "/api/keys");
     expect(second.json.keys.mk_wrapped_pw).toContain("pwB");
     expect(second.json.keys.mk_wrapped_rc).toContain("rcB");
   });
 
-  it("§9 · a chave de uma conta nunca aparece na outra", async () => {
+  it("§9 · one account's key never shows in the other", async () => {
     const ana = await h.createUser("Ana");
     const beto = await h.createUser("Beto");
     await putKeys(ana, "ANA");
@@ -68,7 +69,7 @@ describe("cifra · guarda-volumes das chaves", () => {
     expect(dele.json.keys.enc_state).toBe("off");
   });
 
-  it("ligar a cifra SEM envelope é recusado (422); com envelope, o estado anda", async () => {
+  it("turning encryption on WITHOUT an envelope is refused (422); with an envelope, the state advances", async () => {
     const user = await h.createUser("Ana");
     const semChave = await h.request(user.token, "PUT", "/api/keys/state", { enc_state: "migrating" });
     expect(semChave.status).toBe(422);
@@ -81,11 +82,11 @@ describe("cifra · guarda-volumes das chaves", () => {
     expect(lido.json.keys.enc_state).toBe("on");
   });
 
-  // CHECKLIST_CIFRA falha #11 — duas migrações simultâneas (duas abas). A guarda de fundo pro DADO
-  // é o CAS por hash em /writing/enc/commit (falha #10); esta aqui trava a TRANSIÇÃO em si, no
-  // servidor (não só na UI, que pode mentir): só anda um passo por vez, 'off'→'migrating'→'on',
-  // idempotente em ficar parada, nunca pula etapa nem volta.
-  it("PUT /keys/state só anda um passo por vez: recusa pular 'migrating' ('off'→'on' direto) e recusa voltar ('on'→'migrating')", async () => {
+  // CHECKLIST_CIFRA failure #11: two simultaneous migrations (two tabs). The background guard for DATA is the hash
+  // CAS in /writing/enc/commit (failure #10); this one locks the TRANSITION itself, on the server (not only in the
+  // UI, which can lie): it advances only one step at a time, 'off'→'migrating'→'on', idempotent when staying put,
+  // never skips a step or goes back.
+  it("PUT /keys/state advances only one step at a time: refuses to skip 'migrating' ('off'→'on' directly) and refuses to go back ('on'→'migrating')", async () => {
     const user = await h.createUser("Transicao");
     await putKeys(user);
 
@@ -104,7 +105,7 @@ describe("cifra · guarda-volumes das chaves", () => {
     expect(lido.json.keys.enc_state, "as tentativas recusadas não mudaram o estado gravado").toBe("on");
   });
 
-  it("PUT /keys/state é idempotente em 'migrating'→'migrating' (duas abas chamando ao mesmo tempo não se atrapalham)", async () => {
+  it("PUT /keys/state is idempotent on 'migrating'→'migrating' (two tabs calling at once do not disturb each other)", async () => {
     const user = await h.createUser("Idempotente");
     await putKeys(user);
     expect((await h.request(user.token, "PUT", "/api/keys/state", { enc_state: "migrating" })).status).toBe(200);
@@ -114,7 +115,7 @@ describe("cifra · guarda-volumes das chaves", () => {
     expect(segunda.json.enc_state).toBe("migrating");
   });
 
-  it("chave de escopo ('notes') é por conta e idempotente", async () => {
+  it("scope key ('notes') is per account and idempotent", async () => {
     const user = await h.createUser("Ana");
     await putKeys(user);
     expect(
@@ -124,12 +125,12 @@ describe("cifra · guarda-volumes das chaves", () => {
       (await h.request(user.token, "PUT", "/api/keys/scope", { scope: "notes", wrapped_key: envelope("nk2") })).status,
     ).toBe(200);
     const lido = await h.request(user.token, "GET", "/api/keys");
-    expect(Object.keys(lido.json.scopes)).toEqual(["notes"]); // sobrescreveu, não acumulou
+    expect(Object.keys(lido.json.scopes)).toEqual(["notes"]); // overwrote, did not accumulate
     expect(lido.json.scopes.notes).toContain("nk2");
   });
 });
 
-describe("cifra · notas (colunas paralelas e commit)", () => {
+describe("encryption · notes (parallel columns and commit)", () => {
   async function mkPage(user: TestUser, title: string, body: string): Promise<string> {
     const r = await h.request(user.token, "POST", "/api/writing", { kind: "page", title, body });
     expect(r.status).toBe(201);
@@ -140,7 +141,7 @@ describe("cifra · notas (colunas paralelas e commit)", () => {
     return (r.json.pages as any[]).find((p) => p.id === id);
   }
 
-  it("o cifrado entra AO LADO do claro; o claro só some no commit", async () => {
+  it("the ciphertext goes NEXT TO the plaintext; the plaintext disappears only on commit", async () => {
     const user = await h.createUser("Ana");
     const id = await mkPage(user, "Plano do ano", "Menos coisas, com mais calma.");
 
@@ -155,8 +156,8 @@ describe("cifra · notas (colunas paralelas e commit)", () => {
     expect(meio.title_enc).toBe("eutc1.aXY.Y3Q");
     expect(meio.enc, "ainda não comitado").toBe(false);
 
-    // CAS (falha #10): o commit exige o hash do claro que foi cifrado — aqui "Plano do
-    // ano"/"Menos coisas, com mais calma." é o que ainda está gravado, então bate e comita.
+    // CAS (failure #10): the commit requires the hash of the encrypted plaintext. Here "Plano do ano"/"Menos
+    // coisas, com mais calma." is what is still stored, so it matches and commits.
     const hash = await plainPairHash("Plano do ano", "Menos coisas, com mais calma.");
     const commit = await h.request(user.token, "POST", "/api/writing/enc/commit", {
       pages: [{ id, plain_sha256: hash }],
@@ -172,7 +173,7 @@ describe("cifra · notas (colunas paralelas e commit)", () => {
     expect(depois.enc).toBe(true);
   });
 
-  it("commit não toca em linha SEM ciphertext (migração interrompida não perde nada)", async () => {
+  it("the commit does not touch a row WITHOUT ciphertext (an interrupted migration loses nothing)", async () => {
     const user = await h.createUser("Ana");
     const cifrada = await mkPage(user, "Cifrada", "corpo 1");
     const intacta = await mkPage(user, "Ainda clara", "corpo 2");
@@ -190,7 +191,7 @@ describe("cifra · notas (colunas paralelas e commit)", () => {
     expect(viva.enc).toBe(false);
   });
 
-  it("§9 · não dá pra cifrar a nota de outra conta", async () => {
+  it("§9 · cannot encrypt another account's note", async () => {
     const ana = await h.createUser("Ana");
     const beto = await h.createUser("Beto");
     const dela = await mkPage(ana, "Minha", "meu texto");

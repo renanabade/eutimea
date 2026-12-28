@@ -1,7 +1,6 @@
-// shared/study.ts — vocabulário estrutural opcional da fonte Estudos.
-// O motor continua trabalhando com `disciplines`/`payload.discipline` por compatibilidade;
-// estes modos só dizem como a pessoa nomeia essa unidade na interface e qual contexto de período
-// quer deixar visível. Texto personalizado é dado do usuário, nunca uma chave de tradução.
+// shared/study.ts: optional structural vocabulary of the Studies source. The engine keeps working with
+// `disciplines`/`payload.discipline` for compatibility; these modes only say how the person names that unit in the
+// interface and which term context they want to keep visible. Custom text is user data, never a translation key.
 
 export const STUDY_UNIT_MODES = ["discipline", "subject", "course", "module", "topic", "custom"] as const;
 export type StudyUnitMode = (typeof STUDY_UNIT_MODES)[number];
@@ -30,7 +29,7 @@ function cleanCustom(value: unknown): string {
   return typeof value === "string" ? value.trim().slice(0, 80) : "";
 }
 
-/** Lê a configuração nova sem quebrar fontes criadas antes dela. */
+/** Reads the new configuration without breaking sources created before it. */
 export function readStudyPreferences(config: Record<string, unknown>): StudyPreferences {
   return {
     unitMode: enumOf(config.study_unit, STUDY_UNIT_MODES, DEFAULT_STUDY_PREFERENCES.unitMode),

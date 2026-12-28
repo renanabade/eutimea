@@ -40,8 +40,8 @@ import { readThemeIntent, writeThemeIntent } from "./themeIntent";
 import styles from "./settings.module.css";
 import { LegalLink } from "@/components/LegalLink";
 
-// Canal de sugestões do beta: o texto é DADO do usuário e segue verbatim ao servidor (nunca t()).
-// Confirmação limpa o campo; erro preserva o conteúdo para a pessoa poder reenviar.
+// Beta suggestion channel: the text is user DATA and goes verbatim to the server (never t()). Confirmation clears
+// the field; an error keeps the content so the person can resend.
 function SuggestionSection() {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -56,7 +56,7 @@ function SuggestionSection() {
     send.mutate({ text: body }, { onSuccess: () => setText("") });
   };
 
-  // Ao voltar a digitar, a resposta anterior deixa de descrever o estado atual do campo.
+  // When typing resumes, the previous response no longer describes the field's current state.
   const handleChange = (v: string) => {
     setText(v);
     if (send.isSuccess || send.isError) send.reset();
@@ -67,7 +67,7 @@ function SuggestionSection() {
 
   return (
     <div className="eut-settings-suggestion" id="settings-suggestions">
-      {/* Colapsada por padrão: textarea sempre aberta virava altura morta numa tela de ajustes. */}
+      {/* Collapsed by default: an always-open textarea became dead height on a settings screen. */}
       {!open ? (
         <div className="eut-settings-row">
           <div className="key">
@@ -111,7 +111,7 @@ function SuggestionSection() {
   );
 }
 
-// Conta: e-mail é a identidade primária; o nome fica editável inline e pode voltar a null.
+// Account: e-mail is the primary identity; the name is editable inline and can go back to null.
 export function AccountSection() {
   const { t, i18n } = useTranslation();
   const copy = settingsReformText(i18n.language);
@@ -135,7 +135,7 @@ export function AccountSection() {
   const save = () => {
     if (busy) return;
     const v = name.trim();
-    // vazio volta a null; nunca persistimos uma string vazia só para representar ausência.
+    // empty goes back to null; we never persist an empty string just to represent absence.
     updateMe.mutate({ display_name: v || null }, { onSuccess: finishEdit });
   };
 
@@ -201,7 +201,7 @@ export function AccountSection() {
         </div>
       )}
 
-      {/* Convite calmo e não bloqueante; em dev sem binding EMAIL, o reenvio ainda exercita a rota. */}
+      {/* Calm, non-blocking invitation; in dev without the EMAIL binding, resending still exercises the route. */}
       {user && user.email && !user.email_verified ? (
         <div className="eut-settings-row">
           <div className="key">
@@ -230,7 +230,7 @@ export function AccountSection() {
   );
 }
 
-// Segurança: trocar senha exige a atual e mantém o formulário recolhido até a ação explícita.
+// Security: changing the password requires the current one and keeps the form collapsed until an explicit action.
 function SecuritySection() {
   const { t } = useTranslation();
   const change = useChangePassword();
@@ -259,11 +259,11 @@ function SecuritySection() {
     setPreparing(true);
     setPrepareError(false);
     const epoch = sessionEpoch();
-    // Cifra (CHECKLIST_CIFRA PR1): se a sessão de chave está destrancada, re-embrulha a master key
-    // com a senha NOVA e envia `mk_wrapped_pw` no MESMO request. Sem isso, senha nova + envelope
-    // antigo tornaria o conteúdo cifrado irrecuperável. `null` significa que não há chave aberta:
-    // conta sem chave segue o fluxo comum; conta com chave trancada é recusada pelo worker com
-    // `422 keys_rewrap_required` até a pessoa destrancá-la.
+    // Encryption (CHECKLIST_CIFRA PR1): if the key session is unlocked, re-wraps the master key with the NEW
+    // password and sends `mk_wrapped_pw` in the SAME request. Without this, a new password + old envelope would
+    // make the encrypted content unrecoverable. `null` means there is no open key: an account without a key follows
+    // the common flow; an account with a locked key is refused by the worker with `422 keys_rewrap_required` until
+    // the person unlocks it.
     try {
       const rewrapped = await rewrapForPasswordChange(next);
       if (epoch !== sessionEpoch()) return;
@@ -364,7 +364,7 @@ function SecuritySection() {
   );
 }
 
-// Seus dados (LGPD): exporta tudo em JSON. Exclusão fica num fluxo separado, com reautenticação.
+// Your data (LGPD): exports everything as JSON. Deletion is a separate flow, with reauthentication.
 function DataSection() {
   const { t, i18n } = useTranslation();
   const copy = settingsReformText(i18n.language);
@@ -381,7 +381,7 @@ function DataSection() {
         <h2 className="label">{copy.privacy}</h2>
       </div>
 
-      {/* Os contratos aceitos no cadastro precisam continuar acessíveis de dentro do produto. */}
+      {/* The contracts accepted at sign-up must remain accessible from inside the product. */}
       <div className="eut-settings-row">
         <div className="key">
           <span className="name">{t("welcome.exportData")}</span>
@@ -459,7 +459,7 @@ function DataSection() {
   );
 }
 
-// Irreversível: reautentica antes do DELETE cascade. Um cookie roubado não pode bastar.
+// Irreversible: reauthenticates before the DELETE cascade. A stolen cookie must not be enough.
 function DeleteAccountFlow() {
   const { t } = useTranslation();
   const { data: user } = useAuth();
@@ -563,7 +563,7 @@ function DeleteAccountFlow() {
           {t("settings.deleteHint")} {billingNotice} {storeLink}
         </span>
       </div>
-      {/* Gatilho textual calmo; a confirmação de perigo só aparece depois da intenção explícita. */}
+      {/* Calm textual trigger; the danger confirmation only appears after explicit intent. */}
       <button type="button" className="eut-btn-outline" onClick={() => setOpen(true)}>
         {t("settings.deleteAction")}
       </button>
@@ -582,7 +582,7 @@ function SettingsContent() {
   const { data: user } = useAuth();
   const colorMode = useUIStore((s) => s.colorMode);
   const [previewing, setPreviewing] = useState<string | null>(null);
-  // `?plan=annual|monthly` (vitrine da landing): abre o plano já no ciclo escolhido.
+  // `?plan=annual|monthly` (landing showcase): opens the plan already on the chosen cycle.
   const [planParam] = useState(() => {
     const value = new URLSearchParams(window.location.search).get("plan");
     return value === "annual" || value === "monthly" ? (value as "annual" | "monthly") : null;

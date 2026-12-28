@@ -1,7 +1,7 @@
 import { acquireBillingLock, closeBillingAccount } from "../lib/billingLifecycle";
 import { ensurePriceCountry, ipCountry } from "../lib/priceCountry";
-// worker/routes/auth.ts — auth MVP: registro/login por password, sessão D1, /me, logout.
-// provider='password' em auth_identities; OAuth/passkey entram depois sem migração (schema pronto).
+// worker/routes/auth.ts: MVP auth: register/login by password, D1 session, /me, logout. provider='password' in
+// auth_identities; OAuth/passkey come later without a migration (the schema is ready).
 
 import { Hono } from "hono";
 import { exportAssistant, removeAssistantFiles } from "../assistant/privacy";
@@ -58,7 +58,7 @@ interface UserRow {
   id: string;
   display_name: string | null;
   avatar: string | null;
-  email: string | null; // provider_uid da identity 'password' (JOIN) — NÃO mora em users
+  email: string | null; // provider_uid of the 'password' identity (JOIN): does NOT live in users
   locale: string;
   theme: string;
   color_mode: string;
@@ -67,7 +67,7 @@ interface UserRow {
   is_demo: number;
   email_verified_at: string | null;
   active_scenario_id: string | null;
-  currency: string | null; // ISO-4217 de exibição (AJ1); null = 'BRL' legado
+  currency: string | null; // display ISO-4217 (AJ1); null = legacy 'BRL'
   region: string | null;
   price_country: string | null;
   time_zone: string | null;
@@ -85,8 +85,8 @@ interface UserRow {
   nudge_push_off: number;
 }
 
-// O e-mail vive na identidade, não em users. Password mantém o e-mail em provider_uid por
-// compatibilidade; OAuth guarda o `sub` em provider_uid e o e-mail verificado na coluna email.
+// The email lives in the identity, not in users. Password keeps the email in provider_uid for compatibility; OAuth
+// stores the `sub` in provider_uid and the verified email in the email column.
 const USER_SELECT = `
   SELECT u.id, u.display_name, u.avatar, u.locale, u.theme, u.color_mode,
          -- O plano sai da mesma fonte do /billing/status (planSql, worker/lib/entitlements.ts).
@@ -124,12 +124,12 @@ const publicUser = (u: UserRow, themeClaims: string[]) => ({
   id: u.id,
   display_name: u.display_name,
   avatar: u.avatar ?? null,
-  email: u.email, // identidade primária no client (Ajustes → Conta); NUNCA exposta entre membros
+  email: u.email, // primary identity in the client (Settings → Account); NEVER exposed between members
   email_verified: u.email_verified_at != null,
   has_password: u.has_password === 1,
   locale: u.locale,
   region: u.region ?? null,
-  // País de preço (#67): só o Plano lê; o aparelho não o reescreve.
+  // Pricing country (#67): only the Plan reads it; the device does not rewrite it.
   price_country: u.price_country ?? null,
   time_zone: u.time_zone ?? null,
   week_start: u.week_start ?? null,
@@ -141,10 +141,10 @@ const publicUser = (u: UserRow, themeClaims: string[]) => ({
   role: u.role === "mod" ? "mod" : "user",
   is_demo: u.is_demo === 1,
   active_scenario_id: u.active_scenario_id ?? null,
-  currency: u.currency ?? null, // null = 'BRL' legado; o client aplica o default na máscara
-  theme_claims: themeClaims, // temas destravados (N23) — o front do paywall futuro lê daqui
-  // Quando a conta nasceu — a idade da conta vem DAQUI, nunca de deduzir "já tem fontes?" (quem
-  // aceita convite chega ao 1º acesso COM conteúdo e não é veterano).
+  currency: u.currency ?? null, // null = legacy 'BRL'; the client applies the default in the mask
+  theme_claims: themeClaims, // unlocked themes (N23): the future paywall front end reads them from here
+  // When the account was born: account age comes from HERE, never from inferring "does it have sources already?"
+  // (someone who accepts an invitation reaches first access WITH content and is not a veteran).
   created_at: u.created_at,
   onboarded_at: u.onboarded_at ?? null,
   hints_seen: parseHintsSeen(u.hints_seen),
@@ -155,9 +155,9 @@ const publicUser = (u: UserRow, themeClaims: string[]) => ({
   nudge_push_off: u.nudge_push_off === 1,
 });
 
-// N23 · RESGATE DE TEMAS ---------------------------------------------------------------------
-// Lê os temas que a conta já destravou (escopo por user_id, CONTRACTS §9). Ordena por adoção
-// (claimed_at) e desempata pelo id do tema — determinístico quando dois claims caem no mesmo segundo.
+// N23: THEME CLAIMS ---
+// Reads the themes the account has unlocked (scoped by user_id, CONTRACTS §9). Orders by adoption (claimed_at) and
+// breaks ties by theme id: deterministic when two claims fall in the same second.
 const listThemeClaims = async (db: Env["DB"], userId: string): Promise<string[]> => {
   const rows = await db
     .prepare("SELECT theme FROM theme_claims WHERE user_id = ?1 ORDER BY claimed_at, theme")
@@ -166,18 +166,18 @@ const listThemeClaims = async (db: Env["DB"], userId: string): Promise<string[]>
   return (rows.results ?? []).map((r) => r.theme);
 };
 
-// Garante que o tema ATUAL da conta tem um claim e devolve TODOS os destravados. INSERT OR IGNORE
-// é idempotente na UNIQUE(user_id, theme) — trocar de tema ida-e-volta não duplica.
+// Ensures the account's CURRENT theme has a claim and returns ALL unlocked ones. INSERT OR IGNORE is idempotent on
+// UNIQUE(user_id, theme): switching themes back and forth does not duplicate.
 //
-// 2026-09-03 · SÓ TEMA LIVRE É SEMEADO AQUI. Até esta data o auto-cura semeava o tema ATUAL, seja
-// qual fosse, e isso era inofensivo porque todo tema era livre. Com Jade/Ametista/Safira/Granada/
-// Musgo pagos, manter o comportamento antigo significaria: assinar um mês, passear pelo catálogo e
-// sair com claim PERMANENTE de tudo — exatamente o que a decisão de produto proíbe.
+// 2026-09-03: ONLY A FREE THEME IS SEEDED HERE. Until this date the self-heal seeded the CURRENT theme, whatever it
+// was, and that was harmless because every theme was free. With Jade/Ametista/Safira/Granada/Musgo now paid,
+// keeping the old behavior would mean: subscribe for a month, stroll through the catalog and leave with a PERMANENT
+// claim on everything, exactly what the product decision forbids.
 //
-// O direito adquirido de quem usava Jade/Ametista ANTES do paywall não depende mais deste caminho:
-// ele foi congelado de uma vez em migrations/0049, de forma auditável. Aqui sobra o que sempre foi
-// verdade — tema livre é livre — e o acesso a tema Premium passa a vir do PLANO, que é temporário
-// por natureza (ver canUseTheme em shared/themes.ts).
+// The acquired right of those who used Jade/Ametista BEFORE the paywall no longer depends on this path: it was
+// frozen all at once in migrations/0049, auditably. What remains here is what was always true (a free theme is
+// free), and access to a Premium theme now comes from the PLAN, which is temporary by nature (see canUseTheme in
+// shared/themes.ts).
 const claimAndListThemes = async (db: Env["DB"], userId: string, currentTheme: string): Promise<string[]> => {
   if (!isPremiumTheme(currentTheme)) {
     await db
@@ -188,9 +188,11 @@ const claimAndListThemes = async (db: Env["DB"], userId: string, currentTheme: s
   return listThemeClaims(db, userId);
 };
 
-const VERIFY_TTL_MS = 24 * 60 * 60 * 1000; // 24h — confirmar e-mail não tem pressa
-/** Tabelas de versão do sync com owner_id e sem FK para users (a de acompanhamentos de Leitura
- *  é limpa à parte, no mesmo batch). Nome fixo: entra no SQL. */
+const VERIFY_TTL_MS = 24 * 60 * 60 * 1000; // 24h: confirming an email is not urgent
+/**
+ * Sync version tables with owner_id and no FK to users (the Reading tracking one is cleared separately, in the same
+ * batch). Fixed name: it goes into the SQL.
+ */
 const SYNC_VERSION_TABLES = [
   "task",
   "list",
@@ -209,13 +211,13 @@ const SYNC_VERSION_TABLES = [
 const LOGIN_RISK_TTL_MS = 15 * 60 * 1000;
 const LOGIN_RISK_THRESHOLD = 2;
 const SIGNUP_CODE_RISK_THRESHOLD = 5;
-/** Senhas erradas seguidas para o MESMO e-mail, de qualquer IP, até a entrada por senha pausar. */
+/** Consecutive wrong passwords for the SAME email, from any IP, until password sign-in pauses. */
 const ACCOUNT_LOCK_THRESHOLD = 5;
-/** Quanto a entrada por senha fica pausada sem o código de desbloqueio. */
+/** How long password sign-in stays paused without the unlock code. */
 const ACCOUNT_LOCK_MS = 30 * 60 * 1000;
-/** Senhas erradas de um mesmo IP, somando todas as contas, antes de recusar por um tempo. */
+/** Wrong passwords from a single IP, summed across all accounts, before refusing for a while. */
 const LOGIN_IP_FAILURE_LIMIT = 30;
-/** Cadastros sem Turnstile (app nativo) por IP numa hora. */
+/** Sign-ups without Turnstile (native app) per IP in one hour. */
 const NATIVE_REGISTER_IP_LIMIT = 10;
 const NATIVE_REGISTER_WINDOW_MS = 60 * 60 * 1000;
 
@@ -226,15 +228,14 @@ const loginIpKey = (ip: string | undefined) => hashToken(`login-ip\n${ip ?? "unk
 const unlockCodeRiskKey = (email: string) => hashToken(`unlock-code\n${email}`);
 
 /**
- * O app nativo não carrega o Turnstile: ele roda em localhost dentro do WebView, onde a chave do
- * site não vale. Ele se identifica por este cabeçalho e passa a ser protegido por limite por IP,
- * bloqueio por conta e código por e-mail. Sem atestado do aparelho, qualquer cliente pode mandar
- * o cabeçalho: o risco foi aceito (#81) e a proteção real é o limite + o código.
- * Apps 1.0.0 a 1.0.2 não mandam o cabeçalho e seguem pelo caminho de antes.
+ * The native app does not load Turnstile: it runs on localhost inside the WebView, where the site key is not valid.
+ * It identifies itself with this header and is then protected by a per-IP limit, per-account lock and emailed code.
+ * Without device attestation, any client can send the header: the risk was accepted (#81) and the real protection
+ * is the limit plus the code. Apps 1.0.0 to 1.0.2 do not send the header and follow the previous path.
  */
 const isNativeClient = (c: Context<AppBindings>) => c.req.header("X-Eutimea-Client") === "native";
 
-/** A entrada por senha deste e-mail está pausada? Conta e-mail inexistente do mesmo jeito. */
+/** Is password sign-in for this email paused? A nonexistent email counts the same way. */
 async function accountLocked(db: Env["DB"], key: string, now: number): Promise<boolean> {
   const row = await db
     .prepare("SELECT attempts, expires_at FROM auth_login_risk WHERE risk_key = ?1")
@@ -258,9 +259,11 @@ async function loginRiskAttempts(db: Env["DB"], key: string, now: number): Promi
 const recordLoginFailure = (db: Env["DB"], key: string, now: number, ttlMs = LOGIN_RISK_TTL_MS) =>
   recordAttempt(db, key, now, ttlMs);
 
-/** Emite (ou re-emite) o token de confirmação de e-mail e envia o link. Um pedido novo invalida
- *  os anteriores. Sem binding EMAIL, o sendEmail loga o link no console (dev) — a conta funciona
- *  do mesmo jeito (o cadastro NUNCA depende disto). */
+/**
+ * Issues (or reissues) the email confirmation token and sends the link. A new request invalidates the previous
+ * ones. Without the EMAIL binding, sendEmail logs the link to the console (dev): the account works the same
+ * (sign-up NEVER depends on this).
+ */
 async function issueVerifyToken(env: Env, userId: string, email: string, locale?: string | null): Promise<void> {
   const token = crypto.randomUUID() + crypto.randomUUID().replace(/-/g, "");
   const now = Date.now();
@@ -272,7 +275,7 @@ async function issueVerifyToken(env: Env, userId: string, email: string, locale?
     ).bind(crypto.randomUUID(), userId, await hashToken(token), now + VERIFY_TTL_MS, now),
   ]);
   const base = env.APP_URL ?? "http://localhost:8787";
-  // Assunto e corpo no idioma do usuário (users.locale); fallback pt embutido no template.
+  // Subject and body in the user's language (users.locale); pt fallback built into the template.
   await sendEmail(env, {
     to: email,
     ...verifyEmail(`${base}/verify-email#token=${token}`, locale),
@@ -285,8 +288,10 @@ const issueSignupCode = (env: Env, userId: string, email: string, locale?: strin
 const issueUnlockCode = (env: Env, userId: string, email: string, locale?: string | null, keepValid = false) =>
   issueAuthCode(env, "login_unlock", userId, email, (code) => unlockEmail(code, locale), keepValid);
 
-/** Onde o e-mail de confirmação não existe e a conta entra confirmada: o dev local e o staging
- *  (APP_ENV = "staging", sem binding de e-mail). Produção nunca cai aqui. */
+/**
+ * Where the confirmation email does not exist and the account is created confirmed: local dev and staging (APP_ENV
+ * = "staging", no email binding). Production never lands here.
+ */
 function isLocalDevelopment(env: Env, requestUrl: string): boolean {
   if (env.APP_ENV === "staging") return true;
   return env.APP_ENV === "development" && ["localhost", "127.0.0.1", "[::1]"].includes(new URL(requestUrl).hostname);
@@ -303,7 +308,7 @@ async function confirmDevelopmentEmail(db: Env["DB"], user: UserRow): Promise<Us
   return { ...user, email_verified_at: verifiedAt };
 }
 
-// Registro por senha exige código, exceto no Worker de desenvolvimento servido em loopback.
+// Password sign-up requires a code, except on the development Worker served on loopback.
 authRoutes.post("/register", zValidator("json", registerSchema), async (c) => {
   const {
     email,
@@ -319,12 +324,12 @@ authRoutes.post("/register", zValidator("json", registerSchema), async (c) => {
   } = c.req.valid("json");
   const normEmail = email.trim().toLowerCase();
 
-  // Captcha (Turnstile) SÓ quando o segredo existe no ambiente: produção liga via
-  // `wrangler secret put`, dev local segue sem fricção. Com segredo, token é obrigatório
-  // e verificado server-side — a UI sozinha não decide nada.
+  // Captcha (Turnstile) ONLY when the secret exists in the environment: production enables it via `wrangler secret
+  // put`, local dev stays frictionless. With a secret, the token is mandatory and verified server-side: the UI
+  // alone decides nothing.
   if (c.env.TURNSTILE_SECRET_KEY && !turnstile_token && isNativeClient(c)) {
-    // App nativo: sem Turnstile, com teto de cadastros por IP no próprio banco (vale entre
-    // isolates e PoPs, diferente do limitador em memória). O código por e-mail segue obrigatório.
+    // Native app: no Turnstile, with a cap on sign-ups per IP in the database itself (it applies across isolates
+    // and PoPs, unlike the in-memory limiter). The emailed code remains mandatory.
     const ip = c.req.header("CF-Connecting-IP");
     const registerKey = await hashToken(`register-ip\n${ip ?? "unknown"}`);
     const count = await recordLoginFailure(c.env.DB, registerKey, Date.now(), NATIVE_REGISTER_WINDOW_MS);
@@ -364,34 +369,31 @@ authRoutes.post("/register", zValidator("json", registerSchema), async (c) => {
     return c.json({ verification_required: true }, 201);
   }
   const userId = crypto.randomUUID();
-  // O Agora começa VAZIO (decisão 2026-07-07): o registro NÃO semeia mais o pool do picker.
-  // A pessoa preenche as próprias atividades; a página do Agora (/now) explica o que é e cria
-  // o picker singleton (vazio) na 1ª visita, acha-ou-cria. O onboarding segue ignorando o
-  // picker (o Gate conta só type != 'picker'), então um Agora vazio não altera aquele fluxo.
+  // The NOW page starts EMPTY (decision 2026-07-07): sign-up NO longer seeds the picker pool. The person fills in
+  // their own activities; the NOW page (/now) explains what it is and creates the singleton picker (empty) on the
+  // 1st visit, find-or-create. Onboarding still ignores the picker (the Gate counts only type != 'picker'), so an
+  // empty NOW does not change that flow.
 
-  // A conta nasce SEM PASTA NENHUMA (decisão 2026-09-02, substitui a de 2026-07-03). O registro
-  // semeava Trabalho/Estudos/Saúde/Casa/Pessoal — uma taxonomia arbitrária que a pessoa tinha que
-  // desmontar antes de montar a dela. A Biblioteca de uma conta nova mostra o caminho de criar a
-  // primeira pasta; nada é pré-decidido por nós. Contas ANTIGAS não são tocadas (sem migration):
-  // aquelas pastas viraram dado do usuário no instante em que foram gravadas.
+  // The account is born WITH NO FOLDER AT ALL (decision 2026-09-02, replaces the 2026-07-03 one). Sign-up used to
+  // seed Trabalho/Estudos/Saúde/Casa/Pessoal, an arbitrary taxonomy the person had to take apart before building
+  // their own. A new account's Library shows the way to create the first folder; nothing is pre-decided by us. OLD
+  // accounts are not touched (no migration): those folders became user data the moment they were written.
 
-  // ORDEM CRÍTICA — a conta TEM que existir antes de qualquer cifra.
+  // CRITICAL ORDER: the account MUST exist before any encryption.
   //
-  // `getOrCreateDek` GRAVA a chave da conta em `content_keys`, cuja user_id tem FK pra `users`.
-  // Enquanto a cifra esteve desligada em produção ele devolvia null sem gravar nada, e chamá-lo
-  // antes do INSERT do usuário passava despercebido.
-  // Ligada a cifra (CONTENT_KEK em produção, 2026-08-01), esse mesmo caminho virou
-  // "FOREIGN KEY constraint failed" e derrubou TODO cadastro novo com 500 — sem ninguém notar,
-  // porque o dev local roda sem KEK e os testes criavam usuário direto no banco, nunca pela rota.
+  // `getOrCreateDek` WRITES the account key into `content_keys`, whose user_id has an FK to `users`. While
+  // encryption was off in production it returned null without writing anything, and calling it before the user
+  // INSERT went unnoticed. Once encryption was on (CONTENT_KEK in production, 2026-08-01), that same path became
+  // "FOREIGN KEY constraint failed" and brought down EVERY new sign-up with a 500, without anyone noticing, because
+  // local dev runs without a KEK and tests created users directly in the database, never through the route.
   //
-  // Por isso o registro acontece em DOIS lotes: identidade primeiro, chave depois.
+  // That is why sign-up happens in TWO batches: identity first, key afterwards.
   await c.env.DB.batch([
     c.env.DB.prepare(
-      // theme explícito: o default do schema ('base-dark') é placeholder; o tema real é 'tinta'
-      // (2026-09-03 — o padrão da marca, espelha DEFAULT_THEME em src/theme/applyTheme.ts). Ele é
-      // LIVRE, o que importa agora que existe tema pago: conta nova nunca nasce num tema que ela
-      // não pode usar. Usuário existente mantém o que já escolheu. locale: o que o cliente
-      // detectou (navegador/sistema); ausente → 'en' (estratégia de alcance).
+      // explicit theme: the schema default ('base-dark') is a placeholder; the real theme is 'tinta' (2026-09-03,
+      // the brand default, mirrors DEFAULT_THEME in src/theme/applyTheme.ts). It is FREE, which matters now that
+      // paid themes exist: a new account is never born on a theme it cannot use. An existing user keeps what they
+      // already chose. locale: what the client detected (browser/system); absent → 'en' (reach strategy).
       `INSERT INTO users
         (id, display_name, theme, locale, region, time_zone, week_start, hour_cycle, date_format)
        VALUES (?1, ?2, 'tinta', ?3, ?4, ?5, ?6, ?7, ?8)`,
@@ -410,17 +412,17 @@ authRoutes.post("/register", zValidator("json", registerSchema), async (c) => {
     ).bind(crypto.randomUUID(), userId, normEmail, secret),
   ]);
 
-  // A DEK da conta nasce AQUI, explicitamente. Até 2026-09-02 ela vinha de CARONA: cifrar as
-  // pastas padrão chamava getOrCreateDek de passagem. Com as pastas fora, a chave passaria a ser
-  // criada só no primeiro conteúdo — e o 500 de "FOREIGN KEY constraint failed" que já derrubou
-  // TODO cadastro novo em produção (ver o bloco ORDEM CRÍTICA acima) deixaria de aparecer no
-  // cadastro pra reaparecer, silencioso, na primeira vez que a pessoa criasse qualquer coisa.
-  // Toda conta nasce com a própria chave, e uma KEK quebrada falha alto, na porta.
+  // The account DEK is born HERE, explicitly. Until 2026-09-02 it came as a RIDE-ALONG: encrypting the default
+  // folders called getOrCreateDek in passing. With the folders gone, the key would only be created on the first
+  // content, and the "FOREIGN KEY constraint failed" 500 that already brought down EVERY new sign-up in production
+  // (see the CRITICAL ORDER block above) would stop showing at sign-up only to reappear, silently, the first time
+  // the person created anything. Every account is born with its own key, and a broken KEK fails loudly, at the
+  // door.
   await getOrCreateDek(c.env.DB, c.env, userId);
   await markInternalByDomain(c.env, userId);
 
   const user = await fetchUser(c.env.DB, userId);
-  // Semeia o claim do tema com que a conta nasce — o direito adquirido começa aqui.
+  // Seeds the claim of the theme the account is born with: the acquired right starts here.
   const claims = await claimAndListThemes(c.env.DB, userId, user!.theme);
   if (isLocalDevelopment(c.env, c.req.url)) {
     const verified = await confirmDevelopmentEmail(c.env.DB, user!);
@@ -448,15 +450,14 @@ authRoutes.post("/verify/signup/resend", zValidator("json", loginSchema), async 
   return c.json({ ok: true });
 });
 
-// Login — verifica hash e abre sessão. Mensagem genérica (não vaza se o email existe).
+// Login: checks the hash and opens a session. Generic message (does not leak whether the email exists).
 //
-// Três contadores, todos em auth_login_risk (valem entre isolates, diferente do limitador em
-// memória do index.ts):
-// - e-mail + IP: na web, pede o Turnstile depois de LOGIN_RISK_THRESHOLD falhas (como antes);
-// - e-mail sozinho: na ACCOUNT_LOCK_THRESHOLD-ésima falha a entrada por senha pausa e um código
-//   de desbloqueio vai para o e-mail da conta (web e app);
-// - IP sozinho: quem testa senhas em muitos e-mails para em LOGIN_IP_FAILURE_LIMIT.
-// O app nativo não passa pelo Turnstile (isNativeClient): fica com os outros dois.
+// Three counters, all in auth_login_risk (they apply across isolates, unlike the in-memory limiter in index.ts):
+// - email + IP: on the web, asks for Turnstile after LOGIN_RISK_THRESHOLD failures (as before);
+// - email alone: on the ACCOUNT_LOCK_THRESHOLD-th failure password sign-in pauses and an unlock code goes to the
+//   account email (web and app);
+// - IP alone: whoever tries passwords on many emails stops at LOGIN_IP_FAILURE_LIMIT.
+// The native app does not go through Turnstile (isNativeClient): it keeps the other two.
 authRoutes.post("/login", zValidator("json", loginSchema), async (c) => {
   const { email, password, turnstile_token } = c.req.valid("json");
   const normEmail = email.trim().toLowerCase();
@@ -481,8 +482,9 @@ authRoutes.post("/login", zValidator("json", loginSchema), async (c) => {
     .bind(normEmail)
     .first<{ user_id: string; secret: string | null; locale: string | null }>();
 
-  // Entrada pausada: nem a senha certa entra até o código. E-mail sem conta pausa e responde
-  // igual. Se o código anterior já venceu, sai outro (quem volta depois de 20 min recebe um válido).
+  // Sign-in paused: not even the right password gets in until the code. An email with no account pauses and
+  // responds the same way. If the previous code has already expired, another one goes out (someone coming back
+  // after 20 min gets a valid one).
   if (await accountLocked(c.env.DB, lockKey, now)) {
     await verifyPassword(password, DUMMY_SECRET);
     if (ident) afterResponse(c, issueUnlockCode(c.env, ident.user_id, normEmail, ident.locale, true));
@@ -499,8 +501,8 @@ authRoutes.post("/login", zValidator("json", loginSchema), async (c) => {
     if (!human) return c.json({ error: "captcha_failed" }, 422);
   }
 
-  // Sempre roda um verify (contra o hash real ou o fantasma) para não vazar a
-  // existência do e-mail por diferença de tempo de resposta (timing enumeration).
+  // Always runs a verify (against the real hash or the ghost one) so the existence of the email does not leak
+  // through response time differences (timing enumeration).
   let ok = false;
   if (ident?.secret) {
     ok = await verifyPassword(password, ident.secret);
@@ -527,31 +529,30 @@ authRoutes.post("/login", zValidator("json", loginSchema), async (c) => {
     return c.json({ error: "invalid_credentials" }, 401);
   }
 
-  // Upgrade transparente: se a conta ainda usa parâmetros antigos (ex.: 100k), re-hasheia.
+  // Transparent upgrade: if the account still uses old parameters (e.g. 100k), rehash.
   if (needsRehash(ident.secret)) {
     await c.env.DB.prepare("UPDATE auth_identities SET secret = ?1 WHERE provider = 'password' AND provider_uid = ?2")
       .bind(await hashPassword(password), normEmail)
       .run();
   }
 
-  // GC oportunista: sessões expiradas do próprio user saem no login (1 statement barato).
-  // Sem cron no plano free, este é o momento natural — a tabela não cresce pra sempre.
+  // Opportunistic GC: the user's own expired sessions leave at login (1 cheap statement). Without a cron on the
+  // free plan, this is the natural moment: the table does not grow forever.
   await c.env.DB.prepare("DELETE FROM sessions WHERE user_id = ?1 AND expires_at <= ?2")
     .bind(ident.user_id, new Date().toISOString())
     .run();
 
-  // O contador do IP não zera aqui: entrar na própria conta não pode apagar os palpites feitos
-  // contra as outras.
+  // The IP counter is not reset here: signing into your own account must not erase the guesses made against others.
   await c.env.DB.prepare("DELETE FROM auth_login_risk WHERE risk_key IN (?1, ?2)").bind(riskKey, lockKey).run();
 
   let user = await fetchUser(c.env.DB, ident.user_id);
-  // A senha já foi validada acima. Só o ambiente de desenvolvimento em loopback dispensa e-mail.
+  // The password has already been validated above. Only the loopback development environment skips email.
   if (user && !user.email_verified_at && isLocalDevelopment(c.env, c.req.url)) {
     user = await confirmDevelopmentEmail(c.env.DB, user);
   }
-  // Fora do desenvolvimento local, a senha correta não comprova posse do endereço. Uma conta
-  // pendente recebe um código novo, sem cookie, e a tela de login vira a etapa de confirmação.
-  // Google é diferente porque o provedor já atestou o e-mail.
+  // Outside local development, the correct password does not prove ownership of the address. A pending account
+  // receives a new code, without a cookie, and the login screen becomes the confirmation step. Google is different
+  // because the provider has already attested the email.
   if (!user?.email_verified_at) {
     await issueSignupCode(c.env, ident.user_id, normEmail, user?.locale);
     return c.json({ error: "email_verification_required" }, 403);
@@ -573,9 +574,9 @@ type ExternalProfile = {
 type ExternalResult = { userId: string } | { error: string; status: 401 | 409 };
 
 /**
- * Google e Apple: o `sub` do provedor é a identidade, nunca o e-mail. Endereço novo cria a conta;
- * endereço que já tem conta com senha só vincula depois de conferir essa senha (o provedor nunca
- * toma uma conta pelo e-mail sozinho); endereço de outro provedor é conflito.
+ * Google and Apple: the provider's `sub` is the identity, never the email. A new address creates the account; an
+ * address that already has a password account only links after checking that password (the provider never takes
+ * over an account by email on its own); another provider's address is a conflict.
  */
 async function signInExternal(env: Env, identity: ExternalIdentity, profile: ExternalProfile): Promise<ExternalResult> {
   const db = env.DB;
@@ -621,11 +622,11 @@ async function signInExternal(env: Env, identity: ExternalIdentity, profile: Ext
       userId = sameEmail.user_id;
     } else {
       userId = crypto.randomUUID();
-      // Sem pastas padrão, igual ao /register acima (2026-09-02).
+      // No default folders, same as /register above (2026-09-02).
       await db.batch([
         db
           .prepare(
-            // theme explícito: default do schema é placeholder; o real é 'tinta' (espelha /register).
+            // explicit theme: the schema default is a placeholder; the real one is 'tinta' (mirrors /register).
             `INSERT INTO users
             (id, display_name, theme, locale, region, time_zone, email_verified_at)
            VALUES (?1, ?2, 'tinta', ?3, ?4, ?5, datetime('now'))`,
@@ -644,15 +645,15 @@ async function signInExternal(env: Env, identity: ExternalIdentity, profile: Ext
           )
           .bind(crypto.randomUUID(), userId, identity.provider, identity.sub, identity.email),
       ]);
-      await getOrCreateDek(db, env, userId); // mesma garantia do /register
+      await getOrCreateDek(db, env, userId); // same guarantee as /register
     }
   }
 
-  // Entrar pelo provedor É a confirmação do e-mail: Google e Apple só devolvem endereço que eles
-  // mesmos verificaram. Os dois caminhos de CRIAÇÃO acima já gravam isso; esta linha cobre o
-  // terceiro — quem já tinha a identidade de antes e seguia sem a marca. Fica no login (e não
-  // numa migration) porque se conserta sozinho, na primeira vez que a pessoa entra, sem tocar em
-  // conta que não voltou mais. COALESCE preserva a data original de quem já estava confirmado.
+  // Signing in through the provider IS the email confirmation: Google and Apple only return addresses they have
+  // verified themselves. The two CREATION paths above already record this; this line covers the third: someone who
+  // already had the identity from before and still lacked the mark. It lives in login (not in a migration) because
+  // it fixes itself the first time the person signs in, without touching accounts that never came back. COALESCE
+  // preserves the original date of those already confirmed.
   await db
     .prepare("UPDATE users SET email_verified_at = COALESCE(email_verified_at, datetime('now')) WHERE id = ?1")
     .bind(userId)
@@ -669,8 +670,8 @@ async function finishExternal(c: Context<AppBindings>, userId: string, failure: 
   return c.json({ user: publicUser(user, claims) });
 }
 
-// Google Identity Services: o navegador entrega um ID token; o Worker valida audience,
-// issuer, expiração e e-mail verificado. Conta já existente só vincula após conferir a senha.
+// Google Identity Services: the browser delivers an ID token; the Worker validates audience, issuer, expiry and
+// verified email. An existing account only links after checking the password.
 authRoutes.post("/google", zValidator("json", googleLoginSchema), async (c) => {
   const body = c.req.valid("json");
   const google = await verifyGoogleCredential(c.env, body.credential);
@@ -716,7 +717,7 @@ async function revokeAppleTokens(env: Env, userId: string) {
   }
 }
 
-// iOS: a folha nativa da Apple entrega o identity token (audience = bundle id) e o nonce cru.
+// iOS: Apple's native sheet delivers the identity token (audience = bundle id) and the raw nonce.
 authRoutes.post("/apple", zValidator("json", appleLoginSchema), async (c) => {
   const body = c.req.valid("json");
   const apple = await verifyAppleIdentityToken(body.identity_token, body.nonce, [APPLE_BUNDLE_ID]);
@@ -731,7 +732,7 @@ authRoutes.post("/apple", zValidator("json", appleLoginSchema), async (c) => {
   return finishExternal(c, result.userId, "invalid_apple_credential");
 });
 
-// Web (e o navegador do app Android): ida e volta pela Apple, que responde com form_post.
+// Web (and the Android app's browser): round trip through Apple, which responds with form_post.
 const APPLE_STATE = "eut_apple_state";
 const APPLE_LINK = "eut_apple_link";
 const APPLE_COOKIE_PATH = "/api/auth/apple";
@@ -775,7 +776,7 @@ authRoutes.get("/apple/start", async (c) => {
   };
   const url = appleAuthorizeUrl(c.env, pending.state, await sha256Hex(pending.nonce));
   if (!url) return c.redirect("/login?apple=unavailable", 302);
-  // A volta é um POST vindo de appleid.apple.com: o cookie precisa de SameSite=None.
+  // The return is a POST coming from appleid.apple.com: the cookie needs SameSite=None.
   setCookie(c, APPLE_STATE, encodeState(pending), {
     httpOnly: true,
     secure: true,
@@ -786,8 +787,8 @@ authRoutes.get("/apple/start", async (c) => {
   return c.redirect(url, 302);
 });
 
-// Sem checagem de Origin (index.ts): quem garante a volta é o state no cookie, o nonce dentro do
-// identity token e a assinatura da Apple nele.
+// No Origin check (index.ts): what guarantees the return is the state in the cookie, the nonce inside the identity
+// token and Apple's signature on it.
 authRoutes.post("/apple/callback", async (c) => {
   const form = await c.req.parseBody();
   const pending = decodeState(getCookie(c, APPLE_STATE));
@@ -800,7 +801,7 @@ authRoutes.post("/apple/callback", async (c) => {
       ? await verifyAppleIdentityToken(form.id_token, pending.nonce, [audience])
       : null;
   if (!apple) return c.redirect("/login?apple=failed", 303);
-  // `user` chega só no primeiro login com este app: {"name":{"firstName","lastName"},"email"}.
+  // `user` arrives only on the first login with this app: {"name":{"firstName","lastName"},"email"}.
   let name: string | null = null;
   try {
     const user =
@@ -809,7 +810,7 @@ authRoutes.post("/apple/callback", async (c) => {
         : null;
     name = [user?.name?.firstName, user?.name?.lastName].filter(Boolean).join(" ").trim().slice(0, 80) || null;
   } catch {
-    /* sem nome */
+    /* no name */
   }
   const code = typeof form.code === "string" ? form.code : undefined;
   const result = await signInExternal(
@@ -843,7 +844,8 @@ authRoutes.post("/apple/callback", async (c) => {
   return c.redirect(pending.next, 303);
 });
 
-// A conta já existe com senha: a pessoa confirma a senha na tela de login e o Apple fica vinculado.
+// The account already exists with a password: the person confirms the password on the login screen and Apple gets
+// linked.
 authRoutes.post("/apple/link", zValidator("json", appleLinkSchema), async (c) => {
   const raw = getCookie(c, APPLE_LINK);
   if (!raw || !c.env.GOOGLE_TOKEN_KEK) return c.json({ error: "apple_link_expired" }, 410);
@@ -872,15 +874,15 @@ authRoutes.post("/apple/link", zValidator("json", appleLinkSchema), async (c) =>
   return finishExternal(c, result.userId, "invalid_apple_credential");
 });
 
-// Quem sou eu — hidrata o client no boot. 401 se não há sessão válida.
+// Who am I: hydrates the client on boot. 401 if there is no valid session.
 authRoutes.get("/me", async (c) => {
   const userId = await resolveUserId(c);
   if (!userId) return c.json({ error: "unauthorized" }, 401);
 
-  // Retroativo (N23) no mesmo lote: o claim do tema livre atual sai do próprio users, para o boot
-  // pagar uma ida ao D1 depois da sessão, não três.
-  // A abertura do dia vai no mesmo lote: antes ela dependia do PATCH /device-context, que o cliente
-  // só manda quando falta região ou fuso, e quase nenhuma abertura era contada.
+  // Retroactive (N23) in the same batch: the claim of the current free theme comes from users itself, so boot pays
+  // one D1 round trip after the session, not three. The day's open goes in the same batch: before, it depended on
+  // PATCH /device-context, which the client only sends when region or time zone is missing, and almost no open was
+  // counted.
   const [user, , claims, opened] = await c.env.DB.batch<UserRow | { theme: string }>([
     c.env.DB.prepare(USER_SELECT).bind(userId),
     c.env.DB.prepare(
@@ -893,7 +895,7 @@ authRoutes.get("/me", async (c) => {
   const row = user.results[0] as UserRow | undefined;
   if (!row) return c.json({ error: "unauthorized" }, 401);
   if (opened?.meta.changes === 1) await recordFirstOpenOfDay(c.env, userId);
-  // Conta nova (ou anterior ao #67): o primeiro /me fixa o país de preço pelo IP, fuso e idioma.
+  // New account (or older than #67): the first /me sets the pricing country from IP, time zone and language.
   if (!row.price_country)
     row.price_country =
       (
@@ -911,9 +913,9 @@ authRoutes.get("/me", async (c) => {
   });
 });
 
-// PATCH /me — atualiza escolhas pessoais de perfil (tema, modo, idioma, nome e moeda).
-// /auth/* é montado SEM requireAuth (register/login precisam ser públicos), então a sessão é
-// resolvida manualmente aqui — mesma lógica do GET /me acima.
+// PATCH /me: updates personal profile choices (theme, mode, language, name and currency). /auth/* is mounted
+// WITHOUT requireAuth (register/login must be public), so the session is resolved manually here: same logic as GET
+// /me above.
 authRoutes.patch("/me", zValidator("json", updateMeSchema), async (c) => {
   const userId = await resolveUserId(c);
   if (!userId) return c.json({ error: "unauthorized" }, 401);
@@ -929,14 +931,15 @@ authRoutes.patch("/me", zValidator("json", updateMeSchema), async (c) => {
     );
 
   const user = await fetchUser(c.env.DB, userId);
-  // N23: quando o tema muda, o novo vira um claim (INSERT OR IGNORE = idempotente); numa mudança que
-  // não mexe no tema, re-semear o atual é no-op. É aqui que "adotou o tema → fica com ele" acontece.
+  // N23: when the theme changes, the new one becomes a claim (INSERT OR IGNORE = idempotent); on a change that does
+  // not touch the theme, reseeding the current one is a no-op. This is where "adopted the theme → keeps it"
+  // happens.
   const claims = await claimAndListThemes(c.env.DB, userId, user!.theme);
   return c.json({ user: publicUser(user!, claims) });
 });
 
-// POST /progress — marcos de primeiro uso gravados na CONTA: fim do onboarding e dicas de
-// primeira visita dispensadas. Idempotente e só aditivo (COALESCE mantém a primeira data).
+// POST /progress: first-use milestones stored on the ACCOUNT: end of onboarding and dismissed first-visit tips.
+// Idempotent and additive only (COALESCE keeps the first date).
 authRoutes.post("/progress", zValidator("json", accountProgressSchema), async (c) => {
   const userId = await resolveUserId(c);
   if (!userId) return c.json({ error: "unauthorized" }, 401);
@@ -963,10 +966,10 @@ authRoutes.post("/progress", zValidator("json", accountProgressSchema), async (c
   return c.json({ user: publicUser(user, claims) });
 });
 
-// PATCH /device-context — o aparelho atualiza silenciosamente seu contexto técnico. O fuso da
-// conta é a fonte única (eventos, Hoje, Ritmo, Estatísticas, cotas) e só muda em Ajustes
-// (PATCH /me): aqui o aparelho apenas preenche uma conta que ainda não tem fuso. Apps antigos
-// continuam mandando o fuso a cada abertura; o COALESCE os deixa sem efeito.
+// PATCH /device-context: the device silently updates its technical context. The account time zone is the single
+// source (events, Today, Rhythm, Statistics, quotas) and only changes in Settings (PATCH /me): here the device only
+// fills in an account that has no time zone yet. Old apps keep sending the zone on every open; COALESCE makes them
+// ineffective.
 authRoutes.patch("/device-context", zValidator("json", deviceContextSchema), async (c) => {
   const userId = await resolveUserId(c);
   if (!userId) return c.json({ error: "unauthorized" }, 401);
@@ -1000,14 +1003,14 @@ authRoutes.post("/logout", async (c) => {
   const expected = c.req.header("X-Eutimea-Account");
   if (expected !== undefined) {
     const userId = await resolveUserId(c);
-    // A conferência nunca autoriza. Uma sessão já expirada ainda pode sair.
+    // The check never authorizes. An already expired session can still log out.
     if (userId && expected !== userId) return c.json({ error: "account_mismatch" }, 409);
   }
   await endSession(c, { clearCookie: expected === undefined });
   return c.json({ ok: true });
 });
 
-// Encerra as outras sessões da conta (aparelho perdido, computador emprestado); esta continua.
+// Ends the account's other sessions (lost device, borrowed computer); this one continues.
 authRoutes.post("/logout-others", async (c) => {
   const userId = await resolveUserId(c);
   const keep = await currentSessionId(c);
@@ -1018,19 +1021,19 @@ authRoutes.post("/logout-others", async (c) => {
   return c.json({ ok: true, ended: result.meta.changes ?? 0 });
 });
 
-// --- GESTÃO DE CONTA (logado) --------------------------------------------------------
-// /auth/* é público (sem requireAuth), então cada rota daqui resolve a sessão à mão, como o /me.
+// --- ACCOUNT MANAGEMENT (logged in) ---
+// /auth/* is public (no requireAuth), so each route from here on resolves the session by hand, like /me.
 
-// POST /password — troca a senha estando logado: confere a atual, grava a nova, derruba as
-// OUTRAS sessões (higiene) mantendo a deste dispositivo viva. PBKDF2 a 100k (NÃO subir — trava
-// o workerd; ver worker/auth/password.ts).
+// POST /password: changes the password while logged in: checks the current one, writes the new one, kills the OTHER
+// sessions (hygiene) keeping this device's alive. PBKDF2 at 100k (do NOT raise: it hangs workerd; see
+// worker/auth/password.ts).
 //
-// Cifra em repouso (CHECKLIST_CIFRA PR1, falha catastrófica #1): a MK do usuário é embrulhada
-// pela senha (KEK derivada dela). Se a senha muda e o envelope NÃO é re-embrulhado no mesmo
-// request, o envelope velho fica órfão — só a senha ANTIGA abre a MK — e todo o conteúdo cifrado
-// vira ilegível pra sempre (é zero-knowledge; o worker não tem como recuperar nada). A guarda
-// abaixo recusa a troca pra quem TEM chave (`user_keys`) e não trouxe `mk_wrapped_pw` novo; quem
-// nunca ativou cifra (a esmagadora maioria hoje) passa direto, sem mudança de comportamento.
+// Encryption at rest (catastrophic failure #1): the user's MK is wrapped with the password (KEK derived from it).
+// If the password changes and the envelope is NOT re-wrapped in the same request, the old envelope is orphaned
+// (only the OLD password opens the MK) and all encrypted content becomes unreadable forever (it is zero-knowledge;
+// the worker has no way to recover anything). The guard below refuses the change for anyone who HAS a key
+// (`user_keys`) and did not bring a new `mk_wrapped_pw`; whoever never enabled encryption (the vast majority today)
+// passes straight through, with no change in behavior.
 authRoutes.post("/password", zValidator("json", changePasswordSchema), async (c) => {
   const userId = await resolveUserId(c);
   if (!userId) return c.json({ error: "unauthorized" }, 401);
@@ -1051,7 +1054,7 @@ authRoutes.post("/password", zValidator("json", changePasswordSchema), async (c)
   }
 
   const secret = await hashPassword(new_password);
-  const keep = await currentSessionId(c); // hash da sessão atual — sobrevive à troca
+  const keep = await currentSessionId(c); // hash of the current session: survives the change
   const batch = [
     c.env.DB.prepare("UPDATE auth_identities SET secret = ?1 WHERE user_id = ?2 AND provider = 'password'").bind(
       secret,
@@ -1059,9 +1062,9 @@ authRoutes.post("/password", zValidator("json", changePasswordSchema), async (c)
     ),
     c.env.DB.prepare("DELETE FROM sessions WHERE user_id = ?1 AND id != ?2").bind(userId, keep ?? ""),
   ];
-  // Atomicidade (mesmo batch): senha nova e envelope novo sobem juntos ou nenhum dos dois sobe.
-  // mk_wrapped_rc é OPCIONAL aqui de propósito — trocar senha não muda a KEK do recovery code
-  // (ela deriva do código, não da senha), então o cliente normalmente só manda mk_wrapped_pw.
+  // Atomicity (same batch): new password and new envelope go up together or neither does. mk_wrapped_rc is OPTIONAL
+  // here on purpose: changing the password does not change the recovery code KEK (it derives from the code, not
+  // from the password), so the client normally sends only mk_wrapped_pw.
   if (mk_wrapped_pw) {
     if (mk_wrapped_rc) {
       batch.push(
@@ -1081,17 +1084,17 @@ authRoutes.post("/password", zValidator("json", changePasswordSchema), async (c)
   return c.json({ ok: true });
 });
 
-// DELETE /me — apaga a conta (LGPD). Deleção CASCADE escopada por user_id em TODA tabela do
-// usuário (CONTRACTS §9: nenhum query sem user_id — o apagar também). Batch atômico; depois
-// encerra a sessão. Autoria de itens em fontes de OUTROS donos vira NULL (não derruba o item deles).
+// DELETE /me: deletes the account (LGPD). CASCADE deletion scoped by user_id in EVERY user table (CONTRACTS §9: no
+// query without user_id, deleting included). Atomic batch; then ends the session. Authorship of items in OTHER
+// owners' sources becomes NULL (does not remove their item).
 authRoutes.delete("/me", zValidator("json", deleteAccountSchema), async (c) => {
   const userId = await resolveUserId(c);
   if (!userId) return c.json({ error: "unauthorized" }, 401);
   const expected = c.req.header("X-Eutimea-Account");
-  // Confere a conta exibida no cliente antes de reautenticar/apagar qualquer dado.
+  // Checks the account shown in the client before reauthenticating or deleting any data.
   if (expected !== undefined && expected !== userId) return c.json({ error: "account_mismatch" }, 409);
-  // re-auth: apagar é IRREVERSÍVEL → exige a senha atual quando a conta tem senha (mesmo padrão do
-  // trocar-senha; um cookie roubado/replay não basta pra destruir tudo).
+  // re-auth: deleting is IRREVERSIBLE → requires the current password when the account has one (same standard as
+  // password change; a stolen or replayed cookie is not enough to destroy everything).
   const { current_password } = c.req.valid("json");
   const pwIdent = await c.env.DB.prepare(
     "SELECT secret FROM auth_identities WHERE user_id = ?1 AND provider = 'password'",
@@ -1115,22 +1118,22 @@ authRoutes.delete("/me", zValidator("json", deleteAccountSchema), async (c) => {
     await removeAssistantFiles(c.env, userId);
     await revokeAppleTokens(c.env, userId);
     await db.batch([
-      // Sign in with Apple: o refresh token cifrado, já revogado acima.
+      // Sign in with Apple: the encrypted refresh token, already revoked above.
       db.prepare("DELETE FROM apple_tokens WHERE user_id = ?1").bind(userId),
-      // Conexão Google: remove estados, vínculos e refresh token cifrado. Não apaga nada no Google.
+      // Google connection: removes states, links and the encrypted refresh token. Deletes nothing in Google.
       db.prepare("DELETE FROM google_calendar_event_links WHERE user_id = ?1").bind(userId),
       db.prepare("DELETE FROM google_calendar_native_receipts WHERE user_id = ?1").bind(userId),
       db.prepare("DELETE FROM google_calendar_oauth_states WHERE user_id = ?1").bind(userId),
       db.prepare("DELETE FROM google_calendar_connections WHERE user_id = ?1").bind(userId),
-      // 1) espelho / marcações / flags
+      // 1) mirror / completions / flags
       db.prepare("DELETE FROM completion_log WHERE user_id = ?1").bind(userId),
       db.prepare("DELETE FROM item_flags WHERE user_id = ?1").bind(userId),
       // 2) agenda
       db.prepare("DELETE FROM agenda_exceptions WHERE user_id = ?1").bind(userId),
       db.prepare("DELETE FROM agenda_events WHERE user_id = ?1").bind(userId),
-      // 2b) caderno COMPARTILHADO — membros/convites das MINHAS notas (antes de apagá-las, senão a
-      // subquery não acha) + minhas participações/convites em notas de OUTROS. Não confia no cascade
-      // do D1 (mesmo padrão N23 do theme_claims), senão o id do usuário apagado sobrevive nas notas alheias.
+      // 2b) SHARED notebook: members/invitations of MY notes (before deleting them, otherwise the subquery does not
+      // find them) + my memberships/invitations in OTHERS' notes. Does not trust the D1 cascade (same N23 pattern
+      // as theme_claims), otherwise the deleted user's id survives in others' notes.
       db
         .prepare("DELETE FROM note_page_members WHERE note_page_id IN (SELECT id FROM note_pages WHERE user_id = ?1)")
         .bind(userId),
@@ -1139,7 +1142,7 @@ authRoutes.delete("/me", zValidator("json", deleteAccountSchema), async (c) => {
         .bind(userId),
       db.prepare("DELETE FROM note_page_members WHERE user_id = ?1").bind(userId),
       db.prepare("DELETE FROM note_invites WHERE created_by = ?1").bind(userId),
-      // 3) caderno / diversos escopados por user_id
+      // 3) notebook / misc scoped by user_id
       db
         .prepare("DELETE FROM note_image_chunks WHERE image_id IN (SELECT id FROM note_images WHERE user_id = ?1)")
         .bind(userId),
@@ -1172,9 +1175,9 @@ authRoutes.delete("/me", zValidator("json", deleteAccountSchema), async (c) => {
       db.prepare("DELETE FROM friend_invites WHERE user_id = ?1").bind(userId),
       db.prepare("DELETE FROM friend_nudges WHERE from_user = ?1 OR to_user = ?1").bind(userId),
       db.prepare("DELETE FROM premium_rewards WHERE user_id = ?1").bind(userId),
-      db.prepare("DELETE FROM theme_claims WHERE user_id = ?1").bind(userId), // N23 (a casa não confia no cascade do D1)
+      db.prepare("DELETE FROM theme_claims WHERE user_id = ?1").bind(userId), // N23 (the house does not trust D1's cascade)
       db.prepare("DELETE FROM entitlements WHERE user_id = ?1").bind(userId),
-      // Financeiro: filho antes do pai, porque a casa não confia no cascade do D1 (padrão N23).
+      // Finance: child before parent, because the house does not trust D1's cascade (N23 pattern).
       db.prepare("DELETE FROM finance_transactions WHERE user_id = ?1").bind(userId), // 0051
       db.prepare("DELETE FROM finance_accounts WHERE user_id = ?1").bind(userId), // 0051
       db.prepare("DELETE FROM finance_subscriptions WHERE user_id = ?1").bind(userId), // 0050
@@ -1185,11 +1188,11 @@ authRoutes.delete("/me", zValidator("json", deleteAccountSchema), async (c) => {
       db.prepare("DELETE FROM onboarding_action_events WHERE user_id = ?1").bind(userId),
       db.prepare("DELETE FROM onboarding_journey_events WHERE user_id = ?1").bind(userId),
       db.prepare("DELETE FROM auth_tokens WHERE user_id = ?1").bind(userId),
-      // 3b) cifra em repouso (0019): sem os envelopes o ciphertext não volta pra ninguém — mas a
-      // casa não confia no cascade do D1 (mesmo padrão N23), então apaga à mão.
+      // 3b) encryption at rest (0019): without the envelopes the ciphertext returns to nobody, but the house does
+      // not trust D1's cascade (same N23 pattern), so delete by hand.
       db.prepare("DELETE FROM content_keys WHERE user_id = ?1").bind(userId),
       db.prepare("DELETE FROM user_keys WHERE user_id = ?1").bind(userId),
-      // 4) compartilhamento — convites que criei e minhas participações; e o que pende nas MINHAS fontes
+      // 4) sharing: invitations I created and my memberships; and whatever hangs on MY sources
       db
         .prepare(
           `DELETE FROM copy_invite_acceptances
@@ -1230,21 +1233,21 @@ authRoutes.delete("/me", zValidator("json", deleteAccountSchema), async (c) => {
       db
         .prepare("DELETE FROM source_categories WHERE source_id IN (SELECT id FROM sources WHERE user_id = ?1)")
         .bind(userId),
-      // autoria em fontes de OUTROS donos: solta a referência sem apagar o item alheio
+      // authorship in OTHER owners' sources: releases the reference without deleting someone else's item
       db.prepare("UPDATE source_items SET created_by = NULL WHERE created_by = ?1").bind(userId),
-      // 5) estrutura própria
+      // 5) own structure
       db.prepare("DELETE FROM source_items WHERE user_id = ?1").bind(userId),
       db.prepare("DELETE FROM sources WHERE user_id = ?1").bind(userId),
       db.prepare("DELETE FROM categories WHERE user_id = ?1").bind(userId),
-      // 0081: os gatilhos acima podem registrar tombstones durante a exclusão.
-      // Limpar depois das fontes evita reter qualquer identificador da conta.
+      // 0081: the triggers above may record tombstones during deletion. Cleaning up after the sources avoids
+      // retaining any account identifier.
       db.prepare("DELETE FROM statistics_completion_state WHERE user_id = ?1").bind(userId),
       db.prepare("DELETE FROM statistics_rhythm_item_names WHERE user_id = ?1").bind(userId),
       db.prepare("DELETE FROM statistics_rhythm_item_events WHERE user_id = ?1").bind(userId),
       db.prepare("DELETE FROM statistics_rhythm_source_events WHERE user_id = ?1").bind(userId),
       db.prepare("DELETE FROM statistics_coverage WHERE user_id = ?1").bind(userId),
-      // Lote Fundador (0127): pedidos de Pix pela conta e pelos e-mails dela, envios e descadastros.
-      // Antes de auth_identities, senão a subquery dos e-mails não acha nada.
+      // Founder Batch (0127): Pix orders by the account and by its emails, sends and unsubscribes. Before
+      // auth_identities, otherwise the email subquery finds nothing.
       db
         .prepare(
           `DELETE FROM founder_pix_requests WHERE user_id = ?1 OR account_email IN (
@@ -1260,19 +1263,19 @@ authRoutes.delete("/me", zValidator("json", deleteAccountSchema), async (c) => {
         )
         .bind(userId),
       db.prepare("DELETE FROM founder_email_sends WHERE user_id = ?1").bind(userId),
-      // 6) identidade / sessões / a conta
+      // 6) identity / sessions / the account
       db.prepare("DELETE FROM auth_identities WHERE user_id = ?1").bind(userId),
       db.prepare("DELETE FROM sessions WHERE user_id = ?1").bind(userId),
       db.prepare("DELETE FROM users WHERE id = ?1").bind(userId),
-      // A cascade de uma conta membro remove seus tracks só aqui e dispara tombstones depois de
-      // apagar a fonte própria. Limpar por último impede qualquer retenção do identificador.
+      // The cascade of a member account removes its tracks only here and fires tombstones after deleting its own
+      // source. Cleaning last prevents any retention of the identifier.
       db.prepare("DELETE FROM reading_track_sync_versions WHERE owner_id = ?1").bind(userId),
       db.prepare("DELETE FROM reading_sync_receipts WHERE user_id = ?1").bind(userId),
-      // O log de versões de cada ferramenta guarda owner_id sem FK para users, e os gatilhos acima
-      // acabaram de gravar os tombstones das fontes apagadas. Quem ainda participava de uma fonte
-      // descarta a réplica pela lista de fontes acessíveis, sem precisar desses tombstones.
+      // Each tool's version log stores owner_id without an FK to users, and the triggers above have just written
+      // the tombstones of the deleted sources. Whoever was still a member of a source discards the replica through
+      // the accessible source list, without needing those tombstones.
       ...SYNC_VERSION_TABLES.map((table) => db.prepare(`DELETE FROM ${table} WHERE owner_id = ?1`).bind(userId)),
-      // O orçamento do Assistente identifica a conta dentro do nome do recurso, sem FK.
+      // The Assistant budget identifies the account inside the resource name, without an FK.
       db.prepare("DELETE FROM assistant_budget_reservations WHERE resource = ?1").bind(`user_neurons:${userId}`),
       db.prepare("DELETE FROM assistant_budget WHERE resource = ?1").bind(`user_neurons:${userId}`),
     ]);
@@ -1284,9 +1287,11 @@ authRoutes.delete("/me", zValidator("json", deleteAccountSchema), async (c) => {
   }
 });
 
-// GET /export — baixa TUDO que é do usuário (LGPD), reusando as queries por user_id (§9).
-/** GET /retired-data — a conta tem algo guardado nas ferramentas que saíram da interface na reforma
- *  de 2026-11? Só um sim ou não, para o aviso único do Hoje (ReformNotice). Não devolve conteúdo. */
+// GET /export: downloads EVERYTHING that belongs to the user (LGPD), reusing the user_id queries (§9).
+/**
+ * GET /retired-data: does the account have anything stored in the tools that left the interface in the 2026-11
+ * redesign? Only a yes or no, for the one-time notice in Today (ReformNotice). Does not return content.
+ */
 authRoutes.get("/retired-data", async (c) => {
   const userId = await resolveUserId(c);
   if (!userId) return c.json({ error: "unauthorized" }, 401);
@@ -1310,7 +1315,7 @@ authRoutes.get("/export", async (c) => {
   const q = (sql: string) => db.prepare(sql).bind(userId).all();
 
   const user = await fetchUser(db, userId);
-  const themeClaims = await listThemeClaims(db, userId); // leitura pura no export (sem semear)
+  const themeClaims = await listThemeClaims(db, userId); // pure read in the export (no seeding)
   const [
     categories,
     sources,
@@ -1346,13 +1351,12 @@ authRoutes.get("/export", async (c) => {
     q("SELECT * FROM item_flags WHERE user_id = ?1"),
     q("SELECT * FROM suggestions WHERE user_id = ?1"),
     q("SELECT * FROM scenarios WHERE user_id = ?1"),
-    // O botão saiu de Ajustes em 2026-09-03; a ROTA ficou, e com ela o contrato de que o export
-    // traz tudo o que é da pessoa. Tabela nova que fica de fora não some do export: some do
-    // direito da pessoa de levar os próprios dados embora.
+    // The button left Settings on 2026-09-03; the ROUTE stayed, and with it the contract that the export brings
+    // everything that belongs to the person. A new table left out does not vanish from the export: it vanishes from
+    // the person's right to take their own data away.
     q("SELECT * FROM finance_subscriptions WHERE user_id = ?1"),
-    // 0051: os livros, as contas/cartões e as movimentações. Pelo mesmo motivo do de cima —
-    // tabela nova fora do export não some do export, some do direito da pessoa de levar os
-    // próprios dados embora.
+    // 0051: the books, accounts/cards and transactions. For the same reason as above: a new table left out of the
+    // export does not vanish from the export, it vanishes from the person's right to take their own data away.
     q("SELECT * FROM finance_books WHERE user_id = ?1"),
     q("SELECT * FROM finance_accounts WHERE user_id = ?1"),
     q("SELECT * FROM finance_transactions WHERE user_id = ?1"),
@@ -1369,11 +1373,10 @@ authRoutes.get("/export", async (c) => {
     q("SELECT * FROM reading_daily_entries WHERE user_id = ?1 ORDER BY track_id,local_date"),
   ]);
 
-  // Classe C (docs/ENCRYPTION.md): decifra título/corpo ANTES de o JSON sair do banco — sem
-  // isto, a promessa "seus dados saem em JSON legível" (landing + /privacy) quebraria em
-  // silêncio no instante em que a cifra ligasse (CONTENT_KEK). worker/lib/exportCrypto.ts é o
-  // único lugar que sabe quais tabelas/colunas são Classe C; cobrir uma tabela nova nas próximas
-  // fatias é uma entrada lá, não mais if/else aqui.
+  // Class C (docs/ENCRYPTION.md): decrypts title/body BEFORE the JSON leaves the database. Without this, the
+  // promise "your data comes out as readable JSON" (landing + /privacy) would silently break the moment encryption
+  // turned on (CONTENT_KEK). worker/lib/exportCrypto.ts is the only place that knows which tables/columns are Class
+  // C; covering a new table in the next slices is an entry there, not more if/else here.
   const notes = await decryptRowsForExport(
     db,
     c.env,
@@ -1395,9 +1398,9 @@ authRoutes.get("/export", async (c) => {
     "agenda_exceptions",
     exceptionsRaw.results as Record<string, unknown>[],
   );
-  // 0023: sources.title, source_items (title+payload) e categories.name entraram na Classe C
-  // nesta fatia — sem isto o export vazaria ciphertext bruto (title="" + title_enc="eutc1...")
-  // no dia em que a cifra ligasse, quebrando em silêncio a mesma promessa que notes/events já cumprem.
+  // 0023: sources.title, source_items (title+payload) and categories.name entered Class C in this slice. Without
+  // this the export would leak raw ciphertext (title="" + title_enc="eutc1...") the day encryption turned on,
+  // silently breaking the same promise notes/events already keep.
   const decCategories = await decryptRowsForExport(
     db,
     c.env,
@@ -1455,21 +1458,19 @@ authRoutes.get("/export", async (c) => {
     txRaw.results as Record<string, unknown>[],
   );
 
-  // 0025 (migrations/0025_tasks_section_id.sql): sections[] de Tarefas trocou NOME por ID — o
-  // rótulo (Classe C) sai pra `sections_label_enc`, fora de `config_json`. decryptRowsForExport
-  // (acima) só sabe decifrar pares coluna-clara/coluna-cifrada e blobs de payload_json — não este
-  // formato (mapa id→label decorando um array dentro de config_json). Sem este passo o export
-  // mostraria só o id opaco em `config_json.sections`, quebrando a MESMA promessa de "dado legível"
-  // que title/name já cumprem — decoram igual à API (GET /sources: decorateSectionsForClient).
-  // SEM filtro por tipo, de propósito. A lista `tasks`/`planner` esquecia `timetable` e a grade
-  // dentro de `cycle` — as duas têm `planner_conv = 1` (sources.ts, mesma condição que decide gravar
-  // o sidecar) — e o export saía com a grade SEM `label`/`detail` e com `planner_text_enc` cru na
-  // coluna, porque decryptRowsForExport só sabe pares coluna-clara/coluna-cifrada. Num export de
-  // LGPD, dado ilegível é dado não entregue.
-  // Os dois decoradores já retornam cedo quando a linha não foi convertida (`sections_conv !== 1`,
-  // `planner_conv !== 1`), então rodar em toda fonte não custa consulta nenhuma — e é literalmente
-  // o que GET /sources faz. Tipo novo com sidecar passa a funcionar sozinho; lista depende de
-  // alguém lembrar, e já não lembrou.
+  // 0025 (migrations/0025_tasks_section_id.sql): Tasks sections[] replaced NAME with ID: the label (Class C) goes
+  // to `sections_label_enc`, outside `config_json`. decryptRowsForExport (above) only knows how to decrypt
+  // plaintext-column/encrypted-column pairs and payload_json blobs, not this format (id→label map decorating an
+  // array inside config_json). Without this step the export would show only the opaque id in
+  // `config_json.sections`, breaking the SAME "readable data" promise title/name keep. They decorate the same way
+  // as the API (GET /sources: decorateSectionsForClient). NO type filter, on purpose. The `tasks`/`planner` list
+  // forgot `timetable` and the grid inside `cycle` (both have `planner_conv = 1`, sources.ts, the same condition
+  // that decides to write the sidecar), and the export came out with the grid WITHOUT `label`/`detail` and with raw
+  // `planner_text_enc` in the column, because decryptRowsForExport only knows plaintext-column/encrypted-column
+  // pairs. In an LGPD export, unreadable data is data not delivered. Both decorators already return early when the
+  // row has not been converted (`sections_conv !== 1`, `planner_conv !== 1`), so running them on every source costs
+  // no query at all, and it is literally what GET /sources does. A new type with a sidecar works on its own; a list
+  // depends on someone remembering, and it already forgot once.
   const decSources = await Promise.all(
     decSourcesRaw.map(async (row) => {
       let config: Record<string, unknown>;
@@ -1485,10 +1486,10 @@ authRoutes.get("/export", async (c) => {
         row as unknown as SectionLabelsRow & PlannerTextRow,
         config,
       );
-      // Mesmo pacto de decryptRowsForExport (`copy[f.enc] = null`): remontou o texto no config, a
-      // coluna cifrada zera. A regra está escrita em tests/exportCrypto.test.ts — "o Worker some
-      // com o title_enc; a pessoa não vê rastro de cifra" — e os dois sidecars escapavam dela,
-      // viajando como base64 opaco ao lado do dado que eles já tinham virado.
+      // Same pact as decryptRowsForExport (`copy[f.enc] = null`): once the text is rebuilt into the config, the
+      // encrypted column is zeroed. The rule is written in tests/exportCrypto.test.ts ("the Worker drops title_enc;
+      // the person sees no trace of encryption"), and both sidecars escaped it, traveling as opaque base64 next to
+      // the data they had already become.
       return {
         ...row,
         config_json: JSON.stringify(decorated),
@@ -1558,13 +1559,14 @@ authRoutes.get("/export", async (c) => {
       finance_book_budgets: (
         await q("SELECT book_id,budgets_json,updated_at FROM finance_book_budgets WHERE user_id=?1")
       ).results,
-      // Imagens do Caderno: metadados e o endereço de download (a mesma rota da página, com a sessão);
-      // os bytes não entram no JSON para a exportação não estourar a memória do Worker.
+      // Notebook images: metadata and download address (the same route as the page, with the session); the bytes do
+      // not go into the JSON so the export does not blow the Worker's memory.
       note_images: (
         (await q("SELECT id,page_id,mime,bytes,created_at FROM note_images WHERE user_id=?1 ORDER BY created_at"))
           .results as { id: string }[]
       ).map((row) => ({ ...row, download: `/api/writing/images/${row.id}` })),
-      // Amizades: só o id e a data; o outro lado é de outra conta e não entra na exportação.
+      // Friendships: only the id and date; the other side belongs to another account and does not go into the
+      // export.
       premium_rewards: (await q("SELECT * FROM premium_rewards WHERE user_id=?1 ORDER BY granted_on")).results,
       share_requests: (
         await q(
@@ -1625,9 +1627,9 @@ authRoutes.get("/export", async (c) => {
   );
 });
 
-// --- CONFIRMAÇÃO DE E-MAIL -----------------------------------------------------------
+// --- EMAIL CONFIRMATION ---
 
-// POST /verify/request — logado: (re)envia o link de confirmação. Sem binding EMAIL, loga no console.
+// POST /verify/request: logged in: (re)sends the confirmation link. Without the EMAIL binding, logs to the console.
 authRoutes.post("/verify/request", async (c) => {
   const userId = await resolveUserId(c);
   if (!userId) return c.json({ error: "unauthorized" }, 401);
@@ -1638,8 +1640,8 @@ authRoutes.post("/verify/request", async (c) => {
   return c.json({ ok: true });
 });
 
-// POST /verify/confirm {token} — público (o link do e-mail pode ser aberto deslogado). Marca o
-// e-mail como confirmado. Consumo atômico do token (anti-TOCTOU), como no reset.
+// POST /verify/confirm {token}: public (the email link may be opened logged out). Marks the email as confirmed.
+// Atomic token consumption (anti-TOCTOU), as in reset.
 authRoutes.post("/verify/confirm", zValidator("json", verifyConfirmSchema), async (c) => {
   const { token } = c.req.valid("json");
   const row = await c.env.DB.prepare(
@@ -1659,15 +1661,15 @@ authRoutes.post("/verify/confirm", zValidator("json", verifyConfirmSchema), asyn
   return c.json({ ok: true });
 });
 
-// O código nasce no cadastro por senha. A mesma rota de confirmação por link fica acima para
-// não invalidar e-mails antigos, mas não mistura os dois formatos para manter os contratos claros.
+// The code is born at password sign-up. The link confirmation route stays above so old emails are not invalidated,
+// but the two formats are not mixed, to keep the contracts clear.
 authRoutes.post("/verify/signup/confirm", zValidator("json", signupVerifyConfirmSchema), async (c) => {
   const { email, code } = c.req.valid("json");
   const normEmail = email.trim().toLowerCase();
   const now = Date.now();
-  // Por e-mail, não por IP: trocar de IP não reabre os palpites. A tentativa é contada ANTES de
-  // comparar o código, para que palpites em paralelo não passem todos pela checagem. Ao esgotar,
-  // o código pendente é invalidado e a pessoa pede outro (o reenvio exige a senha).
+  // Per email, not per IP: switching IPs does not reopen the guesses. The attempt is counted BEFORE comparing the
+  // code, so parallel guesses do not all pass the check. Once exhausted, the pending code is invalidated and the
+  // person requests another (resending requires the password).
   const codeRiskKey = await hashToken(`signup-code\n${normEmail}`);
   const attempt = await recordLoginFailure(c.env.DB, codeRiskKey, now);
   const ident = await c.env.DB.prepare(
@@ -1710,12 +1712,12 @@ authRoutes.post("/verify/signup/confirm", zValidator("json", signupVerifyConfirm
   return c.json({ user: publicUser(user!, claims) });
 });
 
-// --- DESBLOQUEIO POR CÓDIGO -----------------------------------------------------------
-// Depois de ACCOUNT_LOCK_THRESHOLD senhas erradas, a entrada por senha pausa e o e-mail da conta
-// recebe um código. Ele libera a conta e abre a sessão: quem tem o código provou a posse do
-// endereço, a mesma garantia do reset de senha.
+// --- UNLOCK BY CODE ---
+// After ACCOUNT_LOCK_THRESHOLD wrong passwords, password sign-in pauses and the account email receives a code. It
+// frees the account and opens a session: whoever has the code has proven ownership of the address, the same
+// guarantee as password reset.
 
-// POST /unlock/resend {email} — sempre 200. Só envia se a conta existe e está pausada.
+// POST /unlock/resend {email}: always 200. Only sends if the account exists and is paused.
 authRoutes.post("/unlock/resend", zValidator("json", unlockRequestSchema), async (c) => {
   const normEmail = c.req.valid("json").email.trim().toLowerCase();
   const ident = await c.env.DB.prepare(
@@ -1731,7 +1733,7 @@ authRoutes.post("/unlock/resend", zValidator("json", unlockRequestSchema), async
   return c.json({ ok: true });
 });
 
-// POST /unlock/confirm {email, code} — mesmo contador de palpites do /verify/signup/confirm.
+// POST /unlock/confirm {email, code}: same guess counter as /verify/signup/confirm.
 authRoutes.post("/unlock/confirm", zValidator("json", signupVerifyConfirmSchema), async (c) => {
   const { email, code } = c.req.valid("json");
   const normEmail = email.trim().toLowerCase();
@@ -1770,7 +1772,7 @@ authRoutes.post("/unlock/confirm", zValidator("json", signupVerifyConfirmSchema)
   if (consumed.meta.changes !== 1) return c.json({ error: "invalid_code" }, 422);
   const ip = c.req.header("CF-Connecting-IP");
   await c.env.DB.batch([
-    // O código chegou no e-mail: vale também como confirmação de quem ainda não tinha confirmado.
+    // The code arrived by email: it also counts as confirmation for anyone who had not confirmed yet.
     c.env.DB.prepare(
       "UPDATE users SET email_verified_at = COALESCE(email_verified_at, datetime('now')) WHERE id = ?1",
     ).bind(ident.user_id),

@@ -73,7 +73,7 @@ it("binds the native return to a single-use state, account and device proof with
   expect(location.searchParams.get("google_receipt")).toMatch(/^[a-f0-9]{64}$/);
   expect(location.href).not.toContain("synthetic-code");
   const receipt = location.searchParams.get("google_receipt")!;
-  // Quem abriu o consentimento pode não ser quem criou o state: nada se vincula antes da prova do aparelho.
+  // Whoever opened the consent may not be whoever created the state: nothing is linked before the device's proof.
   expect(
     await h.db.prepare("SELECT 1 FROM google_calendar_connections WHERE user_id=?1").bind(owner.id).first(),
   ).toBeNull();

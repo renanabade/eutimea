@@ -1,10 +1,10 @@
-// src/app/onboarding-flag.ts — "já passou pelo onboarding", em módulo LEVE.
-// Fica SEPARADO do OnboardingGate (que puxa o router + todas as páginas de feature): assim a
-// InvitePage pública marca o flag sem arrastar o app inteiro pro bundle inicial.
+// src/app/onboarding-flag.ts: "has already been through onboarding", in a LIGHT module. Kept SEPARATE from
+// OnboardingGate (which pulls in the router + all feature pages): this way the public InvitePage sets the flag
+// without dragging the whole app into the initial bundle.
 //
-// A verdade mora na CONTA (users.onboarded_at, via POST /auth/progress). O
-// localStorage é só um atalho desta sessão/aparelho: antes ele era a única fonte, e um navegador
-// novo repetia a introdução para quem já tinha passado por elas.
+// The truth lives in the ACCOUNT (users.onboarded_at, via POST /auth/progress). localStorage is only a shortcut for
+// this session/device: it used to be the only source, and a new browser repeated the introduction for people who
+// had already been through it.
 
 import type { User } from "@shared/types";
 import type { AccountProgress } from "@shared/schemas";
@@ -24,11 +24,11 @@ function setLocalFlag(key: string): void {
   try {
     localStorage.setItem(key, "1");
   } catch {
-    /* localStorage indisponível: vale só nesta sessão */
+    /* localStorage unavailable: valid for this session only */
   }
 }
 
-/** Grava o marco na conta. Sem rede, tenta de novo quando a conexão voltar. */
+/** Saves the milestone to the account. With no network, retries when the connection returns. */
 function recordProgress(body: AccountProgress): void {
   const send = () => {
     void api.post<{ user: User }>("/auth/progress", body).catch(() => {});
@@ -37,12 +37,15 @@ function recordProgress(body: AccountProgress): void {
   else window.addEventListener("online", send, { once: true });
 }
 
-/** A conta já concluiu (ou pulou) o onboarding? A conta decide; o aparelho só lembra o que já viu. */
+/**
+ * Has the account already finished (or skipped) onboarding? The account decides; the device only remembers what it
+ * has already seen.
+ */
 export function isOnboarded(user: Pick<User, "id" | "onboarded_at">): boolean {
   return user.onboarded_at != null || completedInSession.has(user.id) || localFlag(flagKey(user.id));
 }
 
-/** Marca o onboarding como concluído NA CONTA (ex.: quem entra por convite nunca passa por ele). */
+/** Marks onboarding as complete ON THE ACCOUNT (e.g. someone who joins by invite never goes through it). */
 export function markOnboarded(userId: string): void {
   completedInSession.add(userId);
   setLocalFlag(flagKey(userId));

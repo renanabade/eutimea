@@ -4,8 +4,8 @@ import WidgetKit
 
 /**
  * The workout in progress on the Lock Screen and the Dynamic Island: the exercise in Literata,
- * the next set with its marks, the rest counting down and "Série feita", like the Série em
- * andamento widget. The island is always dark, so it takes the dark tone of the source color.
+ * the next set with its marks, the rest counting down and "Série feita", like the set-in-progress
+ * widget. The island is always dark, so it takes the dark tone of the source color.
  */
 struct WorkoutLiveActivity: Widget {
     var body: some WidgetConfiguration {

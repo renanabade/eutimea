@@ -274,8 +274,10 @@ export type WidgetSnapshot = {
   };
   /** `items` is exactly the Today task list; `upcoming` holds dated tasks of the next two weeks. */
   tasks: { date: string; color: string | null; cat: number; items: WidgetItem[]; upcoming: WidgetItem[] };
-  /** Practices with "Lembrar às" from the OTHER visible rhythms (the first one is in `rhythm`), each
-   *  with its `date`, for the next WIDGET_RHYTHM_DAYS days. Reminders only; no widget draws them. */
+  /**
+   * Practices with "Lembrar às" from the OTHER visible rhythms (the first one is in `rhythm`), each with its
+   * `date`, for the next WIDGET_RHYTHM_DAYS days. Reminders only; no widget draws them.
+   */
   rhythmReminders?: WidgetItem[];
   /** Dated notices with their text ready (bills, exams): the device only schedules and shows them. */
   notices?: DeviceNotice[];
@@ -373,7 +375,7 @@ export function buildWidgetSnapshot(input: {
 }): WidgetSnapshot {
   const { date, doneKeys } = input;
   const active = input.sources
-    // Ferramentas que saíram na reforma não chegam a widget nem a aviso (shared/retiredTools.ts).
+    // Tools that left in the redesign do not reach widgets or notices (shared/retiredTools.ts).
     .filter((s) => !s.hidden && !s.archived_at && !isRetiredSource(s) && matchScenario(s, input.scenarioId))
     .sort((a, b) => a.position - b.position);
   // "Hide from Today" hides a source from the Today widget, never from the rhythm's own widgets.
@@ -431,7 +433,7 @@ export function buildWidgetSnapshot(input: {
     )
     .slice(0, MAX_RHYTHM_REMINDERS);
 
-  // Provas e entregas (Estudos): na véspera às 19h, enquanto não marcadas (#73: hora fixa, um aviso).
+  // Exams and assignments (Studies): the day before at 19:00, while unchecked (#73: fixed time, one notice).
   const studyNotices: DeviceNotice[] = (input.notify ?? DEFAULT_NOTIFY_PREFS).study
     ? active
         .filter((s) => s.type === "planner")

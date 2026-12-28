@@ -3,9 +3,9 @@ import { makeHarness, type Harness } from "./helpers/worker";
 import { randomUUID } from "node:crypto";
 import { sourceKey } from "../shared/keys";
 
-describe("protocolo offline de Estudos e Grade", () => {
+describe("offline protocol for Studies and Timetable", () => {
   let h: Harness;
-  it("sincroniza config, itens e conclusão com cursor, conflito e retry idempotente", async () => {
+  it("syncs config, items and completion with cursor, conflict and idempotent retry", async () => {
     h = await makeHarness();
     const user = await h.createUser("Academic sync");
     const created = await h.request(user.token, "POST", "/api/sources", {
@@ -109,7 +109,7 @@ describe("protocolo offline de Estudos e Grade", () => {
     ).toBe(true);
   }, 30_000);
 
-  it("entrega os documentos da conta na primeira página mesmo depois de escritas de outras contas", async () => {
+  it("delivers the account's documents on the first page even after writes from other accounts", async () => {
     const other = await h.createUser("Academic other");
     for (let i = 0; i < 3; i++)
       expect(
@@ -141,7 +141,7 @@ describe("protocolo offline de Estudos e Grade", () => {
     expect(page.json.has_more).toBe(false);
   }, 30_000);
 
-  it("aplica Grade pelo mesmo pacote e mantém a escrita restrita ao dono", async () => {
+  it("applies Timetable through the same package and keeps writes restricted to the owner", async () => {
     const owner = await h.createUser("Grade sync");
     const member = await h.createUser("Grade member");
     const created = await h.request(owner.token, "POST", "/api/sources", {

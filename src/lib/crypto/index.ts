@@ -1,6 +1,6 @@
-// src/lib/crypto — cifra em repouso, fase 1 (notas). Módulo PURO: WebCrypto só, zero
-// dependência, zero DOM. Quem liga isso ao app são os PRs seguintes (sessão de chave,
-// cerimônia do recovery code, migração). Plano completo na conversa da mesa 2026-07-26.
+// src/lib/crypto: encryption at rest, phase 1 (notes). PURE module: WebCrypto only, zero dependencies, zero DOM.
+// The next PRs (key session, recovery code ceremony, migration) connect this to the app. Full plan from the
+// 2026-07-26 design discussion.
 
 export { EutCryptoError } from "./bytes";
 export { PBKDF2_ITER, type KdfParams } from "./kdf";

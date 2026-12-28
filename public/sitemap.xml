@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Só as URLs PÚBLICAS de verdade. O resto do app (/now, /calendar, /areas, /settings…)
-  serve o mesmo HTML da SPA atrás de sessão — entraria como conteúdo duplicado, então fica
-  de fora daqui e responde noindex no Worker (worker/index.ts).
+  Only the truly PUBLIC URLs. The rest of the app (/now, /calendar, /areas, /settings…) serves the same SPA
+  HTML behind a session: it would count as duplicate content, so it stays out and answers noindex in the
+  Worker (worker/index.ts).
 
-  Sem <lastmod>: uma data escrita à mão envelhece e vira ruído — o Google só aproveita esse
-  campo quando ele é consistentemente verdadeiro. <priority>/<changefreq> são ignorados.
+  No <lastmod>: a hand-written date goes stale, and Google uses the field only when it is consistently true.
+  <priority>/<changefreq> are ignored.
 -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>

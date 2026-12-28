@@ -1,27 +1,33 @@
-// worker/lib/access.ts — acesso a fonte no mundo COMPARTILHADO (fase 1, 2026-07-06).
+// worker/lib/access.ts: access to a source in the SHARED world (phase 1, 2026-07-06).
 //
-// O CONTRATO §9 ("todo query filtra user_id") evolui aqui, num lugar só: uma fonte é
-// acessível se o usuário é o DONO (sources.user_id) ou MEMBRO (source_members). TODA rota
-// que mexe em fonte/item/marca passa por esta função — nunca reimplementar o critério
-// inline (é o jeito de um esquecimento virar vazamento entre contas).
+// CONTRACT §9 ("every query filters by user_id") evolves here, in one place only: a source is accessible if the
+// user is the OWNER (sources.user_id) or a MEMBER (source_members). EVERY route that touches a
+// source/item/completion goes through this function: never reimplement the criterion inline (that is how an
+// oversight becomes a leak between accounts).
 
 export type SourceRole = "owner" | "member";
 
 export interface SourceAccess {
   role: SourceRole;
-  /** dono da fonte — itens criados por membro gravam user_id do DONO (a fonte é a casa;
-   *  limites e queries por dono continuam consistentes). */
+  /**
+   * source owner: items created by a member store the OWNER's user_id (the source is the home; limits and per-owner
+   * queries stay consistent).
+   */
   ownerId: string;
-  /** tipo da fonte (ex.: 'reading_list') — de graça nesta MESMA query, pra regras específicas
-   *  de tipo (ex.: marcar "lido" limpa o destaque, CONTRACTS §6) não precisarem de um SELECT à
-   *  parte. Ausente em noteAccess (nó do Caderno não tem "tipo de fonte"). */
+  /**
+   * source type (e.g. 'reading_list'): free in this SAME query, so that type-specific rules (e.g. checking "read"
+   * clears the highlight, CONTRACTS §6) need no separate SELECT. Absent in noteAccess (a Notebook node has no
+   * "source type").
+   */
   type?: string;
-  /** Calendário assinado por link (#75): somente leitura para eventos, exceções e importação. */
+  /** Calendar subscribed by link (#75): read-only for events, exceptions and import. */
   subscribed?: boolean;
 }
 
-/** Papel do usuário na fonte, ou null se ela não existe / não é dele / não é compartilhada
- *  com ele. Query única, sempre escopada pelos DOIS ids (CONTRACTS §9). */
+/**
+ * The user's role in the source, or null if it does not exist / is not theirs / is not shared with them. Single
+ * query, always scoped by BOTH ids (CONTRACTS §9).
+ */
 export async function sourceAccess(db: D1Database, sourceId: string, userId: string): Promise<SourceAccess | null> {
   const row = await db
     .prepare(
@@ -34,17 +40,18 @@ export async function sourceAccess(db: D1Database, sourceId: string, userId: str
     .bind(sourceId, userId)
     .first<{ owner_id: string; role: SourceRole; type: string }>();
   if (!row) return null;
-  // Só calendário pode ser assinatura por link; as outras fontes não pagam a consulta.
+  // Only a calendar can be a link subscription; the other sources do not pay for the query.
   const subscribed =
     row.type === "calendar" &&
     !!(await db.prepare("SELECT 1 FROM calendar_subscriptions WHERE source_id = ?1").bind(sourceId).first());
   return { role: row.role, ownerId: row.owner_id, type: row.type, subscribed };
 }
 
-/** Ids das fontes COMPARTILHADAS que o usuário enxerga nas DUAS pontas — as que outros
- *  dividiram com ele (é membro) E as suas próprias que têm convidados — p/ ampliar as
- *  consultas de completion ("quem marcou") sem abrir o resto do banco. Numa fonte
- *  compartilhada a marca é estado comum: ver quem marcou vale pro dono e pro membro. */
+/**
+ * Ids of SHARED sources the user sees from BOTH ends (those others shared with them, as a member, AND their own
+ * that have guests), to widen completion queries ("who checked it") without opening the rest of the database. In a
+ * shared source the completion is common state: seeing who checked it applies to the owner and the member.
+ */
 export async function sharedSourceIds(db: D1Database, userId: string): Promise<string[]> {
   const rows = await db
     .prepare(
@@ -59,19 +66,20 @@ export async function sharedSourceIds(db: D1Database, userId: string): Promise<s
   return rows.results.map((r) => r.source_id);
 }
 
-// ── Caderno (note_pages) — MESMO contrato §9, mas a unidade é o NÓ da árvore ───────────
-// Compartilhar uma PASTA compartilha a subárvore: o acesso de um nó SOBE pelos ancestrais.
-// Toda rota de note_pages que não seja "criar na minha raiz" passa por noteAccess — nunca
-// checar `user_id = ?` inline numa página que pode ser de galho compartilhado (vazaria diário).
+// --- Notebook (note_pages): SAME §9 contract, but the unit is the tree NODE ---
+// Sharing a FOLDER shares the subtree: a node's access goes UP through its ancestors. Every note_pages route other
+// than "create at my root" goes through noteAccess: never check `user_id = ?` inline on a page that may belong to a
+// shared branch (it would leak the diary).
 
-/** Papel do usuário NESTE nó do Caderno, ou null se ele não existe / não é dele / nem de um
- *  galho compartilhado com ele. É DONO se a página é sua; é MEMBRO se ele consta em
- *  note_page_members do próprio nó OU de qualquer ANCESTRAL (a pasta compartilhada carrega
- *  os descendentes). A CTE sobe a corrente de parent_id (UNION dedup → termina mesmo com
- *  ciclo pré-guarda); a árvore é mono-dono (isValidParent trava parent de outro no POST e no
- *  PATCH-move). O passo recursivo AINDA filtra pelo dono da página (defense-in-depth, como
- *  wouldCycle): se um parent_id apontar pra conta ALHEIA (bug futuro / linha envenenada), a
- *  subida PARA na fronteira e uma membership na árvore do outro NÃO vaza a página deste dono. */
+/**
+ * The user's role on THIS Notebook node, or null if it does not exist / is not theirs / nor from a branch shared
+ * with them. They are OWNER if the page is theirs; MEMBER if they appear in note_page_members of the node itself OR
+ * of any ANCESTOR (the shared folder carries its descendants). The CTE walks up the parent_id chain (UNION dedup →
+ * terminates even with a pre-guard cycle); the tree has a single owner (isValidParent blocks another owner's parent
+ * on POST and on PATCH-move). The recursive step STILL filters by the page's owner (defense in depth, like
+ * wouldCycle): if a parent_id points to ANOTHER account (future bug / poisoned row), the walk STOPS at the boundary
+ * and a membership in the other account's tree does NOT leak this owner's page.
+ */
 export async function noteAccess(db: D1Database, pageId: string, userId: string): Promise<SourceAccess | null> {
   const row = await db
     .prepare(noteAccessQuery("np.user_id AS owner_id, CASE WHEN np.user_id=?2 THEN 'owner' ELSE 'member' END AS role"))

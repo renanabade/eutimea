@@ -1,5 +1,5 @@
-/* planner.css — Estudos (planner), redesenho "Matérias + linha do tempo" (Direção A).
-   Gramática do eutimea: fundo calmo, fita na cor da matéria (var(--d)), labels versalete, voz itálica. */
+/* planner.css: Studies (planner), "Subjects + timeline" redesign (Direction A). eutimea grammar: calm
+   background, ribbon in the subject color (var(--d)), small-caps labels, italic voice. */
 
 .pl {
   display: flex;
@@ -11,7 +11,7 @@
   margin-top: calc(-1 * var(--space-5, 1.25rem));
 }
 
-/* seções */
+/* sections */
 .pl-sec {
   display: flex;
   flex-direction: column;
@@ -41,7 +41,7 @@
   color: var(--text-muted);
 }
 
-/* ── 2c: "enquadrar como" (config rara) mora num "···" quieto no topo ── */
+/* -- 2c: "frame as" (rare setting) lives in a quiet "···" at the top -- */
 .pl-top {
   display: flex;
   justify-content: flex-end;
@@ -78,8 +78,8 @@
   color: var(--accent-ink);
   border-color: var(--accent-lo);
 }
-/* fundo/borda/sombra vêm do retrofit Floating (app-surfaces-v2.css :where(), Fase 5) — já estava
-   listado lá mas as declarações próprias aqui sempre venciam por especificidade, retrofit morto. */
+/* background/border/shadow come from the Floating retrofit (app-surfaces-v2.css :where(), Phase 5): it was
+   already listed there but the local declarations here always won on specificity, a dead retrofit. */
 .pl-more-menu {
   position: absolute;
   right: 0;
@@ -181,7 +181,7 @@
   background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 
-/* "?" que reabre um explicador aposentado (matérias) */
+/* "?" that reopens a retired explainer (subjects) */
 .pl-help {
   flex: none;
   width: 1.25rem;
@@ -206,17 +206,17 @@
   border-color: var(--accent-lo);
 }
 
-/* ── matérias (só nome + cor) ── */
-/* `minmax(0, 1fr)` e não `1fr`: `1fr` é `minmax(auto, 1fr)`, e o piso `auto` impede a coluna de
-   encolher abaixo do min-content do que está dentro. Com o formulário de nova matéria (input +
-   botão de toque) numa das colunas, a grade ficava mais larga que a página e EMPURRAVA o documento
-   pro lado — 47px de rolagem horizontal em tablet deitado (1024×768), medido pela varredura. */
+/* -- subjects (just name + color) -- */
+/* `minmax(0, 1fr)` and not `1fr`: `1fr` is `minmax(auto, 1fr)`, and the `auto` floor keeps the column from
+   shrinking below the min-content of what is inside. With the new subject form (input + touch button) in one
+   column, the grid got wider than the page and PUSHED the document sideways: 47px of horizontal scroll on a
+   landscape tablet (1024×768). */
 .pl-materias {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
 }
-/* fundo/borda vêm do retrofit Surface (mesma razão do .pl-more-menu acima, Fase 5). */
+/* background/border come from the Surface retrofit (same reason as .pl-more-menu above, Phase 5). */
 .pl-materia {
   position: relative;
   display: flex;
@@ -257,7 +257,7 @@
   margin-top: auto;
   padding-top: 4px;
 }
-/* A confirmação ocupa uma linha própria sem cobrir o nome da matéria. */
+/* The confirmation takes its own line without covering the subject name. */
 .pl-materia-tools:has(.eut-cd-confirm) {
   align-items: center;
 }
@@ -318,7 +318,7 @@
   flex: none;
 }
 
-/* ── botão + nova atividade ── */
+/* -- + new activity button -- */
 .pl-addbtn {
   align-self: flex-start;
   font-family: var(--font-body);
@@ -337,10 +337,10 @@
   background: color-mix(in srgb, var(--accent) 88%, var(--bg));
 }
 
-/* ── cadastro esperto ── */
-/* fundo/sombra vêm do retrofit Surface; a borda tingida (accent-lo) é o estado "é aqui que você
-   escreve" (mesmo padrão de .tasks-editor) — fica. Tinha um box-shadow:none aqui que ANULAVA
-   ativamente a sombra do retrofit, não só competia com ela; removido junto. */
+/* ── smart entry ── */
+/* background/shadow come from the Surface retrofit; the tinted border (accent-lo) is the "you write here" state
+   (same pattern as .tasks-editor), so it stays. There was a box-shadow:none here that actively CANCELLED the
+   retrofit shadow, not just competed with it; removed too. */
 .pl-cad {
   display: flex;
   flex-direction: column;
@@ -554,7 +554,7 @@
   opacity: 0.45;
   cursor: default;
 }
-/* moldura (não texto pelado) — cancelar é ação, precisa parecer ação */
+/* a frame (not bare text): cancel is an action, it must look like one */
 .pl-cad-cancel {
   background: none;
   border: 1px solid var(--border);
@@ -573,8 +573,8 @@
   color: var(--text);
   border-color: var(--text-muted);
 }
-/* dentro do Sheet (painel de ~27rem) o grid largo não cabe: tudo empilha em coluna única e a
-   moldura própria do form sai — a superfície já é o sheet */
+/* inside the Sheet (a ~27rem panel) the wide grid does not fit: everything stacks in a single column and the
+   form's own frame goes away: the surface is already the sheet */
 .eut-sheet .pl-cad {
   border: 0;
   box-shadow: none;
@@ -588,7 +588,7 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-/* ── timeline (por dia) ── */
+/* -- timeline (by day) -- */
 .pl-timeline {
   display: flex;
   flex-direction: column;
@@ -658,10 +658,10 @@
   font-size: 1rem;
   color: var(--text);
 }
-/* 2c: a matéria vira NOME em itálico à direita (fim da tag-pill uppercase) */
-/* `flex: none` fazia o nome da matéria nunca ceder: em tela estreita ele empurrava a linha pra
-   fora (5px de rolagem lateral em 320px). Cede e corta com reticências — o nome inteiro continua
-   no card da matéria, aqui ele é só referência. */
+/* 2c: the subject becomes an italic NAME on the right (end of the uppercase tag pill) */
+/* `flex: none` made the subject name never give way: on narrow screens it pushed the row out (5px of sideways
+   scroll at 320px). It gives way and truncates with an ellipsis: the full name is still on the subject card,
+   here it is only a reference. */
 .pl-row-disc {
   flex: 0 1 auto;
   min-width: 0;
@@ -677,7 +677,7 @@
   font-size: var(--fs-caption);
   color: var(--text-muted);
 }
-/* FE1: a data de origem da revisão que ficou pra trás — sussurro neutro, jamais culpa. */
+/* FE1: the original date of the review left behind: a neutral whisper, never guilt. */
 .pl-row-from {
   flex: none;
   font-family: var(--font-reading);
@@ -686,7 +686,7 @@
   opacity: 0.8;
 }
 
-/* ── para retomar (revisões que ficaram pra trás) — mesma calma da timeline ── */
+/* -- to pick back up (reviews left behind): same calm as the timeline -- */
 .pl-resume-note {
   margin: -0.35rem 0 0.1rem;
   font-family: var(--font-reading);
@@ -694,7 +694,7 @@
   color: var(--text-muted);
 }
 
-/* ── calendário (mês) ── */
+/* -- calendar (month) -- */
 .pl-cal {
   border: 1px solid var(--material-border);
   border-radius: var(--radius-card);
@@ -801,7 +801,7 @@
   color: var(--text-muted);
 }
 
-/* ── provas & entregas ── */
+/* ── exams & assignments ── */
 .pl-deadlines {
   display: flex;
   flex-direction: column;
@@ -866,7 +866,7 @@
   color: var(--tone-urgente);
 }
 
-/* ── editar (gestão) ── */
+/* -- edit (management) -- */
 .pl-mlist {
   list-style: none;
   display: flex;
@@ -975,7 +975,7 @@
   }
 }
 
-/* mobile: alvos de toque no piso (desktop intacto — só onde não há ponteiro fino) */
+/* mobile: touch targets at the floor (desktop untouched: only where there is no fine pointer) */
 @media (hover: none) {
   .pl-mitem-edit,
   .pl-mitem-del,
@@ -1019,9 +1019,9 @@
     min-width: var(--touch-min);
     min-height: var(--touch-min);
   }
-  /* As ferramentas da matéria eram absolutas no canto (top/right), e o nome corria por baixo
-     delas: "Comportamento canino" passava debaixo da pílula "Aulas" em 390px. No estreito elas
-     descem pro fluxo, viram uma fileira própria no pé do card e ninguém encavala ninguém. */
+  /* The subject tools were absolute in the corner (top/right), and the name ran underneath them: "Comportamento
+     canino" passed under the "Aulas" pill at 390px. On narrow screens they drop into the flow, become their own
+     row at the bottom of the card and nothing overlaps. */
   .pl-materia-tools {
     position: static;
     align-self: flex-start;
@@ -1068,7 +1068,7 @@
 .pl-materia {
   padding-left: 16px;
 }
-/* O ponto da cor vai na linha do nome: preso em top fixo ele ficava acima e à esquerda do texto. */
+/* The color dot goes on the name's line: stuck at a fixed top it sat above and left of the text. */
 .pl-materia-bar {
   display: none;
 }
@@ -1116,7 +1116,7 @@
 .pl-cal {
   padding: 1rem;
 }
-/* Em células estreitas, o símbolo preserva a indicação sem abreviar a palavra. */
+/* In narrow cells, the symbol keeps the indication without abbreviating the word. */
 @media (max-width: 520px) {
   .pl-cal-exam-label {
     display: none;
@@ -1127,8 +1127,8 @@
   }
 }
 
-/* ── grade da semana (horários fixos do semestre) ─────────────────────────── */
-/* botão de horários no card da matéria — sempre visível, nunca só-no-hover */
+/* -- week timetable (the term's fixed times) -- */
+/* times button on the subject card: always visible, never hover-only */
 .pl-materia-classes {
   padding: 4px 10px;
   border: 1px solid var(--border);
@@ -1151,8 +1151,8 @@
   color: var(--text-bright);
 }
 
-/* a grade rola DENTRO do próprio quadro: 7 dias não cabem em 390px, e a página nunca
-   pode rolar de lado por causa dela. */
+/* the timetable scrolls INSIDE its own frame: 7 days do not fit in 390px, and the page may never scroll sideways
+   because of it. */
 .pl-grade-scroll {
   overflow-x: auto;
   overscroll-behavior-x: contain;
@@ -1160,9 +1160,9 @@
   scrollbar-color: var(--border) transparent;
   padding-bottom: 8px;
 }
-/* `max-content` fazia a semana inteira medir pelo texto mais longo (o nome da sala) e cortava
-   o sábado mesmo sobrando espaço no desktop. A grade tem uma largura mínima própria e, acima
-   dela, as colunas dividem o espaço; a rolagem lateral fica só para telas estreitas. */
+/* `max-content` made the whole week size by the longest text (the room name) and cut off Saturday even with
+   space left on desktop. The grid has its own minimum width and above it the columns share the space; sideways
+   scroll stays only for narrow screens. */
 .pl-grade {
   display: grid;
   grid-template-columns: auto repeat(var(--cols, 7), minmax(6.75rem, 1fr));
@@ -1250,9 +1250,9 @@ button.pl-grade-class:hover {
   color: var(--text-muted);
   overflow-wrap: anywhere;
 }
-/* a porta de entrada da célula: quieta, mas NUNCA só-no-hover — no toque não existe hover.
-   O "+" fica sempre à vista; o tracejado só aparece no hover/foco (21 molduras tracejadas
-   em repouso faziam a grade parecer um formulário vazio). No toque a moldura continua. */
+/* the cell's entry door: quiet, but NEVER hover-only: there is no hover on touch. The "+" is always visible; the
+   dashed outline only appears on hover/focus (21 dashed frames at rest made the timetable look like an empty
+   form). On touch the frame stays. */
 .pl-grade-add {
   border: 1px dashed transparent;
   background: none;
@@ -1282,10 +1282,10 @@ button.pl-grade-class:hover {
   }
 }
 
-/* ── a semana no CELULAR: dias à vista, um dia por vez na vertical ──────────
-   A grade de 7 colunas pede 50.5rem de largura mínima; em 390px isso virava rolagem lateral com
-   quatro dias escondidos. Aqui os dias são botões de pelo menos 44px, com quebra de linha
-   quando necessário, e o escolhido se abre embaixo na largura da tela. */
+/* -- the week on a PHONE: days in view, one day at a time vertically --
+   The 7-column grid needs 50.5rem minimum width; at 390px that became sideways scroll with four hidden days.
+   Here the days are buttons of at least 44px, wrapping when needed, and the chosen one opens below at screen
+   width. */
 .pl-week-days {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -1314,7 +1314,7 @@ button.pl-grade-class:hover {
   border-color: var(--accent-lo);
   color: var(--text-bright);
 }
-/* hoje é informação, não placar: um ponto, sem cor de alerta */
+/* today is information, not a scoreboard: a dot, no alert color */
 .pl-week-day[data-hoje="1"]::after {
   content: "";
   display: block;
@@ -1343,7 +1343,7 @@ button.pl-grade-class:hover {
   min-height: 0;
 }
 
-/* horários de uma matéria (dentro do Sheet) */
+/* times of a subject (inside the Sheet) */
 .pl-classlist {
   list-style: none;
   margin: 0;

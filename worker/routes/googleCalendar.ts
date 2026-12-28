@@ -76,7 +76,7 @@ googleCalendarRoutes.post("/connect", async (c) => {
   )
     .bind(body.source_id, userId)
     .first();
-  // Calendário assinado por link é somente leitura e não vira a agenda do Google (#75).
+  // A calendar subscribed by link is read-only and does not become the Google calendar (#75).
   if (!source) return c.json({ error: "not_found" }, 404);
   // The prefix is only a route hint. The callback uses it after the state was consumed from D1
   // for this account; neither query parameters nor an arbitrary return URL can select a redirect.
@@ -154,8 +154,8 @@ googleCalendarRoutes.get("/callback", async (c) => {
     if (!exchanged?.idToken) return finish("connection_failed");
     const identity = await verifyGoogleCredential(c.env, exchanged.idToken);
     if (!identity) return finish("connection_failed");
-    // Nativo: quem aprovou no Browser ainda não provou ser o dono do state. Nada é vinculado aqui;
-    // o /native-result grava a conexão depois de conferir a sessão do app e o verifier.
+    // Native: whoever approved in the Browser has not yet proven ownership of the state. Nothing is linked here;
+    // /native-result saves the connection after checking the app session and the verifier.
     if (native) {
       const pending = { source_id: row.source_id, email: identity.email, refresh_token: exchanged.refreshToken };
       return nativeReturn("connected", await sealSecret(JSON.stringify(pending), c.env.GOOGLE_TOKEN_KEK!));
@@ -164,7 +164,7 @@ googleCalendarRoutes.get("/callback", async (c) => {
     try {
       await runGoogleCalendarSync(c.env, row.user_id);
     } catch {
-      /* status guarda o erro; conexão continua */
+      /* status keeps the error; connection stays */
     }
     return finish("connected");
   } catch {
@@ -172,7 +172,10 @@ googleCalendarRoutes.get("/callback", async (c) => {
   }
 });
 
-/** O Browser recebe só um recibo curto; a WebView autenticada comprova conta e posse do verifier. */
+/**
+ * The Browser receives only a short receipt; the authenticated WebView proves account and possession of the
+ * verifier.
+ */
 googleCalendarRoutes.post("/native-result", async (c) => {
   const input = await c.req
     .json<{ receipt?: unknown; verifier?: unknown }>()
@@ -208,7 +211,7 @@ googleCalendarRoutes.post("/native-result", async (c) => {
     try {
       await runGoogleCalendarSync(c.env, c.var.userId);
     } catch {
-      /* status guarda o erro; conexão continua */
+      /* status keeps the error; connection stays */
     }
   }
   const connected = await c.env.DB.prepare("SELECT 1 FROM google_calendar_connections WHERE user_id=?1")
@@ -226,16 +229,16 @@ googleCalendarRoutes.post("/sync", async (c) => {
   try {
     return c.json(await runGoogleCalendarSync(c.env, c.var.userId, { respectBackoff: background }));
   } catch (error) {
-    // A recusa da cifra NÃO é falha da conexão com o Google, e não pode ser reescrita como uma.
-    // worker/index.ts existe pra transformar ContentCryptoUnavailableError em 503 com um erro
-    // ESTÁVEL — "nunca 500 genérico, nunca 200 com campo vazio", e o cliente tem copy nos 6
-    // idiomas dizendo que nada foi apagado. Engolir aqui num 502 `google_sync_failed` mandava a
-    // pessoa reconectar uma conta que está perfeitamente conectada.
+    // The encryption refusal is NOT a failure of the Google connection, and cannot be rewritten as one.
+    // worker/index.ts exists to turn ContentCryptoUnavailableError into a 503 with a STABLE error ("never a generic
+    // 500, never a 200 with an empty field"), and the client has copy in the 6 languages saying nothing was
+    // deleted. Swallowing it here into a 502 `google_sync_failed` told the person to reconnect an account that is
+    // perfectly connected.
     if (error instanceof ContentCryptoUnavailableError) throw error;
     const code = error instanceof Error ? error.message : "google_sync_failed";
     if (code === "google_not_connected") return c.json({ error: code }, 409);
-    // Em segundo plano não há uma ação pendente da pessoa. O estado do erro fica disponível no
-    // GET /status, enquanto o 200 evita que a aba trate uma demora do Google como falha do app.
+    // In the background there is no pending action by the person. The error state is available in GET /status,
+    // while the 200 keeps the tab from treating a Google delay as an app failure.
     if (background) return c.json({ pulled: 0, pushed: 0, sync_failed: true });
     return c.json({ error: "google_sync_failed" }, 502);
   }

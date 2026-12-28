@@ -1,19 +1,17 @@
-// worker/lib/assistantAgendaView.ts — A AGENDA QUE O ASSISTENTE LÊ É A AGENDA DE VERDADE.
+// worker/lib/assistantAgendaView.ts: THE CALENDAR THE ASSISTANT READS IS THE REAL CALENDAR.
 //
-// A leitura do Assistente expandia as séries com `expandSeries(date, rule, from, to)` e parava aí:
-// sem `agenda_exceptions`. As duas consequências são silenciosas e das piores que existem, porque a
-// resposta parece certa:
+// The Assistant's read expanded the series with `expandSeries(date, rule, from, to)` and stopped there: without
+// `agenda_exceptions`. Both consequences are silent and among the worst there are, because the answer looks right:
 //
-//   uma ocorrência CANCELADA continuava aparecendo — e continuava bloqueando o horário quando a
-//   pessoa perguntava onde cabe algo;
-//   uma ocorrência MOVIDA aparecia no horário antigo, porque o override de título/hora vivia na
-//   exceção e a leitura nunca o buscava.
+//   a CANCELLED occurrence kept showing, and kept blocking the time when the person asked where something fits;
+//   a MOVED occurrence appeared at the old time, because the title/time override lived in the exception and the
+//   read never fetched it.
 //
-// A rota canônica (worker/routes/agenda.ts) sempre soube disso. Este módulo existe para que exista
-// UMA projeção, e não duas com regras diferentes sobre o mesmo dado.
+// The canonical route (worker/routes/agenda.ts) always knew this. This module exists so there is ONE projection,
+// not two with different rules over the same data.
 //
-// O truncamento viaja junto: `complete: false` é a diferença entre "não achei" e "não existe"
-// (§31), e sem ele o modelo conclui a segunda coisa a partir da primeira.
+// Truncation travels along: `complete: false` is the difference between "not found" and "does not exist" (§31), and
+// without it the model concludes the second from the first.
 
 import type { Env } from "../env";
 import { exceptionMovedTo, expandSeries, type Recurrence, type RecurrenceException } from "../../shared/recurrence";
@@ -66,10 +64,10 @@ function safeParse(value: string | null): Record<string, unknown> {
 }
 
 /**
- * Ocorrências de agenda da conta na janela pedida, com exceções aplicadas.
+ * Account calendar occurrences in the requested window, with exceptions applied.
  *
- * `allowedSourceIds` recorta pelas fontes que o turno considera ativas (rotina/cenário); passar
- * `null` aceita todas as fontes acessíveis. O limite é declarado no retorno em vez de sumir.
+ * `allowedSourceIds` narrows to the sources the turn considers active (routine/scenario); passing `null` accepts
+ * all accessible sources. The limit is declared in the return instead of vanishing.
  */
 export async function loadAgendaOccurrences(
   env: Env,
@@ -137,8 +135,8 @@ export async function loadAgendaOccurrences(
     for (const exception of seriesExceptions) {
       if (exception.action !== "modify") continue;
       const parsed = safeParse(exception.payload_json);
-      // O título "só deste dia" pode morar cifrado (linha escrita por este Worker) ou em claro
-      // dentro do payload (linha anterior ao backfill). Os dois formatos coexistem.
+      // A "this day only" title may live encrypted (row written by this Worker) or in plaintext inside the payload
+      // (row older than the backfill). Both formats coexist.
       if (exception.enc === 1 && exception.title_enc) {
         const dek = await dekFor(ownerBySeries.get(exception.series_id) ?? exception.user_id);
         if (dek)

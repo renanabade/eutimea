@@ -9,7 +9,7 @@ beforeAll(async () => {
   h = await makeHarness();
   paid = await h.createUser("Stats paid");
   other = await h.createUser("Stats other");
-  // Os testes marcam semanas fixas do Ritmo no passado: as contas existem desde antes delas.
+  // The tests check fixed Rhythm weeks in the past: the accounts have existed since before them.
   await h.db
     .prepare("UPDATE users SET created_at = '2020-01-01 00:00:00' WHERE id IN (?1, ?2)")
     .bind(paid.id, other.id)
@@ -31,7 +31,7 @@ async function get(user: TestUser, date = today(), period = "week") {
 
 describe("statistics route and durable coverage", () => {
   it("requires its own premium feature, scopes every count to the session, and bounds requests", async () => {
-    // Sem Premium: a semana corrente vira a prévia dos últimos 7 dias; o resto é o limite.
+    // Without Premium: the current week becomes the preview of the last 7 days; the rest is the limit.
     const free = await get(paid);
     expect(free.status).toBe(200);
     expect(free.json).toMatchObject({
@@ -47,7 +47,7 @@ describe("statistics route and durable coverage", () => {
     });
     expect((await get(paid, today(), "year")).status).toBe(402);
     expect((await get(paid, addDays(today(), -7))).status).toBe(402);
-    // Contadas para todos: sem Premium, a prévia devolve só os totais da própria conta.
+    // Counted for everyone: without Premium, the preview returns only the account's own totals.
     const preview = await h.request(paid.token, "GET", "/api/statistics/preview");
     expect(preview.status).toBe(200);
     expect(preview.json).toEqual({ since: null, completions: 0, active_days: 0, rhythm_done: 0 });
@@ -158,7 +158,7 @@ describe("statistics route and durable coverage", () => {
       .run();
     expect((await get(paid)).json.tasks).toBe(1);
     expect((await get(other)).json.tasks).toBe(0);
-    // Uma marca anterior ao início da cobertura também conta: a contagem é desde o começo.
+    // A check before the start of coverage also counts: the count is from the beginning.
     await h.db
       .prepare(
         "INSERT INTO statistics_completion_state(source_key,user_id,source_id,source_type,scope_key,completed_at,active) VALUES(?1,?2,'synthetic','tasks',NULL,?3,1)",

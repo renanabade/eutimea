@@ -1,7 +1,7 @@
 import { FinanceError, type FinanceContext, type FinanceErrorCode } from "./access";
 import type { FinanceSyncResource } from "../../shared/finance/sync";
 
-/** O ID validado do dispositivo entra ANTES da cifra; não altera IDs/AAD já existentes. */
+/** The validated device ID goes in BEFORE encryption; it does not change existing IDs/AAD. */
 export function financeCreateId(ctx: FinanceContext, resource: FinanceSyncResource): string {
   if (!ctx.sync) return crypto.randomUUID();
   if (ctx.sync.resource !== resource || ctx.sync.baseVersion !== null) throw new FinanceError("invalid_sync_operation");
@@ -21,7 +21,7 @@ export async function recordedFinanceMutation(ctx: FinanceContext): Promise<stri
   return row.resource_id;
 }
 
-/** O recibo único e todas as alterações têm o mesmo commit/rollback, inclusive em concorrência. */
+/** The single receipt and all changes share the same commit/rollback, including under concurrency. */
 export async function commitFinanceWrite(
   ctx: FinanceContext,
   resource: FinanceSyncResource,
@@ -68,8 +68,8 @@ export async function commitFinanceWrite(
       throw new FinanceError(unchangedError);
     throw error;
   }
-  // A última instrução deve alterar o recurso principal. Não confirmar um alvo excluído
-  // entre a validação e o batch. Limpezas anteriores precisam usar a mesma condição do alvo.
+  // The last statement must change the main resource. Do not confirm a target deleted between validation and the
+  // batch. Earlier cleanups must use the same condition as the target.
   const effects = results.slice(reservation.length, reservation.length + statements.length);
   if (effects[statements.length - 1]?.meta.changes === 0) throw new FinanceError(unchangedError);
   return effects;

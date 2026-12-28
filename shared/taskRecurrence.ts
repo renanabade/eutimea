@@ -1,19 +1,19 @@
 import { sourceKey } from "./keys";
 
-// Repetição de tarefa. Formato aditivo em payload.recurrence: {frequency, interval, days?, until?}.
-//   • daily | weekly | monthly | yearly, a cada `interval` (1–365) períodos, contando da data inicial.
-//   • weekly com `days` (0 = domingo … 6 = sábado): nesses dias, nas semanas (segunda a domingo) que
-//     caem no intervalo; sem `days`, o mesmo dia da semana da data inicial.
-//   • `until` ('YYYY-MM-DD'): última data possível; depois dela a série acaba.
-// A conclusão continua por ocorrência (taskCompletionKey), igual a antes.
+// Task repetition. Additive format in payload.recurrence: {frequency, interval, days?, until?}.
+//   • daily | weekly | monthly | yearly, every `interval` (1–365) periods, counting from the start date.
+//   • weekly with `days` (0 = Sunday … 6 = Saturday): on those days, in the weeks (Monday to Sunday) that fall in
+//     the interval; without `days`, the same weekday as the start date.
+//   • `until` ('YYYY-MM-DD'): last possible date; after it the series ends.
+// Completion remains per occurrence (taskCompletionKey), as before.
 export type TaskRecurrenceFrequency = "daily" | "weekly" | "monthly" | "yearly";
 
 export interface TaskRecurrence {
   frequency: TaskRecurrenceFrequency;
   interval: number;
-  /** Só semanal: dias da semana (0 = domingo), ordenados e sem repetição. */
+  /** Weekly only: weekdays (0 = Sunday), sorted and without repetition. */
   days?: number[];
-  /** Última data possível da série. */
+  /** Last possible date of the series. */
   until?: string;
 }
 
@@ -64,9 +64,9 @@ export function taskRecurrence(payload: Record<string, unknown> | undefined): Ta
   return recurrence;
 }
 
-/** Segunda-feira (dia epoch) da semana que contém o dia epoch. */
+/** Monday (epoch day) of the week that contains the epoch day. */
 function mondayOf(day: number): number {
-  // 1970-01-01 foi uma quinta: (day + 3) % 7 dá 0 na segunda.
+  // 1970-01-01 was a Thursday: (day + 3) % 7 gives 0 on Monday.
   return day - ((day + 3) % 7);
 }
 

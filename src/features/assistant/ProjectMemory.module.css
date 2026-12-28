@@ -1,4 +1,4 @@
-/* Memória do projeto na página da Área: um cartão recolhível com quatro campos empilhados. */
+/* Project memory on the Area page: a collapsible card with four stacked fields. */
 .memory {
   margin-top: var(--space-4);
   border: 1px solid var(--control-border, var(--border));

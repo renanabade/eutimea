@@ -1,7 +1,7 @@
-/* nav.css — canonical application chrome. Desktop: barra lateral recolhível (SideNav). Celular:
-   cabeçalho com marca e ferramentas (TopNav) + abas embaixo (BottomNav). */
+/* nav.css: canonical application chrome. Desktop: collapsible sidebar (SideNav). Mobile: header with brand and
+   tools (TopNav) + bottom tabs (BottomNav). */
 
-/* ============================ SIDE NAV (desktop) =========================== */
+/* --- SIDE NAV (desktop) --- */
 .eut-sidenav {
   --sidenav-w: 13.5rem;
   position: sticky;
@@ -42,7 +42,7 @@
   font-family: var(--font-brand);
   font-weight: 400;
   letter-spacing: -0.01em;
-  font-variation-settings: "opsz" 144; /* wordmark: corte de título da Fraunces (identidade) */
+  font-variation-settings: "opsz" 144; /* wordmark: Fraunces title cut (identity) */
   font-size: 1.4rem;
   line-height: 1;
   color: var(--text-bright);
@@ -123,7 +123,7 @@
   color: var(--accent-text, var(--accent));
 }
 
-/* Recolhida: só os ícones, cada um no centro de um alvo de toque canônico. O nome continua no `title`. */
+/* Collapsed: icons only, each centered in a canonical touch target. The name remains in `title`. */
 .eut-sidenav.is-collapsed {
   --sidenav-w: calc(var(--touch-min) + 2 * var(--space-3) + 1px);
 }
@@ -140,7 +140,7 @@
   padding: 0;
 }
 
-/* Tela estreita de desktop/tablet: sempre recolhida, para não roubar a largura do conteúdo. */
+/* Narrow desktop/tablet screen: always collapsed, so it does not steal width from the content. */
 @media (max-width: 900px) {
   .eut-sidenav {
     --sidenav-w: calc(var(--touch-min) + 2 * var(--space-3) + 1px);
@@ -158,7 +158,7 @@
 .eut-nav-assistant {
   position: relative;
 }
-/* Algo terminou ou espera a pessoa enquanto ela estava em outra tela. */
+/* Something finished or is waiting for the person while they were on another screen. */
 .eut-nav-assistant.attention::after {
   content: "";
   position: absolute;
@@ -170,7 +170,7 @@
   background: var(--accent);
   box-shadow: 0 0 0 2px var(--bg);
 }
-/* No menu lateral largo o ponto acompanha o ícone, não a ponta da linha. */
+/* In the wide side menu the dot follows the icon, not the end of the row. */
 .eut-sidenav .eut-nav-assistant.attention::after {
   right: auto;
   left: calc(var(--space-3, 0.75rem) + 18px);
@@ -198,7 +198,7 @@
   }
 }
 
-/* ============================ TOP NAV (celular) ============================ */
+/* --- TOP NAV (mobile) --- */
 .eut-topnav {
   display: none;
 }
@@ -208,8 +208,8 @@
     display: none;
   }
 
-  /* Presa no topo. A margem negativa + padding estendem a faixa sob a barra de status (o
-     .eut-app reserva esse inset): rolando, o vidro cobre também a área do relógio. */
+  /* Pinned to the top. The negative margin + padding extend the band under the status bar (.eut-app reserves
+     that inset): when scrolling, the glass also covers the clock area. */
   .eut-topnav {
     position: sticky;
     top: 0;
@@ -253,8 +253,8 @@
     opacity: 1;
     transform: none;
   }
-  /* Mais opaca que o vidro da barra de baixo: aqui passa texto por trás do título pequeno e dos
-     ícones, e com o material padrão (~50%) as linhas do Ritmo ainda liam através dela. */
+  /* More opaque than the bottom bar glass: here text passes behind the small title and icons, and with the
+     default material (~50%) the Rhythm rows were still readable through it. */
   .eut-topnav[data-scrolled="1"] {
     background: color-mix(in srgb, var(--bg) 92%, transparent);
     border-bottom-color: var(--material-border);
@@ -280,7 +280,7 @@
   .eut-nav-tool.active {
     color: var(--text-bright);
   }
-  /* a lupa abre a busca global e mora à esquerda; Assistente e Ajustes seguem à direita */
+  /* the magnifier opens global search and lives on the left; Assistant and Settings stay on the right */
   .eut-nav-search {
     margin-right: auto;
   }
@@ -290,16 +290,16 @@
   }
 }
 
-/* ============================ MOBILE CHROME ================================ */
+/* --- MOBILE CHROME --- */
 .eut-bottomnav {
   display: none;
 }
 
-/* Com o teclado aberto a barra subia junto e ficava entre o campo e as teclas, roubando a altura
-   de quem está digitando. Só em toque: numa janela estreita de desktop não há teclado na tela. */
+/* With the keyboard open the bar rose with it and sat between the field and the keys, stealing height from the
+   person typing. Touch only: a narrow desktop window has no on-screen keyboard. */
 @media (max-width: 600px) and (pointer: coarse) {
-  /* `data-typing` sai com atraso depois do foco (BottomNav.tsx): a barra não volta sob o dedo no
-     meio do toque que fecha o teclado. */
+  /* `data-typing` is removed with a delay after focus leaves (BottomNav.tsx): the bar does not return under the
+     finger in the middle of the tap that closes the keyboard. */
   .eut-bottomnav[data-typing="1"] {
     display: none;
   }
@@ -349,8 +349,8 @@
     gap: 0.1rem;
     padding: 0.3rem 0 0.35rem;
   }
-  /* O nome de cada destino sob o ícone. Em 320px com idioma longo, corta com reticências em vez
-     de empurrar os vizinhos. */
+  /* The name of each destination under the icon. At 320px with a long language, it truncates with an ellipsis
+     instead of pushing the neighbors. */
   .eut-tab-label {
     max-width: 100%;
     padding: 0 0.15rem;
@@ -364,8 +364,8 @@
   .eut-tab.active .eut-tab-label {
     font-weight: 600;
   }
-  /* 320px: cinco abas dividem ~64px cada. "Calendário", "Aujourd'hui" e "Fortschritt" cortavam com
-     reticências; fonte um pouco menor e sem respiro lateral cabem inteiros. */
+  /* 320px: five tabs get ~64px each. "Calendário", "Aujourd'hui" and "Fortschritt" were cut with an ellipsis; a
+     slightly smaller font and no side padding fit them whole. */
   @media (max-width: 360px) {
     .eut-bottomnav {
       padding-inline: 0;

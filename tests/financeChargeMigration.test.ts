@@ -19,8 +19,8 @@ beforeAll(async () => {
 
 afterAll(async () => h?.dispose());
 
-describe("0073 sobre cobranças existentes", () => {
-  it("preserva a cobrança e classifica o legado como assinatura", async () => {
+describe("0073 over existing charges", () => {
+  it("preserves the charge and classifies the legacy one as a subscription", async () => {
     const row = await h.db
       .prepare(
         "SELECT id,user_id,name,amount_cents,currency,period,next_charge,active,charge_kind FROM finance_subscriptions WHERE id=?1",

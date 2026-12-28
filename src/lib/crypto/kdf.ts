@@ -1,7 +1,7 @@
-// src/lib/crypto/kdf.ts — derivação de KEK (a chave que embrulha a master key).
-// Senha → PBKDF2-SHA256 600k (roda no BROWSER; o teto de 100k é do workerd, não daqui).
-// Recovery code → HKDF-SHA256 (128 bits de entropia plena não precisam de KDF caro).
-// Os parâmetros viajam NO ENVELOPE — conta antiga abre mesmo se o padrão subir depois.
+// src/lib/crypto/kdf.ts: KEK derivation (the key that wraps the master key). Password → PBKDF2-SHA256 600k (runs in
+// the BROWSER; the 100k ceiling is workerd's, not here). Recovery code → HKDF-SHA256 (128 bits of full entropy do
+// not need an expensive KDF). The parameters travel IN THE ENVELOPE: an old account opens even if the default rises
+// later.
 
 import { utf8 } from "./bytes";
 

@@ -1,23 +1,22 @@
-// shared/vtimezone.ts — bloco VTIMEZONE (RFC 5545 §3.2.19) para o export de ICS.
+// shared/vtimezone.ts: VTIMEZONE block (RFC 5545 §3.2.19) for ICS export.
 //
-// A RFC exige que todo TZID usado num evento venha acompanhado de um componente VTIMEZONE
-// descrevendo as regras daquele fuso — não existe "referencia o nome IANA e o cliente resolve".
-// Sem o bloco, um cliente estrito cai em UTC e a hora do evento erra em silêncio.
+// The RFC requires every TZID used in an event to come with a VTIMEZONE component describing that zone's rules:
+// there is no "reference the IANA name and the client resolves it". Without the block, a strict client falls back
+// to UTC and the event time is silently wrong.
 //
-// O runtime do Workers (workerd) tem `Intl` com dados IANA completos, mas não expõe o tzdata
-// bruto: não dá pra ler as regras de transição de um arquivo. A técnica aqui é a mesma de
-// shared/zonedTime.ts — descobrir o offset de um fuso num instante formatando esse instante
-// NAQUELE fuso via `Intl` e comparando com o UTC correspondente — só que agora varrendo um
-// intervalo de anos pra achar as próprias viradas de horário de verão. A função de offset é
-// duplicada aqui (não importada de zonedTime.ts) de propósito: aquele arquivo pode estar sendo
-// mexido em paralelo, e um import cruzado criaria acoplamento e risco de colisão sem necessidade.
+// The Workers runtime (workerd) has `Intl` with full IANA data but does not expose the raw tzdata: transition rules
+// cannot be read from a file. The technique here is the same as shared/zonedTime.ts (find a zone's offset at an
+// instant by formatting that instant IN that zone via `Intl` and comparing with the corresponding UTC), only now
+// sweeping a range of years to find the daylight saving transitions themselves. The offset function is duplicated
+// here (not imported from zonedTime.ts) on purpose: that file may be edited in parallel, and a cross import would
+// create coupling and collision risk needlessly.
 
 import { isValidTimeZone } from "./region";
 
-// Construir um `Intl.DateTimeFormat` é MUITO mais caro que usá-lo, e a varredura diária faz
-// milhares de leituras de offset por zona. Sem este cache, um export de poucos anos gastava
-// centenas de milissegundos só recriando formatador — por isso o formatador é por fuso, não por
-// chamada. O Map vive no isolate e some com ele; a chave é o nome IANA, que já veio validado.
+// Building an `Intl.DateTimeFormat` is MUCH more expensive than using it, and the daily sweep does thousands of
+// offset reads per zone. Without this cache, an export of a few years spent hundreds of milliseconds just
+// recreating formatters, so the formatter is per zone, not per call. The Map lives in the isolate and dies with it;
+// the key is the IANA name, which arrives already validated.
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
 function formatterFor(timeZone: string): Intl.DateTimeFormat {
@@ -51,21 +50,21 @@ function partsAt(epochMs: number, timeZone: string) {
   };
 }
 
-/** Offset do fuso naquele instante, em minutos (leste positivo). */
+/** Zone offset at that instant, in minutes (east positive). */
 function offsetMinutesAt(epochMs: number, timeZone: string): number {
   const p = partsAt(epochMs, timeZone);
   const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
   return Math.round((asUtc - epochMs) / 60_000);
 }
 
-// Hora de parede no formato que DTSTART/RDATE exigem dentro de VTIMEZONE: `YYYYMMDDTHHMMSS`,
-// sem `Z` e sem `TZID`.
+// Wall time in the format DTSTART/RDATE require inside VTIMEZONE: `YYYYMMDDTHHMMSS`, without `Z` and without
+// `TZID`.
 //
-// O offset usado é o de PARTIDA (`TZOFFSETFROM`), não o de chegada. É o ponto sutil da §3.6.5:
-// a observância descreve a virada vista de ANTES dela. Em Nova York o relógio marca 2h (EST) e
-// pula pras 3h (EDT) — o padrão, que o Google e a Apple emitem, é `DTSTART:...T020000`. Formatar
-// o instante da transição pelo próprio fuso devolveria as 3h e deslocaria a observância uma hora,
-// errando qualquer evento marcado dentro dessa janela.
+// The offset used is the DEPARTURE one (`TZOFFSETFROM`), not the arrival one. This is the subtle point of §3.6.5:
+// the observance describes the transition as seen from BEFORE it. In New York the clock reads 2am (EST) and jumps
+// to 3am (EDT): the standard, which Google and Apple emit, is `DTSTART:...T020000`. Formatting the transition
+// instant in the zone itself would return 3am and shift the observance by one hour, getting wrong any event
+// scheduled within that window.
 function wallStamp(epochMs: number, offsetMinutes: number): string {
   const wall = new Date(epochMs + offsetMinutes * 60_000);
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -82,9 +81,9 @@ function formatOffset(minutes: number): string {
   return `${sign}${pad(Math.floor(abs / 60))}${pad(abs % 60)}`;
 }
 
-// TZNAME é opcional na RFC — se o runtime não souber dar um nome útil pro instante, a linha
-// simplesmente não sai (regra 6 do pedido). `shortOffset` sempre existe pra qualquer fuso válido
-// (ao contrário de `short`, que só tem abreviação nomeada onde o ICU carrega uma).
+// TZNAME is optional in the RFC: if the runtime cannot give a useful name for the instant, the line is simply
+// omitted. `shortOffset` always exists for any valid zone (unlike `short`, which only has a named abbreviation
+// where ICU carries one).
 function shortName(epochMs: number, timeZone: string): string | null {
   try {
     const parts = new Intl.DateTimeFormat("en", { timeZone, timeZoneName: "shortOffset" }).formatToParts(
@@ -102,14 +101,14 @@ interface Transition {
   toOffset: number;
 }
 
-const STEP_MS = 24 * 60 * 60 * 1000; // varredura diária — nenhum fuso real muda de offset duas vezes no mesmo dia
-// Precisão de SEGUNDO, não de minuto: parando no minuto, a bisseção devolve o limite superior da
-// janela (algo como 07:00:28) e o DTSTART sai com segundos de resíduo, quando toda transição real
-// cai em minuto exato. São ~6 iterações a mais por virada, e viradas são um punhado por arquivo.
+const STEP_MS = 24 * 60 * 60 * 1000; // daily sweep: no real zone changes offset twice in the same day
+// SECOND precision, not minute: stopping at the minute, the bisection returns the upper bound of the window
+// (something like 07:00:28) and DTSTART comes out with residual seconds, while every real transition falls on an
+// exact minute. It is ~6 more iterations per transition, and there are only a handful of transitions per file.
 const SECOND_MS = 1_000;
 
-// Sabendo que offset(lo) === fromOffset e offset(hi) !== fromOffset, encontra por bisseção o
-// primeiro instante em que o offset novo já vale.
+// Knowing that offset(lo) === fromOffset and offset(hi) !== fromOffset, finds by bisection the first instant at
+// which the new offset applies.
 function bisectTransition(lo: number, hi: number, fromOffset: number, timeZone: string): number {
   while (hi - lo > SECOND_MS) {
     const mid = lo + Math.floor((hi - lo) / 2);
@@ -135,10 +134,9 @@ function findTransitions(rangeStart: number, rangeEnd: number, timeZone: string)
   return transitions;
 }
 
-// Uma observância (STANDARD ou DAYLIGHT): DTSTART na primeira ocorrência, as demais em RDATE —
-// nunca inferimos RRULE a partir das amostras (a RFC §3.6.5 aceita observância descrita só por
-// RDATE, e regra de recorrência chutada a partir de datas observadas é onde esse tipo de código
-// mais costuma errar, ex. em anos de transição de política de DST).
+// An observance (STANDARD or DAYLIGHT): DTSTART on the first occurrence, the rest in RDATE. We never infer an RRULE
+// from the samples (RFC §3.6.5 accepts an observance described only by RDATE, and a recurrence rule guessed from
+// observed dates is where this kind of code goes wrong most, e.g. in years of DST policy transition).
 function observanceLines(
   kind: "STANDARD" | "DAYLIGHT",
   first: Transition,
@@ -154,7 +152,7 @@ function observanceLines(
   return lines;
 }
 
-/** Linhas de um componente VTIMEZONE cobrindo [fromYear, toYear]. `null` se o fuso for inválido. */
+/** Lines of a VTIMEZONE component covering [fromYear, toYear]. `null` if the zone is invalid. */
 export function vtimezoneBlock(timeZone: string, fromYear: number, toYear: number): string[] | null {
   if (!isValidTimeZone(timeZone)) return null;
 
@@ -165,8 +163,8 @@ export function vtimezoneBlock(timeZone: string, fromYear: number, toYear: numbe
   const lines = ["BEGIN:VTIMEZONE", `TZID:${timeZone}`, `X-LIC-LOCATION:${timeZone}`];
 
   if (!transitions.length) {
-    // Fuso sem virada no intervalo pedido (ex.: America/Sao_Paulo, sem horário de verão desde
-    // 2019) — uma única observância STANDARD, TZOFFSETFROM igual a TZOFFSETTO.
+    // Zone with no transition in the requested range (e.g. America/Sao_Paulo, no daylight saving time since 2019):
+    // a single STANDARD observance, TZOFFSETFROM equal to TZOFFSETTO.
     const offset = offsetMinutesAt(rangeStart, timeZone);
     lines.push(
       "BEGIN:STANDARD",
@@ -178,8 +176,8 @@ export function vtimezoneBlock(timeZone: string, fromYear: number, toYear: numbe
     if (name) lines.push(`TZNAME:${name}`);
     lines.push("END:STANDARD");
   } else {
-    // Offset crescente = entrando em horário de verão; decrescente = voltando ao padrão. Cada
-    // direção vira uma observância própria (regra 3 do pedido).
+    // Increasing offset = entering daylight saving time; decreasing = back to standard. Each direction becomes its
+    // own observance.
     const daylight = transitions.filter((t) => t.toOffset > t.fromOffset);
     const standard = transitions.filter((t) => t.toOffset < t.fromOffset);
     if (daylight.length) lines.push(...observanceLines("DAYLIGHT", daylight[0]!, daylight.slice(1), timeZone));

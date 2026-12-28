@@ -1,6 +1,6 @@
-// src/features/today/EmptyToday.tsx — estado vazio do Today.
-// Sem fontes → os primeiros passos (Ritmo, tarefa, compromisso), dispensáveis: nada é obrigatório.
-// Com fontes mas nada hoje, ou com os primeiros passos dispensados → mensagem anti-tóxica.
+// src/features/today/EmptyToday.tsx: Today's empty state. No sources → the first steps (Rhythm, task, appointment),
+// dismissible: nothing is mandatory. With sources but nothing today, or with the first steps dismissed → anti-toxic
+// message.
 
 import { ReformNotice } from "./ReformNotice";
 import { WhatsNewNotice } from "./WhatsNewNotice";
@@ -16,7 +16,7 @@ export function EmptyToday({ hasSources, children }: { hasSources: boolean; chil
   const { t, i18n } = useTranslation();
   const today = useToday();
   const dateCaption = formatTodayDate(today, i18n.language, useAccountTemporal());
-  // Conta sem nada: os primeiros passos, ou (dispensados) a proposta com o caminho do primeiro hábito.
+  // Account with nothing: the first steps, or (dismissed) the proposal with the path to the first habit.
   const showStart = !hasSources;
 
   return (
@@ -27,7 +27,7 @@ export function EmptyToday({ hasSources, children }: { hasSources: boolean; chil
         {!showStart && <p className="eut-hero-caption eut-hero-caption--empty">{t("today.empty")}</p>}
       </header>
       <ReformNotice />
-      {/* No Hoje vazio as novidades não abrem (só gravam o marco das contas novas). */}
+      {/* In the empty Today, the news does not open (only records the milestone of new accounts). */}
       <WhatsNewNotice hasRhythmItem={false} />
       {showStart && <StartPath />}
       <ShareRequests />

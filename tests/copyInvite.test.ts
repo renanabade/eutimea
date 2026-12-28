@@ -15,8 +15,8 @@ async function source(owner: TestUser, type = "list", title = "Plano da casa") {
   return response.json.source as { id: string };
 }
 
-describe("envio de cópia independente", () => {
-  it("cria um link de uso único e entrega uma fonte própria, sem colaboração", async () => {
+describe("sending an independent copy", () => {
+  it("creates a single-use link and delivers its own source, without collaboration", async () => {
     const sender = await h.createUser("Remetente");
     const recipient = await h.createUser("Destino");
     const other = await h.createUser("Outra pessoa");
@@ -63,7 +63,7 @@ describe("envio de cópia independente", () => {
     expect((await h.request(null, "GET", `/api/invite-preview/${token}`)).status).toBe(404);
   });
 
-  it("mantém o link disponível quando a conta de destino tem conflito de singleton", async () => {
+  it("keeps the link available when the destination account has a singleton conflict", async () => {
     const sender = await h.createUser("Tarefas remetente");
     const recipient = await h.createUser("Tarefas destino");
     const original = await source(sender, "tasks", "Tarefas enviadas");
@@ -79,7 +79,7 @@ describe("envio de cópia independente", () => {
     expect((await h.request(null, "GET", `/api/invite-preview/${token}`)).status).toBe(200);
   });
 
-  it("permite revogar o link antes do aceite", async () => {
+  it("allows revoking the link before acceptance", async () => {
     const sender = await h.createUser("Revoga");
     const recipient = await h.createUser("Não recebe");
     const original = await source(sender, "list", "Lista breve");

@@ -1,6 +1,6 @@
 import { firstActionWritten } from "./firstAction";
 import type { User } from "@shared/types";
-// src/lib/writing.ts — "Escrever": árvore pasta→página (note_pages) via TanStack Query.
+// src/lib/writing.ts: "Writing": folder→page tree (note_pages) via TanStack Query.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
@@ -45,14 +45,14 @@ async function replicaReady(runtime: ReturnType<typeof writingRuntime> | null) {
   return runtime.snapshot().ready;
 }
 
-// select no módulo, nunca inline: identidade estável é o que deixa a lista de páginas ser
-// memoizável (o índice de busca depende disso pra não reconstruir a cada render).
+// select at module level, never inline: a stable identity is what lets the page list be memoizable (the search
+// index depends on it to avoid rebuilding on every render).
 const pickPages = (d: { pages: NotePage[] }) => d.pages;
 
-// Enquanto um editor está aberto, a árvore NÃO revalida no foco: ela vem com os corpos, e um GET
-// que saia antes do PATCH do autosave (700ms) e chegue depois devolve o texto VELHO pro cache — a
-// tela não pisca na hora (o corpo é estado local), mas quem sai da página e volta lê o que já tinha
-// reescrito. Contador simétrico (e não booleano) porque o StrictMode monta/desmonta duas vezes.
+// While an editor is open, the tree does NOT revalidate on focus: it comes with the bodies, and a GET that leaves
+// before the autosave PATCH (700ms) and arrives after it returns the OLD text to the cache. The screen does not
+// flicker right away (the body is local state), but whoever leaves the page and returns reads what they had already
+// rewritten. A symmetric counter (not a boolean) because StrictMode mounts/unmounts twice.
 let editoresAbertos = 0;
 export function marcarEditorAberto(aberto: boolean): void {
   editoresAbertos += aberto ? 1 : -1;
@@ -72,7 +72,7 @@ export function useNotePages() {
         : api.get<{ pages: NotePage[] }>("/writing"),
     networkMode: "always",
     select: pickPages,
-    // a árvore vem inteira (com os corpos): não vale refazer a cada montagem de tela
+    // the tree comes whole (with the bodies): not worth refetching on every screen mount
     staleTime: 30_000,
     refetchOnWindowFocus: () => editoresAbertos === 0,
   });
@@ -222,13 +222,13 @@ export function useUpdateNotePage() {
     },
     onSuccess: (res, vars) => {
       if (vars.body?.trim() || vars.title?.trim()) firstActionWritten(qc.getQueryData<User>(["auth", "me"]), "note");
-      // O PATCH devolve a linha atualizada: emenda O NÓ no cache em vez de invalidar a árvore
-      // (CONTRACTS §10 — invalidação alvo, nunca re-sync global). Antes, cada 700ms de autosave
-      // refazia GET /writing INTEIRO, com o corpo de todas as páginas.
+      // The PATCH returns the updated row: it patches THE NODE in the cache instead of invalidating the tree
+      // (CONTRACTS §10: targeted invalidation, never global re-sync). Previously, every 700ms of autosave refetched
+      // the WHOLE GET /writing, with the body of every page.
       qc.setQueryData<{ pages: NotePage[] }>(["note_pages"], (old) =>
         old ? { pages: old.pages.map((p) => (p.id === res.page.id ? { ...p, ...res.page } : p)) } : old,
       );
-      // mover/reordenar muda a ESTRUTURA da árvore — aí sim vale revalidar.
+      // moving/reordering changes the tree STRUCTURE: then revalidating is worth it.
       if (vars.parent_id !== undefined || vars.position !== undefined) {
         void qc.invalidateQueries({ queryKey: ["note_pages"] });
       }
@@ -236,8 +236,10 @@ export function useUpdateNotePage() {
   });
 }
 
-/** IDs do nó e de toda a descendência (a exclusão é em cascata no servidor — o corte otimista
- *  precisa acompanhar, senão os filhos ficam na árvore até o invalidate chegar). */
+/**
+ * IDs of the node and all descendants (deletion cascades on the server; the optimistic cut must follow, otherwise
+ * the children stay in the tree until the invalidate arrives).
+ */
 function withDescendants(pages: NotePage[], id: string): Set<string> {
   const drop = new Set([id]);
   let grew = true;

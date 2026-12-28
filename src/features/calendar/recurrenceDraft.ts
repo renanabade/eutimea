@@ -12,8 +12,8 @@ export function buildRecurrenceDraft(
   { birthday, freq, interval, byDays, until }: RecurrenceControls,
   baseRule: RecurrenceInput | null = null,
 ): RecurrenceInput | null {
-  // Metadados não devem reconstruir a regra e perder campos sem controle no formulário (count).
-  // Se a pessoa alterou a recorrência, mantém a construção explícita que o editor já usava.
+  // Metadata must not rebuild the rule and lose fields with no control in the form (count). If the person changed
+  // the recurrence, keeps the explicit construction the editor already used.
   const baseDays = baseRule?.byDays ?? [];
   if (
     baseRule &&

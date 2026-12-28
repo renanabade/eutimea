@@ -1,11 +1,10 @@
-# Headers de segurança para os assets estáticos servidos DIRETO pelo Cloudflare
-# (index.html, JS, CSS) — esses não passam pelo Worker, então o secureHeaders do
-# worker/index.ts não os cobre. Aqui espelhamos os mesmos valores. Manter em sincronia.
-# CSP ENFORÇADA: script-src só 'self' + hash do anti-flash inline + Turnstile. O hash TRAVA o
-# <script> inline do index.html: mudou um caractere lá (comentário inclusive), o browser BLOQUEIA
-# o boot inteiro e o tema volta a piscar — sem erro em teste nenhum. Recompute com o sha256
-# em base64 do conteúdo exato do <script> inline e cole aqui (e no secureHeaders do worker). styleSrc mantém 'unsafe-inline' (estilos de tema). Turnstile
-# (captcha do signup) precisa de challenges.cloudflare.com em script/img/connect/frame.
+# Security headers for the static assets served DIRECTLY by Cloudflare (index.html, JS, CSS). They do not go
+# through the Worker, so secureHeaders in worker/index.ts does not cover them. Same values here: keep in sync.
+# ENFORCED CSP: script-src is only 'self' + the hash of the inline anti-flash script + Turnstile. The hash LOCKS
+# the inline <script> of index.html: if one character changes there (comments included), the browser BLOCKS the
+# whole boot and the theme flashes again, with no failing test. Recompute the base64 sha256 of the exact content
+# of the inline <script> and paste it here (and in the worker's secureHeaders). styleSrc keeps 'unsafe-inline'
+# (theme styles). Turnstile (sign-up captcha) needs challenges.cloudflare.com in script/img/connect/frame.
 /*
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
@@ -15,14 +14,14 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   Content-Security-Policy: default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'sha256-rIfXANXhVWocuL7aMI6YFdn7vn0OqdlUiO7O8Yaa8oQ=' https://challenges.cloudflare.com https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: https://challenges.cloudflare.com; connect-src 'self' https://challenges.cloudflare.com https://accounts.google.com; font-src 'self'; frame-src https://challenges.cloudflare.com https://accounts.google.com
 
-# "/" é servido direto como index.html, sem passar pelo Worker (#89 E2). CORP só no documento:
-# JS, CSS e fontes ficam sem, porque o app nativo os carrega de outra origem.
+# "/" is served directly as index.html, without going through the Worker. CORP only on the document: JS, CSS
+# and fonts go without it, because the native app loads them from another origin.
 /
   Cross-Origin-Resource-Policy: same-origin
 
 /index.html
   Cross-Origin-Resource-Policy: same-origin
 
-# Fontes self-hosted: versão no nome do arquivo (v26/v33) → cache imutável é seguro.
+# Self-hosted fonts: the version is in the file name (v26/v33), so an immutable cache is safe.
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable

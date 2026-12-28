@@ -16,8 +16,8 @@ async function newSource(user: TestUser, type: string, title: string, category_i
   return response.json.source as any;
 }
 
-describe("cópia independente de fonte", () => {
-  it("copia conteúdo, mas não compartilha identidade nem histórico de marcas", async () => {
+describe("independent copy of a source", () => {
+  it("copies content, but shares neither identity nor check history", async () => {
     const owner = await h.createUser("Dono");
     const category = await h.request(owner.token, "POST", "/api/categories", { name: "Casa" });
     const source = await newSource(owner, "list", "Compras", [category.json.category.id]);
@@ -54,7 +54,7 @@ describe("cópia independente de fonte", () => {
     expect(memberships?.n ?? 0).toBe(0);
   });
 
-  it("permite que um membro faça uma cópia sua sem carregar áreas da conta dona", async () => {
+  it("allows a member to make a copy of their own without carrying the owner account's areas", async () => {
     const owner = await h.createUser("Dona");
     const member = await h.createUser("Membro");
     const category = await h.request(owner.token, "POST", "/api/categories", { name: "Trabalho" });
@@ -76,7 +76,7 @@ describe("cópia independente de fonte", () => {
     expect(members?.n ?? 0).toBe(0);
   });
 
-  it("copia séries e exceções de um Calendário compartilhado para uma conta sem Agenda própria", async () => {
+  it("copies series and exceptions of a shared Calendar into an account without its own Calendar", async () => {
     const owner = await h.createUser("Agenda");
     const member = await h.createUser("Agenda recebida");
     const source = await newSource(owner, "calendar", "Agenda");
@@ -124,7 +124,7 @@ describe("cópia independente de fonte", () => {
     expect(rows.results[0].id).not.toBe(seriesId);
   });
 
-  it("não duplica fontes singleton na mesma rotina da conta", async () => {
+  it("does not duplicate singleton sources in the same routine of the account", async () => {
     const owner = await h.createUser("Fontes únicas");
     for (const type of ["rhythm", "tasks", "picker"]) {
       const source = await newSource(owner, type, `Única ${type}`);
@@ -141,14 +141,14 @@ describe("cópia independente de fonte", () => {
     }
   });
 
-  it("não confirma fonte para quem não tem acesso", async () => {
+  it("does not confirm a source for someone without access", async () => {
     const owner = await h.createUser("Privado");
     const stranger = await h.createUser("Estranho");
     const source = await newSource(owner, "list", "Segredo");
     expect((await h.request(stranger.token, "POST", `/api/sources/${source.id}/copy`, {})).status).toBe(404);
   });
 
-  it("copia atomicamente uma fonte no teto de 500 itens usando poucos statements", async () => {
+  it("atomically copies a source at the 500-item cap using few statements", async () => {
     const owner = await h.createUser("Fonte grande");
     const source = await newSource(owner, "list", "Arquivo completo");
     const rows = Array.from({ length: 500 }, (_, index) => ({
@@ -181,7 +181,7 @@ describe("cópia independente de fonte", () => {
   });
 });
 
-describe("cópia independente · conteúdo cifrado", () => {
+describe("independent copy · encrypted content", () => {
   const KEK = randomBytes(32).toString("base64");
   let encryptedHarness: Harness;
 
@@ -192,7 +192,7 @@ describe("cópia independente · conteúdo cifrado", () => {
     await encryptedHarness.dispose();
   });
 
-  it("recifra título e item para a conta de destino, sem copiar ciphertext/AAD", async () => {
+  it("re-encrypts title and item for the destination account, without copying ciphertext/AAD", async () => {
     const owner = await encryptedHarness.createUser("Dono cifrado");
     const sourceResponse = await encryptedHarness.request(owner.token, "POST", "/api/sources", {
       type: "list",

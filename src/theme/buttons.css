@@ -1,18 +1,15 @@
-/* src/theme/buttons.css — a régua de botões do app logado: um contornado e um cheio.
-   CONTROLE COMUM, com mais de um dono: Ajustes, o painel do Assistente e o diálogo do Google
-   Agenda os renderizam. Por isso mora aqui, na camada de tema, e é global de propósito — como
-   ObjectMenu.css, sheet.css e select.css. Quem mexer aqui muda os três lugares.
+/* src/theme/buttons.css: the logged-in app's button scale, one outlined and one filled.
+   SHARED CONTROL with more than one owner: Settings, the Assistant panel and the Google Calendar dialog render
+   them. That is why it lives here, in the theme layer, and is global on purpose, like ObjectMenu.css, sheet.css
+   and select.css. Changing it here changes all three places.
+   
+   These rules came from `settings.css`. While that sheet was global, "living in Settings" and "applying
+   app-wide" were the same thing by accident, and the accident would only show when scoping Settings left the
+   Assistant and Google buttons unstyled. A screen outline can be private; the button scale cannot. */
 
-   Estas regras vinham de `settings.css`. Enquanto aquela folha era global, "morar em Ajustes" e
-   "valer no app inteiro" eram a mesma coisa por acidente — e o acidente só apareceria quando o
-   escopo de Ajustes deixasse o botão do Assistente e o do Google sem estilo. Um contorno de tela
-   pode ser privado; a régua de botões não pode. */
-
-/* ---- contornado: ação secundária ----
-   A rodada anterior tinha virado isto em texto com sublinha só — a caixa sumiu, e foi exatamente
-   o que o dono reprovou ("algumas coisas podiam ter uma moldura bem discreta por trás, tipo
-   botões, em vez de texto solto"). Voltou a ser botão: fundo --surface, borda --border, 44px de
-   altura, caixa-baixa em sans. */
+/* ---- outlined: secondary action ----
+   A previous iteration had turned this into plain underlined text, the box disappeared, and that was rejected.
+   It is a button again: --surface background, --border border, 44px tall, sentence-case sans. */
 .eut-btn-outline {
   font-family: var(--font-body);
   text-transform: none;
@@ -22,7 +19,7 @@
   background: var(--surface);
   border: 1px solid var(--control-border, var(--border));
   border-radius: var(--radius-action);
-  min-height: var(--touch-min); /* alvo de toque >=44px (auditoria T7) */
+  min-height: var(--touch-min); /* touch target >=44px */
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -42,12 +39,12 @@
   color: var(--accent-ink);
 }
 .eut-btn-outline:disabled {
-  /* T9/E20: disabled é isento no WCAG, mas estava ilegível — sobe o piso p/ legibilidade */
+  /* T9/E20: disabled is exempt under WCAG, but it was unreadable, so the floor is raised for legibility */
   opacity: 0.6;
   cursor: default;
 }
 
-/* ---- cheio: ação primária ---- */
+/* ---- filled: primary action ---- */
 .eut-btn-solid {
   min-height: var(--touch-min);
   font-family: var(--font-body);
@@ -75,10 +72,10 @@
   cursor: default;
 }
 
-/* ---- a fileira de ações de uma conta conectada ----
-   Ajustes e o diálogo do Google usam a mesma: os dois mostram "sincronizar / desconectar" lado a
-   lado. Vem junto porque a segunda regra existe SÓ para desfazer o `margin-left: auto` do botão
-   cheio — separar as duas deixaria o alinhamento dependendo de ordem de importação. */
+/* ---- the action row of a connected account ----
+   Settings and the Google dialog use the same one: both show "sync / disconnect" side by side. It comes along
+   because the second rule exists ONLY to undo the filled button's `margin-left: auto`; separating the two would
+   leave alignment depending on import order. */
 .eut-account-actions {
   display: flex;
   gap: var(--space-2);
@@ -87,7 +84,7 @@
   margin-left: 0;
 }
 
-/* ---- toque discreto ---- */
+/* ---- subtle touch ---- */
 :where(button, a, [role="button"]):active:not(:disabled):not([aria-disabled="true"]) {
   transform: scale(0.985);
 }
@@ -97,7 +94,7 @@
   }
 }
 
-/* Caixas e rádios nativos ("Dia inteiro", escolhas de Ajustes) na cor da marca, em tamanho de toque. */
+/* Native checkboxes and radios ("All day", Settings choices) in the brand color, at touch size. */
 :where(input[type="checkbox"], input[type="radio"]) {
   accent-color: var(--accent);
 }

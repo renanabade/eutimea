@@ -1,6 +1,6 @@
-// worker/founder/page.ts — HTML das páginas do Lote Fundador, montado no Worker.
-// Fora da SPA de propósito: preço, Pix e checkout não entram no bundle dos apps nativos.
-// Texto da oferta é literal (aprovado). Todo valor interpolado passa por `esc`.
+// worker/founder/page.ts: HTML of the Founder Batch pages, built in the Worker. Deliberately outside the SPA:
+// price, Pix and checkout do not go into the native app bundles. The offer text is literal (approved). Every
+// interpolated value goes through `esc`.
 
 import qrcode from "qrcode-generator";
 import type { FounderClosed } from "../../shared/founder";
@@ -17,7 +17,7 @@ export function esc(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
-/** QR em SVG desenhado a partir da matriz (um único path, sem script nem estilo embutido). */
+/** QR as SVG drawn from the matrix (a single path, no script or embedded style). */
 export function qrSvg(payload: string, label: string): string {
   const qr = qrcode(0, "M");
   qr.addData(payload);
@@ -126,7 +126,7 @@ function mail(email: string): string {
   return `<a href="mailto:${esc(email)}">${esc(email)}</a>`;
 }
 
-/** "a chave e-mail" quando a chave é um e-mail; senão "a chave Pix". */
+/** "a chave e-mail" when the key is an email; otherwise "a chave Pix". */
 function keyKind(key: string): string {
   return key.includes("@") ? "a chave e-mail" : "a chave Pix";
 }
@@ -298,7 +298,7 @@ export function pixUnavailablePage(supportEmail: string, preview: boolean): stri
   return layout("pt", TITLE.pt, body, { preview });
 }
 
-/** Botão copiar: servido como arquivo (a CSP do site bloqueia script inline). */
+/** Copy button: served as a file (the site's CSP blocks inline scripts). */
 export const COPY_SCRIPT = `(function(){
   var buttons = document.querySelectorAll("[data-copy]");
   for (var i = 0; i < buttons.length; i++) (function(button){

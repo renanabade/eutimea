@@ -1,12 +1,12 @@
-// shared/keys.ts — FONTE ÚNICA da chave canônica de conclusão.
+// shared/keys.ts: SINGLE SOURCE of the canonical completion key.
 //
-// CONTRACTS.md §2–3: existe UMA linha por (fonte, ocorrência, item) em completion_log.
-// A chave é `${sourceId}|${occurrenceKey}|${itemKey}`. Worker e client importam DAQUI —
-// nunca remontar a string à mão em outro lugar (foi assim que o firelink divergiu).
+// CONTRACTS.md §2–3: there is ONE row per (source, occurrence, item) in completion_log.
+// The key is `${sourceId}|${occurrenceKey}|${itemKey}`. Worker and client import from HERE:
+// never rebuild the string by hand elsewhere (that is how firelink diverged).
 
 export const KEY_SEP = "|" as const;
 
-/** Monta a chave canônica. occurrenceKey vem de shared/occurrence.ts. */
+/** Builds the canonical key. occurrenceKey comes from shared/occurrence.ts. */
 export function sourceKey(sourceId: string, occurrenceKey: string, itemKey: string): string {
   assertNoSep(sourceId, "sourceId");
   assertNoSep(occurrenceKey, "occurrenceKey");
@@ -20,7 +20,7 @@ export interface ParsedKey {
   itemKey: string;
 }
 
-/** Quebra a chave de volta nas 3 partes. Lança se não tiver exatamente 2 separadores. */
+/** Splits the key back into its 3 parts. Throws if it does not have exactly 2 separators. */
 export function parseKey(key: string): ParsedKey {
   const parts = key.split(KEY_SEP);
   if (parts.length !== 3) {
@@ -30,10 +30,12 @@ export function parseKey(key: string): ParsedKey {
   return { sourceId, occurrenceKey, itemKey };
 }
 
-/** A chave pertence ao escopo `prefix`? Mesma regra do servidor (GET /completion,
- *  `scope_key LIKE prefix%`): a OCORRÊNCIA começa com o prefixo. Um escopo de semana
- *  ("week-2026-09-21") cobre as chaves de cada dia dela ("week-2026-09-21-dow-2"); exigir a
- *  ocorrência inteira igual ao prefixo deixava a página do Ritmo sem nenhuma marca local. */
+/**
+ * Does the key belong to scope `prefix`? Same rule as the server (GET /completion,
+ *  `scope_key LIKE prefix%`): the OCCURRENCE starts with the prefix. A week scope
+ *  ("week-2026-09-21") covers the keys of each of its days ("week-2026-09-21-dow-2"); requiring the
+ *  whole occurrence to equal the prefix left the Rhythm page with no local checks at all.
+ */
 export function inScope(key: string, prefix: string): boolean {
   if (prefix === "") return true;
   try {

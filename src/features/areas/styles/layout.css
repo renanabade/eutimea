@@ -17,7 +17,7 @@
 :where(.page):global(.eut-areas-shell .eut-ax-hero2) {
   padding-top: clamp(1.35rem, 2.4vw, 2rem);
 }
-/* Hierarquia compartilhada do app; a composição e a medida continuam próprias de Áreas. */
+/* Shared app hierarchy; composition and measure remain specific to Areas. */
 :where(.page):global(.eut-areas-shell .eut-ax-hero2-title) {
   margin: 0;
   font-size: var(--fs-app-title, clamp(2.35rem, 3vw, 2.65rem));
@@ -31,7 +31,7 @@
   color: var(--text-muted);
 }
 
-/* HERO DA BIBLIOTECA — composição editorial curta. Ajustes já está na navegação global. */
+/* LIBRARY HERO: short editorial composition. Settings is already in the global navigation. */
 :where(.page):global(.eut-areas-shell .eut-ax-libhero) {
   display: flex;
   align-items: flex-start;
@@ -41,10 +41,10 @@
 :where(.page) :global(.eut-ax-libhero-copy) {
   min-width: 0;
 }
-/* AJUDA CONTEXTUAL — texto, não botão. Vive na mesma linha do subtítulo (por isso é inline e
-   herda o tamanho de lá) e nunca disputa o canto com a engrenagem de Ajustes, que é o único
-   redondo do topo. `is-quiet` entra depois que a pessoa já aprendeu a tela: a affordance não
-   some — quem quiser rever o guia continua achando —, só para de pedir atenção. */
+/* CONTEXTUAL HELP: text, not a button. It lives on the same line as the subtitle (which is why it is inline and
+   inherits the size from there) and never competes for the corner with the Settings gear, which is the only
+   round thing at the top. `is-quiet` comes in after the person has learned the screen: the affordance does not
+   disappear (whoever wants to revisit the guide still finds it), it just stops asking for attention. */
 :where(.page) :global(.eut-ax-helplink) {
   border: 0;
   padding: 0;
@@ -72,8 +72,8 @@
   border-radius: 2px;
 }
 @media (hover: none) {
-  /* alvo de toque: o link é inline e mede a altura do texto — o ::after dá os 44px sem crescer
-     a linha (mesmo truque do .eut-cal-daynum). */
+  /* touch target: the link is inline and measures the text height; ::after gives the 44px without growing the
+     line (same trick as .eut-cal-daynum). */
   :where(.page) :global(.eut-ax-helplink) {
     position: relative;
   }
@@ -92,7 +92,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.8rem;
 }
-/* selo Premium no portal: pequeno, ao lado do nome, sem virar cadeado */
+/* Premium badge on the portal: small, next to the name, without becoming a padlock */
 :where(.page) :global(.eut-ax-fixo-badge) {
   margin-left: 0.4rem;
   padding: 0.08rem 0.34rem;
@@ -148,9 +148,9 @@
   letter-spacing: 0;
   color: var(--text-muted);
 }
-/* O numeral repete o mockup aprovado: número grande em serifa + palavra pequena ao lado, não uma
-   frase de peso uniforme. Estados vazios ("monte o seu", "sortear") não passam por <n>/<w> e ficam
-   com o peso grande do container — mesma dignidade visual de um portal com dado. */
+/* The numeral repeats the approved mockup: a large serif number + a small word beside it, not a sentence of
+   uniform weight. Empty states ("build yours", "pick") do not go through <n>/<w> and keep the container's large
+   weight: the same visual dignity as a portal with data. */
 :where(.page) :global(.eut-areas-portals .eut-ax-fixo-num) {
   font-size: 0.9rem;
 }
@@ -200,16 +200,16 @@
 :where(.page) :global(.eut-areas-library .eut-ax-grid) {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  /* align-items:start — sem isto, um card sem sussurro (2ª linha) estica pra igualar a altura do
-     vizinho mais alto na mesma linha do grid, e a régua interna (justify-content:space-between em
-     .eut-area-card-main) empurra o título pra baixo, abrindo um vão morto acima dele. Card curto só
-     termina mais cedo; a folga vira respiro do grid, não buraco dentro do card. */
+  /* align-items:start: without this, a card with no whisper (2nd line) stretches to match the height of its
+     taller neighbor in the same grid row, and the internal rule (justify-content:space-between in
+     .eut-area-card-main) pushes the title down, opening a dead gap above it. A short card just ends earlier; the
+     slack becomes grid breathing room, not a hole inside the card. */
   align-items: start;
   gap: 0.82rem;
 }
 
-/* Na raiz, pasta é um grupo que revela sua estrutura. A miniatura do sistema usa a pasta como
-   contêiner e as fontes como linhas; os cards isolados continuam reservados às fontes soltas. */
+/* At the root, a folder is a group that reveals its structure. The system thumbnail uses the folder as a
+   container and the sources as rows; isolated cards remain reserved for loose sources. */
 :where(.page) :global(.eut-area-folder-list) {
   display: flex;
   flex-direction: column;
@@ -391,10 +391,10 @@
   position: relative;
   min-width: 0;
 }
-/* areas.css faz .eut-ax-cardwrap virar display:grid e zera min-width só pro filho .eut-ax-card
-   (classe antiga) — .eut-area-card (AreaCardV2) não casava com esse seletor, ficava com
-   min-width:auto (não encolhe abaixo do texto sem quebra do sussurro) e vazava pro card vizinho
-   no grid da PÁGINA de uma área (auto-fill, onde isso aparece — Fase 3, onda A5). */
+/* areas.css turns .eut-ax-cardwrap into display:grid and zeroes min-width only for the .eut-ax-card child (old
+   class): .eut-area-card (AreaCardV2) did not match that selector, kept min-width:auto (does not shrink below
+   the unbroken whisper text) and leaked into the neighboring card in the grid of an area PAGE (auto-fill, where
+   this shows). */
 :where(.page) :global(.eut-ax-cardwrap > .eut-area-card) {
   min-width: 0;
 }
@@ -505,12 +505,12 @@
   transform: translate(1px, -50%);
 }
 
-/* The management menu is chrome, not card content: glyph only at rest, material only while open.
-   `opacity` NUNCA mora aqui: este wrapper CONTÉM o painel aberto, e opacity < 1 rebaixa a subárvore
-   inteira — o painel herdava a translucidez e o conteúdo de trás atravessava mesmo com fundo
-   opaco. Foi o mecanismo real do incidente de 2026-09-01 (texto lido através de menu/Assistente),
-   que a contenção de então não pegou porque mexeu no fundo, não no ancestral. A discrição mora no
-   GATILHO; o painel nunca é rebaixado. Medido: 4,87% dos pixels do painel vazavam. */
+/* The management menu is chrome, not card content: glyph only at rest, material only while open. `opacity` NEVER
+   goes here: this wrapper CONTAINS the open panel, and opacity < 1 dims the whole subtree: the panel inherited
+   the translucency and the content behind showed through even with an opaque background. That was the real
+   mechanism of the 2026-09-01 incident (text read through the menu/Assistant), which the containment of the time
+   missed because it touched the background, not the ancestor. Discretion lives on the TRIGGER; the panel is
+   never dimmed. Measured: 4.87% of the panel pixels leaked. */
 :where(.page) :global(.eut-area-card-menu) {
   top: 0.48rem;
   right: 0.48rem;
@@ -523,7 +523,7 @@
 :where(.page) :global(.eut-area-card-wrap:focus-within .eut-area-card-menu .eut-omenu-btn) {
   opacity: 0.86;
 }
-/* menu aberto = está em uso: o gatilho para de ser discreto */
+/* menu open = in use: the trigger stops being discreet */
 :where(.page) :global(.eut-area-card-menu .eut-omenu-btn[aria-expanded="true"]) {
   opacity: 1;
 }
@@ -661,9 +661,9 @@
   }
 }
 
-/* AreaPage (/areas/$categoryId, a página de UMA área) — Fase 3, onda A5. Mesma medida do hub;
-   os cards já vieram de graça ao trocar AreaCard (AreaShared.tsx, pré-golden-screen) por
-   AreaCardV2 no componente (AreaPage.tsx) — aqui só falta a calha. */
+/* AreaPage (/areas/$categoryId, the page of ONE area). Same measure as the hub; the cards came for free when
+   swapping AreaCard (AreaShared.tsx) for AreaCardV2 in the component (AreaPage.tsx): only the gutter is missing
+   here. */
 :where(.page):global(.eut-ax--area .eut-ax-wrap) {
   width: min(100%, var(--layout-wide));
   max-width: 100%;

@@ -1,13 +1,12 @@
-// src/lib/lazyWithRetry.ts — telas carregadas sob demanda que não travam em "Carregando…".
-// Depois de um deploy (ou com rede/service worker instáveis) o pedaço de código de uma tela pode
-// falhar ao baixar. Antes, o Suspense ficava esperando para sempre. Agora: tenta de novo algumas
-// vezes; se a falha for de download de módulo e persistir, recarrega a página UMA vez (marcada no
-// sessionStorage com prazo curto, para nunca entrar em ciclo); se ainda assim falhar, o erro sobe
-// para a ErrorBoundary, que mostra "Recarregar".
+// src/lib/lazyWithRetry.ts: on-demand loaded screens that do not get stuck on "Carregando…". After a deploy (or
+// with unstable network/service worker) a screen's code chunk can fail to download. Before, Suspense waited
+// forever. Now: retries a few times; if the failure is a module download one and persists, reloads the page ONCE
+// (marked in sessionStorage with a short deadline, so it never loops); if it still fails, the error bubbles to the
+// ErrorBoundary, which shows "Recarregar".
 import { lazy, type ComponentType } from "react";
 
 const RELOAD_KEY = "eut:chunk-reload-at";
-/** Dentro deste prazo depois de um recarregamento automático, não recarrega de novo. */
+/** Within this period after an automatic reload, it does not reload again. */
 export const CHUNK_RELOAD_TTL_MS = 60_000;
 
 const CHUNK_ERROR =
@@ -33,13 +32,13 @@ function sessionStore(): Pick<Storage, "getItem" | "setItem"> | null {
   }
 }
 
-/** Recarrega a página se ainda não recarregou por isso nos últimos instantes. Devolve se recarregou. */
+/** Reloads the page if it has not reloaded for this in the last moments. Returns whether it reloaded. */
 export function reloadOnce({
   storage = sessionStore(),
   reload = () => window.location.reload(),
   now = Date.now,
 }: RecoveryEnv = {}): boolean {
-  if (!storage) return false; // sem como lembrar: melhor mostrar o erro do que arriscar um ciclo
+  if (!storage) return false; // no way to remember: better to show the error than risk a loop
   try {
     const last = Number(storage.getItem(RELOAD_KEY) ?? 0);
     if (last && now() - last < CHUNK_RELOAD_TTL_MS) return false;
@@ -56,7 +55,7 @@ export interface RetryOptions extends RecoveryEnv {
   delayMs?: number;
 }
 
-/** Importa com novas tentativas rápidas; em falha persistente de módulo, um recarregamento. */
+/** Imports with quick retries; on persistent module failure, one reload. */
 export async function importWithRetry<M>(
   importer: () => Promise<M>,
   { retries = 2, delayMs = 300, ...env }: RetryOptions = {},
@@ -71,12 +70,12 @@ export async function importWithRetry<M>(
       if (attempt < retries) await new Promise((resolve) => setTimeout(resolve, delayMs * (attempt + 1)));
     }
   }
-  // A página está recarregando: segura o Suspense em vez de piscar a tela de erro.
+  // The page is reloading: hold Suspense instead of flashing the error screen.
   if (reloadOnce(env)) return new Promise<M>(() => {});
   throw failure;
 }
 
-/** React.lazy com novas tentativas e recarregamento único (ver importWithRetry). */
+/** React.lazy with retries and a single reload (see importWithRetry). */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- mesma assinatura do React.lazy
 export function lazyWithRetry<T extends ComponentType<any>>(
   importer: () => Promise<{ default: T }>,
@@ -85,8 +84,10 @@ export function lazyWithRetry<T extends ComponentType<any>>(
   return lazy<T>(() => importWithRetry(importer, options));
 }
 
-/** O Vite avisa quando falha ao pré-carregar um pedaço (`vite:preloadError`). Mesma proteção:
- *  recarrega uma vez e, só então, deixa o erro seguir. */
+/**
+ * Vite warns when it fails to preload a chunk (`vite:preloadError`). Same protection: reload once and, only then,
+ * let the error proceed.
+ */
 export function installPreloadErrorRecovery(env: RecoveryEnv = {}): () => void {
   const onError = (event: Event) => {
     if (reloadOnce(env)) event.preventDefault();

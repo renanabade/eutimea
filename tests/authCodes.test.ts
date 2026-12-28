@@ -1,5 +1,5 @@
-// tests/authCodes.test.ts — códigos de seis dígitos por e-mail (#81): cadastro do app sem
-// Turnstile, bloqueio da conta depois de várias senhas erradas e desbloqueio por código.
+// tests/authCodes.test.ts: six-digit codes by email (#81): app signup without Turnstile, account lockout after
+// several wrong passwords and unlock by code.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeHarness, type Harness } from "./helpers/worker";
@@ -53,8 +53,8 @@ const login = (h: Harness, email: string, password: string, ip: string, native =
     { "CF-Connecting-IP": ip, ...(native ? NATIVE : {}) },
   );
 
-describe("cadastro no app sem Turnstile", () => {
-  it("o app cadastra sem token; a web sem token continua barrada", async () => {
+describe("app signup without Turnstile", () => {
+  it("the app signs up without a token; the web without a token is still blocked", async () => {
     const { h, lastCode } = await harnessWithOutbox({ TURNSTILE_SECRET_KEY: "turnstile-test" });
     try {
       const web = await h.request(
@@ -91,7 +91,7 @@ describe("cadastro no app sem Turnstile", () => {
     }
   });
 
-  it("o cadastro sem token tem teto por IP guardado no banco", async () => {
+  it("signup without a token has a per-IP ceiling stored in the database", async () => {
     const { h } = await harnessWithOutbox({ TURNSTILE_SECRET_KEY: "turnstile-test" });
     try {
       const ip = "203.0.113.22";
@@ -121,7 +121,7 @@ describe("cadastro no app sem Turnstile", () => {
     }
   });
 
-  it("o app não recebe captcha_required depois de senhas erradas", async () => {
+  it("the app does not get captcha_required after wrong passwords", async () => {
     const { h } = await harnessWithOutbox({ TURNSTILE_SECRET_KEY: "turnstile-test" });
     try {
       await verifiedAccount(h, "semcaptcha@exemplo.com", "203.0.113.24");
@@ -136,8 +136,8 @@ describe("cadastro no app sem Turnstile", () => {
   });
 });
 
-describe("código: validade e hash por conta", () => {
-  it("o código vale 10 minutos e o e-mail diz isso", async () => {
+describe("code: validity and per-account hash", () => {
+  it("the code is valid for 10 minutes and the email says so", async () => {
     const { h, lastCode } = await harnessWithOutbox();
     try {
       await h.request(
@@ -157,7 +157,7 @@ describe("código: validade e hash por conta", () => {
     }
   });
 
-  it("duas contas com o mesmo código pendente não colidem", async () => {
+  it("two accounts with the same pending code do not collide", async () => {
     const { h } = await harnessWithOutbox();
     try {
       vi.spyOn(crypto, "getRandomValues").mockImplementation(<T extends ArrayBufferView | null>(array: T) => {
@@ -195,8 +195,8 @@ describe("código: validade e hash por conta", () => {
   });
 });
 
-describe("bloqueio da conta e desbloqueio por código", () => {
-  it("pausa na 5ª senha errada, nem a senha certa entra, e o código libera e abre a sessão", async () => {
+describe("account lockout and unlock by code", () => {
+  it("pauses on the 5th wrong password, not even the right one gets in, and the code unlocks and opens the session", async () => {
     const { h, outbox, lastCode } = await harnessWithOutbox();
     try {
       const email = "trava@exemplo.com";
@@ -247,7 +247,7 @@ describe("bloqueio da conta e desbloqueio por código", () => {
     }
   });
 
-  it("código vencido não libera", async () => {
+  it("an expired code does not unlock", async () => {
     const { h, lastCode } = await harnessWithOutbox();
     try {
       const email = "vencido@exemplo.com";
@@ -273,7 +273,7 @@ describe("bloqueio da conta e desbloqueio por código", () => {
     }
   });
 
-  it("e-mail sem conta pausa e responde igual, sem enviar nada", async () => {
+  it("an email without an account pauses and answers the same, without sending anything", async () => {
     const { h, outbox } = await harnessWithOutbox();
     try {
       const responses = [];

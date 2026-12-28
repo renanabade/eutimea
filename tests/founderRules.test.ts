@@ -22,8 +22,8 @@ import {
 
 const BEFORE = Date.parse("2026-12-15T12:00:00Z");
 
-describe("estado do lote", () => {
-  it("liga só com '1'; preview mostra páginas sem banner nem formulário", () => {
+describe("batch state", () => {
+  it("turns on only with '1'; preview shows pages without banner or form", () => {
     expect(founderState("1", BEFORE, 0)).toEqual({
       mode: "on",
       visible: true,
@@ -48,14 +48,14 @@ describe("estado do lote", () => {
     }
   });
 
-  it("fecha às 00h00 de 01/01 em Brasília, também na prévia", () => {
+  it("closes at 00:00 on 01/01 Brasília time, also in preview", () => {
     expect(FOUNDER_END).toBe(Date.parse("2027-01-01T03:00:00Z"));
     expect(founderState("1", FOUNDER_END - 1, 0).closed).toBeNull();
     expect(founderState("1", FOUNDER_END, 0)).toMatchObject({ closed: "ended", banner: false, formAccepts: true });
     expect(founderState("preview", FOUNDER_END, 0)).toMatchObject({ closed: "ended", visible: true });
   });
 
-  it("esgota com 50 vendas, mas o formulário segue aceitando até o fim da tolerância", () => {
+  it("sells out with 50 sales, but the form keeps accepting until the end of the grace period", () => {
     expect(founderState("1", BEFORE, 49)).toMatchObject({ closed: null, banner: true });
     expect(founderState("1", BEFORE, 50)).toMatchObject({ closed: "sold_out", banner: false, formAccepts: true });
     expect(founderState("1", FOUNDER_FORM_GRACE_END - 1, 50).formAccepts).toBe(true);
@@ -64,15 +64,15 @@ describe("estado do lote", () => {
 });
 
 describe("BR Code", () => {
-  it("CRC16-CCITT confere com os vetores conhecidos", () => {
+  it("CRC16-CCITT matches the known vectors", () => {
     expect(crc16("123456789")).toBe("29B1");
-    // Exemplo do manual do Pix (BCB).
+    // Example from the Pix manual (BCB).
     const sample =
       "00020126580014br.gov.bcb.pix0136123e4567-e12b-12d1-a456-4266554400005204000053039865802BR5913Fulano de Tal6008BRASILIA62070503***6304";
     expect(crc16(sample)).toBe("1D3D");
   });
 
-  it("monta o código estático de R$ 79,00 com titular padrão e campos EMV corretos", () => {
+  it("builds the static code of R$ 79,00 with the default holder and correct EMV fields", () => {
     const code = founderPixPayload({ FOUNDER_PIX_KEY: "pix@example.test" })!;
     const fields = parseEmv(code)!;
     expect(fields.get("00")).toBe("01");
@@ -91,7 +91,7 @@ describe("BR Code", () => {
     );
   });
 
-  it("usa o código pronto só se o CRC e o valor conferem; senão cai na chave; sem nada, esconde", () => {
+  it("uses the ready-made code only if the CRC and amount check out; otherwise falls back to the key; with nothing, hides", () => {
     const ready = buildStaticPix("outra-chave@example.test", "FULANO", "RECIFE")!;
     expect(founderPixPayload({ FOUNDER_PIX_BRCODE: ready, FOUNDER_PIX_KEY: "pix@example.test" })).toBe(ready);
     const badCrc = ready.slice(0, -4) + (ready.endsWith("0000") ? "0001" : "0000");
@@ -106,17 +106,17 @@ describe("BR Code", () => {
   });
 });
 
-describe("BR Code oficial do lote", () => {
+describe("official BR Code of the batch", () => {
   const OFFICIAL =
     "00020126640014br.gov.bcb.pix0117loja@example.test0221eutimea Lote Fundador520400005303986540579.005802BR5920MARIA EXEMPLO DA LUZ6008BRASILIA62210517EUTIMEAFUNDADOR276304F066";
 
-  it("é aceito como está (CRC F066, 79.00) e tem prioridade sobre a chave", () => {
+  it("is accepted as is (CRC F066, 79.00) and takes priority over the key", () => {
     expect(crc16(OFFICIAL.slice(0, -4))).toBe("F066");
     expect(validFounderBrCode(OFFICIAL)).toBe(true);
     expect(founderPixPayload({ FOUNDER_PIX_BRCODE: OFFICIAL, FOUNDER_PIX_KEY: "outra@example.test" })).toBe(OFFICIAL);
   });
 
-  it("chave e titular exibidos saem do próprio payload, nunca de outra variável", () => {
+  it("displayed key and holder come from the payload itself, never from another variable", () => {
     expect(pixDetails(OFFICIAL)).toEqual({
       payload: OFFICIAL,
       key: "loja@example.test",
@@ -129,7 +129,7 @@ describe("BR Code oficial do lote", () => {
         FOUNDER_PIX_NAME: "OUTRO NOME",
       }),
     ).toEqual({ payload: OFFICIAL, key: "loja@example.test", holder: "Maria Exemplo da Luz" });
-    // Gerado pela chave, a chave mostrada também é a do payload.
+    // Generated from the key, the displayed key is also the payload's.
     expect(founderPix({ FOUNDER_PIX_KEY: " pix@example.test " })).toMatchObject({
       key: "pix@example.test",
       holder: "Eutimea",
@@ -141,7 +141,7 @@ describe("BR Code oficial do lote", () => {
     const svg = qrSvg(OFFICIAL, "QR");
     expect(svg).toMatch(/^<svg class="qr"[^>]*viewBox="0 0 (\d+) \1"/);
     expect(svg).toContain('<path d="M');
-    // Mesma matriz que a biblioteca gera para este payload: cada módulo escuro vira um quadrado.
+    // Same matrix the library generates for this payload: each dark module becomes a square.
     const qr = qrcode(0, "M");
     qr.addData(OFFICIAL);
     qr.make();
@@ -153,7 +153,7 @@ describe("BR Code oficial do lote", () => {
   });
 });
 
-describe("banner da web", () => {
+describe("web banner", () => {
   const base: BannerContext = {
     native: false,
     hostname: "eutimea.com",
@@ -166,7 +166,7 @@ describe("banner da web", () => {
     account: "guest",
   };
 
-  it("aparece na landing e nas telas do app logado em eutimea.com", () => {
+  it("shows on the landing and on the logged-in app screens at eutimea.com", () => {
     for (const path of [
       "/",
       "/pt",
@@ -183,7 +183,7 @@ describe("banner da web", () => {
     }
   });
 
-  it("nunca no app nativo, fora do domínio, nas páginas abertas pelo navegador do app ou em retorno de fluxo", () => {
+  it("never in the native app, outside the domain, on pages opened by the app's browser or on a flow return", () => {
     expect(showFounderBanner({ ...base, native: true })).toBe(false);
     expect(showFounderBanner({ ...base, hostname: "staging.eutimea.com" })).toBe(false);
     expect(showFounderBanner({ ...base, hostname: "localhost" })).toBe(false);
@@ -211,13 +211,13 @@ describe("banner da web", () => {
     expect(showFounderBanner({ ...base, path: "/", search: "?onboarding=resume&google=connected" })).toBe(false);
   });
 
-  it("depende da API, da data e de não ter sido fechado", () => {
+  it("depends on the API, the date and not having been closed", () => {
     expect(showFounderBanner({ ...base, apiBanner: false })).toBe(false);
     expect(showFounderBanner({ ...base, now: FOUNDER_END })).toBe(false);
     expect(showFounderBanner({ ...base, dismissed: true })).toBe(false);
   });
 
-  it("some para quem já tem premium ou vitalício e não pisca enquanto o plano carrega", () => {
+  it("disappears for whoever already has premium or lifetime and does not flash while the plan loads", () => {
     expect(showFounderBanner({ ...base, account: "guest" })).toBe(true);
     expect(showFounderBanner({ ...base, path: "/settings", account: "free" })).toBe(true);
     expect(showFounderBanner({ ...base, path: "/settings", account: "premium" })).toBe(false);
@@ -235,7 +235,7 @@ describe("banner da web", () => {
     expect(founderAudience(signed, { ...plan, status: "active", lifetime: true })).toBe("premium");
   });
 
-  it("fala os seis idiomas, com reais só em pt, e muda para 'últimas horas' em 30/12", () => {
+  it("speaks all six languages, with reais only in pt, and switches to 'last hours' on 30/12", () => {
     expect(founderBannerCopy("pt-BR", BEFORE)).toEqual({
       text: "Lote Fundador 2027: eutimea Vitalício por R$ 79 (só até 31/12 ou 50 vagas)",
       action: "Garantir vaga",
@@ -262,8 +262,8 @@ describe("banner da web", () => {
   });
 });
 
-describe("texto livre do formulário", () => {
-  it("controles, quebras de linha, U+2028/U+2029 e bidi viram um espaço", () => {
+describe("free text from the form", () => {
+  it("control characters, line breaks, U+2028/U+2029 and bidi become a space", () => {
     expect(singleLine("Ana\r\n\nSilva\t14h")).toBe("Ana Silva 14h");
     expect(singleLine("a\u2028b\u2029c\u0085d\u000be\u0000f")).toBe("a b c d e f");
     expect(singleLine("x\u202eabc\u202cy\u2066z\u2069\u200ew\u061c")).toBe("x abc y z w");

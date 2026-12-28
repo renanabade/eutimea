@@ -36,7 +36,7 @@ function currencyLabel(code: string, locale: string) {
   }
 }
 
-/** Nome do dia no idioma da interface (0=domingo, 1=segunda), com inicial maiúscula. */
+/** Day name in the interface language (0=Sunday, 1=Monday), capitalized. */
 function weekdayName(day: number, locale: string) {
   const name = new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "UTC" }).format(
     new Date(Date.UTC(2026, 0, 4 + day)),
@@ -44,7 +44,7 @@ function weekdayName(day: number, locale: string) {
   return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1);
 }
 
-/** Fusos IANA do runtime, com o da conta e o do aparelho garantidos na lista. */
+/** The runtime's IANA time zones, with the account's and the device's guaranteed in the list. */
 function timeZoneOptions(...extra: (string | undefined)[]) {
   let zones: string[] = [];
   try {
@@ -77,19 +77,21 @@ export function SettingsPreferences({ onPreview }: { onPreview: (theme: string) 
     update.mutate(body, {
       onSuccess: ({ user: confirmed }) => {
         const store = useUIStore.getState();
-        // O idioma não volta daqui: ele já foi aplicado neste aparelho antes do envio, e uma resposta
-        // de um pedido anterior não pode passar por cima de uma escolha mais nova.
+        // The language does not come back from here: it was already applied on this device before sending, and a
+        // response from an earlier request must not override a newer choice.
         store.setTheme(confirmed.theme);
         store.setColorMode(confirmed.color_mode);
         if (body.locale) clearLocalePending(confirmed.locale);
         if (body.theme) store.setThemeLost(null);
       },
     });
-    // Falha ao salvar o idioma na conta: o idioma segue aplicado aqui e `eut:locale-pending` fica,
-    // para o próximo boot reenviar (useSyncPreferences).
+    // Failure to save the language to the account: the language stays applied here and `eut:locale-pending`
+    // remains, so the next boot resends it (useSyncPreferences).
   };
-  /** Aplica o idioma neste aparelho e só depois de o catálogo carregar marca a pendência e salva na
-   *  conta. Catálogo que falha não vai para a conta: o LocaleStatus oferece nova tentativa. */
+  /**
+   * Applies the language on this device and only after the catalog loads marks it pending and saves to the account.
+   * A catalog that fails does not go to the account: LocaleStatus offers a retry.
+   */
   const chooseLanguage = (next: Locale) => {
     if (busy || !user) return;
     void useUIStore

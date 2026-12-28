@@ -1,8 +1,7 @@
-// src/components/SourceEmpty.tsx — empty-state ACOLHEDOR e padrão das fontes (Bloco D · T4).
-// Todo vazio: um título acolhedor que diz o que a tela faz e um CTA primário que CRIA a coisa
-// certa ali mesmo — nunca um beco sem saída nem um único link que leva pra longe.
-// Usado por Estudos, Casa, Treino e Leituras.
-// Renderiza dentro da página da fonte (source.css tem os estilos .eut-src-empty*).
+// src/components/SourceEmpty.tsx: WELCOMING, default empty state of sources. Every empty one: a welcoming title
+// saying what the screen does and a primary CTA that CREATES the right thing right there, never a dead end or a
+// single link that takes you far away. Used by Studies, Home, Workout and Reading. Renders inside the source page
+// (source.css has the .eut-src-empty* styles).
 
 import "./SourceEmpty.css";
 

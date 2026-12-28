@@ -1,11 +1,11 @@
-// worker/routes/shareRequests.ts — compartilhar uma fonte com um AMIGO (CONTRACTS §13).
+// worker/routes/shareRequests.ts: share a source with a FRIEND (CONTRACTS §13).
 //
-// O dono escolhe um amigo e cria um pedido; o amigo aceita ou recusa. Ser amigo não dá acesso a nada:
-// até o aceite, quem recebe vê só o nome da fonte e de quem convidou. O amigo é indicado pelo id da
-// AMIZADE, resolvido com a conta da sessão; nenhuma rota aceita nem devolve user_id.
-// O pedido só vale enquanto os dois são amigos, quem convidou é o dono e o prazo não passou: toda
-// leitura e o aceite conferem as três coisas. Depois do aceite a pessoa é participante como quem
-// entrou pelo link (source_members), e desfazer a amizade não a tira: o dono remove ou ela sai.
+// The owner picks a friend and creates a request; the friend accepts or declines. Being a friend gives access to
+// nothing: until acceptance, the recipient sees only the source name and who invited. The friend is identified by
+// the FRIENDSHIP id, resolved with the session account; no route accepts or returns user_id. The request is only
+// valid while the two are friends, the inviter is the owner and the deadline has not passed: every read and the
+// acceptance check all three. After acceptance the person is a participant like someone who joined by link
+// (source_members), and ending the friendship does not remove them: the owner removes them or they leave.
 
 import { Hono } from "hono";
 import { z } from "zod";
@@ -22,7 +22,10 @@ export const shareRequestRoutes = new Hono<AppBindings>();
 const REQUEST_DAYS = 7;
 const nowIso = () => new Date().toISOString();
 
-/** Pedido vivo: dentro do prazo (?1 = agora), de quem ainda é o dono e ainda é amigo de quem recebe. */
+/**
+ * Live request: within the deadline (?1 = now), from someone who is still the owner and still a friend of the
+ * recipient.
+ */
 const LIVE_REQUEST = `
   FROM share_requests r
   JOIN sources s ON s.id = r.source_id AND s.user_id = r.from_user
@@ -35,9 +38,9 @@ const FRIEND_OF = `
 
 const friendSchema = z.object({ friend_id: z.string().min(1).max(64) }).strict();
 
-// --- lado do DONO --------------------------------------------------------------------
+// --- the OWNER's side ---
 
-/** GET /sources/:id/friend-requests — os amigos do dono e a situação de cada um nesta fonte. */
+/** GET /sources/:id/friend-requests: the owner's friends and each one's status on this source. */
 shareRequestRoutes.get("/sources/:id/friend-requests", async (c) => {
   const me = c.var.userId;
   const sourceId = c.req.param("id");
@@ -65,7 +68,7 @@ shareRequestRoutes.get("/sources/:id/friend-requests", async (c) => {
   });
 });
 
-/** POST /sources/:id/friend-requests — convida um amigo. Repetir só renova o prazo. */
+/** POST /sources/:id/friend-requests: invites a friend. Repeating only renews the deadline. */
 shareRequestRoutes.post("/sources/:id/friend-requests", zValidator("json", friendSchema), async (c) => {
   const me = c.var.userId;
   const sourceId = c.req.param("id");
@@ -103,7 +106,7 @@ shareRequestRoutes.post("/sources/:id/friend-requests", zValidator("json", frien
   return c.json({ status: "pending" }, 201);
 });
 
-/** DELETE /sources/:id/friend-requests/:friendId — o dono desiste do convite antes do aceite. */
+/** DELETE /sources/:id/friend-requests/:friendId: the owner withdraws the invitation before acceptance. */
 shareRequestRoutes.delete("/sources/:id/friend-requests/:friendId", async (c) => {
   const me = c.var.userId;
   const sourceId = c.req.param("id");
@@ -119,9 +122,9 @@ shareRequestRoutes.delete("/sources/:id/friend-requests/:friendId", async (c) =>
   return c.json({ deleted: true });
 });
 
-// --- lado de QUEM RECEBE -------------------------------------------------------------
+// --- the RECIPIENT's side ---
 
-/** GET /share-requests — o que amigos querem compartilhar comigo e ainda espera resposta. */
+/** GET /share-requests: what friends want to share with me and still awaits an answer. */
 shareRequestRoutes.get("/share-requests", async (c) => {
   const me = c.var.userId;
   const rows = await c.env.DB.prepare(
@@ -148,7 +151,7 @@ shareRequestRoutes.get("/share-requests", async (c) => {
     rows.results.map(async (row) => ({
       id: row.id,
       type: row.type,
-      // Classe C: decifra com a chave do DONO, como a prévia do link.
+      // Class C: decrypts with the OWNER's key, like the link preview.
       title: await decryptTitle(c.env.DB, c.env, "sources", {
         id: row.source_id,
         user_id: row.user_id,
@@ -163,7 +166,7 @@ shareRequestRoutes.get("/share-requests", async (c) => {
   return c.json({ requests });
 });
 
-/** POST /share-requests/:id/accept — entra na fonte como participante. */
+/** POST /share-requests/:id/accept: joins the source as a participant. */
 shareRequestRoutes.post("/share-requests/:id/accept", async (c) => {
   const me = c.var.userId;
   const id = c.req.param("id");
@@ -172,8 +175,8 @@ shareRequestRoutes.post("/share-requests/:id/accept", async (c) => {
     .first<{ source_id: string }>();
   if (!request) return c.json({ error: "not_found" }, 404);
 
-  // O próprio INSERT confere de novo pedido, amizade, dono e limite: um cancelamento ou outra entrada
-  // entre a leitura acima e aqui não vira acesso. O pedido só sai se a pessoa entrou.
+  // The INSERT itself checks request, friendship, owner and limit again: a cancellation or another join between the
+  // read above and here does not become access. The request is only removed if the person got in.
   await c.env.DB.batch([
     c.env.DB.prepare(
       `INSERT OR IGNORE INTO source_members (source_id, user_id, role)
@@ -193,7 +196,7 @@ shareRequestRoutes.post("/share-requests/:id/accept", async (c) => {
   return still ? c.json({ error: "limit_reached", limit: "members" }, 422) : c.json({ error: "not_found" }, 404);
 });
 
-/** POST /share-requests/:id/decline — recusa. Quem convidou não recebe aviso. */
+/** POST /share-requests/:id/decline: declines. The inviter gets no notice. */
 shareRequestRoutes.post("/share-requests/:id/decline", async (c) => {
   const result = await c.env.DB.prepare("DELETE FROM share_requests WHERE id = ?1 AND to_user = ?2 RETURNING id")
     .bind(c.req.param("id"), c.var.userId)

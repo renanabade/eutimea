@@ -1,8 +1,8 @@
-/* tasks.css — Tarefas (tipo `tasks`). Refino 1b (auditoria 2026-07): coluna estreita à la Things —
-   2 controles (Abertas·Feitas) + um "···" com o que é raro; nova tarefa/seção são linhas-fantasma no
-   fim; gestão sempre visível no menu da linha. Tokens, sem emoji. */
+/* tasks.css: Tasks (`tasks` type). Refinement 1b (2026-07 audit): narrow column in the Things style: 2 controls
+   (Open·Done) + a "···" with what is rare; new task/section are ghost rows at the end; management always visible
+   in the row menu. Tokens, no emoji. */
 
-/* -------- página (aba /tasks) -------- */
+/* -------- page (/tasks tab) -------- */
 :where(.page):global(.tasks-page) {
   position: relative;
   z-index: 1;
@@ -12,16 +12,16 @@
   gap: var(--space-5);
   padding: var(--space-5) var(--layout-gutter) var(--space-7);
 }
-/* coluna de leitura estreita e centrada (mockup 1b ≈ 660px). Mobile: o max-width não vincula. */
+/* narrow, centered reading column (mockup 1b ≈ 660px). Mobile: the max-width does not bind. */
 :where(.page):global(.tasks-page > *) {
   width: 100%;
   max-width: 74rem;
   margin-inline: auto;
 }
-/* `flex-wrap` + `min-width: 0` no título: em 320px (piso do reflow WCAG) o título em serifa e o
-   botão Compartilhar somavam mais que a linha e empurravam a página 23px pro lado. Agora o botão
-   desce pra linha de baixo em vez de furar a tela — e o título pode encolher em vez de esticar a
-   caixa, que é a armadilha clássica do `flex: 1` sem piso zero. */
+/* `flex-wrap` + `min-width: 0` on the title: at 320px (WCAG reflow floor) the serif title and the Share button
+   added up to more than the line and pushed the page 23px sideways. Now the button drops to the next line
+   instead of piercing the screen, and the title can shrink instead of stretching the box, which is the classic
+   trap of `flex: 1` without a zero floor. */
 :where(.page) :global(.tasks-page-topbar) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -41,10 +41,10 @@
 :where(.page) :global(.tasks-page-meta) {
   align-self: end;
 }
-/* As duas ações da tela (sortear · compartilhar) andam juntas no canto, como um par. Quebram pra
-   linha de baixo em tela estreita em vez de furar a borda; o slot do portal não desenha nada. */
-/* "Sem título" é etiqueta do app, não texto da pessoa — fica quieta e em itálico pra não se passar
-   por algo que alguém escreveu. */
+/* The two screen actions (pick · share) go together in the corner, as a pair. They wrap to the next line on
+   narrow screens instead of piercing the edge; the portal slot draws nothing. */
+/* "Untitled" is an app label, not the person's text: it stays quiet and italic so it is not mistaken for
+   something someone wrote. */
 :where(.page) :global(.tasks-row-title[data-untitled="1"]) {
   color: var(--text-muted);
   font-style: italic;
@@ -76,21 +76,20 @@
   background: var(--bg-2);
   color: var(--accent-ink);
 }
-/* O slot não desenha nada — o botão que chega por portal herda o lugar dele na fileira. */
+/* The slot draws nothing: the button that arrives by portal inherits its place in the row. */
 :where(.page) :global(#tasks-hdr-draw) {
   display: contents;
 }
-/* FAMÍLIA ÚNICA no cabeçalho (REGRAS_DE_TELA §2). O tingimento de acento do sorteio foi desenhado
-   pra ele se destacar no meio de FILTROS; num cabeçalho, ao lado de Compartilhar ou das pílulas
-   da fonte, viravam dois sistemas na mesma linha — uma preenchida e uma de contorno. No slot ele
-   adota o contorno quieto e a mesma altura de toque. Escopo pelo ID do slot: vale nas duas rotas
-   que têm cabeçalho (/tasks e /source/$id) sem prop nenhuma. */
+/* SINGLE FAMILY in the header (REGRAS_DE_TELA §2). The accent tint of the Picker button was designed to stand
+   out among FILTERS; in a header, next to Share or the source pills, they became two systems on the same line,
+   one filled and one outlined. In the slot it adopts the quiet outline and the same touch height. Scoped by the
+   slot ID: applies on both routes that have a header (/tasks and /source/$id) without any prop. */
 :where(.page) :global(#tasks-hdr-draw .tasks-draw-trigger) {
   text-transform: none;
   letter-spacing: 0;
 }
-/* rework 2026-09-01: mesma voz do herói do Hoje (Literata leve) — era Cinzel Decorative, que
-   lia pesado/gritado ao lado do resto do design novo. */
+/* 2026-09-01 rework: same voice as the Today hero (light Literata): it was Cinzel Decorative, which read
+   heavy/shouted next to the rest of the new design. */
 :where(.page) :global(.tasks-page-title) {
   font-family: var(--font-display);
   font-weight: var(--fw-heading);
@@ -213,15 +212,15 @@
     grid-template-columns: 1fr;
   }
 }
-/* O quadro vazio NÃO tem mais desenho próprio (direção A): é o mesmo quadro, com uma frase quieta
-   no lugar da lista. Boas-vindas e chips-fantasma de seção saíram junto com o formulário que
-   tomava a tela — quem chega olha antes de escrever. */
+/* The empty board NO longer has its own design (direction A): it is the same board, with a quiet sentence in
+   place of the list. Welcome and ghost section chips left along with the form that took over the screen: whoever
+   arrives looks before writing. */
 
-/* -------- linha de controle ÚNICA: seção (esquerda) · estado + ··· (direita) --------
-   Era duas fileiras (auditoria 2026-08-17): "Abertas·Feitas + ···" centralizada em cima da barra
-   de seção alinhada à esquerda — nada dizia que eram parentes. Uma fileira só, com os dois lados
-   sempre no mesmo eixo (ativo OU arquivo/lixeira), corta uma fileira inteira de chrome antes da
-   1ª tarefa E resolve o desalinho ao mesmo tempo — o problema era a estrutura, não o pixel. */
+/* -------- SINGLE control line: section (left) · state + ··· (right) --------
+    It used to be two rows (2026-08-17 audit): "Open·Done + ···" centered above the left-aligned section bar,
+    nothing said they were related. A single row, with the two sides always on the same axis (active OR
+    archive/trash), cuts a whole row of chrome before the 1st task AND fixes the misalignment at the same time:
+    the problem was the structure, not the pixel. */
 :where(.page) :global(.tasks-controlbar) {
   display: flex;
   align-items: center;
@@ -264,7 +263,7 @@
   background: color-mix(in srgb, var(--accent) 9%, var(--bg-1));
   color: var(--accent-hi);
   cursor: pointer;
-  /* ETAPA 7: botão em sans, caixa-baixa */
+  /* STAGE 7: button in lowercase sans */
   font-family: var(--font-body);
   font-weight: var(--fw-medium);
   font-size: var(--fs-caption);
@@ -279,9 +278,9 @@
   border-color: var(--accent);
   color: var(--text-bright);
 }
-/* Fundo vem do material Elevated canônico (é um painel em estado ativo/expandido, não uma
-   Surface comum); a borda tingida e o filete de acento à esquerda são a identidade própria
-   deste painel (destaque de "sortear"), não competem com o retrofit — ficam. */
+/* Background comes from the canonical Elevated material (it is a panel in active/expanded state, not a common
+   Surface); the tinted border and the accent rule on the left are this panel's own identity (highlight of
+   "pick"), they do not compete with the retrofit, so they stay. */
 :where(.page) :global(.tasks-draw-panel) {
   position: relative;
   display: grid;
@@ -319,7 +318,7 @@
   background: none;
   color: var(--text-muted);
   cursor: pointer;
-  /* ETAPA 7: botão em sans, caixa-baixa */
+  /* STAGE 7: button in lowercase sans */
   font-family: var(--font-body);
   font-weight: var(--fw-medium);
   font-size: var(--fs-caption);
@@ -375,7 +374,7 @@
   background: var(--accent);
   color: var(--on-accent);
   cursor: pointer;
-  /* ETAPA 7: botão cheio em sans, caixa-baixa */
+  /* STAGE 7: filled button in sans, lowercase */
   font-family: var(--font-body);
   font-weight: var(--fw-medium);
   font-size: var(--fs-caption);
@@ -452,9 +451,9 @@
   box-shadow: inset 0 -1px 0 var(--text-bright);
 }
 
-/* Dedo não tem mira fina: o alvo volta ao tamanho cheio no toque E em tela estreita (celular
-   costuma casar os dois, mas nenhum dos dois sozinho é garantia — tablet com mouse, telefone que
-   se anuncia como ponteiro fino). O desenho encolhe; a área clicável, nunca abaixo de 44px. */
+/* A finger has no fine aim: the target goes back to full size on touch AND on narrow screens (a phone usually
+   matches both, but neither alone is a guarantee: tablet with mouse, phone that announces itself as fine
+   pointer). The drawing shrinks; the clickable area is never below 44px. */
 @media (hover: none), (max-width: 640px) {
   :where(.page):global(.tasks-draw-trigger) {
     min-height: var(--touch-min);
@@ -468,9 +467,9 @@
 }
 
 @media (max-width: 34rem) {
-  /* Em uma tela estreita, a barra vazia não pode escolher entre mostrar a estrutura à esquerda
-     e deixar Feitas/··· escaparem pela direita. Cada grupo ganha sua própria linha; dentro da
-     segunda, o sorteio ocupa a linha de cima e o estado + menu continuam juntos abaixo. */
+  /* On a narrow screen, the empty bar cannot choose between showing the structure on the left and letting
+     Done/··· escape on the right. Each group gets its own line; within the second, the Picker takes the line
+     above and state + menu stay together below. */
   :where(.page) :global(.tasks-controlbar) {
     align-items: stretch;
   }
@@ -504,7 +503,7 @@
   }
 }
 
-/* modo arquivo/lixeira: volta explícita (personas: a porta nunca some) + nome do modo */
+/* archive/trash mode: explicit back (personas: the door never disappears) + mode name */
 :where(.page) :global(.tasks-mode) {
   display: inline-flex;
   align-items: center;
@@ -517,7 +516,7 @@
   font-family: var(--font-label);
   text-transform: none;
   letter-spacing: 0;
-  font-weight: 600; /* ETAPA 3.1 */
+  font-weight: 600; /* stage 3.1 */
   font-size: var(--fs-caption);
   color: var(--text-muted);
   padding: 0.25rem 0;
@@ -532,7 +531,7 @@
   color: var(--text-muted);
 }
 
-/* -------- "···" menu (ordenar · arquivo · lixeira) -------- */
+/* --- "···" menu (sort · archive · trash) --- */
 :where(.page) :global(.tasks-more) {
   position: relative;
 }
@@ -559,8 +558,8 @@
   color: var(--accent-ink);
   border-color: var(--accent-lo);
 }
-/* já estava listado no retrofit Floating (app-surfaces-v2.css :where()), mas fundo/borda/sombra
-   próprios aqui sempre venciam por especificidade — retrofit efetivamente morto. Removidos. */
+/* was already listed in the Floating retrofit (app-surfaces-v2.css :where()), but the local
+   background/border/shadow here always won on specificity: the retrofit was effectively dead. Removed. */
 :where(.page) :global(.tasks-more-menu) {
   position: absolute;
   right: 0;
@@ -573,8 +572,8 @@
   border: 1px solid var(--material-border);
   border-radius: var(--radius-card);
 }
-/* o painel do seletor de seção abre pela ESQUERDA: o gatilho dele vive no começo da barra, e
-   ancorar à direita jogaria o menu pra fora do lado oposto ao dedo */
+/* the section selector panel opens from the LEFT: its trigger lives at the start of the bar, and anchoring to
+   the right would throw the menu out on the side opposite the finger */
 :where(.page) :global(.tasks-more-menu--left) {
   right: auto;
   left: 0;
@@ -616,15 +615,15 @@
   margin: 0.25rem;
 }
 
-/* -------- seletor de seção horizontal (N26, handoff proposta B) --------
-   "Tudo · <seções> · + Seção", agora dentro do grupo ESQUERDO da fileira única de controle (mesmo
-   padrão visual, reusa .tasks-toggle/.tasks-toggle-btn). Com muitas seções, a faixa de pílulas
-   ROLA na horizontal em vez de quebrar linha — sem barra de rolagem visível (fica cortada na
-   borda, mesma affordance de carrossel do iOS/Android). Sem seção nenhuma ainda, só o "+ seção"
-   aparece: a barra não nasce oca só pra exibir um "Tudo" sozinho, sem nada pra filtrar. */
-/* `flex: 0 1 auto` (era `1 1`): esticada, a faixa virava uma pílula larga e vazia à direita da
-   última seção — mais visível agora que criar seção acontece cedo, com uma ou duas na barra. Ela
-   encolhe quando não couber (aí o overflow rola), mas nunca cresce além do que tem dentro. */
+/* -------- horizontal section selector (N26, handoff proposal B) --------
+    "All · <sections> · + Section", now inside the LEFT group of the single control row (same visual pattern,
+    reuses .tasks-toggle/.tasks-toggle-btn). With many sections, the pill strip SCROLLS horizontally instead of
+    wrapping, with no visible scrollbar (cut off at the edge, same carousel affordance as iOS/Android). With no
+    section yet, only "+ section" appears: the bar is not born hollow just to show a lone "All" with nothing to
+    filter. */
+/* `flex: 0 1 auto` (was `1 1`): stretched, the strip became a wide empty pill to the right of the last section,
+   more visible now that creating a section happens early, with one or two in the bar. It shrinks when it does
+   not fit (then the overflow scrolls), but never grows beyond what it holds. */
 :where(.page) :global(.tasks-toggle--scroll) {
   flex: 0 1 auto;
   min-width: 0;
@@ -633,30 +632,29 @@
   scroll-behavior: smooth;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
-  -ms-overflow-style: none; /* Firefox / IE-Edge legado: sem trilho visível */
-  /* PONTOS DE ENCAIXE: sem eles a faixa parava onde desse e cortava a palavra no meio — "Faculdade"
-     virava "culdade", que não lê como "tem mais pra o lado", lê como erro de digitação. Encaixando,
-     ela sempre descansa com uma pílula rente à borda: ou o nome aparece inteiro, ou não aparece.
-     `proximity` e não `mandatory` — encaixe que briga com o dedo é pior que corte. Máscara de
-     esmaecimento foi descartada de propósito: a faixa é uma pílula COM borda, e apagar a borda nas
-     pontas passa a impressão de falha de renderização. */
+  -ms-overflow-style: none; /* Firefox / legacy IE-Edge: no visible track */
+  /* SNAP POINTS: without them the strip stopped wherever and cut the word in half: "Faculdade" became "culdade",
+     which does not read as "there is more to the side", it reads as a typo. With snapping, it always rests with
+     a pill flush to the edge: the name appears whole or not at all. `proximity` and not `mandatory`: snapping
+     that fights the finger is worse than a cut. A fade mask was deliberately rejected: the strip is a pill WITH
+     a border, and erasing the border at the ends looks like a rendering glitch. */
   scroll-snap-type: inline proximity;
-  scroll-padding-inline: 3px; /* o padding da própria pílula, pra o encaixe não colar no traço */
+  scroll-padding-inline: 3px; /* the padding of the pill itself, so the snap does not stick to the stroke */
 }
 :where(.page) :global(.tasks-toggle--scroll .tasks-toggle-btn) {
   scroll-snap-align: start;
 }
 :where(.page) :global(.tasks-toggle--scroll::-webkit-scrollbar) {
   display: none;
-} /* Chrome/Safari: idem */
+} /* Chrome/Safari: likewise */
 :where(.page) :global(.tasks-toggle--scroll .tasks-toggle-btn) {
   flex: none;
   white-space: nowrap;
 }
-/* -------- seletor de seção do CELULAR (menu, não faixa que rola) --------
-   Um botão que DIZ onde você está ("Tudo", "Casa") e abre a lista inteira num toque. Substitui a
-   faixa horizontal em telas estreitas — ver o comentário no TasksBoard pro porquê. O nome longo
-   corta com reticências em vez de esticar o botão: a barra tem que caber junto com o "+ seção". */
+/* -------- PHONE section selector (menu, not a scrolling strip) --------
+    A button that SAYS where you are ("All", "Home") and opens the whole list in one tap. Replaces the horizontal
+    strip on narrow screens: see the comment in TasksBoard for why. A long name truncates with an ellipsis
+    instead of stretching the button: the bar must fit together with "+ section". */
 :where(.page) :global(.tasks-secpick) {
   position: relative;
   flex: 0 1 auto;
@@ -686,7 +684,7 @@
   font-family: var(--font-label);
   text-transform: none;
   letter-spacing: 0;
-  font-weight: 600; /* ETAPA 3.1 */
+  font-weight: 600; /* stage 3.1 */
   font-size: var(--fs-caption);
   color: var(--accent-hi);
   overflow: hidden;
@@ -700,8 +698,8 @@
   flex: none;
 }
 
-/* regra de tela §3/§6 (auditoria mesa 2026-07-25): "+ nova seção" era texto versalete pelado
-   com alvo de 36px — vira fantasma tracejado, mesmo padrão de .wkt-ghost/.cyc-add-ghost. */
+/* screen rule §3/§6 (2026-07-25 audit): "+ new section" was bare small-caps text with a 36px target: it becomes
+   a dashed ghost, same pattern as .wkt-ghost/.cyc-add-ghost. */
 :where(.page) :global(.tasks-addsec) {
   flex: none;
   display: inline-flex;
@@ -711,13 +709,13 @@
   cursor: pointer;
   border: 0;
   border-radius: 0;
-  /* ETAPA 7: peso fantasma (dashed + transparente) — sans, caixa-baixa */
+  /* ghost weight (dashed + transparent): sans, lowercase */
   font-family: var(--font-body);
   font-weight: var(--fw-medium);
   font-size: var(--fs-caption);
   color: var(--text-muted);
   padding: 0.5rem 0;
-  min-height: var(--touch-min); /* alvo >=44px */
+  min-height: var(--touch-min); /* target >=44px */
   transition:
     color var(--dur-fast),
     border-color var(--dur-fast);
@@ -736,13 +734,13 @@
   flex: none;
 }
 
-/* -------- linhas (lista à la Things: hairline entre itens, sem card) -------- */
+/* -------- rows (Things-style list: hairline between items, no card) -------- */
 :where(.page) :global(.tasks-rows) {
   display: flex;
   flex-direction: column;
 }
-/* Lista única: a página inteira vira coluna de leitura, para o "···" e os filtros ficarem perto
-   do título (em 1440px ficavam a mais de 1000px). Com várias seções o quadro usa a largura toda. */
+/* Single list: the whole page becomes a reading column, so "···" and the filters stay close to the title (at
+   1440px they were more than 1000px away). With several sections the board uses the full width. */
 :where(.page):global(.tasks-page):has(:global(.tasks-rows[data-layout="list"])) > :global(*) {
   max-width: var(--layout-reading);
 }
@@ -754,11 +752,11 @@
   row-gap: var(--space-7);
 }
 :where(.page) :global(.tasks-row) {
-  /* align-items:flex-start (era center): com nota de 2 linhas o círculo centralizava no BLOCO
-     inteiro (título+nota) e ficava mais baixo que o título — em item de 1 linha só, coincidia
-     por acaso. Things 3/Todoist alinham o círculo sempre com a PRIMEIRA linha (o título), nunca
-     com o centro do bloco. flex-start + o ajuste fino em .tasks-check-wrap fazem os dois casos
-     baterem no mesmo eixo (medido: 390×844, "Marcar banho e tosa" com 2 linhas de nota). */
+  /* align-items:flex-start (was center): with a 2-line note the circle centered on the WHOLE block (title+note)
+     and ended up lower than the title; on a 1-line item it matched by chance. Things 3/Todoist always align the
+     circle with the FIRST line (the title), never with the center of the block. flex-start + the fine adjustment
+     in .tasks-check-wrap make both cases land on the same axis (measured: 390×844, "Marcar banho e tosa" with a
+     2-line note). */
   position: relative;
   display: flex;
   align-items: flex-start;
@@ -770,11 +768,11 @@
 :where(.page) :global(.tasks-row-body[data-toggle="1"]) {
   cursor: pointer;
 }
-/* S5: a altura já tinha o piso (min-height), mas a LARGURA seguia no tamanho do círculo
-   (20px) — sem chrome visível no wrap em si, então cresceria "de graça", mas fazer isso via
-   min-width de verdade empurraria o título de TODAS as linhas ~24px pra direita (mudaria o
-   visual da lista inteira). ::after invisível resolve sem mexer em nenhum pixel visível — e
-   pode avançar livre pro lado do título, que também é clicável (mesma ação de marcar). */
+/* S5: the height already had the floor (min-height), but the WIDTH still followed the circle size (20px): there
+   is no visible chrome on the wrap itself, so it would grow "for free", but doing it with a real min-width would
+   push the title of ALL rows about 24px to the right (it would change the look of the whole list). An invisible
+   ::after solves it without touching any visible pixel, and can freely extend toward the title, which is also
+   clickable (same check action). */
 :where(.page) :global(.tasks-check-wrap) {
   position: relative;
   display: inline-flex;
@@ -783,10 +781,10 @@
   min-height: var(--touch-min);
   flex: none;
   cursor: pointer;
-  /* o alvo de toque (44px) é mais alto que a linha do título (18px/1.55 ≈ 28px) — sem isto, o
-     círculo centralizado nos SEUS PRÓPRIOS 44px fica visivelmente abaixo do título, agora que a
-     linha usa align-items:flex-start. O negativo sobe o alvo inteiro até o círculo bater no meio
-     do título; a área de toque não encolhe, só muda de lugar. */
+  /* the touch target (44px) is taller than the title line (18px/1.55 ≈ 28px): without this, the circle centered
+     in ITS OWN 44px sits visibly below the title, now that the row uses align-items:flex-start. The negative
+     margin raises the whole target until the circle hits the middle of the title; the touch area does not
+     shrink, it only moves. */
   margin-top: -0.5rem;
 }
 :where(.page) :global(.tasks-check-wrap::after) {
@@ -864,7 +862,7 @@
   flex-wrap: wrap;
 }
 :where(.page) :global(.tasks-row-section) {
-  font-family: var(--font-label); /* ETAPA 3.1 */
+  font-family: var(--font-label); /* stage 3.1 */
   text-transform: none;
   letter-spacing: 0;
   font-size: var(--info-fs);
@@ -885,11 +883,11 @@
   font-size: var(--fs-caption);
   color: var(--text-muted);
 }
-/* o QUANDO da tarefa (2026-07-29): mesma etiqueta discreta da seção, primeiro na meta porque é o
-   dado que muda a decisão de hoje. Data de hoje/de antes acende no acento — informação, não
-   alarme: sem vermelho, sem "atrasada", sem contador de dias. */
+/* the task's WHEN (2026-07-29): same discreet label as the section, first in the meta because it is the fact
+   that changes today's decision. A date of today or earlier lights up in the accent: information, not alarm: no
+   red, no "overdue", no day counter. */
 :where(.page) :global(.tasks-row-when) {
-  font-family: var(--font-label); /* ETAPA 3.1 */
+  font-family: var(--font-label); /* stage 3.1 */
   text-transform: none;
   letter-spacing: 0;
   font-size: var(--info-fs);
@@ -904,7 +902,7 @@
   color: var(--accent-hi);
   border-color: var(--accent-lo);
 }
-/* Vencida (data no passado, ainda aberta): a linha inteira chama atenção, não só a meta. */
+/* Past due (past date, still open): the whole row draws attention, not just the meta. */
 :where(.page) :global(.tasks-row[data-overdue="1"]) {
   box-shadow: inset 3px 0 0 var(--tone-urgente, var(--accent));
 }
@@ -922,17 +920,17 @@
   gap: var(--touch-gap);
   flex: none;
 }
-/* mandar pra lixeira dentro do ⋯ da linha: mesmo tratamento do apagar do ObjectMenu */
+/* send to trash inside the row ⋯: same treatment as ObjectMenu's delete */
 :where(.page) :global(.tasks-row-actions .eut-omenu-item.danger) {
   color: var(--tone-urgente, var(--text));
 }
 :where(.page) :global(.tasks-row-actions .eut-omenu-item.danger:hover) {
   background: color-mix(in srgb, var(--tone-urgente) 9%, transparent);
 }
-/* MO1: ✎/✕ da tarefa mediam 40×40px (min-width/height 2.5rem) — sem fundo/borda em repouso
-   (só no hover), então subir o piso direto pro invisível de 2.75rem é seguro: o glifo não
-   muda de tamanho, só o box invisível ao redor. Gap entre os dois (--touch-gap: 8px) segue
-   igual — cada botão cresce no PRÓPRIO box, não invade o vizinho. */
+/* MO1: the task's ✎/✕ measured 40×40px (min-width/height 2.5rem), no background/border at rest (hover only), so
+   raising the floor straight to the invisible 2.75rem is safe: the glyph does not change size, only the
+   invisible box around it. The gap between the two (--touch-gap: 8px) stays the same: each button grows in its
+   OWN box, without invading the neighbor. */
 :where(.page) :global(.tasks-row-act) {
   background: none;
   border: none;
@@ -960,9 +958,9 @@
   background: color-mix(in srgb, var(--urgent) 10%, transparent);
 }
 
-/* -------- linha-fantasma (nova tarefa) — ação SEMPRE visível -------- */
-/* N26: "+ seção" morava aqui como uma 2ª linha-fantasma; mudou pra dentro do .tasks-sectionbar
-   (substituir, não acumular — um só lugar pra criar seção, não dois). */
+/* -------- ghost row (new task): action ALWAYS visible -------- */
+/* N26: "+ section" lived here as a 2nd ghost row; it moved into .tasks-sectionbar (replace, do not accumulate:
+   one place to create a section, not two). */
 :where(.page) :global(.tasks-ghost) {
   display: flex;
   align-items: center;
@@ -993,7 +991,7 @@
   font-size: 0.75rem;
 }
 
-/* seção nova: input inline (do "+ seção") */
+/* new section: inline input (from "+ section") */
 :where(.page) :global(.tasks-section-input) {
   align-self: flex-start;
   background: var(--bg-2);
@@ -1073,7 +1071,7 @@
   flex: 1 1 0;
 }
 
-/* grupos por seção (quando existem) */
+/* groups by section (when they exist) */
 :where(.page) :global(.tasks-group) {
   display: flex;
   flex-direction: column;
@@ -1091,7 +1089,7 @@
   border-top: 1px solid var(--divider);
   border-bottom: 0;
 }
-/* ETAPA 3.2: título de seção volta a caixa-baixa em sans */
+/* STAGE 3.2: section title back to lowercase sans */
 :where(.page) :global(.tasks-group-name) {
   font-family: var(--font-body);
   font-weight: 500;
@@ -1103,7 +1101,7 @@
   font: 0.75rem var(--font-body);
   white-space: nowrap;
 }
-/* N17 · etiqueta de vínculo: esta seção é as Tarefas de uma Área. Ponto na cor + nome, discreto. */
+/* N17 · link label: this section is an Area's Tasks. Color dot + name, discreet. */
 :where(.page) :global(.tasks-group-link) {
   display: inline-flex;
   align-items: center;
@@ -1112,7 +1110,7 @@
   font-family: var(--font-label);
   text-transform: none;
   letter-spacing: 0;
-  font-weight: 600; /* ETAPA 3.1 */
+  font-weight: 600; /* stage 3.1 */
   font-size: var(--fs-caption);
   color: var(--text-muted);
   opacity: 0.85;
@@ -1126,22 +1124,22 @@
   border-radius: 50%;
   flex: none;
 }
-/* Excluir seção morava aqui como um ✕ direto, à mostra o tempo todo (só a opacidade escondia no
-   mouse) — a única exceção do quadro ao padrão de gestão atrás do "···".
-   Virou ObjectMenu (mesmo componente do resto do app), sempre visível como um "⋯" — não porque
-   apagar seja comum, mas porque o GATILHO do menu é rotina neutra (como o "⋯" de cada tarefa). */
+/* Delete section lived here as a direct ✕, shown all the time (only opacity hid it with a mouse): the only
+   exception on the board to the pattern of management behind "···". It became an ObjectMenu (same component as
+   the rest of the app), always visible as a "⋯": not because deleting is common, but because the menu TRIGGER is
+   neutral routine (like each task's "⋯"). */
 :where(.page) :global(.tasks-group-head .eut-omenu) {
   margin-left: auto;
 }
 
-/* -------- rodapé de ações (arquivar feitas · esvaziar lixeira) -------- */
-/* MO cluster: "Esvaziar lixeira" media ~175×37px — largura já folgada, só a altura fica
-   abaixo do piso. Tem borda sempre visível, então o piso entra por ::after invisível (NÃO
-   pelo padding do próprio botão, que inflaria a pílula com borda visível). Só cresce
-   vertical: no par "Esvaziar lixeira"/"Cancelar" (.tasks-foot-confirm, gap 0.5rem) um
-   avanço horizontal comeria o respiro entre a ação destrutiva e o cancelamento. */
-/* rework 2026-09-01: cápsula versalete vira texto com sublinha — a mesma gramática de controle
-   que Ajustes, Treino e Agenda passaram a usar. Duas cápsulas ao lado do herói competiam com ele. */
+/* -------- action footer (archive done · empty trash) -------- */
+/* MO cluster: "Empty trash" measured ~175×37px: width already generous, only the height is below the floor. It
+   has an always-visible border, so the floor comes from an invisible ::after (NOT from the button's own padding,
+   which would inflate the bordered pill). It only grows vertically: in the "Empty trash"/"Cancel" pair
+   (.tasks-foot-confirm, gap 0.5rem) a horizontal extension would eat the breathing room between the destructive
+   action and cancel. */
+/* 2026-09-01 rework: small-caps capsule becomes underlined text: the same control grammar that Settings, Workout
+   and Calendar started using. Two capsules next to the hero competed with it. */
 :where(.page) :global(.tasks-foot-btn) {
   position: relative;
   align-self: flex-start;
@@ -1185,16 +1183,16 @@
   color: var(--text-muted);
 }
 
-/* ETAPA 3.4: itálico nunca em empty-state — a voz baixa vem da cor muted, não do itálico */
+/* STAGE 3.4: never italic in an empty state: the low voice comes from the muted color, not italics */
 :where(.page) :global(.tasks-empty) {
   font-family: var(--font-body);
   font-size: 0.9375rem;
   color: var(--text-muted);
   padding: 0.75rem 2px;
 }
-/* seção criada e ainda sem tarefa: em "Abertas" ela aparece mesmo vazia (quem monta a estrutura
-   antes precisa ver a estrutura). A linha diz que está vazia em voz baixa — sem convite, sem
-   cobrança: a porta de escrever é uma só, no pé da lista. */
+/* section created and still without a task: in "Open" it appears even when empty (whoever builds the structure
+   first needs to see the structure). The line says quietly that it is empty, with no invitation and no pressure:
+   there is only one door to write, at the foot of the list. */
 :where(.page) :global(.tasks-group-empty) {
   font-family: var(--font-body);
   font-size: var(--fs-caption);
@@ -1213,7 +1211,7 @@
   }
 }
 
-/* -------- editor (nova/editar) -------- */
+/* --- editor (new/edit) --- */
 :where(.page) :global(.tasks-editor) {
   display: flex;
   flex-direction: column;
@@ -1226,14 +1224,14 @@
   backdrop-filter: var(--material-filter-elevated);
   margin: 0.25rem 0;
 }
-/* CRIAR acontece aqui, docado no pé da lista, com o quadro inteiro vivo acima — não numa folha
-   por cima do que a pessoa veio ver. A borda no acento diz "é aqui que você está escrevendo"
-   sem precisar escurecer o resto da tela. */
+/* CREATING happens here, docked at the foot of the list, with the whole board alive above, not in a sheet over
+   what the person came to see. The accent border says "this is where you are writing" without needing to darken
+   the rest of the screen. */
 :where(.page) :global(.tasks-editor--inline) {
   margin-top: 0.5rem;
 }
-/* Edição usa a folha canônica. A superfície já vem do Sheet; repetir card dentro dela recriava
-   justamente a moldura que saiu da página. */
+/* Editing uses the canonical sheet. The surface already comes from the Sheet; repeating a card inside it
+   recreated exactly the frame that left the page. */
 :where(.page):global(.eut-sheet .tasks-editor) {
   margin: 0;
   padding: 0.5rem 0 0;
@@ -1249,7 +1247,7 @@
   padding: 0.5625rem 0.6875rem;
   color: var(--text);
   font-family: var(--font-body);
-  font-size: var(--fs-body); /* ≥16 evita zoom no iOS */
+  font-size: var(--fs-body); /* ≥16 avoids zoom on iOS */
   width: 100%;
   box-sizing: border-box;
 }
@@ -1264,26 +1262,26 @@
   line-height: 1.45;
 }
 
-/* -------- OPCIONAL: a fileira que diz o que não é obrigatório --------
-   A palavra vem ANTES dos chips e vale pra fileira inteira — o quando, a seção, o tom, a nota e o
-   responsável. Antes cada um era um campo aberto com eyebrow próprio ("QUANDO", "EM SEÇÃO?") e
-   só a nota trazia "(opcional)" no placeholder: cinco campos à vista, nenhum dizendo se podia
-   ficar em branco. Em tela estreita o rótulo sobe pra própria linha, senão come a largura que os
-   chips precisam pra quebrar em duas fileiras em vez de quatro. */
+/* -------- OPTIONAL: the row that says what is not required --------
+    The word comes BEFORE the chips and applies to the whole row: the when, the section, the tone, the note and
+    the assignee. Before, each was an open field with its own eyebrow ("WHEN", "IN SECTION?") and only the note
+    had "(optional)" in the placeholder: five fields in view, none saying whether it could be left blank. On
+    narrow screens the label moves to its own line, otherwise it eats the width the chips need to wrap into two
+    rows instead of four. */
 :where(.page) :global(.tasks-opts) {
   display: flex;
   align-items: flex-start;
   gap: 0.625rem;
   flex-wrap: wrap;
 }
-/* ETAPA 3.2: rótulo de campo volta a caixa-baixa em sans */
+/* STAGE 3.2: field label back to lowercase sans */
 :where(.page) :global(.tasks-opts-label) {
   font-family: var(--font-body);
   font-weight: var(--fw-medium);
   font-size: var(--fs-caption);
   color: var(--text-muted);
   flex: none;
-  padding-top: 0.6875rem; /* alinha com a 1ª fileira de chips, que são altos */
+  padding-top: 0.6875rem; /* aligns with the 1st chip row, which are tall */
 }
 :where(.page) :global(.tasks-opts-chips) {
   display: flex;
@@ -1313,7 +1311,7 @@
   color: var(--text);
   border-color: var(--accent-lo);
 }
-/* aceso = TEM valor (não "está aberto"): o chip conta o estado do dado, não o do painel */
+/* lit = HAS a value (not "is open"): the chip tells the state of the data, not of the panel */
 :where(.page) :global(.tasks-opt-chip[data-active="1"]) {
   color: var(--accent-hi);
   border-color: var(--accent);
@@ -1323,7 +1321,7 @@
   border-style: dashed;
 }
 
-/* painel revelado por um chip: mora embaixo da fileira, ocupa a linha inteira */
+/* panel revealed by a chip: lives below the row, takes the whole line */
 :where(.page) :global(.tasks-opt-panel) {
   display: flex;
   align-items: center;
@@ -1347,8 +1345,8 @@
   outline: none;
   border-color: var(--accent);
 }
-/* o ícone do calendário nativo segue o color-scheme do documento (o boot anti-flash já o define
-   — CONTRACTS §11): nada de invert() fixo, que quebraria no tema claro */
+/* the native calendar icon follows the document's color-scheme (the anti-flash boot already sets it, CONTRACTS
+   §11): no fixed invert(), which would break in the light theme */
 :where(.page) :global(.tasks-editor-date::-webkit-calendar-picker-indicator) {
   cursor: pointer;
 }
@@ -1382,7 +1380,7 @@
   border-color: var(--accent);
 }
 
-/* v4 R4c: bolinha 18, ativa 22 + anel no próprio tom, nome por extenso ao lado */
+/* v4 R4c: 18px dot, active 22px + ring in the tone itself, name spelled out beside it */
 :where(.page) :global(.tasks-tone-pick) {
   display: inline-flex;
   align-items: center;
@@ -1448,7 +1446,7 @@
   border-radius: var(--radius-action);
   padding: 0.5rem 1rem;
   cursor: pointer;
-  /* ETAPA 7: botão cheio em sans, caixa-baixa */
+  /* STAGE 7: filled button in sans, lowercase */
   font-family: var(--font-body);
   font-weight: var(--fw-medium);
   font-size: var(--fs-body);
@@ -1460,7 +1458,7 @@
     box-shadow 90ms ease-out,
     background var(--dur-fast) var(--ease-soft);
 }
-/* ETAPA 3.4: itálico nunca em ação/botão — a borda fraca já diz "desabilitado" */
+/* italic never on an action/button: the weak border already says "disabled" */
 :where(.page) :global(.tasks-editor-save:disabled) {
   background: none;
   border-color: var(--divider);
@@ -1547,8 +1545,8 @@
 :where(.page) :global(.tasks-editor-discard button.danger) {
   color: var(--urgent);
 }
-/* O atalho de despejo em série dito em voz baixa, abaixo das ações. Não é dica de onboarding
-   (não se dispensa, não volta): é a legenda do próprio botão, pra quem prefere o teclado. */
+/* The serial dump shortcut said quietly, below the actions. It is not an onboarding hint (cannot be dismissed,
+   does not come back): it is the button's own caption, for keyboard users. */
 :where(.page) :global(.tasks-editor-tip) {
   font-family: var(--font-body);
   font-size: var(--fs-caption);
@@ -1630,14 +1628,14 @@
 }
 
 /* ===========================================================================
-   CELULAR (390×844 é a régua) — o compositor no pé da lista é o que muda de
-   verdade aqui: no desktop ele cabe numa linha, no celular vira uma pilha.
-=========================================================================== */
-/* 40rem, não 30rem: celular com "Tamanho da exibição" reduzido no Android passa de 480px de largura e
-   caía no quadro de duas colunas espremidas. O mesmo corte decide o seletor de seções (TasksBoard.tsx). */
+    PHONE (390×844 is the yardstick): the composer at the foot of the list is what really changes here: on
+    desktop it fits in a line, on a phone it becomes a stack.
+   =========================================================================== */
+/* 40rem, not 30rem: a phone with a reduced "Display size" on Android exceeds 480px wide and fell into the
+   squeezed two-column board. The same cutoff decides the section selector (TasksBoard.tsx). */
 @media (max-width: 40rem) {
-  /* O mesmo topo das outras abas (app-surfaces-v2) e blocos mais juntos: título, "Adicionar tarefa",
-     filtros e a lista cabiam com quase 70px a mais de vazio entre eles. */
+  /* The same top as the other tabs (app-surfaces-v2) and tighter blocks: title, "Add task", filters and the list
+     fit with almost 70px less empty space between them. */
   :where(.page):global(.tasks-page) {
     gap: var(--space-3);
     padding-top: 1rem;
@@ -1645,8 +1643,9 @@
   :where(.page):global(.tasks-page) :global(.tasks-board) {
     gap: var(--space-3);
   }
-  /* Sortear e compartilhar ficam à direita do título, na mesma linha, em vez de uma linha só deles. */
-  /* Título e ações na mesma linha quando cabem; em idioma longo as ações descem, sem cobrir o título. */
+  /* Pick and share sit to the right of the title, on the same line, instead of a line of their own. */
+  /* Title and actions on the same line when they fit; in a long language the actions move down, without covering
+     the title. */
   :where(.page) :global(.tasks-page-topbar) {
     display: flex;
     flex-wrap: wrap;
@@ -1658,8 +1657,8 @@
     flex: 1 1 auto;
     max-width: 100%;
   }
-  /* No celular, sortear e compartilhar viram ações discretas de texto: a lista e o "Adicionar
-     tarefa" vêm primeiro, sem dois botões grandes por cima (revisão de 2026-10-07). */
+  /* On a phone, pick and share become discreet text actions: the list and "Add task" come first, without two big
+     buttons on top (2026-10-07 review). */
   :where(.page) :global(.tasks-hdr-actions) {
     gap: 0 var(--space-3);
   }
@@ -1674,8 +1673,8 @@
     text-decoration: underline;
     text-underline-offset: 0.2em;
   }
-  /* Na rota principal o sorteio já está no cabeçalho. Os filtros dividem uma linha
-     quando cabem; nomes longos ainda podem quebrar, sem esconder controles. */
+  /* On the main route the Picker is already in the header. The filters share a line when they fit; long names
+     may still wrap, without hiding controls. */
   :where(.page):global(.tasks-page) :global(.tasks-controlbar-left) {
     flex: 1 1 5rem;
   }
@@ -1689,8 +1688,8 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 1.5rem;
   }
-  /* rótulo OPCIONAL sobe pra própria linha: em 390px ele roubava ~90px da fileira e os chips
-     quebravam em quatro fileiras de dois. Acima, os chips usam a largura inteira. */
+  /* OPTIONAL label moves to its own line: at 390px it stole ~90px from the row and the chips wrapped into four
+     rows of two. Above, the chips use the full width. */
   :where(.page) :global(.tasks-opts) {
     flex-direction: column;
     gap: 0.25rem;
@@ -1703,17 +1702,17 @@
     width: 100%;
   }
 
-  /* o compositor encosta menos nas bordas: a coluna já é estreita, e o card dentro dela com
-     padding de desktop deixava o campo de título com menos de 280px. O card NÃO avança pra fora
-     da coluna (tentei -0.25rem pra ganhar largura): 4px de desalinho com a hairline das linhas
-     de cima é visível em 390px, e alinhamento vale mais que oito pixels de campo. */
+  /* the composer sits closer to the edges: the column is already narrow, and the card inside it with desktop
+     padding left the title field under 280px. The card does NOT extend beyond the column (I tried -0.25rem to
+     gain width): 4px of misalignment with the hairline of the rows above is visible at 390px, and alignment is
+     worth more than eight pixels of field. */
   :where(.page) :global(.tasks-editor) {
     padding: 0.75rem 0.625rem;
     gap: 0.5rem;
   }
 
-  /* Salvar e Cancelar dividem a linha em vez de ficarem espremidos à esquerda: dedo mira melhor
-     em alvo largo, e o par fica simétrico sem virar dois botões-bloco empilhados. */
+  /* Save and Cancel share the line instead of being squeezed to the left: a finger aims better at a wide target,
+     and the pair stays symmetric without becoming two stacked block buttons. */
   :where(.page) :global(.tasks-editor-actions) {
     gap: 0.5rem;
   }
@@ -1724,12 +1723,12 @@
     flex: 0 1 auto;
   }
 
-  /* o seletor de data nativo ocupa a linha (o campo do iOS/Android é largo por natureza) */
+  /* the native date picker takes the line (the iOS/Android field is wide by nature) */
   :where(.page) :global(.tasks-opt-panel > .tasks-editor-date) {
     flex: 1 1 12rem;
   }
 
-  /* nome de seção nova: idem, senão nasce com 9rem no meio de uma fileira de chips */
+  /* new section name: same, otherwise it starts at 9rem in the middle of a chip row */
   :where(.page) :global(.tasks-opt-panel > .tasks-section-input) {
     flex: 1 1 100%;
     min-width: 0;
@@ -1742,9 +1741,9 @@
   }
 }
 
-/* Toque (inclusive tablet com dedo, que não é estreito): todo chip do compositor com alvo cheio.
-   O desenho não muda — o piso de 44px já está no .tasks-opt-chip; aqui o que entra é o respiro
-   entre eles, pra que dois chips vizinhos não virem um alvo só. */
+/* Touch (including a tablet used with a finger, which is not narrow): every composer chip with a full target.
+   The drawing does not change: the 44px floor is already in .tasks-opt-chip; what comes in here is the space
+   between them, so two neighboring chips do not become a single target. */
 @media (hover: none) {
   :where(.page) :global(.tasks-opts-chips) {
     gap: 0.5rem;
@@ -1774,8 +1773,8 @@
     background var(--dur-fast) var(--ease-soft);
 }
 
-/* A lista filtrada aproveita a coluna inteira; os controles continuam fáceis de
-   alcançar com mouse, teclado e toque, sem depender da largura da tela. */
+/* The filtered list uses the whole column; the controls remain easy to reach with mouse, keyboard and touch,
+   without depending on screen width. */
 :where(.page) :global(.tasks-toggle-btn),
 :where(.page) :global(.tasks-draw-close),
 :where(.page) :global(.tasks-draw-choice),
@@ -1798,8 +1797,8 @@
   font-family: var(--font-body);
 }
 
-/* A escolha explícita de criar a primeira tarefa leva direto ao editor real.
-   Cancelar ou salvar devolve imediatamente a organização completa do quadro. */
+/* The explicit choice to create the first task leads straight to the real editor. Cancel or save immediately
+   brings back the board's full organization. */
 :where(.page):global([data-first-compose="1"]) :global(.tasks-controlbar),
 :where(.page):global([data-first-compose="1"]) :global(.tasks-group-head),
 :where(.page):global([data-first-compose="1"]) :global(.tasks-group-empty),
@@ -1825,9 +1824,9 @@
   display: none;
 }
 
-/* ═══ Tarefas no padrão do Hoje (2026-10-08): cada seção é um cartão translúcido como o "Tarefas"
-   do Hoje, com o nome na fonte de exibição; quando e seção viram texto quieto, sem caixa nem
-   versalete espaçado. Vem por último: mesma especificidade, vale a ordem. ═══ */
+/* --- Tasks in the Today style (2026-10-08): each section is a translucent card like Today's "Tasks", with the
+   name in the display font; when and section become quiet text, without box or spaced small caps. Comes last:
+   same specificity, order wins. --- */
 :where(.page) :global(.tasks-group) {
   padding: 0.875rem 1rem 0.5rem;
   border: 1px solid color-mix(in srgb, var(--material-border) 72%, transparent);
@@ -1882,7 +1881,7 @@
   padding-top: 0;
 }
 
-/* Toast ao concluir, ao mandar para a lixeira ou ao preservar Feitas: feedback curto com desfazer. */
+/* Toast on completing, sending to trash or preserving Done: short feedback with undo. */
 .doneToast {
   position: fixed;
   left: 50%;
@@ -1945,15 +1944,15 @@
   outline-offset: 2px;
 }
 
-/* Toque (#63 B2): "Feitas" com pelo menos 44 px de largura no celular. A caixa da tarefa já tem
-   a área de toque no ::after de .tasks-check-wrap. */
+/* Touch (#63 B2): "Done" at least 44 px wide on a phone. The task box already has its touch area in the ::after
+   of .tasks-check-wrap. */
 @media (pointer: coarse), (max-width: 700px) {
   :where(.page) :global(.tasks-toggle-btn) {
     min-width: var(--touch-min);
   }
 }
 
-/* Repetição completa: a cada N, dias da semana e data final, cada um numa linha que quebra. */
+/* Full repetition: every N, weekdays and end date, each on a line that wraps. */
 :where(.page) :global(.tasks-recurrence-details) {
   display: grid;
   gap: 0.5rem;
@@ -1980,7 +1979,7 @@
   gap: 0.375rem;
 }
 
-/* Ações em lote: barra presa ao pé da tela (acima da barra de abas no celular), com quebra de linha. */
+/* Bulk actions: bar stuck to the foot of the screen (above the tab bar on a phone), wrapping. */
 :where(.page) :global(.tasks-bulk) {
   position: sticky;
   bottom: calc(var(--nav-h, 0px) + env(safe-area-inset-bottom, 0px) + 0.5rem);
@@ -2010,7 +2009,7 @@
 :where(.page) :global(.tasks-bulk-actions .tasks-opt-chip[data-tone="danger"]) {
   color: var(--tone-urgente, var(--urgent));
 }
-/* Seleção em lote: a caixa marcada vale pela seleção, não pela conclusão. */
+/* Bulk selection: the checked box stands for selection, not completion. */
 :where(.page) :global(.tasks-check-wrap[data-select="1"] .tasks-check-input:checked + .tasks-check) {
   background: var(--accent);
   border-color: var(--accent);
@@ -2024,8 +2023,8 @@
   outline-offset: 2px;
 }
 
-/* Quadro sem nenhuma tarefa: a proposta da tela e o botão de adicionar. Filtros, visões e
-   compartilhar só fazem sentido com tarefa e aparecem na primeira. */
+/* Board with no task at all: the screen's proposal and the add button. Filters, views and share only make sense
+   with a task and appear with the first one. */
 :where(.page) :global(.tasks-page-proposal) {
   max-width: 34rem;
   margin: 0 0 var(--space-4, 1rem);

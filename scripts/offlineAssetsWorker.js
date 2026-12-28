@@ -112,7 +112,7 @@ self.addEventListener("fetch", (event) => {
     request.headers.has("range")
   )
     return;
-  // A nova tentativa de um catálogo de idioma (src/i18n/fetchLocale.ts) vai direto à rede.
+  // The retry for a locale catalog (src/i18n/fetchLocale.ts) goes straight to the network.
   if (url.searchParams.has("eut-fresh")) return;
 
   if (request.mode === "navigate") {
@@ -187,9 +187,11 @@ async function handleNavigate(request) {
   }
 }
 
-/** Catálogo de idioma (JSON) que não está no cache: rede com prazo. Travar aqui deixava a página
- *  esperando o idioma sem fim; respondendo 504 logo, ela tenta de novo direto à rede. Outros
- *  arquivos seguem como antes. */
+/**
+ * Locale catalog (JSON) not in the cache: network with a deadline. Hanging here left the page
+ *  waiting for the language forever; by answering 504 quickly, it retries straight to the network. Other
+ *  files behave as before.
+ */
 async function networkWithDeadline(request, url) {
   if (!url.pathname.endsWith(".json")) return fetch(request);
   const controller = new AbortController();
@@ -203,8 +205,8 @@ async function networkWithDeadline(request, url) {
   }
 }
 
-// Lembrete diário por web push (#73). O aviso chega sem conteúdo: o texto é fixo, no idioma do
-// navegador, e nada da rotina passa pelo serviço de push. Tocar abre o Ritmo.
+// Daily reminder via web push (#73). The notice arrives without content: the text is fixed, in the
+// browser's language, and nothing from the routine passes through the push service. Tapping opens the Rhythm.
 const REMINDER_TEXT = {
   pt: ["Hora do seu Ritmo", "Abra o eutimea para marcar a prática de hoje."],
   en: ["Time for your Rhythm", "Open eutimea to check off today's practice."],
@@ -213,8 +215,8 @@ const REMINDER_TEXT = {
   fr: ["L’heure de votre Rythme", "Ouvrez eutimea pour cocher la pratique du jour."],
   it: ["È l’ora del tuo Ritmo", "Apri eutimea per segnare la pratica di oggi."],
 };
-// Cutucão de amigo: também chega vazio. O service worker pergunta ao eutimea (com a sessão) só o
-// TIPO do aviso; nome e conteúdo nunca passam pelo serviço de push nem aparecem na notificação.
+// Friend nudge: it also arrives empty. The service worker asks eutimea (with the session) only for
+// the TYPE of notice; names and content never pass through the push service or appear in the notification.
 const NUDGE_TEXT = {
   pt: ["Um amigo lembrou de você", "Marque algo hoje e mantenham a sequência juntos."],
   en: ["A friend is thinking of you", "Check something off today and keep your streak together."],

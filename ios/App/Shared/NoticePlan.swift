@@ -158,8 +158,8 @@ enum NoticePlan {
         let name = period.prefix(1).uppercased() + period.dropFirst()
         let title: String
         let body: String
-        // Sequência da conta em risco (ARCHITECTURE §13): à noite, com o dia ainda sem crédito, o
-        // aviso diz isso no lugar do check-in. Uma marca feita depois do retrato conta como crédito.
+        // Account streak at risk (ARCHITECTURE §13): in the evening, with the day still uncredited, the
+        // notice says so in place of the check-in. A check made after the snapshot counts as credit.
         let credited = (s.day == day && s.accountCredited) || (s.rhythmOn(day) ?? []).contains { $0.done }
         if period == "noite" && s.accountStreak >= 1 && !credited {
             title = s.fill("riskTitle", ["n": s.accountStreak])

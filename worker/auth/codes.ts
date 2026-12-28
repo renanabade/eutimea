@@ -7,8 +7,10 @@ import { hashToken } from "./session";
 import { sendEmail, type LocalizedEmail } from "../lib/email";
 import { AUTH_CODE_RESEND_MS, AUTH_CODE_TTL_MS } from "../../shared/authCodes";
 
-/** Soma uma tentativa no próprio banco e devolve o total da janela. Atômico: requisições em
- *  paralelo não leem o mesmo valor e gravam o mesmo +1. Janela vencida recomeça em 1. */
+/**
+ * Adds one attempt in the database itself and returns the window total. Atomic: parallel requests do not read the
+ * same value and write the same +1. An expired window restarts at 1.
+ */
 export async function recordAttempt(db: Env["DB"], key: string, now: number, ttlMs: number): Promise<number> {
   const row = await db
     .prepare(
@@ -34,15 +36,17 @@ function sixDigitCode(): string {
 export type AuthCodePurpose = "verify_signup" | "login_unlock" | "reset_code";
 
 /**
- * O hash do código leva a finalidade e a conta junto. Com só o código, duas contas com o mesmo
- * código pendente colidiam no UNIQUE de auth_tokens.token_hash e o cadastro caía com 500; e a
- * busca é sempre por user_id + purpose + hash, nunca pelo hash sozinho.
+ * The code hash carries the purpose and the account with it. With only the code, two accounts with the same pending
+ * code collided on the UNIQUE of auth_tokens.token_hash and sign-up failed with 500; and the lookup is always by
+ * user_id + purpose + hash, never by the hash alone.
  */
 export const hashAuthCode = (purpose: AuthCodePurpose, userId: string, code: string) =>
   hashToken(`${purpose}\n${userId}\n${code}`);
 
-/** Emite um código de seis dígitos e envia por e-mail. Um código emitido há menos de
- *  AUTH_CODE_RESEND_MS continua valendo e não sai outro (a rota pública não vira canhão de e-mail). */
+/**
+ * Issues a six-digit code and sends it by email. A code issued less than AUTH_CODE_RESEND_MS ago stays valid and no
+ * other goes out (the public route does not become an email cannon).
+ */
 export async function issueAuthCode(
   env: Env,
   purpose: AuthCodePurpose,
@@ -52,8 +56,8 @@ export async function issueAuthCode(
   keepValid = false,
 ): Promise<void> {
   const now = Date.now();
-  // keepValid: um código ainda dentro da validade continua sendo o da vez (não troca o código
-  // que a pessoa talvez esteja digitando). Sem ele, só a espera entre reenvios segura.
+  // keepValid: a code still within validity remains the current one (does not swap the code the person may be
+  // typing). Without it, only the wait between resends holds.
   const recent = await env.DB.prepare(
     `SELECT 1 FROM auth_tokens WHERE user_id = ?1 AND purpose = ?2 AND used_at IS NULL
        AND (created_at > ?3 OR (?4 = 1 AND expires_at > ?5))`,
@@ -79,13 +83,15 @@ export async function issueAuthCode(
   await sendEmail(env, { to: email, ...template(code) });
 }
 
-/** Corre depois da resposta quando há contexto de execução: e-mail que existe e e-mail que não
- *  existe respondem no mesmo tempo. */
+/**
+ * Runs after the response when there is an execution context: an email that exists and one that does not respond in
+ * the same time.
+ */
 export function afterResponse(c: Context<AppBindings>, work: Promise<unknown>) {
   const guarded = work.catch(() => console.error("auth_code_issue_failed"));
   try {
     c.executionCtx.waitUntil(guarded);
   } catch {
-    /* sem contexto: a promessa segue sozinha */
+    /* no context: the promise runs on its own */
   }
 }

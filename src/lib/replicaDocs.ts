@@ -1,6 +1,6 @@
-// Estado já gravado na tabela `docs` de uma réplica, como JSON por chave. Lida no início do pull
-// (sob a trava de sync entre abas), deixa cada página recifrar e gravar só o que mudou, em vez de
-// apagar e recifrar a réplica inteira.
+// State already written in a replica's `docs` table, as JSON per key. Read at the start of the pull (under the
+// cross-tab sync lock), it lets each page re-encrypt and write only what changed, instead of deleting and
+// re-encrypting the whole replica.
 
 export type ReplicaBaseline = Map<string, string>;
 
@@ -8,8 +8,10 @@ export function replicaBaseline<T>(docs: readonly T[], keyOf: (doc: T) => string
   return new Map(docs.map((doc) => [keyOf(doc), JSON.stringify(doc)]));
 }
 
-/** Sem linha de base, regrava tudo (`removed: null` = limpar a tabela antes). `commit` só depois
- *  da transação dar certo, para a linha de base nunca adiantar o que está no disco. */
+/**
+ * Without a baseline, rewrites everything (`removed: null` = clear the table first). `commit` only after the
+ * transaction succeeds, so the baseline never gets ahead of what is on disk.
+ */
 export function replicaDelta<T>(values: readonly T[], keyOf: (doc: T) => string, baseline?: ReplicaBaseline) {
   const next: ReplicaBaseline = new Map(values.map((doc) => [keyOf(doc), JSON.stringify(doc)]));
   if (!baseline) return { changed: values, removed: null, commit: () => {} };

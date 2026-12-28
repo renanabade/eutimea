@@ -1,31 +1,29 @@
-// shared/templates.ts — TEMPLATES como FONTE DE VERDADE (compartilhada worker+client).
+// shared/templates.ts: TEMPLATES as the SOURCE OF TRUTH (shared by worker+client).
 //
-// Um template descreve o ESQUELETO de uma fonte: tipo e config. Serve à galeria "criar fonte a
-// partir de template" (ARCHITECTURE §4–5). O onboarding cria o ritmo do
-// próprio usuário.
+// A template describes the SKELETON of a source: type and config. It serves the "create source from template"
+// gallery (ARCHITECTURE §4–5). Onboarding creates the user's own rhythm.
 //
-// POLÍTICA DE DADO SEMENTE (auditoria Bloco D · T3, CRITERIOS §6, 2026-07-08):
-// as fontes da galeria nascem VAZIAS — nada de "rotina de um estranho" ancorada em datas do
-// usuário (Cálculo/Física + prova, varanda/marmita, Arroz, livros em pt). Cada tela tem
-// empty-state que ENSINA o caminho e cria ali mesmo (D15), sem dado semeado na conta. Exemplo
-// ancorado em data NUNCA vaza pro Hoje
-// do dia 0. O `title` default abaixo é só FALLBACK (pt): o client resolve o título no idioma do
-// usuário no momento da criação e o congela (D17, CONTRACTS §8) — nunca re-traduzido depois.
+// SEED DATA POLICY (CRITERIOS §6, 2026-07-08): gallery sources are born EMPTY, with no "stranger's routine"
+// anchored to the user's dates (Calculus/Physics + exam, balcony/meal prep, Rice, books in pt). Each screen has an
+// empty state that TEACHES the path and creates right there (D15), with no seeded data in the account. A
+// date-anchored example NEVER leaks into Today on day 0. The default `title` below is only a FALLBACK (pt): the
+// client resolves the title in the user's language at creation time and freezes it (D17, CONTRACTS §8), never
+// re-translated afterwards.
 //
-// Todo texto de DADO aqui é verbatim (pt) — nunca passa por i18n (CONTRACTS §8). Só a galeria
-// (rótulos de UI) é traduzida no client.
+// All DATA text here is verbatim (pt) and never goes through i18n (CONTRACTS §8). Only the gallery (UI labels) is
+// translated on the client.
 
 import type { SourceType } from "./types";
 import { isoDate } from "./occurrence";
 
-/** Um livro dentro de um módulo de leitura: [título, autor, opcional?]. */
+/** A book inside a reading module: [title, author, optional?]. */
 export type TemplateBook = [string, string, boolean?];
 
-/** Um módulo da estante (estilo Lore): tópico + tags de prateleira + livros. */
+/** A shelf module (Lore style): topic + shelf tags + books. */
 export interface ReadingModule {
   num: number;
   topic: string;
-  shelves: string[]; // ids em config.shelves
+  shelves: string[]; // ids in config.shelves
   books: TemplateBook[];
 }
 
@@ -39,27 +37,25 @@ export interface Template {
   id: string;
   group: TemplateGroup;
   type: SourceType;
-  title: string; // título-padrão da fonte (dado do usuário)
-  // ícone: NULL por política zero-emoji (auditoria T2). A UI resolve o ícone por `type`
-  // via <SourceIcon/> — nenhum emoji vai pro banco. Mantido opcional só pra compat.
+  title: string; // default source title (user data)
+  // icon: NULL by the zero-emoji policy. The UI resolves the icon by `type` via <SourceIcon/>: no emoji goes to the
+  // database. Kept optional only for compatibility.
   icon?: string | null;
   color?: string;
-  /** texto curto explicativo, exibido no card da galeria (dado, pt). */
+  /** short explanatory text, shown on the gallery card (data, pt). */
   blurb: string;
   config?: Record<string, unknown>;
   items?: TemplateItem[];
-  // --- especiais da estante de leitura (layout "shelf") ---
+  // --- reading shelf specials ("shelf" layout) ---
   shelves?: { id: string; label: string }[];
-  /** cabeçalho de seção que precede o módulo de número-chave. */
+  /** section header that precedes the key-number module. */
   sections?: Record<string, string>;
   modules?: ReadingModule[];
 }
 
 export type TemplateGroup = "study" | "reading" | "routine" | "tasks" | "home" | "now" | "fitness" | "shopping";
 
-// ─────────────────────────────────────────────────────────────────────────────
-// História — leitura cronológica (a "Lore" do firelink): 48 módulos, 6 prateleiras.
-// ─────────────────────────────────────────────────────────────────────────────
+// History: chronological reading (the "Lore" of firelink): 48 modules, 6 shelves.
 
 const HISTORIA_SHELVES = [
   { id: "y1", label: "Método e origens" },
@@ -450,9 +446,7 @@ const HISTORIA_MODULES: ReadingModule[] = [
   },
 ];
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Catálogo de templates
-// ─────────────────────────────────────────────────────────────────────────────
+// Template catalog
 
 export const TEMPLATES: Template[] = [
   {
@@ -474,7 +468,7 @@ export const TEMPLATES: Template[] = [
     modules: HISTORIA_MODULES,
   },
   {
-    // Nasce VAZIA (Bloco D): a página tem empty-state que ensina + "adicionar" ali mesmo.
+    // Born EMPTY (block D): the page has an empty state that teaches + "add" right there.
     id: "reading-simple",
     group: "reading",
     type: "reading_list",
@@ -484,7 +478,7 @@ export const TEMPLATES: Template[] = [
     config: { occurrence_granularity: "identity" },
   },
   {
-    // Nasce VAZIA (Bloco D): itens de exemplo vazavam pro Hoje do dia 0 (list = granularidade date).
+    // Born EMPTY (block D): example items leaked into Today on day 0 (list = date granularity).
     id: "tasks-day",
     group: "tasks",
     type: "list",
@@ -494,9 +488,9 @@ export const TEMPLATES: Template[] = [
     config: { occurrence_granularity: "date" },
   },
   {
-    // Lista de compras: PERSISTENTE (identity), várias listas por usuário (NÃO singleton).
-    // Marcar = "no carrinho"; a soma (Σ qtde × preço) fecha no rodapé. Nasce VAZIA (Bloco D):
-    // o "Arroz" hardcoded (pt) saiu; a página tem empty-state que ensina + compor ali mesmo.
+    // Shopping list: PERSISTENT (identity), several lists per user (NOT a singleton). Checking = "in the cart"; the
+    // sum (Σ qtde × preco) closes in the footer. Born EMPTY (block D): the hardcoded "Arroz" (pt) is gone; the page
+    // has an empty state that teaches + composes right there.
     id: "shopping-list",
     group: "shopping",
     type: "shopping",
@@ -515,25 +509,23 @@ export const TEMPLATES: Template[] = [
       "Cada dia pede suas coisas — por período (manhã, tarde, noite), sem horário. A semana é o plano; as âncoras não se movem.",
     config: {
       occurrence_granularity: "week",
-      // Âncoras: compromissos fixos de horário, que não se movem.
-      // (Editáveis como itens com kind "anchor" na página da fonte.)
+      // Anchors: fixed-time commitments that do not move. (Editable as items with kind "anchor" on the source
+      // page.)
       //
-      // FR1 (auditoria CHECKLIST_ANALISE, 2026-07-18): `moments.*.trigger` ("após acordar"/"após
-      // almoço"/"após jantar") NÃO mora mais aqui — era texto pt cravado, semeado verbatim pra
-      // contas en/es (CONTRACTS §8). Mesmo pacto do título (D17): o worker resolve o trigger pelo
-      // idioma da conta NA CRIAÇÃO (POST /sources/from-template, dicionário RHYTHM_TRIGGERS) e
-      // grava como DADO — nunca re-traduzido depois. Sem `moments` aqui, o template fica só o
-      // esqueleto (granularidade + períodos manhã/tarde/noite, estrutura editável).
-      //
-      // #13: SEM sistema-de-leituras / regras / modo-mínimo prescritos, e SEM itens semeados. A rotina
-      // nasce VAZIA como as outras fontes (Bloco D) — a página ensina (o "convite" + "o que vive aqui")
-      // e você monta o seu. Aqueles blocos eram a filosofia de leitura de um estranho e vazavam pro Hoje.
+      // FR1 (2026-07-18): `moments.*.trigger` ("após acordar"/"após almoço"/"após jantar") NO LONGER lives here: it
+      // was hardcoded pt text, seeded verbatim into en/es accounts (CONTRACTS §8). Same pact as the title (D17):
+      // the worker resolves the trigger in the account language AT CREATION (POST /sources/from-template,
+      // RHYTHM_TRIGGERS dictionary) and stores it as DATA, never re-translated afterwards. Without `moments` here,
+      // the template is only the skeleton (granularity + morning/afternoon/evening periods, editable structure).
+      // #13: NO prescribed reading system / rules / minimum mode, and NO seeded items. The routine
+      // is born EMPTY like the other sources (block D): the page teaches (the "invitation" + "what lives here") and
+      // you build your own. Those blocks were a stranger's reading philosophy and leaked into Today.
     },
   },
   {
-    // Nasce VAZIA (Bloco D): a rotina de um apê específico (varanda/marmita/cortina, 19 tarefas)
-    // saiu — vazava pro Hoje e era "a casa de um estranho". A página tem empty-state que ensina
-    // a montar o ciclo ali mesmo.
+    // Born EMPTY (block D): the routine of a specific apartment (balcony/meal prep/curtain, 19 tasks) was removed:
+    // it leaked into Today and was "a stranger's home". The page has an empty state that teaches how to build the
+    // cycle right there.
     id: "home-cycle",
     group: "home",
     type: "cycle",
@@ -543,10 +535,9 @@ export const TEMPLATES: Template[] = [
       "Rotina que cicla em 4 semanas: o de todo dia, o semanal e as faxinas quinzenais/mensais distribuídas pra não acumular.",
     config: { cycle_weeks: 4 },
   },
-  // Estudos: UM motor `planner` genérico (rótulos/datas/provas 100% editáveis). Nasce VAZIO
-  // (Bloco D): o plano fictício de outra pessoa (Cálculo/Física + "Prova em 9 dias") vazava pro
-  // Hoje do dia 0 — o pior tipo de dado semente. A página tem empty-state que ensina a criar a
-  // 1ª disciplina + tarefa ali mesmo.
+  // Studies: ONE generic `planner` engine (labels/dates/exams 100% editable). Born EMPTY (block D): another
+  // person's fictional plan (Calculus/Physics + "Exam in 9 days") leaked into Today on day 0, the worst kind of
+  // seed data. The page has an empty state that teaches how to create the 1st subject + task right there.
   {
     id: "study-plan",
     group: "study",
@@ -564,16 +555,16 @@ export const TEMPLATES: Template[] = [
     color: "var(--cat-3)",
     blurb: "Quadro de tarefas: seções, tom de urgência, arquivar e lixeira. O que não tem data mora aqui.",
     config: { sections: ["Hoje", "Esta semana"] },
-    // Nasce VAZIO: a Tarefas é criada só com tipo+título (TasksPage), nunca por este template — os
-    // 3 itens de exemplo ("Pagar uma conta"…) eram código morto E o anti-padrão de semear dado real.
+    // Born EMPTY: Tasks is created with type+title only (TasksPage), never by this template: the 3 example items
+    // ("Pagar uma conta"…) were dead code AND the anti-pattern of seeding real data.
   },
-  // OBS: os templates de treino (workout-fullbody/ppl/upper-lower/bro/running) SAÍRAM — a galeria
-  // essencialista cria o Treino VAZIO e a divisão/modalidade é escolhida na própria página
-  // (WorkoutView → WorkoutSetup → seed em shared/workout.ts). Presets prontos eram redundantes.
+  // NOTE: the workout templates (workout-fullbody/ppl/upper-lower/bro/running) were REMOVED: the essentialist
+  // gallery creates the Workout EMPTY and the split/modality is chosen on the page itself (WorkoutView →
+  // WorkoutSetup → seed in shared/workout.ts). Ready presets were redundant.
   {
-    // Pool do NOW (sorteia UMA atividade quando travar). group "now" NÃO entra na galeria de criação
-    // (TEMPLATE_GROUP_ORDER não o lista) — o pool é gerenciado dentro da aba do NOW; a galeria o
-    // referencia pela entrada "sorteio" (singleton).
+    // NOW pool (picks ONE activity when you get stuck). group "now" is NOT in the creation gallery
+    // (TEMPLATE_GROUP_ORDER does not list it): the pool is managed inside the NOW tab; the gallery refers to it
+    // through the "sorteio" entry (singleton).
     id: "picker-now",
     group: "now",
     type: "picker",
@@ -581,71 +572,69 @@ export const TEMPLATES: Template[] = [
     color: "var(--cat-1)",
     blurb: "Coisas que você gosta de fazer. Quando travar ou não souber o que fazer, sorteia UMA e vai — sem pensar.",
     config: {},
-    // Nasce VAZIO (Bloco D · decisão 2026-07-07): o Agora começa vazio e a própria página /now
-    // convida a guardar a 1ª atividade (com chips de sugestão tocáveis). Sem starter pool semeado.
+    // Born EMPTY (block D · decision 2026-07-07): NOW starts empty and the /now page itself invites saving the 1st
+    // activity (with tappable suggestion chips). No seeded starter pool.
   },
 ];
 
-// ─────────────────────────────────────────────────────────────────────────────
-// GALERIA ESSENCIALISTA (decisão 2026-07-02): a criação oferece POUCAS áreas certas;
-// variação (divisão de treino, sistema de períodos) é ESCOLHA na criação — nunca uma
-// entrada separada. Rótulos/perguntas são chrome (i18n: areas.gallery.*). `createTitle`
-// é DADO default (pt, como os títulos dos templates). Singleton: some enquanto existir
-// uma fonte do tipo (Ritmo/Sorteio aqui; Tarefas/Agenda têm aba própria e nem entram).
-// ─────────────────────────────────────────────────────────────────────────────
+// ESSENTIALIST GALLERY (decision 2026-07-02): creation offers FEW right areas; variation (workout split, term
+// system) is a CHOICE at creation, never a separate entry. Labels/questions are chrome (i18n: areas.gallery.*).
+// `createTitle` is default DATA (pt, like template titles). Singleton: disappears while a source of the type exists
+// (Rhythm/Picker here; Tasks/Calendar have their own tab and are not even listed).
 
 export interface GalleryChoice {
   id: string;
-  template?: string; // preset interno
-  createTitle?: string; // cria vazio com este título (dado default)
+  template?: string; // internal preset
+  createTitle?: string; // creates empty with this title (default data)
 }
 
 export interface GalleryEntry {
   id: string;
   type: SourceType;
-  template?: string; // cria direto (sem passo de escolha)
-  createTitle?: string; // cria vazio com este título (dado default) — sem template
+  template?: string; // creates directly (no choice step)
+  createTitle?: string; // creates empty with this title (default data), no template
   choices?: GalleryChoice[];
   singleton?: boolean;
 }
 
 export const GALLERY: GalleryEntry[] = [
-  // Treino: entrada ÚNICA (galeria essencialista). O "como você treina?" (modalidade →
-  // divisão) é CONFIGURAÇÃO INTERNA, guiada na própria página do treino quando ele nasce
-  // vazio (WorkoutView → WorkoutSetup). A galeria só cria a fonte e leva pra lá.
+  // Workout: SINGLE entry (essentialist gallery). "How do you train?" (modality → split) is INTERNAL CONFIGURATION,
+  // guided on the workout page itself when it starts empty (WorkoutView → WorkoutSetup). The gallery only creates
+  // the source and takes you there.
   { id: "treino", type: "workout", createTitle: "Treino" },
-  // Estudos: entrada ÚNICA. As 4 sub-escolhas por sistema/região (semestres/terms/bimestres/livre)
-  // só existiam pra semear disciplinas+provas de exemplo — que saíram (Bloco D). Sem dado a semear,
-  // as escolhas nasciam idênticas; o planner nasce vazio e é configurado na própria página.
+  // Studies: SINGLE entry. The 4 sub-choices by system/region (semestres/terms/bimestres/livre) only existed to
+  // seed example subjects+exams, which are gone (block D). With no data to seed, the choices came out identical;
+  // the planner starts empty and is configured on the page itself.
   { id: "estudos", type: "planner", template: "study-plan" },
   { id: "leituras", type: "reading_list", template: "reading-simple" },
-  // ROTINA (#15): o motor `cycle` não é só "Casa" — é uma rotina que cicla, que você nomeia/tematiza
-  // (Casa, Auto-cuidado, Beleza, Pets…). Mesmo motor, sabor de configuração; nunca uma entrada por sabor.
+  // ROUTINE (#15): the `cycle` engine is not just "Home": it is a cycling routine that you name/theme (Home,
+  // Self-care, Beauty, Pets…). Same engine, a configuration flavor; never one entry per flavor.
   { id: "rotina", type: "cycle", template: "home-cycle" },
-  // Compras NÃO é singleton: pode-se ter várias listas (mercado, farmácia, feira…) — e é distinta (preço/Σ).
+  // Shopping is NOT a singleton: you can have several lists (grocery, pharmacy, market…), and it is distinct
+  // (price/Σ).
   { id: "compras", type: "shopping", template: "shopping-list" },
-  // LISTA DO DIA — de volta à galeria (revertendo o #10): o teste geral do autor sentiu falta de
-  // fontes que "não aparecem", e o Mike da simulação-20 procurou uma lista simples numa área e quase
-  // desistiu. Difere do quadro A fazer: esta RESETA amanhã (granularidade date) — checklist leve.
+  // DAY LIST: back in the gallery (reverting #10): people missed sources that "do not show up" and looked for a
+  // simple list in an area. Differs from the to-do board: this one RESETS tomorrow (date granularity), a
+  // lightweight checklist.
   { id: "lista", type: "list", template: "tasks-day" },
-  // NOTA — página fixa de texto que MORA numa área (o Wi-Fi da casa, medidas, a receita testada).
-  // O motor `note` sempre existiu (renderer no SourcePage), mas nunca teve porta de criação.
-  // Escrita longa/organizada segue no Caderno; isto é o post-it da área.
+  // NOTE: fixed text page that LIVES in an area (home Wi-Fi, measurements, a tested recipe). The `note` engine
+  // always existed (renderer in SourcePage) but never had a creation entry. Long/organized writing stays in the
+  // Notebook; this is the area's post-it.
   { id: "nota", type: "note" },
-  // GRADE: horários fixos da semana (aulas, turnos). Cartão no Hoje e camada no Calendário.
+  // TIMETABLE: fixed weekly times (classes, shifts). Card on Today and layer on the Calendar.
   { id: "grade", type: "timetable" },
   { id: "sorteio", type: "picker", template: "picker-now", singleton: true },
   { id: "ritmo", type: "rhythm", template: "routine-week", singleton: true },
 ];
 
-/** Tipos de papel único: não se cria um segundo enquanto existir (galeria E "do zero"). */
+/** Single-role types: a second one is not created while one exists (gallery AND "from scratch"). */
 export const SINGLETON_TYPES: SourceType[] = ["rhythm", "tasks", "picker"];
 
 export function getTemplate(id: string): Template | undefined {
   return TEMPLATES.find((t) => t.id === id);
 }
 
-/** O que instanciar a partir de um template: a fonte e seus itens já expandidos. */
+/** What to instantiate from a template: the source and its items already expanded. */
 export interface InstantiatedTemplate {
   type: SourceType;
   title: string;
@@ -655,12 +644,12 @@ export interface InstantiatedTemplate {
   items: Required<TemplateItem>[];
 }
 
-/** Expande um template numa fonte + itens (livros de uma estante viram itens com payload). */
+/** Expands a template into a source + items (books on a shelf become items with payload). */
 export function instantiateTemplate(t: Template, titleOverride?: string): InstantiatedTemplate {
   const items: Required<TemplateItem>[] = [];
 
   if (t.modules) {
-    // Estante de leitura: cada livro é um item; o módulo/seção/prateleira viram payload.
+    // Reading shelf: each book is an item; module/section/shelf become payload.
     for (const m of t.modules) {
       for (const [title, author, optional] of m.books) {
         items.push({
@@ -679,13 +668,13 @@ export function instantiateTemplate(t: Template, titleOverride?: string): Instan
   }
 
   for (const it of t.items ?? []) {
-    // Cópia rasa do payload: o ramo do planner abaixo MUTA payload.date/dayOffset, e o template é
-    // um const de módulo (persiste no isolate do worker). Sem o clone, a 2ª instância perderia o
-    // dayOffset já deletado → itens sem data, que não cairiam no Today.
+    // Shallow copy of the payload: the planner branch below MUTATES payload.date/dayOffset, and the template is a
+    // module const (persists in the worker isolate). Without the clone, the 2nd instance would lose the already
+    // deleted dayOffset → items without a date, which would not land on Today.
     items.push({ title: it.title, kind: it.kind ?? "", payload: { ...(it.payload ?? {}) } });
   }
 
-  // Planner: itens com `dayOffset` viram uma DATA relativa a hoje (exemplo nunca nasce no passado).
+  // Planner: items with `dayOffset` become a DATE relative to today (an example is never born in the past).
   if (t.type === "planner") {
     const base = new Date();
     for (const it of items) {
@@ -702,20 +691,19 @@ export function instantiateTemplate(t: Template, titleOverride?: string): Instan
   return {
     type: t.type,
     title: titleOverride?.trim() || t.title,
-    icon: t.icon ?? null, // zero-emoji: templates não gravam mais ícone (UI resolve por type)
+    icon: t.icon ?? null, // zero-emoji: templates no longer store an icon (UI resolves by type)
     color: t.color ?? null,
     config: t.config ?? {},
     items,
   };
 }
 
-// AS CATEGORIAS PADRÃO SAÍRAM DAQUI (decisão do autor, 2026-09-02): o registro semeava
-// Trabalho/Estudos/Saúde/Casa/Pessoal, uma taxonomia nossa que a pessoa tinha que desmontar antes
-// de montar a dela. Conta nova nasce sem pasta nenhuma e a Biblioteca mostra o caminho da primeira.
-// DEFAULT_AREAS, defaultAreaName e a interface DefaultArea foram removidas por ficarem órfãs —
-// contas antigas NÃO foram tocadas (aquelas pastas viraram dado do usuário).
-// O POOL INICIAL DO AGORA saiu daqui (decisão do autor, 2026-07-07): o Agora começa VAZIO —
-// a pessoa preenche as próprias atividades. Antes o registro semeava um STARTER_POOL por
-// locale pra "a porta ✦ nunca abrir vazia"; agora a página do Agora (/now) EXPLICA o que é e
-// convida a adicionar a primeira atividade, e cria o picker singleton (vazio) na 1ª visita.
-// A função starterPool() e a constante STARTER_POOL foram removidas por ficarem órfãs.
+// THE DEFAULT CATEGORIES WERE REMOVED FROM HERE (product decision, 2026-09-02): registration seeded
+// Work/Studies/Health/Home/Personal, a taxonomy of ours that the person had to take apart before building their
+// own. A new account starts with no folder and the Library shows the way to the first one. DEFAULT_AREAS,
+// defaultAreaName and the DefaultArea interface were removed as orphans; old accounts were NOT touched (those
+// folders became user data). The INITIAL NOW POOL was removed from here (product decision, 2026-07-07): NOW starts
+// EMPTY and the person fills in their own activities. Before, registration seeded a STARTER_POOL per locale so that
+// "the ✦ door never opens empty"; now the NOW page (/now) EXPLAINS what it is and invites adding the first
+// activity, and creates the singleton picker (empty) on the 1st visit. The starterPool() function and the
+// STARTER_POOL constant were removed as orphans.

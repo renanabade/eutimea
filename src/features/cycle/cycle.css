@@ -1,5 +1,5 @@
-/* cycle.css — fonte `cycle` (Casa): MATRIZ da semana (1 linha por tarefa × 7 dias) + navegador do
-   ciclo + gerenciador. Cor por frequência via --cat tokens. H3: saiu da planilha (28× repetido). */
+/* cycle.css: `cycle` source (Home): week MATRIX (1 row per task × 7 days) + cycle navigator + manager. Color by
+   frequency via --cat tokens. H3: moved away from the spreadsheet (28× repeated). */
 
 .cyc {
   display: flex;
@@ -16,9 +16,8 @@
   line-height: 1.5;
 }
 
-/* cor por frequência do pontinho no gerenciador (.cyc-mi-dot, CycleView.tsx) — a matriz antiga
-   (.cyc-mx-row) que dividia este seletor morreu junto com o resto do bloco velho, mas o
-   gerenciador continua usando isto. */
+/* color by frequency of the dot in the manager (.cyc-mi-dot, CycleView.tsx): the old matrix (.cyc-mx-row) that
+   shared this selector died along with the rest of the old block, but the manager still uses this. */
 .cyc-mi-dot[data-freq="diaria"] {
   --f: var(--cat-1);
 }
@@ -35,7 +34,7 @@
   --f: var(--accent);
 }
 
-/* semana sem tarefa (ex.: só há mensais e você está numa semana onde nada cai): nota quieta */
+/* week without a task (e.g. there are only monthly ones and you are in a week where none falls): quiet note */
 .cyc-week-free {
   margin: 0;
   padding: 1rem 0.25rem;
@@ -47,7 +46,7 @@
   opacity: 0.8;
 }
 
-/* ── GERENCIADOR (modo edição) ──────────────────────────────────────────────── */
+/* ── MANAGER (edit mode) ── */
 .cyc-manage {
   display: flex;
   flex-direction: column;
@@ -67,9 +66,9 @@
   color: var(--text-muted);
 }
 
-/* seletor de N semanas do ciclo (1–13, ~1 trimestre) — segmented radiogroup.
-   Quebra em linhas (era inline-flex sem wrap): 13 opções de 44px não cabem numa fileira
-   só no celular — travava a caixa e a estourava pra fora do card. */
+/* selector of N weeks of the cycle (1–13, ~1 quarter): segmented radiogroup. Wraps into lines (it was
+   inline-flex without wrap): 13 options of 44px do not fit in a single row on phone; it jammed the box and
+   pushed it out of the card. */
 .cyc-weeks-sel {
   display: flex;
   align-items: center;
@@ -90,9 +89,8 @@
   line-height: 1.5;
   color: var(--text-muted);
 }
-/* radius-card, não radius-pill: com 13 opções o grupo quase sempre quebra em
-   2+ linhas, e um raio de pílula (999px) numa caixa de várias linhas distorce
-   pra um blob torto em vez de cantos redondos limpos. */
+/* radius-card, not radius-pill: with 13 options the group almost always wraps into 2+ lines, and a pill radius
+   (999px) on a multi-line box distorts into a lopsided blob instead of clean rounded corners. */
 .cyc-weeks-seg {
   display: inline-flex;
   flex-wrap: wrap;
@@ -178,7 +176,7 @@
   font-size: 0.875rem;
   color: var(--text);
 }
-/* título vira botão de editar (rename/campos), sem virar link visual */
+/* title becomes an edit button (rename/fields), without looking like a link */
 .cyc-mi-titlebtn {
   flex: 1;
   min-width: 0;
@@ -192,7 +190,7 @@
 .cyc-mi-titlebtn:hover {
   color: var(--accent-ink);
 }
-/* lápis discreto — mesmo padrão de revelação/alvo do ✕ (hover no desktop, sempre no toque) */
+/* discreet pencil: same reveal/target pattern as the ✕ (hover on desktop, always on touch) */
 .cyc-mi-edit {
   background: none;
   border: none;
@@ -223,7 +221,7 @@
     opacity: 0.7;
   }
 }
-/* linha em edição: empilha o form (nome + campos) ocupando a largura toda */
+/* row in edit mode: stacks the form (name + fields) across the full width */
 .cyc-mi-editing {
   flex-direction: column;
   align-items: stretch;
@@ -263,7 +261,7 @@
   border-radius: var(--radius-action);
   flex: none;
   min-width: var(--touch-min);
-  min-height: var(--touch-min); /* alvo de toque >=44px (auditoria T7) */
+  min-height: var(--touch-min); /* touch target >=44px */
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -279,7 +277,7 @@
   color: var(--urgent);
   opacity: 1;
 }
-/* touch não tem hover: o ✕ ficaria invisível e a Casa (lotada) prende o usuário nas tarefas */
+/* touch has no hover: the ✕ would be invisible and a crowded Home traps the user in the tasks */
 @media (hover: none) {
   .cyc-mi-del {
     opacity: 0.7;
@@ -303,7 +301,7 @@
   font-size: var(--info-fs);
   color: var(--text-muted);
 }
-/* resumo vivo do que vai ser salvo ("Seg · Sáb") — mata o dia pré-marcado invisível */
+/* live summary of what will be saved ("Seg · Sáb"): kills the invisible pre-checked day */
 .cyc-add-summary {
   margin: 0;
   font-family: var(--font-reading);
@@ -311,9 +309,8 @@
   font-size: var(--fs-caption);
   color: var(--text-muted);
 }
-/* linha-fantasma "+ tarefa" no uso comum (teste geral 2026-07: criar não exige o Editar)
-   tracejado — mesmo padrão do .wkt-ghost (auditoria mesa 2026-07-25: texto "+ " pelado
-   não parecia ação; ação precisa de moldura). */
+/* ghost row "+ task" in common use (2026-07 general test: creating does not require Edit) dashed, same pattern
+   as .wkt-ghost (2026-07-25: bare "+ " text did not look like an action; an action needs a frame). */
 .cyc-add-ghost {
   align-self: flex-start;
   display: inline-flex;
@@ -347,7 +344,7 @@
   border-radius: var(--radius-input);
   color: var(--text);
   font-family: var(--font-body);
-  font-size: var(--fs-body); /* input >=16px, sem zoom iOS */
+  font-size: var(--fs-body); /* input >=16px, no iOS zoom */
   padding: 0.5rem 0.625rem;
 }
 .cyc-add-label:focus-visible,
@@ -385,11 +382,11 @@
   cursor: default;
 }
 
-/* ── D1 · chips de dia da semana ──────────────────────────────────────────────
-   Era um <select> de UM dia: "varrer seg/qua/sex" exigia criar "varrer" 3×, e o usuário fugia
-   pro Ritmo (que já aceitava vários). Mesma linguagem visual do Ritmo (.src-wl-day-chip), mesma
-   regra: nenhum aceso = todo dia. A matriz acima já desenhava 1 tarefa × 7 dias — agora é verdade. */
-/* Sete dias no desktop; telas estreitas usam duas linhas com alvos de toque preservados. */
+/* ── D1: weekday chips ──
+   It was a <select> of ONE day: "sweep mon/wed/fri" required creating "sweep" 3×, and the user fled to the
+   Rhythm (which already accepted several). Same visual language as the Rhythm (.src-wl-day-chip), same rule:
+   none lit = every day. The matrix above already drew 1 task × 7 days; now it is true. */
+/* Seven days on desktop; narrow screens use two rows with touch targets preserved. */
 .cyc-days-wrap {
   display: flex;
   flex-direction: column;
@@ -496,7 +493,7 @@
     min-height: var(--touch-min);
     min-width: 0;
   }
-  /* A linha em edição é um formulário: não pode herdar a grade compacta da linha resumida. */
+  /* The row being edited is a form: it must not inherit the compact grid of the summary row. */
   .cyc-manage-item.cyc-mi-editing {
     display: flex;
     flex-direction: column;
@@ -546,10 +543,10 @@
   }
 }
 
-/* ══════════════════════════════════════════════════════════════════════════════
-   CASA · direção "MATRIZ" (Fase B) — bandas por cadência × 7 dias, círculo na cor da
-   frequência. Porta do mockup direction-c-a. Namespace cyc2- (não colide com o velho).
-   ══════════════════════════════════════════════════════════════════════════════ */
+/* ══════
+   HOME, "MATRIZ" direction (Phase B): bands by cadence × 7 days, circle in the frequency color. Ported from the
+   mockup direction-c-a. Namespace cyc2- (does not collide with the old one).
+   ══════ */
 .cyc2-head {
   display: flex;
   align-items: flex-end;
@@ -622,7 +619,7 @@
   text-align: center;
   font-family: var(--font-body);
 }
-/* botão com seta funcional — ação nunca usa ornamento (✦ é só o ritual do Hoje) */
+/* button with a functional arrow: an action never uses an ornament (✦ belongs only to the Today ritual) */
 .cyc2-voltar {
   display: inline-flex;
   align-items: center;
@@ -648,7 +645,7 @@
   font-size: 0.8125rem;
 }
 
-/* fundo/borda vêm do retrofit Surface (mesma razão do .wkt-run-card, Fase 5). */
+/* background/border come from the Surface retrofit (same reason as .wkt-run-card, Phase 5). */
 .cyc2-card {
   --mtx: minmax(14rem, 2.5fr) repeat(7, minmax(3.375rem, 1fr));
   margin-top: 1.5rem;
@@ -820,7 +817,7 @@
   border-bottom: 2px solid var(--bg-1);
   transform: translate(-50%, -58%) rotate(45deg);
 }
-/* FC1: marca de OUTRO membro = inicial no círculo (a minha segue ✓); nome completo no title */
+/* FC1: ANOTHER member's check = initial in the circle (mine stays ✓); full name in title */
 .cyc2-mark[aria-pressed="true"] .cyc2-sig[data-by="1"]::after {
   content: none;
 }
@@ -898,7 +895,7 @@
 }
 
 @media (max-width: 640px) {
-  /* A grade mantém alvos de 44px; apenas esta região rola, com o nome sempre visível. */
+  /* The grid keeps 44px targets; only this region scrolls, with the name always visible. */
   .cyc2-card {
     --mtx: minmax(9rem, 1fr) repeat(7, var(--touch-min));
     padding: 0.875rem 0.75rem;
@@ -954,13 +951,13 @@
   }
   .cyc2-dow-min {
     display: inline;
-    /* Abreviações curtas deixam respiro sem reduzir a fonte. */
+    /* Short abbreviations leave breathing room without reducing the font. */
     letter-spacing: 0.02em;
   }
 }
 
-/* #15 · "Começar como…" — sabores da Rotina no empty-state (Casa/Auto-cuidado/Beleza/Pets).
-   Cada pílula carrega o próprio acento (--flavor-accent) pra prévia da cor que a fonte terá. */
+/* #15, "Começar como…": Routine flavors in the empty state (Home/Self-care/Beauty/Pets). Each pill carries its
+   own accent (--flavor-accent) to preview the color the source will have. */
 .cyc-flavors {
   display: flex;
   align-items: center;

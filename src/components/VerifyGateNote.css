@@ -1,5 +1,5 @@
-/* Nota de "abre depois de confirmar" — mora onde o botão estaria.
-   Dica, não erro: sem vermelho, sem ícone de alerta, sem caixa gritando. */
+/* "Opens after you confirm" note: lives where the button would be. A hint, not an error: no red, no alert icon,
+   no shouting box. */
 
 .eut-verifygate {
   display: flex;
@@ -15,7 +15,7 @@
   max-width: var(--measure);
 }
 
-/* ETAPA 7 (peso "contornado"): fundo --surface + borda --border — ação secundária. */
+/* "Outlined" weight: --surface background + --border border, a secondary action. */
 .eut-verifygate-action {
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);

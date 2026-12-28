@@ -110,20 +110,19 @@ export { parseAssistantUserIntent, type AssistantUserIntent } from "./assistantI
 export { routeAssistantTurn, type AssistantRouteKind } from "./assistantRouting";
 
 /**
- * Papéis atuais: GLM compila a intenção; Gemma atende pedidos locais; GLM atende análises amplas
- * e recuperações. Os números de um benchmark histórico foram removidos daqui porque seus scripts
- * não estão mais no repositório. Uma troca exige avaliação reproduzível de qualidade final,
- * execução de ferramentas, latência e custo, inclusive em pedidos interdisciplinares.
+ * Current roles: GLM compiles the intent; Gemma handles local requests; GLM handles broad analyses and recoveries.
+ * The numbers from a historical benchmark were removed from here because its scripts are no longer in the
+ * repository. A swap requires reproducible evaluation of final quality, tool execution, latency and cost, including
+ * for interdisciplinary requests.
  */
 export const ASSISTANT_COMPILER_MODEL = "@cf/zai-org/glm-5.3-flash";
 export const ASSISTANT_DEFAULT_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 export const ASSISTANT_ADVANCED_MODEL = "@cf/zai-org/glm-5.3-flash";
-// Tetos do loop de tool calling. Um pedido de "resolver + agir" real gasta pelo menos 2 chamadas
-// (achar o item, depois mudar/apagar); um lote (ex.: apagar 3 tarefas achadas por busca) soma mais.
-// Continua tendo teto — nunca um loop infinito — mas dá fôlego pro fluxo USER → busca → ação
-// (→ desambiguação → ação) que o modo só-leitura antigo não previa. Os números subiram junto com
-// o teto de mensagem: uma lista longa vira várias chamadas de lote mais a rodada final de texto,
-// e com 6 rodadas o cadastro terminava sem sobrar rodada pra responder.
+// Caps on the tool calling loop. A real "resolve + act" request spends at least 2 calls (find the item, then
+// change/delete it); a batch (e.g. deleting 3 tasks found by search) adds more. There is still a cap (never an
+// infinite loop), but it gives room for the USER → search → action (→ disambiguation → action) flow that the old
+// read-only mode did not foresee. The numbers went up together with the message cap: a long list becomes several
+// batch calls plus the final text round, and with 6 rounds the registration ended with no round left to answer.
 const MAX_TOOL_ROUNDS = 8;
 const MAX_TOOL_CALLS = 16;
 const WEB_TIMEOUT_MS = 2_500;
@@ -162,8 +161,10 @@ type AssistantHistory = { role: "user" | "assistant"; content: string; signature
 export type AssistantProgress = "thinking" | "reading_routine" | "writing";
 
 export class AssistantCancelledError extends Error {
-  /** O que já tinha sido gravado quando a pessoa interrompeu. Cancelar para os efeitos SEGUINTES;
-   *  não desfaz os anteriores, e fingir rollback seria mentir sobre o banco. */
+  /**
+   * What had already been written when the person interrupted. Cancel stops the FOLLOWING effects; it does not undo
+   * the previous ones, and faking a rollback would be lying about the database.
+   */
   receipt?: AssistantExecutionReceipt;
   constructor(receipt?: AssistantExecutionReceipt) {
     super("assistant_cancelled");
@@ -172,9 +173,11 @@ export class AssistantCancelledError extends Error {
   }
 }
 
-/** Motivo real por trás de "assistant_unavailable" — a mensagem amigável na UI não muda, mas o
- * log do Worker para de virar "unknown". Nunca vaza pro cliente: worker/routes/assistant.ts só
- * usa o código para decidir telemetria/status, a resposta continua genérica de propósito. */
+/**
+ * The real reason behind "assistant_unavailable": the friendly UI message does not change, but the Worker log stops
+ * becoming "unknown". Never leaks to the client: worker/routes/assistant.ts only uses the code to decide
+ * telemetry/status, and the response stays generic on purpose.
+ */
 export type AssistantErrorCode =
   | "MODEL_UNAVAILABLE"
   | "MODEL_NO_OUTPUT"
@@ -197,21 +200,27 @@ export class AssistantRuntimeError extends Error {
   }
 }
 
-/** Telemetria interna por request: só forma e números — nunca a mensagem da pessoa nem o que a
- * rotina guarda (CONTRACTS §8). worker/routes/assistant.ts loga isto uma vez por chamada. */
+/**
+ * Internal per-request telemetry: only shape and numbers, never the person's message nor what the routine stores
+ * (CONTRACTS §8). worker/routes/assistant.ts logs this once per call.
+ */
 export interface AssistantTelemetry {
   requestId: string;
   model?: string;
-  /** Que caminho atendeu o turno. `hot_path` e `clarify` são os caminhos que NÃO pagam um segundo
-   *  modelo; `read_fast` é o atalho determinístico de leitura; os dois `_agent` são o loop de tools
-   *  com o cérebro padrão ou o avançado. */
+  /**
+   * Which path served the turn. `hot_path` and `clarify` are the paths that do NOT pay for a second model;
+   * `read_fast` is the deterministic read shortcut; the two `_agent` are the tool loop with the standard or
+   * advanced brain.
+   */
   routeKind?: "read_fast" | "hot_path" | "clarify" | "default_agent" | "advanced_agent";
-  /** Por que aquele caminho — sem conteúdo, só o motivo estrutural ("missing:days+period"). */
+  /** Why that path: no content, only the structural reason ("missing:days+period"). */
   routeReason?: string;
-  /** A proposta do compilador foi recusada por alguma validação e o turno caiu no agente. É a
-   *  métrica que diz se o caminho quente está prometendo mais do que entrega. */
+  /**
+   * The compiler's proposal was rejected by some validation and the turn fell through to the agent. It is the
+   * metric that says whether the hot path is promising more than it delivers.
+   */
   hotPathFellBack?: boolean;
-  /** Os eixos do compilador que decidem o roteamento, cada um por si. */
+  /** The compiler axes that decide routing, each on its own. */
   preflightTaskKind?: AssistantUserIntent["task_kind"];
   preflightComplexity?: AssistantUserIntent["complexity"];
   preflightMissingFields?: number;
@@ -226,42 +235,57 @@ export interface AssistantTelemetry {
   preflightMode?: AssistantUserIntent["mode"];
   preflightDomain?: AssistantUserIntent["domain"];
   preflightScope?: AssistantUserIntent["scope"];
-  /** Tempo do ramo de D1 que roda EM PARALELO com o preflight. Fica separado para que
-   *  `preflightMs` seja só o modelo: o caminho crítico do par é max(preflightMs, routineMapMs). */
+  /**
+   * Time of the D1 branch that runs IN PARALLEL with the preflight. It is kept separate so that `preflightMs` is
+   * just the model: the critical path of the pair is max(preflightMs, routineMapMs).
+   */
   routineMapMs?: number;
-  /** Quantas capabilities o turno realmente ofereceu ao modelo (antes: sempre 22). */
+  /** How many capabilities the turn actually offered the model (before: always 22). */
   toolsetSize?: number;
-  /** O turno recebeu a superfície de produto inteira — por escopo amplo, dúvida ou alargamento. */
+  /** The turn received the whole product surface: due to broad scope, doubt or widening. */
   toolsetWidened?: boolean;
   enrichmentOffered?: boolean;
-  /** Quantas inferências o turno gastou, o preflight INCLUÍDO. É o número que separa "o modelo é
-   *  lento" de "o turno chamou o modelo muitas vezes" — sem ele, um total alto não acusa ninguém. */
+  /**
+   * How many inferences the turn spent, preflight INCLUDED. It is the number that separates "the model is slow"
+   * from "the turn called the model many times": without it, a high total accuses no one.
+   */
   modelCalls?: number;
-  /** Soma do tempo dentro do provedor. Substitui o antigo `aiCallMs`, que só existia no caminho
-   *  rápido e era ambíguo entre "uma chamada" e "todas". */
+  /**
+   * Sum of time inside the provider. Replaces the old `aiCallMs`, which only existed on the fast path and was
+   * ambiguous between "one call" and "all of them".
+   */
   modelMsTotal?: number;
-  /** Soma do tempo de execução das tools (D1, cifra, rede do enrichment). Separa culpa: um turno de
-   *  12s com 11,8s de modelo e 80ms de tool não é problema de banco. */
+  /**
+   * Sum of tool execution time (D1, encryption, enrichment network). Separates blame: a 12s turn with 11.8s of
+   * model and 80ms of tool is not a database problem.
+   */
   toolMsTotal?: number;
-  /** O turno começou no modelo rápido e precisou escalar para o avançado. Em produção é o número
-   *  que diz se o roteamento está acertando: escalação frequente = a régua de elegibilidade está
-   *  larga demais. */
+  /**
+   * The turn started on the fast model and had to escalate to the advanced one. In production it is the number that
+   * says whether routing is getting it right: frequent escalation = the eligibility bar is too loose.
+   */
   fallbackModelUsed?: boolean;
-  /** Quando a pessoa viu ALGUMA COISA acontecer (a primeira fase: "pensando", "lendo a rotina") e
-   *  quando ela viu o primeiro TEXTO. São perguntas diferentes e a segunda é a que dói: um turno
-   *  pode dar sinal em 200 ms e só escrever a primeira palavra oito segundos depois. Medir só o
-   *  total esconde exatamente essa espera. */
+  /**
+   * When the person saw SOMETHING happen (the first phase: "thinking", "reading the routine") and when they saw the
+   * first TEXT. These are different questions and the second is the one that hurts: a turn can signal at 200 ms and
+   * only write the first word eight seconds later. Measuring only the total hides exactly that wait.
+   */
   firstFeedbackMs?: number;
   firstContentMs?: number;
-  /** Chamadas recusadas por estarem fora da allowlist da rodada. Zero é o normal; qualquer número
-   *  acima disso é o modelo tentando atravessar a fronteira de conceito — o sinal que distingue
-   *  "classificação errada" de "substituição de destino". */
+  /**
+   * Calls refused for being outside the round's allowlist. Zero is normal; any number above that is the model
+   * trying to cross the concept boundary: the signal that distinguishes "wrong classification" from "destination
+   * substitution".
+   */
   blockedToolCalls?: number;
-  /** Por que o turno pôde (ou não pôde) escrever. Nunca traz o texto da pessoa — só o motivo, que é
-   *  o que separa "o classificador não viu escrita" de "viu, mas a evidência não estava no turno". */
+  /**
+   * Why the turn could (or could not) write. It never carries the person's text, only the reason, which separates
+   * "the classifier did not see a write" from "it saw one, but the evidence was not in the turn".
+   */
   writeAuthorization?: AssistantWriteAuthorization["reason"];
-  /** Resultado agregado do turno. É o que separa 15/15 de 11/15 num log — o booleano antigo não
-   *  tinha como. */
+  /**
+   * Aggregate result of the turn. It is what separates 15/15 from 11/15 in a log: the old boolean had no way to.
+   */
   receiptOutcome?: AssistantExecutionReceipt["outcome"];
   effectsRequested?: number;
   effectsSucceeded?: number;
@@ -276,19 +300,18 @@ export type AssistantScopeDecision =
   { allowed: true } | { allowed: false; kind: "technical" | "general" | "programming" | "research"; reply: string };
 
 /**
- * Porta de produto antes do modelo: conserva mensagens ambíguas para o Assistente, mas impede
- * que um chat de rotina vire suporte técnico, buscador ou gerador de código.
+ * Product gate before the model: keeps ambiguous messages for the Assistant, but prevents a routine chat from
+ * becoming tech support, a search engine or a code generator.
  *
- * Duas regras que valem para os quatro filtros:
- *   1. O par VERBO DE PEDIDO + OBJETO é o que caracteriza um pedido fora de escopo, nunca a
- *      palavra solta. Barrar por presença de "python|sql|api" fazia uma lista de leitura técnica
- *      ("cadastra Python Fluente, Clean Code, SQL para leigos") voltar com "eu não produzo
- *      código" sem nunca chegar ao modelo. Título de livro é DADO da pessoa.
- *   2. O léxico é dos SEIS idiomas ao mesmo tempo (worker/lib/assistantLanguage.ts), porque a
- *      pessoa pode escrever em qualquer um independente da chrome. A RECUSA, essa sim, sai no
- *      idioma que a tela mandou.
+ * Two rules that apply to all four filters:
+ *   1. The pair REQUEST VERB + OBJECT is what characterizes an out-of-scope request, never the word alone. Blocking
+ *      on the presence of "python|sql|api" made a technical reading list ("cadastra Python Fluente, Clean Code, SQL
+ *      para leigos") come back with "eu não produzo código" without ever reaching the model. A book title is the
+ *      person's DATA.
+ *   2. The lexicon covers all SIX languages at once (worker/lib/assistantLanguage.ts), because the person can write
+ *      in any of them regardless of the chrome. The REFUSAL, though, goes out in the language the screen sent.
  *
- * O que escapar daqui ainda encontra o limite no system prompt.
+ * Whatever escapes this still hits the limit in the system prompt.
  */
 export function classifyAssistantScope(message: string, locale?: string): AssistantScopeDecision {
   const normalized = message.trim().toLocaleLowerCase("pt-BR");
@@ -298,9 +321,9 @@ export function classifyAssistantScope(message: string, locale?: string): Assist
     reply: outOfScopeReply(kind, locale),
   });
 
-  // Log de navegador já é idioma-neutro na prática: o texto que o console imprime é inglês em
-  // qualquer chrome. É também o único filtro que economiza de verdade, porque a pessoa colou
-  // algo que o modelo não deveria nem ler.
+  // Browser logs are already language-neutral in practice: the text the console prints is English in any chrome. It
+  // is also the only filter that really saves money, because the person pasted something the model should not even
+  // read.
   if (
     /failed to load resource|\b(?:status|erro|error)\s+(?:of\s+)?[45]\d\d\b|\b(?:console|stack trace)\b|(?:^|\s)(?:api|src)\/[\w./-]+:\d+/.test(
       normalized,
@@ -426,7 +449,7 @@ function applyCapabilityTextPolicy(
   return applyTextPolicy(data, capability.textPolicy, message);
 }
 
-/** Argumentos canônicos do efeito: são os mesmos dados que executeTool entrega à capability. */
+/** Canonical arguments of the effect: the same data executeTool hands to the capability. */
 export function normalizeAssistantToolArguments(name: string, raw: unknown, message: string): unknown {
   const capability = assistantCapabilityRegistry.get(name);
   if (!capability) return raw;
@@ -452,10 +475,12 @@ function throwIfAssistantCancelled(signal?: AbortSignal): void {
   if (signal?.aborted) throw new AssistantCancelledError();
 }
 
-/** Nada que se pareça com protocolo interno pode atravessar a fronteira de apresentação. */
-/** Cheiro de protocolo em texto que iria para a pessoa. Uma função só, porque o streaming precisa
- *  da MESMA régua ANTES de deixar o primeiro pedaço sair: com a resposta pronta dava para conferir
- *  e recusar; transmitindo, o que já saiu não volta. */
+/** Nothing that looks like internal protocol may cross the presentation boundary. */
+/**
+ * Smell of protocol in text that would go to the person. A single function, because streaming needs the SAME bar
+ * BEFORE letting the first chunk out: with the full response you could check and refuse; while streaming, what has
+ * gone out does not come back.
+ */
 function looksLikeProtocolLeak(content: string): boolean {
   return (
     /<\/?(?:tool_call|arg_key|arg_value)\b/i.test(content) ||
@@ -468,9 +493,9 @@ function assertSafeFinalContent(content: string): void {
   if (looksLikeProtocolLeak(content)) throw new AssistantRuntimeError("MODEL_PROTOCOL_LEAK");
 }
 
-// Campos seguros de logar em trace (ids/datas/booleans — nunca título, livros, query ou outro
-// texto da pessoa). Ver AssistantTelemetry acima: "só forma e números, nunca a mensagem da
-// pessoa nem o que a rotina guarda" — o trace de depuração segue a MESMA régua, só que por tool call.
+// Fields safe to log in the trace (ids/dates/booleans: never titles, books, queries or other text from the person).
+// See AssistantTelemetry above ("only shape and numbers, never the person's message nor what the routine stores"):
+// the debug trace follows the SAME bar, just per tool call.
 const TRACE_SAFE_ARG_KEYS = new Set([
   "source_id",
   "item_id",
@@ -490,9 +515,11 @@ function redactToolArgs(args: unknown): Record<string, unknown> {
   for (const key of Object.keys(obj)) out[key] = TRACE_SAFE_ARG_KEYS.has(key) ? obj[key] : "[redacted]";
   return out;
 }
-/** Trace passo-a-passo do tool calling atrás de env.ASSISTANT_DEBUG_TRACE — desligado em
- * produção. Não é telemetria (que é agregada e sempre ativa); é depuração pontual pra provar
- * "o modelo chamou a tool certa, o Worker executou, o resultado voltou" (Assistente §17). */
+/**
+ * Step-by-step trace of tool calling behind env.ASSISTANT_DEBUG_TRACE: off in production. It is not telemetry
+ * (which is aggregated and always on); it is targeted debugging to prove "the model called the right tool, the
+ * Worker executed it, the result came back" (Assistant §17).
+ */
 function debugTrace(env: Env, requestId: string, event: string, data: Record<string, unknown>): void {
   if (env.ASSISTANT_DEBUG_TRACE !== "1") return;
   console.log(`[assistant_trace] ${requestId} ${event}`, JSON.stringify(data));
@@ -507,15 +534,17 @@ function normalizedAssistantSourceReference(value: string): string {
     .trim();
 }
 
-/** A tool recebe IDs, mas o fallback de alguns modelos usa o título visível ("tarefas" /
- * "agenda"). Aceitamos somente uma correspondência exata, do tipo certo e da própria conta. */
 /**
- * Resolve a fonte pelo mesmo critério de acesso da UI: DONO ou MEMBRO (worker/lib/access.ts). Era
- * `WHERE user_id = ?`, e por isso uma lista compartilhada — a de compras do casal, a rotina de casa
- * dos irmãos — simplesmente não existia para o Assistente.
+ * The tool receives IDs, but some models' fallback uses the visible title ("tarefas" / "agenda"). We accept only an
+ * exact match, of the right type and from the account itself.
+ */
+/**
+ * Resolves the source by the same access criterion as the UI: OWNER or MEMBER (worker/lib/access.ts). It used to be
+ * `WHERE user_id = ?`, so a shared list (the couple's shopping list, the siblings' home routine) simply did not
+ * exist for the Assistant.
  *
- * Ambiguidade continua devolvendo NULL de propósito: duas fontes do mesmo nome não podem ser
- * desempatadas por ordem de linha. Quem pergunta é o modelo, com os nomes que o mapa já traz.
+ * Ambiguity still returns NULL on purpose: two sources with the same name cannot be tie-broken by row order. The
+ * model is the one asking, with the names the map already provides.
  */
 async function resolveAssistantSourceId(
   env: Env,
@@ -547,8 +576,10 @@ async function resolveAssistantSourceId(
   return matches.length === 1 ? matches[0]! : null;
 }
 
-/** Estudos cujo título exato aparece no pedido da pessoa, como palavra inteira ("2026.2", não o
- *  "2026" dentro dele). Um só trava o destino das escritas de Estudos daquele pedido. */
+/**
+ * Studies whose exact title appears in the person's request, as a whole word ("2026.2", not the "2026" inside it).
+ * Only one locks the destination of that request's Studies writes.
+ */
 export async function namedPlannerDestinations(
   env: Env,
   userId: string,
@@ -589,24 +620,25 @@ const backgroundQueries = {
   reading_habits: "como criar hábito de leitura sustentável rotina",
 } as const;
 
-/** Teto da leitura do mapa. Existe porque uma conta pode ter muitas fontes e o prompt não é
- *  infinito — mas o número precisa VIAJAR com o resultado: "não achei nas primeiras 200" nunca pode
- *  ser lido como "não existe" (§31 do briefing). */
+/**
+ * Cap on the map read. It exists because an account may have many sources and the prompt is not infinite, but the
+ * number has to TRAVEL with the result: "not found in the first 200" can never be read as "does not exist" (§31 of
+ * the briefing).
+ */
 const ROUTINE_MAP_LIMIT = 200;
 
 /**
- * O MAPA DE FONTES PRECISA ENXERGAR O QUE A TELA ENXERGA.
+ * THE SOURCE MAP MUST SEE WHAT THE SCREEN SEES.
  *
- * A query era `WHERE user_id = ?1`: só fontes PRÓPRIAS. Mas a Biblioteca mostra também as
- * compartilhadas — a lista de compras que o casal divide, a rotina de casa dos irmãos — e a pessoa
- * fala delas com o Assistente exatamente como fala das suas. Com o mapa cego a elas, o Assistente
- * respondia "não encontrei essa fonte" sobre algo que está na tela, ou pior: oferecia criar uma
- * segunda fonte com o mesmo nome.
+ * The query was `WHERE user_id = ?1`: only OWN sources. But the Library also shows the shared ones (the shopping
+ * list the couple splits, the siblings' home routine) and the person talks about them with the Assistant exactly as
+ * about their own. With the map blind to them, the Assistant answered "I did not find that source" about something
+ * on screen, or worse: offered to create a second source with the same name.
  *
- * O critério de acesso é o MESMO de worker/lib/access.ts (dono OU membro), que é o critério de
- * toda rota de fonte. O `role` viaja junto: hoje o produto só tem compartilhamento de edição
- * (`source_members.role` nasce 'editor'), então `can_write` é verdadeiro para membro — mas quem
- * decide isso passa a ser um campo, e não a ausência da fonte no mapa.
+ * The access criterion is the SAME as in worker/lib/access.ts (owner OR member), which is the criterion of every
+ * source route. The `role` travels with it: today the product only has edit sharing (`source_members.role` is born
+ * 'editor'), so `can_write` is true for members, but what decides it is now a field, not the source's absence from
+ * the map.
  */
 async function routineMap(env: Env, userId: string): Promise<ToolResult> {
   const [active, rows, taskMembers] = await Promise.all([
@@ -674,8 +706,8 @@ async function routineMap(env: Env, userId: string): Promise<ToolResult> {
           id: row.id,
           type: row.type,
           title: await decryptTitle(env.DB, env, "sources", row),
-          // Fonte de outra pessoa não pertence a cenário nenhum desta conta: ela aparece sempre, como na
-          // Biblioteca. Carimbar "fora da rotina ativa" a esconderia do Assistente sem razão.
+          // Another person's source does not belong to any scenario of this account: it always shows, as in the
+          // Library. Stamping it "outside the active routine" would hide it from the Assistant for no reason.
           in_active_routine:
             row.role === "member" || row.scenario_id === null || row.scenario_id === active?.active_scenario_id,
           shared: row.role === "member",
@@ -805,11 +837,11 @@ async function overview(env: Env, userId: string, from: string, to: string): Pro
     },
     (_, index) => addDays(from, index),
   );
-  // item_id/source_key vão junto: são o que uma tool de mutação (update_item, delete_item,
-  // complete_item...) precisa pra agir sobre ESTE item específico sem uma busca extra — o
-  // Assistente lê o resumo e já tem o que precisa pra executar o pedido sobre o que acabou de ler.
-  // Concluídos entram com done:true: "o que tenho hoje" precisa enxergar Treino A feito e o que
-  // já foi riscado, sem o modelo inventar "nenhum registrado".
+  // item_id/source_key go along: they are what a mutation tool (update_item, delete_item, complete_item...) needs
+  // to act on THIS specific item without an extra search: the Assistant reads the summary and already has what it
+  // needs to carry out the request about what it just read. Completed ones come in with done:true: "what do I have
+  // today" must see Workout A done and what has already been crossed out, without the model making up "none
+  // logged".
   const routineItems = activeSources.flatMap((source) =>
     dateRange.flatMap((date) =>
       getItemsForDate(source, itemsBySource.get(source.id) ?? [], new Date(`${date}T12:00:00Z`))
@@ -862,7 +894,7 @@ async function overview(env: Env, userId: string, from: string, to: string): Pro
         }),
       ),
     );
-  // Mercado/Compras não passa por getItemsForDate; o Hoje trata à parte — o overview também.
+  // Shopping does not go through getItemsForDate; Today treats it separately, and so does the overview.
   const shopping = activeSources
     .filter((source) => source.type === "shopping")
     .flatMap((source) => {
@@ -882,18 +914,18 @@ async function overview(env: Env, userId: string, from: string, to: string): Pro
         };
       });
     });
-  // A PROJEÇÃO É A CANÔNICA (worker/lib/assistantAgendaView.ts): expandir a série sem carregar
-  // `agenda_exceptions` fazia ocorrência cancelada continuar aparecendo e ocorrência movida
-  // aparecer no horário antigo — silenciosamente, porque a resposta parecia certa.
+  // THE PROJECTION IS THE CANONICAL ONE (worker/lib/assistantAgendaView.ts): expanding the series without loading
+  // `agenda_exceptions` made cancelled occurrences keep showing and moved occurrences appear at the old time,
+  // silently, because the answer looked right.
   //
-  // event_id (== series_id do mestre) e recurring vão junto: update_event/delete_event agem pela
-  // série (event_id); cancel_event_occurrence/modify_event_occurrence agem por (series_id, date).
+  // event_id (== the master's series_id) and recurring go along: update_event/delete_event act on the series
+  // (event_id); cancel_event_occurrence/modify_event_occurrence act on (series_id, date).
   const agenda = await loadAgendaOccurrences(env, userId, from, to, activeSourceIds);
   const eventData = agenda.occurrences;
-  // Grade fixa (fonte `timetable` e a grade legada de Estudos em `planner`) NÃO é item do dia
-  // (shared/engines.ts) — sem isto o Assistente "lê a semana" cego pras aulas fixas. label/detail
-  // são texto pessoal cifrado à parte (worker/lib/sourceCrypto.ts splitPlannerConfig); só a
-  // decoração canônica devolve o nome da aula em vez de um slot sem título.
+  // A fixed Timetable (`timetable` source and the legacy Studies timetable in `planner`) is NOT a day item
+  // (shared/engines.ts): without this the Assistant "reads the week" blind to fixed classes. label/detail are
+  // personal text encrypted separately (worker/lib/sourceCrypto.ts splitPlannerConfig); only the canonical
+  // decoration returns the class name instead of an untitled slot.
   const timetableSources = activeSources.filter((source) => source.type === "timetable" || source.type === "planner");
   const timetable = (
     await Promise.all(
@@ -917,8 +949,8 @@ async function overview(env: Env, userId: string, from: string, to: string): Pro
       }),
     )
   ).flat();
-  // `complete` viaja: "não achei" e "não existe" são coisas diferentes, e um limite silencioso
-  // transforma a primeira na segunda dentro da cabeça do modelo (§31).
+  // `complete` travels: "not found" and "does not exist" are different things, and a silent limit turns the first
+  // into the second inside the model's head (§31).
   return {
     ok: true,
     data: {
@@ -951,7 +983,7 @@ type SearchResult = {
   recurring?: boolean;
 };
 
-/** A ficha vive nos itens da fonte, não na sessão calculada para o dia. */
+/** The workout plan lives in the source items, not in the session calculated for the day. */
 async function getWorkoutPlan(
   env: Env,
   userId: string,
@@ -1427,13 +1459,14 @@ async function fullWorkoutPlanAnswer(env: Env, userId: string, locale?: string):
   return lines.join("\n");
 }
 
-/** Busca por texto — a porta de RESOLUÇÃO antes de uma tool de mutação (Assistente §9): a
- * pessoa diz "a tarefa de postar reels", nunca um id. Devolve id/source_id/source_key sempre
- * que o Worker consegue calculá-los sem ambiguidade (granularidade "identity" — tasks,
- * reading_list, shopping: a marca não depende de QUAL dia, então o source_key é estável e
- * seguro de montar aqui). Para itens de granularidade por data/semana (rhythm, list, workout...)
- * o source_key certo depende da ocorrência — use get_today_overview/get_week_overview pra
- * concluir/reabrir esses; aqui ainda dá pra update_item/delete_item, que são por item_id puro. */
+/**
+ * Text search: the RESOLUTION gate before a mutation tool (Assistant §9): the person says "the reels posting task",
+ * never an id. Returns id/source_id/source_key whenever the Worker can compute them without ambiguity ("identity"
+ * granularity: tasks, reading_list, shopping: the completion does not depend on WHICH day, so the source_key is
+ * stable and safe to build here). For items with date/week granularity (rhythm, list, workout...) the right
+ * source_key depends on the occurrence: use get_today_overview/get_week_overview to complete/reopen those;
+ * update_item/delete_item still work here, as they are by item_id alone.
+ */
 async function search(env: Env, userId: string, query: string): Promise<ToolResult> {
   const needle = query.toLocaleLowerCase();
   const [sourcesRes, items, events] = await env.DB.batch([
@@ -1496,7 +1529,7 @@ async function search(env: Env, userId: string, query: string): Promise<ToolResu
       source: sourceTitleById.get(row.source_id),
       item_id: row.id,
     };
-    // O prazo vai junto: sem ele, uma tarefa para 30/10 era lida como "sem data" (A7).
+    // The due date goes along: without it, a task for 30/10 was read as "no date" (A7).
     if (typeof item.payload.date === "string" && item.payload.date) entry.date = item.payload.date;
     if (sourceGranularityById.get(row.source_id) === "identity")
       entry.source_key = sourceKey(row.source_id, row.id, row.id);
@@ -1556,11 +1589,11 @@ async function createTask(
   if (duplicate) return { ok: true, data: { id: duplicate, duplicate: true } };
   const sourceId = await resolveAssistantSourceId(env, userId, args.source_id, "tasks");
   if (!sourceId) return { ok: false, error: "task_source_not_found" };
-  // COMANDO CANÔNICO, não SQL paralelo. `prepareSourceItemCreateBatch` é o mesmo caminho de
-  // POST /sources/:id/items: ele resolve acesso (dono OU membro), grava o item com o user_id do
-  // DONO da fonte, aplica limite por fonte, valida payload por tipo e cifra. A versão inline daqui
-  // sabia menos que ele sobre todas essas coisas — em particular, não sabia o que é uma fonte
-  // compartilhada, e escrevia o item com o user_id errado se um dia chegasse a uma.
+  // CANONICAL COMMAND, not parallel SQL. `prepareSourceItemCreateBatch` is the same path as POST
+  // /sources/:id/items: it resolves access (owner OR member), writes the item with the source OWNER's user_id,
+  // applies the per-source limit, validates the payload by type and encrypts. The inline version here knew less
+  // than it about all these things: in particular, it did not know what a shared source is, and would write the
+  // item with the wrong user_id if it ever reached one.
   const prepared = await prepareSourceItemCreateBatch(env, userId, sourceId, [
     {
       kind: "task",
@@ -1682,8 +1715,8 @@ async function addReadingItems(
   const sourceId = await resolveAssistantSourceId(env, userId, args.source_id, "reading_list");
   if (!sourceId) return { ok: false, error: "reading_list_not_found" };
   const books = normalizedBooks(args.books);
-  // Mesmo comando canônico do create_task: um lote só, com acesso, limite, posição e cifra
-  // resolvidos onde a rota normal os resolve.
+  // Same canonical command as create_task: one batch only, with access, limit, position and encryption resolved
+  // where the normal route resolves them.
   const prepared = await prepareSourceItemCreateBatch(
     env,
     userId,
@@ -1816,8 +1849,10 @@ async function createReadingList(
   return { ok: true, data: { id: sourceId, created: true, books_added: books.length } };
 }
 
-/** GRADE — a porta que faltava. A execução mora em worker/lib/assistantStructure.ts, junto da
- *  política de criação; aqui fica só a tradução do resultado para o formato de tool. */
+/**
+ * TIMETABLE: the door that was missing. Execution lives in worker/lib/assistantStructure.ts, next to the creation
+ * policy; here only the result is translated into the tool format.
+ */
 async function upsertTimetableSlots(
   env: Env,
   userId: string,
@@ -1829,8 +1864,8 @@ async function upsertTimetableSlots(
   if (duplicate) return { ok: true, data: { id: duplicate, duplicate: true } };
   const result = await writeTimetableSlots(env, userId, args, locale, key);
   if (!result.ok) {
-    // Ambiguidade real volta COM os nomes: é o que permite ao modelo perguntar qual das grades, em
-    // vez de escolher a primeira — que seria escolher por sorteio.
+    // Real ambiguity comes back WITH the names: it lets the model ask which of the timetables, instead of picking
+    // the first one, which would be choosing at random.
     return result.candidates
       ? { ok: false, error: result.error, data: { candidates: result.candidates } }
       : { ok: false, error: result.error };
@@ -1838,9 +1873,11 @@ async function upsertTimetableSlots(
   return { ok: true, data: { id: result.sourceId, slots_added: result.slots, source_created: result.created } };
 }
 
-/** ESTUDOS — o pacote acadêmico inteiro numa chamada. A execução mora em
- *  worker/lib/assistantStructure.ts, junto da política de criação e dos comandos canônicos; aqui
- *  fica só a idempotência e a tradução do resultado para o formato de tool. */
+/**
+ * STUDIES: the whole academic package in one call. Execution lives in worker/lib/assistantStructure.ts, next to the
+ * creation policy and the canonical commands; here there is only idempotency and the translation of the result into
+ * the tool format.
+ */
 async function upsertStudyPlan(
   env: Env,
   userId: string,
@@ -1865,8 +1902,8 @@ async function upsertStudyPlan(
     key,
   );
   if (!result.ok) {
-    // Ambiguidade real volta COM os nomes: é o que permite ao modelo perguntar qual dos planos, em
-    // vez de escolher o primeiro — que seria escolher por sorteio.
+    // Real ambiguity comes back WITH the names: it lets the model ask which of the plans, instead of picking the
+    // first one, which would be choosing at random.
     return result.candidates
       ? { ok: false, error: result.error, data: { candidates: result.candidates } }
       : { ok: false, error: result.error };
@@ -1889,7 +1926,7 @@ async function manageStudyPeriods(
   args: z.infer<typeof schemas.manage_study_periods>,
   key: string,
 ): Promise<ToolResult> {
-  // Id do período derivado da chave de idempotência: repetir a chamada não cria um segundo semestre.
+  // Term id derived from the idempotency key: repeating the call does not create a second semester.
   const digest = toB64u(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key))))
     .replace(/[^A-Za-z0-9]/g, "")
     .slice(0, 16);
@@ -2107,7 +2144,7 @@ async function readWebPage(args: z.infer<typeof schemas.read_web_page>, env?: En
   }
 }
 
-// ── Item genérico (tarefa, livro, item de lista/compras, sessão de treino...) ──────────────────
+// --- Generic item (task, book, list/shopping item, workout session...) ---
 // Adapters retain tool responses; sourceItems owns access, payload changes and persistence.
 
 async function updateItem(env: Env, userId: string, args: z.infer<typeof schemas.update_item>): Promise<ToolResult> {
@@ -2162,9 +2199,9 @@ async function archiveSource(
   return { ok: true, data: { id: args.source_id, archived: args.archived } };
 }
 
-// ── Calendário: evento, série e ocorrência ──────────────────────────────────────────────────────
-// Criação, edição, exclusão e término usam as operações do núcleo da Agenda.
-// As ocorrências continuam sendo calculadas por shared/recurrence.ts.
+// --- Calendar: event, series and occurrence ---
+// Creation, editing, deletion and ending use the Calendar core operations. Occurrences are still calculated by
+// shared/recurrence.ts.
 
 async function updateEvent(env: Env, userId: string, args: z.infer<typeof schemas.update_event>): Promise<ToolResult> {
   const { event_id, ...patch } = args;
@@ -2177,16 +2214,20 @@ async function updateEvent(env: Env, userId: string, args: z.infer<typeof schema
   return { ok: true, data: { id: event_id, updated: prepared.statements.length > 0 } };
 }
 
-/** Apaga a SÉRIE inteira (+ exceções) — mesmo efeito de DELETE /events/:id, inclusive soltando o
- * vínculo com o Google Calendar em vez de deixá-lo apontando pro nada. */
+/**
+ * Deletes the whole SERIES (+ exceptions): same effect as DELETE /events/:id, including releasing the link with
+ * Google Calendar instead of leaving it pointing to nothing.
+ */
 async function deleteEvent(env: Env, userId: string, eventId: string): Promise<ToolResult> {
   const result = await deleteAgendaEvent(env.DB, userId, eventId);
   if (!result.ok) return result;
   return { ok: true, data: { id: eventId, deleted: true } };
 }
 
-/** cancel/modify de UMA ocorrência = o mesmo upsert de POST /exceptions (UNIQUE(series_id,
- * original_date) garante id estável — reaplicar sobre o mesmo dia edita, nunca duplica). */
+/**
+ * cancel/modify of ONE occurrence = the same upsert as POST /exceptions (UNIQUE(series_id, original_date)
+ * guarantees a stable id: reapplying on the same day edits, never duplicates).
+ */
 async function upsertEventException(
   env: Env,
   userId: string,
@@ -2225,9 +2266,11 @@ async function modifyEventOccurrence(
   return upsertEventException(env, userId, args.series_id, args.date, "modify", payload);
 }
 
-/** "Pare a partir de X": grava `recurrence.until = X-1` — as ocorrências ANTES de X continuam.
- * Se X for a própria primeira ocorrência (não sobraria nenhuma), não existe "recorrência de zero
- * ocorrências" no domínio: cai em deleteEvent, que é a operação que a pessoa quis dizer. */
+/**
+ * "Stop from X": writes `recurrence.until = X-1`, so occurrences BEFORE X remain. If X is the very first occurrence
+ * (none would be left), there is no "recurrence with zero occurrences" in the domain: it falls to deleteEvent,
+ * which is the operation the person meant.
+ */
 async function stopEventRecurrence(
   env: Env,
   userId: string,
@@ -2238,11 +2281,13 @@ async function stopEventRecurrence(
 
 export type AssistantReadIntent = "week_summary" | "today_summary" | "best_slot" | "habit_placement";
 
-/** "Encaixar um hábito" — o verbo de acomodar + o objeto que se repete. Nos seis idiomas, porque a
- *  pessoa escreve na língua dela independente da chrome do app (mesma razão do léxico de escopo).
+/**
+ * "Fit in a habit": the accommodating verb + the object that repeats. In all six languages, because the person
+ * writes in their language regardless of the app chrome (same reason as the scope lexicon).
  *
- *  O par é obrigatório: "encaixar" sozinho é palavra comum e "hábito" sozinho aparece em conversa
- *  sobre qualquer coisa. Junto, o pedido é inequívoco e a resposta tem forma conhecida. */
+ *  The pair is mandatory: "fit in" alone is a common word and "habit" alone shows up in conversation about
+ *  anything. Together, the request is unambiguous and the answer has a known shape.
+ */
 const HABIT_VERBS = [
   "encaix(?:a|e|ar|o)",
   "coloc(?:a|ar|o)",
@@ -2257,9 +2302,9 @@ const HABIT_VERBS = [
   "encaj(?:a|ar|o)",
   "meter",
   "hacer hueco",
-  // Verbo separável: a pessoa escreve "wie BAUE ich ... EIN", nunca "einbauen" inteiro no meio da
-  // frase. Casar só a forma juntada perdia justamente a que ela usa — e o par obrigatório com o
-  // objeto (gewohnheit/routine/alltag) é o que impede "baue" de virar gatilho sozinho.
+  // Separable verb: the person writes "wie BAUE ich ... EIN", never "einbauen" whole in the middle of the sentence.
+  // Matching only the joined form lost exactly the one they use, and the mandatory pair with the object
+  // (gewohnheit/routine/alltag) keeps "baue" from becoming a trigger on its own.
   "(?:ein)?bau(?:e|en)",
   "einzubauen",
   "integrier(?:e|en)",
@@ -2291,7 +2336,7 @@ const HABIT_OBJECTS = [
   "abitudine",
   "routine",
   "pratica",
-  // "no meu dia a dia" é como a pessoa diz "na minha rotina" sem usar a palavra.
+  // "no meu dia a dia" is how the person says "na minha rotina" without using the word.
   "dia a dia",
   "day.to.day",
   "daily life",
@@ -2301,22 +2346,23 @@ const HABIT_OBJECTS = [
   "quotidianit[àa]",
 ].join("|");
 
-/** Classifica só os pedidos de LEITURA determinística mais comuns e explicitamente NUNCA um
- * pedido de escrita (explicitWriteAuthorized manda primeiro): "resume minha semana" ou "melhor
- * dia para uma aula" não precisam de um modelo decidindo qual tool chamar — o Worker já sabe
- * exatamente qual dado buscar. Não classificar não é erro: cai no loop de tools de sempre, só
- * sem o atalho de latência — nunca uma regressão de comportamento. */
+/**
+ * Classifies only the most common deterministic READ requests and explicitly NEVER a write request
+ * (explicitWriteAuthorized goes first): "summarize my week" or "best day for a class" do not need a model deciding
+ * which tool to call, the Worker already knows exactly which data to fetch. Not classifying is not an error: it
+ * falls into the usual tool loop, just without the latency shortcut, never a behavior regression.
+ */
 export function classifyReadIntent(message: string): AssistantReadIntent | null {
   if (explicitWriteAuthorized(message)) return null;
   const normalized = message.toLocaleLowerCase("pt-BR");
-  // Fronteira de palavra escrita à mão com \p{L}/\p{N} (flag /u), não \b: \b usa \w, que não
-  // conta letra acentuada — "está\b" nunca fechava depois do "á" e deixava passar "como está" batido
-  // como não-match (provado em teste; sentinela: tests/assistantEvals.test.ts).
+  // Word boundary written by hand with \p{L}/\p{N} (/u flag), not \b: \b uses \w, which does not count accented
+  // letters, so "está\b" never closed after the "á" and let "como está" slip through as a non-match (proven by
+  // test; sentinel: tests/assistantEvals.test.ts).
   const B = "(?![\\p{L}\\p{N}])";
   const A = "(?<![\\p{L}\\p{N}])";
-  // HÁBITO ANTES DE HORÁRIO, e a duração é o desempate. "onde encaixo o hábito de corrida?" quer
-  // dias e períodos; "onde cabe 1h de corrida?" quer um horário. Quem disse quantos minutos quer
-  // está pedindo um bloco de tempo — sem isso, está pedindo um lugar na semana.
+  // HABIT BEFORE TIME, and duration is the tie-breaker. "onde encaixo o hábito de corrida?" wants days and periods;
+  // "onde cabe 1h de corrida?" wants a time. Whoever said how many minutes they want is asking for a time block;
+  // without that, they are asking for a place in the week.
   if (
     normalizeAvailabilityRequest(message).duration_minutes === undefined &&
     wordPattern(HABIT_VERBS).test(normalized) &&
@@ -2359,8 +2405,10 @@ const READ_INTENT_PROMPTS: Record<AssistantReadIntent, string> = {
   ].join(" "),
 };
 
-/** Horizonte determinístico de uma pergunta de leitura. "baseado no meu mês" precisa analisar o
- * mês — o atalho antigo mandava sempre 7 dias fixos (`overview` ainda trava `dateRange` em 7). */
+/**
+ * Deterministic horizon of a read question. "based on my month" needs to analyze the month: the old shortcut always
+ * sent 7 fixed days (`overview` still caps `dateRange` at 7).
+ */
 export function resolveReadHorizon(message: string): ReadHorizon {
   return normalizeAvailabilityRequest(message).horizon;
 }
@@ -2382,15 +2430,17 @@ function horizonRange(horizon: ReadHorizon, todayIso: string): { from: string; t
 const SLOT_DAY_START = "07:00";
 const SLOT_DAY_END = "22:00";
 
-/** A OCUPAÇÃO REAL DA CONTA, dia a dia, resolvida no Worker: aula fixa da Grade, ocorrência de
- * Agenda (com exceções aplicadas), Ritmo como carga leve por período, e as janelas livres que
- * sobram. Determinístico, e é a base das DUAS perguntas que se parecem e não são a mesma:
+/**
+ * THE ACCOUNT'S REAL OCCUPANCY, day by day, resolved in the Worker: fixed Timetable classes, Calendar occurrences
+ * (with exceptions applied), Rhythm as a light load per period, and the free windows left. Deterministic, and the
+ * basis of the TWO questions that look alike and are not the same:
  *
- *   "onde cabe 1h de estudo essa semana?"   → um horário, num dia    (buildBestSlotSnapshot)
- *   "onde encaixo o hábito de corrida?"     → dias e períodos        (buildHabitPlacementSnapshot)
+ *   "where does 1h of study fit this week?" → a time, on a day (buildBestSlotSnapshot)
+ *   "where do I fit in the running habit?" → days and periods (buildHabitPlacementSnapshot)
  *
- * Uma função só carregava o banco antes, e a segunda pergunta não tinha resposta própria — caía no
- * loop de tools e voltava com hora inventada, que é a forma errada para um hábito. */
+ * A single function used to load the database, and the second question had no answer of its own: it fell into the
+ * tool loop and came back with a made-up time, which is the wrong shape for a habit.
+ */
 async function computeAvailabilityDays(
   env: Env,
   userId: string,
@@ -2493,9 +2543,9 @@ async function computeAvailabilityDays(
     }
   }
 
-  // MESMA projeção canônica da leitura do dia/semana. Aqui a diferença de carregar as exceções é
-  // a mais cara de todas: sem elas, uma ocorrência CANCELADA continuava ocupando o horário, e o
-  // Assistente respondia que a pessoa não tem espaço num dia em que ela tem.
+  // SAME canonical projection as the day/week read. Here the cost of not loading the exceptions is the highest of
+  // all: without them, a CANCELLED occurrence kept occupying the time, and the Assistant answered that the person
+  // has no room on a day when they do.
   const eventsByDate = new Map<
     string,
     Array<{ start: string | null; end: string | null; all_day: boolean; title: string }>
@@ -2610,9 +2660,11 @@ async function computeAvailabilityDays(
   return { resolvedRequest, from, to, days };
 }
 
-/** Snapshot COMPACTO de melhor dia/horário: o Worker resolve ocupação e janelas livres por dia
- * (determinístico) e entrega candidatos prontos. O modelo só compara e explica — nunca descobre
- * disponibilidade contando JSON cru, e nunca recebe 30 dias inteiros de rotina. */
+/**
+ * COMPACT best day/time snapshot: the Worker resolves occupancy and free windows per day (deterministic) and
+ * delivers ready candidates. The model only compares and explains: it never discovers availability by counting raw
+ * JSON, and never receives 30 whole days of routine.
+ */
 async function buildBestSlotSnapshot(
   env: Env,
   userId: string,
@@ -2711,16 +2763,17 @@ async function getStudyBlockSlots(
   };
 }
 
-/** Onde um HÁBITO cabe: a semana em dias × períodos, não um horário num dia.
+/**
+ * Where a HABIT fits: the week in days × periods, not a time on a day.
  *
- * Um hábito do Ritmo é "manhã, terças e quintas" — período e dias, sem hora marcada (CONTRACTS §1
- * e o contrato do Ritmo). Responder "sexta, 07:00–08:00" a "onde encaixo corrida?" inventa uma
- * hora que a estrutura não tem e empurra a pessoa para a Agenda, que é o lugar errado. Por isso
- * este snapshot devolve a grade semanal agregada — o modelo escolhe entre células já calculadas e
- * NÃO tem horário nenhum para copiar.
+ * A Rhythm habit is "morning, Tuesdays and Thursdays": period and days, with no set time (CONTRACTS §1 and the
+ * Rhythm contract). Answering "Friday, 07:00–08:00" to "where do I fit running?" invents a time the structure does
+ * not have and pushes the person to Calendar, which is the wrong place. So this snapshot returns the aggregated
+ * weekly grid: the model chooses among already calculated cells and has NO time to copy.
  *
- * O horizonte é sempre a semana: o Ritmo se repete por dia da semana, e trinta dias de ocupação
- * responderiam a mesma pergunta com quatro vezes mais JSON. */
+ * The horizon is always one week: Rhythm repeats by weekday, and thirty days of occupancy would answer the same
+ * question with four times more JSON.
+ */
 async function buildHabitPlacementSnapshot(
   env: Env,
   userId: string,
@@ -2736,19 +2789,21 @@ async function buildHabitPlacementSnapshot(
     originalMessage,
   );
   const cells = summarizeHabitPlacement(days);
-  // Sem `day_bounds` e sem uma única hora de relógio no JSON — de propósito. Não é economia de
-  // tokens: é que o modelo não pode copiar o que não recebeu. Enquanto este objeto não tiver
-  // HH:MM em lugar nenhum, "sexta às 07:00" só sairia de invenção, e a sentinela pega.
+  // No `day_bounds` and not a single clock time in the JSON, on purpose. It is not to save tokens: the model cannot
+  // copy what it did not receive. As long as this object has no HH:MM anywhere, "Friday at 07:00" could only come
+  // from invention, and the sentinel catches it.
   return {
     ok: true,
     data: {
       range: { from, to },
       subject: resolvedRequest.subject ?? null,
       preferred_period: resolvedRequest.preferred_period ?? null,
-      /** As 21 células da semana (7 dias × 3 períodos), inteiras. `rhythm` é o que a pessoa já
-       *  prometeu àquele período — é o que impede sugerir corrida empilhada no dia da Academia.
-       *  `days_sampled` fica de fora: com o horizonte fixo de uma semana ele é sempre 1, e campo que
-       *  só sabe dizer "1" é convite para o modelo tirar conclusão de onde não há informação. */
+      /**
+       * The week's 21 cells (7 days × 3 periods), all of them. `rhythm` is what the person has already promised to
+       * that period: it keeps running from being suggested stacked on the gym day. `days_sampled` is left out: with
+       * the horizon fixed at one week it is always 1, and a field that can only say "1" invites the model to draw
+       * conclusions where there is no information.
+       */
       week: cells.map(({ days_sampled: _ignored, ...cell }) => cell),
       candidates: rankHabitPlacement(cells),
     },
@@ -2786,8 +2841,8 @@ async function buildReadSnapshot(
 type AiRunResult = unknown;
 type AiRun = (model: string, input: unknown, options?: { signal?: AbortSignal }) => Promise<AiRunResult>;
 
-// Workers AI expõe o schema de chat atual em runtime; a tipagem gerada do Worker atrasa em
-// relação ao catálogo às vezes, então mantemos essa borda estreita local em vez de afrouxar Env.
+// Workers AI exposes the current chat schema at runtime; the Worker's generated types sometimes lag behind the
+// catalog, so we keep this narrow local edge instead of loosening Env.
 function aiRun(env: Env): AiRun {
   const run = (env.AI as unknown as { run: AiRun }).run.bind(env.AI);
   return async (model, input, options) => {
@@ -2807,8 +2862,10 @@ function aiRun(env: Env): AiRun {
   };
 }
 
-/** Classifica o turno antes de qualquer leitura da conta. O preflight recebe apenas a mensagem
- * atual e contexto confiável; nunca títulos, notas, tarefas ou resultados de ferramentas. */
+/**
+ * Classifies the turn before any account read. The preflight receives only the current message and trusted context;
+ * never titles, notes, tasks or tool results.
+ */
 export async function runAssistantUserIntentPreflight(
   env: Env,
   input: { message: string; viewer_tz?: string; locale?: string; previous_assistant_message?: string },
@@ -2816,10 +2873,10 @@ export async function runAssistantUserIntentPreflight(
 ): Promise<AssistantUserIntent> {
   const timeZone = input.viewer_tz ?? "UTC";
   let response: AiRunResult;
-  // A pergunta anterior do PRÓPRIO Assistente é o único histórico que entra aqui, e só porque sem
-  // ela "sim" é inclassificável: a confirmação de uma mudança proposta nunca chegaria a mode=write
-  // e a política determinística nunca teria o que autorizar. Nada da conta entra — nem títulos,
-  // nem itens, nem resultado de tool.
+  // The Assistant's OWN previous question is the only history that goes in here, and only because without it "yes"
+  // is unclassifiable: the confirmation of a proposed change would never reach mode=write and the deterministic
+  // policy would never have anything to authorize. Nothing from the account goes in: no titles, no items, no tool
+  // results.
   const previousQuestion = input.previous_assistant_message?.trim();
   try {
     response = await aiRun(env)(
@@ -2861,32 +2918,36 @@ function classifyAiError(error: unknown, signal?: AbortSignal): never {
   throw new AssistantRuntimeError("MODEL_UPSTREAM_ERROR", error instanceof Error ? error.message : "unknown");
 }
 
-/** GLM-4.7-Flash pensa por padrão (`chat_template_kwargs.enable_thinking` — "enabled by default"
- * na tipagem do binding) e `reasoning_effort` só afina a intensidade, não desliga. Evidência real
- * de produção (telemetria `assistant_telemetry`, 2026-08-31): uma pergunta trivial de leitura ficou
- * 14.4s presa no round e terminou em MODEL_NO_OUTPUT — o orçamento inteiro de tokens virou raciocínio
- * invisível e nunca sobrou conteúdo pra `delta.content`. O modelo avançado (escalado só pra análise
- * de conta inteira) mantém o pensamento ligado de propósito. */
+/**
+ * GLM-4.7-Flash thinks by default (`chat_template_kwargs.enable_thinking`, "enabled by default" in the binding
+ * types) and `reasoning_effort` only tunes intensity, it does not turn it off. Real production evidence
+ * (`assistant_telemetry` telemetry, 2026-08-31): a trivial read question stayed 14.4s stuck in the round and ended
+ * in MODEL_NO_OUTPUT: the whole token budget became invisible reasoning and no content was ever left for
+ * `delta.content`. The advanced model (escalated only for whole-account analysis) keeps thinking on, on purpose.
+ */
 type ModelTuning = { reasoning_effort?: "low"; chat_template_kwargs?: { enable_thinking: boolean } };
-/** O que vale para TODO modelo não-avançado: raciocínio desligado. Medido no Gemma 4 com a mesma
- *  pergunta trivial — 4961 ms com raciocínio, 333 ms sem, mesma resposta. `reasoning_effort` é
- *  dialeto do GLM e fica só onde ele existe; mandá-lo a um modelo que não o conhece é ruído. */
+/**
+ * What applies to EVERY non-advanced model: reasoning off. Measured on Gemma 4 with the same trivial question: 4961
+ * ms with reasoning, 333 ms without, same answer. `reasoning_effort` is GLM dialect and stays only where it exists;
+ * sending it to a model that does not know it is noise.
+ */
 const FAST_MODEL_TUNING: ModelTuning = { chat_template_kwargs: { enable_thinking: false } };
-/** O AVANÇADO pensa, e isso é de propósito — mas pensar sem teto era o custo dominante do turno.
+/**
+ * The ADVANCED one thinks, and that is on purpose, but thinking without a cap was the turn's dominant cost.
  *
- *  Medido em 2026-09-04, mesma rodada final ("onde encaixo corrida?", mesmas mensagens, 5 amostras
- *  por braço, uma passada limpa contra o Workers AI):
+ *  Measured on 2026-09-04, same final round ("where do I fit running?", same messages, 5 samples per arm, one clean
+ *  pass against Workers AI):
  *
- *    sem knob (o que estava no ar)   p50 31.372 ms   1.329 tokens de saída   3/5 rodadas gastas
- *                                                                            re-chamando tool
- *    reasoning_effort: "low"         p50  7.244 ms     336 tokens de saída   0/5
+ *    no knob (what was live) p50 31.372 ms 1.329 output tokens 3/5 rounds spent
+ *                                                                            re-calling a tool
+ *    reasoning_effort: "low" p50 7.244 ms 336 output tokens 0/5
  *
- *  Quatro vezes mais rápido com a mesma resposta em pé: os ~1.000 tokens que sumiram eram
- *  raciocínio invisível, e a pessoa esperava por ele antes da primeira palavra. Desligar continua
- *  fora de questão no 5.3 — com `enable_thinking:false` ele não para de pensar, só passa a
- *  DERRAMAR o rascunho no lugar do conteúdo (medido: resposta em inglês começando por "Let me
- *  analyze the user's routine", e uma passada que vazou `</think>` literal no texto). Constranger
- *  é o que funciona; desligar quebra. */
+ *  Four times faster with the same answer standing: the ~1,000 tokens that vanished were invisible reasoning, and
+ *  the person waited for it before the first word. Turning it off is still out of the question on 5.3: with
+ *  `enable_thinking:false` it does not stop thinking, it just starts SPILLING the draft into the content (measured:
+ *  an answer in English beginning with "Let me analyze the user's routine", and a pass that leaked a literal
+ *  `</think>` into the text). Constraining is what works; turning off breaks.
+ */
 const ADVANCED_MODEL_TUNING: ModelTuning = { reasoning_effort: "low" };
 const tuningFor = (model: string): ModelTuning | undefined =>
   model === ASSISTANT_ADVANCED_MODEL
@@ -2895,33 +2956,36 @@ const tuningFor = (model: string): ModelTuning | undefined =>
       ? { reasoning_effort: "low", ...FAST_MODEL_TUNING }
       : FAST_MODEL_TUNING;
 
-/** Orçamento de saída por modelo. O modelo padrão responde com o raciocínio DESLIGADO (poucas
- * dezenas de tokens de saída bastam — medido); o avançado usa raciocínio forçado (`enable_thinking`
- * não desliga o GLM-5.3-Flash) e o raciocínio também consome esse orçamento, então precisa de
- * folga ou `finish_reason:"length"` corta a resposta antes do texto (mesma falha do MODEL_NO_OUTPUT
- * do modelo padrão, agora no avançado).
+/**
+ * Output budget per model. The standard model answers with reasoning OFF (a few dozen output tokens are enough,
+ * measured); the advanced one uses forced reasoning (`enable_thinking` does not turn GLM-5.3-Flash off) and
+ * reasoning also consumes this budget, so it needs slack or `finish_reason:"length"` cuts the answer before the
+ * text (same failure as the standard model's MODEL_NO_OUTPUT, now on the advanced one).
  *
- * Por que o avançado precisa de MUITO mais do que os 2048 de antes: numa chamada de lote o modelo
- * REPETE na saída cada título que vai gravar. Uma lista de 80 livros são ~1.400 tokens só de
- * argumento, e o raciocínio sai do mesmo bolso — com 2048 o corte chegava no meio da tool call e
- * o cadastro morria como resposta malformada, não como erro legível. `max_completion_tokens` é
- * TETO, não alvo: uma resposta curta continua curta, então subir não custa latência à toa. */
+ * Why the advanced one needs MUCH more than the previous 2048: in a batch call the model REPEATS in its output
+ * every title it will write. A list of 80 books is ~1,400 tokens of arguments alone, and the reasoning comes from
+ * the same pocket: with 2048 the cut landed in the middle of the tool call and the registration died as a malformed
+ * response, not a readable error. `max_completion_tokens` is a CEILING, not a target: a short answer stays short,
+ * so raising it does not cost latency for nothing.
+ */
 function maxCompletionTokensFor(model: string, withTools = false): number {
   if (model === ASSISTANT_ADVANCED_MODEL) return 8192;
-  // O orçamento do rápido depende de ele estar ou não escrevendo TOOL CALL. Respondendo texto de
-  // leitura, poucas dezenas de tokens bastam. Chamando uma capability de lote, o argumento sai pelo
-  // mesmo bolso: `create_reading_list` com 80 livros são ~1.400 tokens só de argumento — o cenário
-  // que já matou o cadastro uma vez no modelo avançado, quando o teto era 2048.
+  // The fast model's budget depends on whether it is writing a TOOL CALL. Answering read text, a few dozen tokens
+  // are enough. Calling a batch capability, the arguments come from the same pocket: `create_reading_list` with 80
+  // books is ~1,400 tokens of arguments alone, the scenario that already killed a registration once on the advanced
+  // model, when the ceiling was 2048.
   //
-  // Enquanto o loop era sempre do avançado isso não aparecia. Passou a aparecer no dia em que
-  // escrita focada de `reading` começou no rápido: com 1536 o corte chega no meio da tool call e o
-  // cadastro morre como resposta malformada, não como erro legível.
+  // While the loop was always the advanced model's this did not show. It started showing the day focused `reading`
+  // writes began on the fast model: with 1536 the cut lands in the middle of the tool call and the registration
+  // dies as a malformed response, not a readable error.
   return withTools ? 4096 : 1536;
 }
 
-/** Inferência sem streaming e sem tools — o caminho da resposta final rápida (leitura comum). Com o
- * raciocínio desligado, é 1–2s e não precisa de parser de SSE artesanal no caminho quente; o
- * streaming real fica só no fim do loop de tools, onde a espera de fato justifica o "digitando". */
+/**
+ * Inference without streaming and without tools: the fast final answer path (common read). With reasoning off, it
+ * is 1–2s and needs no hand-rolled SSE parser on the hot path; real streaming only happens at the end of the tool
+ * loop, where the wait actually justifies the "typing" indicator.
+ */
 async function runModelPlain(
   env: Env,
   model: string,
@@ -2963,18 +3027,22 @@ async function runModelPlain(
   return { content, finishReason: direct.choices?.[0]?.finish_reason, usage: direct.usage };
 }
 
-/** Fragmento de tool call do SSE: o provedor manda a função em pedaços, e `index` é o que diz a
- *  qual das chamadas paralelas cada pedaço pertence. Concatenar por ordem de chegada, sem o índice,
- *  gruda o argumento de uma chamada no nome de outra. */
+/**
+ * Tool call fragment from SSE: the provider sends the function in pieces, and `index` says which of the parallel
+ * calls each piece belongs to. Concatenating by arrival order, without the index, glues one call's argument onto
+ * another's name.
+ */
 type StreamedToolCall = { id?: string; type?: string; function: { name: string; arguments: string } };
 
-/** Parser de SSE do Workers AI. O wire real (medido nos dois modelos GLM e no Gemma) é
- *  OpenAI-compat com delimitador `\n\n` de LF puro, mas o spec de SSE admite CRLF e CR sozinho —
- *  então normalizamos antes de cortar, em vez de confiar no que o provedor faz hoje.
+/**
+ * Workers AI SSE parser. The real wire (measured on both GLM models and on Gemma) is OpenAI-compatible with a pure
+ * LF `\n\n` delimiter, but the SSE spec allows CRLF and lone CR, so we normalize before splitting, instead of
+ * trusting what the provider does today.
  *
- *  Bloco malformado é CONTADO, não engolido em silêncio: um `catch {}` vazio transformava
- *  "o provedor mudou o formato" em "o modelo não respondeu", que é o diagnóstico errado e foi o
- *  que fez uma investigação inteira olhar para o lado errado. */
+ *  A malformed block is COUNTED, not silently swallowed: an empty `catch {}` turned "the provider changed the
+ *  format" into "the model did not answer", which is the wrong diagnosis and made a whole investigation look in the
+ *  wrong direction.
+ */
 function parseModelStreamChunk(
   block: string,
   sink: {
@@ -3034,17 +3102,17 @@ function parseModelStreamChunk(
   }
 }
 
-/** A MESMA rodada do loop, transmitindo. O texto sai do modelo em pedaços e chega na tela enquanto
- * é gerado, em vez de aparecer inteiro no fim — que era o desenho anterior e fazia um turno longo
- * parecer travado.
+/**
+ * The SAME loop round, streaming. The text comes out of the model in pieces and reaches the screen as it is
+ * generated, instead of appearing whole at the end, which was the previous design and made a long turn look stuck.
  *
- * Quem chama decide se repassa os pedaços (`onDelta`): numa rodada que ainda pode virar tool call,
- * um preâmbulo do modelo ("vou olhar sua semana") seria texto na tela que a resposta final depois
- * substitui. O loop só repassa quando o turno não tem mutação a executar e já passou da primeira
- * rodada — ver runToolLoop.
+ * The caller decides whether to pass the pieces on (`onDelta`): in a round that may still become a tool call, a
+ * model preamble ("let me look at your week") would be text on screen that the final answer later replaces. The
+ * loop only passes them on when the turn has no mutation to execute and is past the first round (see runToolLoop).
  *
- * Ambiente sem stream (harness de teste, mock que devolve o objeto pronto) continua funcionando:
- * a resposta não é um ReadableStream e o caminho normalizado de sempre atende. */
+ * An environment without streams (test harness, a mock that returns the finished object) keeps working: the
+ * response is not a ReadableStream and the usual normalized path handles it.
+ */
 async function runModelRoundStreamed(
   env: Env,
   model: string,
@@ -3101,14 +3169,13 @@ async function runModelRoundStreamed(
     malformed: number;
   };
 
-  // PORTEIRO DO PRIMEIRO PEDAÇO.
+  // FIRST CHUNK GATEKEEPER.
   //
-  // Com a resposta pronta dava para conferir o texto inteiro e recusar (MODEL_PROTOCOL_LEAK).
-  // Transmitindo, o que já saiu não volta — e a forma real do vazamento é um bloco de protocolo
-  // ocupando a resposta INTEIRA (```json {"tool_calls": …), não um trecho no meio de um parágrafo.
-  // Então seguramos o começo até dar para julgar: se cheirar a protocolo, nada sai, e a checagem
-  // final continua recusando o turno como antes. Segurar 48 caracteres custa uma fração de segundo
-  // de uma resposta que leva segundos.
+  // With the finished answer you could check the whole text and refuse (MODEL_PROTOCOL_LEAK). While streaming, what
+  // has gone out does not come back, and the real form of the leak is a protocol block taking up the ENTIRE answer
+  // (```json {"tool_calls": …), not a snippet in the middle of a paragraph. So we hold the beginning until it can
+  // be judged: if it smells like protocol, nothing goes out, and the final check still refuses the turn as before.
+  // Holding 48 characters costs a fraction of a second of an answer that takes seconds.
   let emitted = "";
   let held = "";
   let blocked = false;
@@ -3142,8 +3209,8 @@ async function runModelRoundStreamed(
   try {
     for (;;) {
       const { done, value } = await reader.read();
-      // O spec de SSE aceita LF, CRLF e CR sozinho como fim de linha. Normalizar aqui é barato e
-      // tira a dependência do formato exato que o provedor manda hoje.
+      // The SSE spec accepts LF, CRLF and lone CR as line endings. Normalizing here is cheap and removes the
+      // dependency on the exact format the provider sends today.
       pending += decoder.decode(value, { stream: !done }).replace(/\r\n?/g, "\n");
       let boundary = pending.indexOf("\n\n");
       while (boundary !== -1) {
@@ -3166,15 +3233,15 @@ async function runModelRoundStreamed(
       function: call.function,
     }));
   let content = sink.content.trim();
-  // XML COMO FALLBACK, TAMBÉM AQUI. Alguns modelos escrevem a tool call como marcação dentro do
-  // conteúdo em vez de mandá-la estruturada. `normalizeProviderMessage` já tratava disso no caminho
-  // não-transmitido; sem esta linha, transmitir passaria a expor a marcação como se fosse resposta.
+  // XML AS A FALLBACK, HERE TOO. Some models write the tool call as markup inside the content instead of sending it
+  // structured. `normalizeProviderMessage` already handled this on the non-streamed path; without this line,
+  // streaming would start exposing the markup as if it were the answer.
   const fromXml =
     structured.length === 0
       ? ((): ReturnType<typeof parseXmlToolCalls> => {
-          // Mesma tradução de erro do caminho não-transmitido: marcação que abre `<tool_call>` e não fecha
-          // um formato conhecido é FORMATO DE TOOL CALL inválido, com código próprio na telemetria — não
-          // um `Error` genérico que chega no log como "aconteceu alguma coisa".
+          // Same error translation as the non-streamed path: markup that opens `<tool_call>` and does not close a
+          // known format is an invalid TOOL CALL FORMAT, with its own code in telemetry, not a generic `Error` that
+          // reaches the log as "something happened".
           try {
             return parseXmlToolCalls(content || null);
           } catch (error) {
@@ -3186,13 +3253,13 @@ async function runModelRoundStreamed(
       : null;
   const toolCalls: unknown[] = fromXml ? fromXml.toolCalls : structured;
   if (fromXml) content = fromXml.content?.trim() ?? "";
-  // Nada de texto, nada de tool call E blocos ilegíveis pelo caminho: o provedor falou uma língua
-  // que não entendemos. Isso é resposta inválida, não modelo mudo.
+  // No text, no tool call AND unreadable blocks along the way: the provider spoke a language we do not understand.
+  // That is an invalid response, not a mute model.
   if (!content && toolCalls.length === 0 && sink.malformed > 0)
     throw new AssistantRuntimeError("INVALID_MODEL_RESPONSE");
-  // O que a pessoa REALMENTE viu — não o que o modelo gerou. Se o porteiro bloqueou, ou se a
-  // resposta era curta demais para valer a pena soltar em pedaços, nada saiu, e quem fecha o turno
-  // manda a mensagem inteira uma vez.
+  // What the person ACTUALLY saw, not what the model generated. If the gatekeeper blocked, or the answer was too
+  // short to be worth releasing in pieces, nothing went out, and whoever closes the turn sends the whole message
+  // once.
   const flushed = emitted && held && !blocked ? (onDelta!(held), emitted + held) : emitted;
   return {
     content: content || null,
@@ -3202,9 +3269,11 @@ async function runModelRoundStreamed(
   };
 }
 
-/** Caminho rápido de leitura: D1 → snapshot determinístico → UMA inferência (sem tools) → stream.
- * Zero rodadas de tool call — o Worker já sabe exatamente qual dado a pergunta precisa, então o
- * modelo não perde uma inferência inteira só decidindo qual ferramenta chamar. */
+/**
+ * Fast read path: D1 → deterministic snapshot → ONE inference (no tools) → stream. Zero tool call rounds: the
+ * Worker already knows exactly which data the question needs, so the model does not waste a whole inference just
+ * deciding which tool to call.
+ */
 async function runReadOnlyFastPath(
   env: Env,
   userId: string,
@@ -3421,12 +3490,15 @@ const assistantCapabilityRegistry = createAssistantCapabilityRegistry({
   dispatch: dispatchCapability,
 });
 
-/** Traduz o que o preflight já apurou para a seleção de toolset da rodada. Nenhuma inferência
- * adicional: `mode`, `domain`, `scope` e `enrichment_useful` saem todos da MESMA chamada que já
- * roda antes do loop. Sem preflight (harness legado), o turno recebe a superfície de produto
- * inteira — incerteza nunca estreita. */
-/** As estruturas que o turno pode mutar, uma por intenção de escrita. Sem decomposição, o turno
- *  tem uma estrutura só — a do conceito principal, que é o comportamento de sempre. */
+/**
+ * Translates what the preflight already established into the round's toolset selection. No additional inference:
+ * `mode`, `domain`, `scope` and `enrichment_useful` all come from the SAME call that already runs before the loop.
+ * Without a preflight (legacy harness), the turn gets the whole product surface: uncertainty never narrows.
+ */
+/**
+ * The structures the turn may mutate, one per write intent. Without decomposition, the turn has only one structure,
+ * that of the main concept, which is the usual behavior.
+ */
 function authorizedStructuresFor(intent: AssistantUserIntent): AssistantAuthorizedStructure[] | undefined {
   const writes = (intent.intents ?? []).filter((entry) => entry.write);
   if (writes.length === 0) return undefined;
@@ -3444,14 +3516,13 @@ function authorizedStructuresFor(intent: AssistantUserIntent): AssistantAuthoriz
 }
 
 function toolsetSelectionFor(intent: AssistantUserIntent | undefined): AssistantToolsetSelection {
-  // SEM classificador é diferente de classificador que disse "other": o primeiro é o harness legado
-  // e recebe o fail-safe aberto de sempre; o segundo é uma resposta, e "other" quer dizer que a
-  // intenção não pertence a nenhuma estrutura do eutimea — dar-lhe a superfície inteira seria a
-  // corrupção de destino que esta rodada existe para fechar.
-  // `enrichment: true` aqui é parte do MESMO fail-safe: sem classificador não há sinal dizendo que
-  // conhecimento externo ajudaria, e o portão de verdade dessa capability é a preferência da conta,
-  // checada dentro dela. Deixá-la fora tornaria a pesquisa de fundo inexecutável no caminho sem
-  // preflight — algo que só não aparecia antes porque o toolset não era allowlist.
+  // NO classifier is different from a classifier that said "other": the first is the legacy harness and gets the
+  // usual open fail-safe; the second is an answer, and "other" means the intent belongs to no eutimea structure:
+  // giving it the whole surface would be the destination corruption this round exists to close. `enrichment: true`
+  // here is part of the SAME fail-safe: without a classifier there is no signal saying external knowledge would
+  // help, and the real gate of this capability is the account preference, checked inside it. Leaving it out would
+  // make deep research unexecutable on the no-preflight path, something that did not show before only because the
+  // toolset was not an allowlist.
   if (!intent) return { mode: "ambiguous", domain: "other", scope: "broad", enrichment: true, unclassified: true };
   return {
     mode: intent.mode,
@@ -3465,9 +3536,11 @@ function toolsetSelectionFor(intent: AssistantUserIntent | undefined): Assistant
   };
 }
 
-/** O que o CONCEITO admite executar, derivado do registry pelo tipo de fonte dele. O conceito é
- *  sempre o teto quando representa uma estrutura concreta: Estudos e Grade compartilham domínio,
- *  mas nunca autoridade. `undefined` fica só para conceitos transversais sem sourceType. */
+/**
+ * What the CONCEPT allows executing, derived from the registry by its source type. The concept is always the
+ * ceiling when it represents a concrete structure: Studies and Timetable share a domain, but never authority.
+ * `undefined` is only for cross-cutting concepts without a sourceType.
+ */
 function conceptCapabilitiesFor(conceptId: string): readonly string[] | undefined {
   if (conceptId === "other" || !conceptById(conceptId)) return undefined;
   if (conceptId === "finance")
@@ -3479,33 +3552,35 @@ function conceptCapabilitiesFor(conceptId: string): readonly string[] | undefine
   return domainOfConcept(conceptId) === "other" ? [] : undefined;
 }
 
-/** Escrita de CONTEÚDO, que é o que a pessoa quer dizer com "dá pra gravar aqui?". Renomear a fonte
- *  (gate `source_admin`) não conta: uma Grade em que só dá para trocar o nome não é uma Grade
- *  editável, e um briefing que anunciasse "você pode executar: rename_source" seria verdade técnica
- *  e mentira prática. */
+/**
+ * Writing CONTENT, which is what the person means by "can I save this here?". Renaming the source (`source_admin`
+ * gate) does not count: a Timetable where only the name can be changed is not an editable Timetable, and a briefing
+ * announcing "you can execute: rename_source" would be technically true and practically a lie.
+ */
 function conceptContentWritesFor(conceptId: string, fallback: readonly string[]): readonly string[] {
   const derived = conceptCapabilitiesFor(conceptId) ?? fallback;
   return derived.filter((name) => assistantCapabilityRegistry.get(name)?.gate === "domain");
 }
 
 /**
- * Quem o turno merece — agora derivado do ROTEAMENTO, não de uma segunda régua paralela.
+ * What the turn deserves, now derived from ROUTING, not from a second parallel bar.
  *
- * A versão anterior lia `mode === "write"` como sinônimo de "trabalho determinado" e tinha uma
- * allowlist de domínios própria. Duas consequências medidas: leitura trivial e clarificação local
- * herdavam o modelo avançado só por não serem escrita, e a régua envelhecia separada da régua de
- * complexidade que o compilador passou a emitir.
+ * The previous version read `mode === "write"` as a synonym for "determined work" and had its own domain allowlist.
+ * Two measured consequences: trivial reads and local clarifications inherited the advanced model just for not being
+ * a write, and the bar aged separately from the complexity bar the compiler started emitting.
  *
- * Agora existe UMA decisão (worker/lib/assistantRouting.ts) e ela responde os dois: qual caminho o
- * turno segue e, por consequência, qual cérebro ele paga. `default_agent` = modelo padrão;
- * `advanced_agent` = avançado. A escalação por falha continua existindo e é de uma via só.
+ * Now there is ONE decision (worker/lib/assistantRouting.ts) and it answers both: which path the turn takes and,
+ * consequently, which brain it pays for. `default_agent` = standard model; `advanced_agent` = advanced. Escalation
+ * on failure still exists and is one-way.
  */
 function modelForRoute(route: AssistantRoute): string {
   return route.kind === "advanced_agent" ? ASSISTANT_ADVANCED_MODEL : ASSISTANT_DEFAULT_MODEL;
 }
 
-/** Mantida como fachada do benchmark e dos testes de toolset: "este turno seria atendido pelo
- *  modelo padrão?". A resposta sai do roteamento, então não há duas verdades. */
+/**
+ * Kept as a facade for the benchmark and toolset tests: "would this turn be served by the standard model?". The
+ * answer comes from routing, so there are no two truths.
+ */
 function fastModelEligible(intent: AssistantUserIntent | undefined): boolean {
   return (
     modelForRoute(routeAssistantTurn(intent, { writeAuthorized: intent?.explicit_write === true })) ===
@@ -3521,18 +3596,18 @@ export const __assistantToolsetInternals = {
 };
 
 /**
- * PORTÃO ÚNICO de execução — e agora com a checagem que faltava.
+ * SINGLE execution GATE, now with the check that was missing.
  *
- * `allowed` é a allowlist IMUTÁVEL da rodada: exatamente as capabilities que o Worker ofereceu ao
- * modelo. Até esta rodada, o toolset era só higiene de prompt — reduzia o que o modelo VIA, nunca o
- * que ele PODIA. Um turno de Grade que recebesse quatro tools ainda executava `create_event`,
- * porque `create_event` existe no catálogo global e a pessoa autorizou "uma" escrita. A ausência da
- * estrutura correta virava, na prática, licença para usar a estrutura mais fácil.
+ * `allowed` is the round's IMMUTABLE allowlist: exactly the capabilities the Worker offered the model. Until this
+ * round, the toolset was only prompt hygiene: it reduced what the model SAW, never what it COULD do. A Timetable
+ * turn that received four tools could still execute `create_event`, because `create_event` exists in the global
+ * catalog and the person authorized "one" write. The absence of the right structure became, in practice, a license
+ * to use the easiest one.
  *
- * A checagem vem ANTES de qualquer outra: antes do schema, antes da autorização de escrita, antes
- * de tocar o banco. Vale igualmente para a tool nativa e para a extraída do conteúdo pelo fallback
- * XML (worker/lib/assistantProvider.ts) — os dois caminhos passam por aqui, e o segundo é
- * justamente o que consegue transformar texto do modelo em nome arbitrário de capability.
+ * The check comes BEFORE any other: before the schema, before write authorization, before touching the database. It
+ * applies equally to the native tool and to the one extracted from content by the XML fallback
+ * (worker/lib/assistantProvider.ts): both paths go through here, and the second is precisely the one that can turn
+ * model text into an arbitrary capability name.
  */
 async function executeTool(
   env: Env,
@@ -3569,8 +3644,8 @@ async function executeTool(
           }
         : {}),
     };
-  // PROVENANCE — o último ponto antes do banco, de propósito. Campos que a pessoa nomeia voltam à
-  // grafia do turno dela: é aqui que "Geografia" volta a ser "GEO". Ver assistantProvenance.ts.
+  // PROVENANCE: the last point before the database, on purpose. Fields the person names go back to the spelling of
+  // their turn: this is where "Geografia" becomes "GEO" again. See assistantProvenance.ts.
   let data: unknown;
   try {
     data = applyCapabilityTextPolicy(capability, parsed.data, turnMessage);
@@ -3582,8 +3657,10 @@ async function executeTool(
   return capability.mutates && result.ok ? { ...result, effect: { capability: name, resource: result.data } } : result;
 }
 
-/** O que um turno devolve. `mutation_confirmed` continua existindo para o cliente antigo, mas ele
- *  passa a ser DERIVADO do recibo — nunca mais a fonte da verdade. */
+/**
+ * What a turn returns. `mutation_confirmed` still exists for the old client, but it is now DERIVED from the
+ * receipt, never again the source of truth.
+ */
 export type AssistantTurnResult = {
   message: string;
   tool_calls: number;
@@ -3595,17 +3672,20 @@ export type AssistantTurnResult = {
 export type AssistantRunOptions = {
   signal?: AbortSignal;
   onProgress?: (phase: AssistantProgress) => void;
-  /** Repassa pedaço de texto assim que chega — mesmo quando não há streaming real (ex.: um round
-   *  do loop resolveu sem tool), vem como um delta único com o texto inteiro. */
+  /**
+   * Passes a text chunk on as soon as it arrives: even when there is no real streaming (e.g. a loop round resolved
+   * without a tool), it comes as a single delta with the whole text.
+   */
   onDelta?: (text: string) => void;
-  /** Preenchido pelo próprio run — worker/routes/assistant.ts loga isto uma vez, sem conteúdo. */
+  /** Filled in by the run itself: worker/routes/assistant.ts logs this once, without content. */
   telemetry?: AssistantTelemetry;
 };
 
-/** Loop de tool calling: o caminho de sempre para pedidos de ESCRITA e para leitura que não bateu
- * em nenhum classifyReadIntent (busca, pedidos ambíguos, "consulte e depois decida"). O modelo
- * decide qual ferramenta chamar; o Worker nunca decide por ele — só reduz rodada quando já sabe a
- * resposta de antemão (ver runReadOnlyFastPath). */
+/**
+ * Tool calling loop: the usual path for WRITE requests and for reads that matched no classifyReadIntent (search,
+ * ambiguous requests, "look and then decide"). The model decides which tool to call; the Worker never decides for
+ * it: it only cuts a round when it already knows the answer beforehand (see runReadOnlyFastPath).
+ */
 async function runToolLoop(
   env: Env,
   userId: string,
@@ -3628,16 +3708,16 @@ async function runToolLoop(
     ...input.history.map(({ role, content }) => ({ role, content })),
     { role: "user", content: input.message },
   ];
-  // O mapa da rotina vem PRONTO no prompt. Ele é a primeira coisa que quase todo turno de escrita
-  // precisava saber ("em qual fonte isso vai?"), e o desenho anterior fazia o modelo gastar uma
-  // rodada inteira só chamando get_routine_map para descobrir: uma inferência do modelo avançado,
-  // com raciocínio ligado, antes de qualquer trabalho de verdade. Trocar essa rodada por uma query
-  // D1 é a diferença de segundos por turno. A tool continua existindo para quem quiser relê-lo.
+  // The routine map comes READY in the prompt. It is the first thing almost every write turn needed to know ("which
+  // source does this go in?"), and the previous design made the model spend a whole round just calling
+  // get_routine_map to find out: one advanced model inference, with reasoning on, before any real work. Trading
+  // that round for a D1 query is the difference of seconds per turn. The tool still exists for whoever wants to
+  // reread it.
   //
-  // O que isto MUDA de superfície de dados, dito na cara: os títulos das fontes passam a ir para a
-  // inferência em todo turno do loop, e não só nos turnos em que o modelo pedia. É o mesmo dado,
-  // da mesma conta, indo para a mesma chamada que já recebe overview e busca; o que muda é o
-  // momento. O caminho rápido de leitura não recebe nada disto — lá o mapa é descartado.
+  // What this CHANGES in data surface, said plainly: source titles now go into inference on every loop turn, not
+  // only on turns where the model asked. It is the same data, from the same account, going to the same call that
+  // already receives overview and search; what changes is the moment. The fast read path receives none of this:
+  // there the map is discarded.
   const preloadedMap = routineMapPreload ?? (await routineMap(env, userId));
   if (preloadedMap.ok) {
     messages.splice(1, 0, {
@@ -3645,8 +3725,8 @@ async function runToolLoop(
       content: `Fontes desta conta, já lidas (JSON). Use isto em vez de chamar get_routine_map:\n${JSON.stringify(preloadedMap.data)}`,
     });
   }
-  // PLANO do envio: request_id é conservado por retry de transporte e muda numa nova ação. Usar
-  // profundidade do histórico colidia assim que a janela do cliente saturava em oito turnos.
+  // Send PLAN: request_id is kept across transport retries and changes on a new action. Using history depth
+  // collided as soon as the client window saturated at eight turns.
   const ledger = new AssistantExecutionLedger(await assistantPlanId(userId, input.request_id));
   let calls = 0;
   let backgroundWebCalls = 0;
@@ -3658,9 +3738,10 @@ async function runToolLoop(
   let failedToolCalls = 0;
   let model = modelForRoute(route);
   let tuning: ModelTuning | undefined = tuningFor(model);
-  /** Escalação de UMA via: o rápido nunca volta a ser usado depois que o avançado assume, e o
-   *  contexto — mensagens e resultados de tool já obtidos — é preservado inteiro. O trabalho feito
-   *  não se repete; só o cérebro muda. */
+  /**
+   * ONE-way escalation: the fast model is never used again after the advanced one takes over, and the context
+   * (messages and tool results already obtained) is kept whole. Work done is not repeated; only the brain changes.
+   */
   const escalateModel = () => {
     if (model === ASSISTANT_ADVANCED_MODEL) return;
     model = ASSISTANT_ADVANCED_MODEL;
@@ -3670,21 +3751,20 @@ async function runToolLoop(
       options.telemetry.fallbackModelUsed = true;
     }
   };
-  // DUAS COISAS DIFERENTES, e confundi-las quebrava a fronteira de conceito no meio do turno:
+  // TWO DIFFERENT THINGS, and confusing them broke the concept boundary in the middle of the turn:
   //
-  //   writeAuthorized             a pessoa PEDIU uma alteração. Segue sendo o portão de execução.
-  //   executableMutationExpected  o Assistente TEM como gravar naquela estrutura.
+  //   writeAuthorized the person ASKED for a change. Remains the execution gate.
+  //   executableMutationExpected the Assistant HAS a way to write to that structure.
   //
-  // "escreva no meu Caderno como foi meu dia" é explicitamente uma escrita E não tem mutação
-  // executável. Sem a distinção, o turno terminava sem receipt, o runtime lia isso como
-  // incapacidade do MODELO, alargava para a superfície inteira e recolocava create_task na mesa —
-  // então a propriedade central desta fase valia só na primeira rodada, não no turno.
-  // AUTORIZAÇÃO DE ESCRITA — decidida no Worker, não lida de um campo do modelo.
+  // "write in my Notebook how my day went" is explicitly a write AND has no executable mutation. Without the
+  // distinction, the turn ended without a receipt, the runtime read that as MODEL incapacity, widened to the whole
+  // surface and put create_task back on the table, so this phase's central property held only in the first round,
+  // not in the turn. WRITE AUTHORIZATION: decided in the Worker, not read from a model field.
   //
-  // Antes: `mode === "write" && explicit_write`, os dois vindos do JSON do preflight. Bastava o
-  // classificador ler uma grade colada como pedido para o turno inteiro ganhar poder de gravar.
-  // Agora o modelo precisa MOSTRAR o trecho do turno que constitui o pedido, e o Worker confere que
-  // ele existe mesmo ali — mais o sujeito do dado e o contexto de confirmação.
+  // Before: `mode === "write" && explicit_write`, both from the preflight JSON. It was enough for the classifier to
+  // read a pasted timetable as a request for the whole turn to gain write power. Now the model must SHOW the
+  // excerpt of the turn that constitutes the request, and the Worker checks that it really exists there, plus the
+  // data subject and the confirmation context.
   const previousAssistantMessage = [...input.history].reverse().find((entry) => entry.role === "assistant")?.content;
   const authorization: AssistantWriteAuthorization = userIntent
     ? authorizeAssistantWrite({
@@ -3695,8 +3775,8 @@ async function runToolLoop(
         message: input.message,
         previousAssistantMessage,
       })
-    : // Sem preflight (harness legado) sobra o léxico — mas o dos SEIS idiomas, não o antigo, que era
-      // só português e recusava "Correggi", "Lösche" ou "Supprime" como se não fossem pedidos.
+    : // Without a preflight (legacy harness) only the lexicon is left, but the SIX-language one, not the old, which was
+      // Portuguese-only and refused "Correggi", "Lösche" or "Supprime" as if they were not requests.
       { authorized: lexicalWriteEvidence(requestLines(input.message)), reason: "lexical_evidence" };
   const writeAuthorized = authorization.authorized;
   if (options.telemetry) options.telemetry.writeAuthorization = authorization.reason;
@@ -3714,8 +3794,8 @@ async function runToolLoop(
   const unavailableWriteConcepts = requestedWriteConcepts.filter(
     (concept) => conceptCapabilitiesFor(concept) !== undefined && conceptContentWritesFor(concept, []).length === 0,
   );
-  // Uma intenção sem porta continua sendo parte do pedido. Se ela sumir do ledger, três ações
-  // executadas em uma mensagem com quatro pedidos viram falsamente "3/3 completo".
+  // An intent without a door is still part of the request. If it disappears from the ledger, three actions executed
+  // in a message with four requests falsely become "3/3 complete".
   if (writeAuthorized) {
     for (const concept of unavailableWriteConcepts) {
       ledger.record({
@@ -3726,8 +3806,8 @@ async function runToolLoop(
       });
     }
   }
-  // "Sem porta de escrita" só vale quando NENHUMA das estruturas do turno tem porta. Com a
-  // decomposição, um turno que pede Caderno E Agenda continua tendo o que executar.
+  // "No write door" only applies when NONE of the turn's structures has a door. With decomposition, a turn asking
+  // for Notebook AND Calendar still has something to execute.
   const conceptHasNoWriteDoor =
     requestedWriteConcepts.length > 0 && unavailableWriteConcepts.length === requestedWriteConcepts.length;
   const executableMutationExpected = writeAuthorized && !conceptHasNoWriteDoor;
@@ -3744,26 +3824,24 @@ async function runToolLoop(
         "A pessoa pediu uma alteração numa estrutura em que você AINDA NÃO consegue gravar por aqui. Responda com franqueza, em uma frase, dizendo qual é o lugar certo e que a gravação por chat ainda não existe para ele. Não ofereça outra estrutura como substituta e nunca diga que a alteração foi feita.",
     });
 
-  // Toolset da rodada, derivado do que o preflight JÁ apurou — zero inferência a mais. O modelo
-  // recebe as capabilities relevantes ao domínio classificado em vez das 22, e recebe junto a
-  // semântica de estrutura daquele domínio, adjacente às tools a que ela se aplica.
+  // Round toolset, derived from what the preflight ALREADY established: zero extra inference. The model gets the
+  // capabilities relevant to the classified domain instead of all 22, and with them the structure semantics of that
+  // domain, adjacent to the tools they apply to.
   //
-  // Isto é HIGIENE DE PROMPT, nunca portão de segurança: executeTool continua recusando qualquer
-  // mutação sem writeAuthorized, e nada abaixo muda essa checagem. Se a seleção sumisse inteira, a
-  // autorização seguiria idêntica.
+  // This is PROMPT HYGIENE, never a security gate: executeTool still refuses any mutation without writeAuthorized,
+  // and nothing below changes that check. If the whole selection disappeared, authorization would stay identical.
   let toolset = assistantCapabilityRegistry.select(toolsetSelectionFor(userIntent));
-  // A nota entra no FIM, depois da mensagem da pessoa — de propósito. A aposta desta reforma é de
-  // posição: a semântica do domínio o mais perto possível do ponto onde o modelo decide. É também o
-  // padrão que o loop já usa para falar com o modelo no meio do turno (a mensagem de recuperação
-  // abaixo). O índice fica guardado porque o alargamento troca a nota do domínio pela de todos.
+  // The note goes at the END, after the person's message, on purpose. This redesign's bet is on position: domain
+  // semantics as close as possible to the point where the model decides. It is also the pattern the loop already
+  // uses to talk to the model mid-turn (the recovery message below). The index is kept because widening swaps the
+  // domain note for all of them.
   //
-  // -1 enquanto o turno não tiver nota nenhuma. Guardar o índice sem ter empurrado a mensagem faria
-  // o alargamento escrever por cima de uma mensagem de tool depois que o array crescer.
-  // Semântica do conceito de produto identificado — a estrutura escolhida e os contrastes que
-  // competem com ela, mais a verdade sobre o que dá para executar ali. É o passo seguinte da
-  // divulgação progressiva e não custa inferência: o conceito veio do preflight que já rodava.
-  // O briefing acompanha a DECOMPOSIÇÃO: com quatro intenções, as quatro estruturas precisam estar
-  // descritas, ou o modelo recebe a semântica de uma e improvisa as outras três.
+  //  -1 while the turn has no note at all. Keeping the index without having pushed the message would make widening
+  //  overwrite a tool message after the array grows. Semantics of the identified product concept: the chosen
+  //  structure and the contrasts that compete with it, plus the truth about what can be executed there. It is the
+  //  next step of progressive disclosure and costs no inference: the concept came from the preflight that already
+  //  ran. The briefing follows the DECOMPOSITION: with four intents, all four structures must be described, or the
+  //  model gets the semantics of one and improvises the other three.
   const briefedConcepts = userIntent
     ? [...new Set([userIntent.concept, ...(userIntent.intents ?? []).map((entry) => entry.concept)])]
     : [];
@@ -3781,15 +3859,15 @@ async function runToolLoop(
     options.telemetry.enrichmentOffered = toolset.names.includes("background_web_context");
   }
   /**
-   * Alargamento de UMA vez na recuperação — e CONCEITO CONHECIDO É A FRONTEIRA DELE.
+   * Widening ONCE on recovery, and a KNOWN CONCEPT IS ITS BOUNDARY.
    *
-   * O alargamento existe para consertar erro de classificação de DOMÍNIO, não para atravessar de
-   * uma estrutura do produto para outra: um pedido de Ritmo que emperrou não vira licença para
-   * criar evento na Agenda. Com um conceito identificado, o turno alarga só dentro da superfície
-   * compatível com aquele conceito; sem conceito (harness legado), volta ao comportamento antigo.
+   * Widening exists to fix a DOMAIN classification error, not to cross from one product structure to another: a
+   * Rhythm request that got stuck does not become a license to create a Calendar event. With an identified concept,
+   * the turn widens only within the surface compatible with that concept; without a concept (legacy harness), it
+   * returns to the old behavior.
    *
-   * E um conceito sem porta de escrita não alarga de jeito nenhum: não há para onde ir, e ir era
-   * exatamente o defeito.
+   * And a concept without a write door does not widen at all: there is nowhere to go, and going was exactly the
+   * defect.
    */
   let widenedOnce = false;
   const widenToolset = () => {
@@ -3805,8 +3883,8 @@ async function runToolLoop(
       const names = assistantCapabilityRegistry.names.filter((name) => compatible.has(name));
       toolset = { ...toolset, names, definitions: assistantCapabilityRegistry.definitionsFor(names) };
     } else if (!userIntent) {
-      // Apenas o harness legado realmente sem classificador conserva a superfície antiga. Um
-      // classificador que respondeu `other` expressou incerteza semântica e não ganha autoridade.
+      // Only the legacy harness that really has no classifier keeps the old surface. A classifier that answered
+      // `other` expressed semantic uncertainty and gains no authority.
       toolset = assistantCapabilityRegistry.select({
         mode: "ambiguous",
         domain: "other",
@@ -3817,8 +3895,8 @@ async function runToolLoop(
     } else {
       return;
     }
-    // A nota do conceito SOBREVIVE ao alargamento. Trocá-la pelas notas genéricas apagava justamente
-    // a frase que impede a substituição por outra estrutura.
+    // The concept note SURVIVES the widening. Replacing it with the generic notes erased exactly the sentence that
+    // prevents substitution by another structure.
     const rebuilt = {
       role: "system" as const,
       content: [...(conceptNote ? [conceptNote] : []), ...toolset.notes].join("\n\n"),
@@ -3830,11 +3908,12 @@ async function runToolLoop(
       options.telemetry.toolsetWidened = toolset.widened;
     }
   };
-  /** Fecha o turno com o recibo junto — e é o recibo, não o texto do modelo, que decide o que a
-   *  pessoa lê quando o resultado é parcial. Um "Pronto!" por cima de 11 de 15 é a falha que o
-   *  booleano antigo não conseguia nem detectar. Custo assumido: perdemos a frase natural do modelo
-   *  nesse caso específico, e ganhamos a garantia de que ninguém é informado de um sucesso que não
-   *  houve. */
+  /**
+   * Closes the turn with the receipt attached, and it is the receipt, not the model's text, that decides what the
+   * person reads when the result is partial. A "Done!" on top of 11 of 15 is the failure the old boolean could not
+   * even detect. Accepted cost: we lose the model's natural sentence in this specific case, and gain the guarantee
+   * that nobody is told of a success that did not happen.
+   */
   const finish = async (message: string): Promise<AssistantTurnResult> => {
     const receipt = ledger.close();
     if (options.telemetry) {
@@ -3850,8 +3929,8 @@ async function runToolLoop(
       receipt.outcome === "partial"
         ? partialMutationReply(receipt.succeeded, receipt.requested, input.locale)
         : message;
-    // O que já foi transmitido não se repete: mandar de novo empilharia a resposta inteira em cima
-    // dela mesma na tela enquanto o turno fecha.
+    // What was already streamed is not repeated: sending again would stack the whole answer on top of itself on
+    // screen while the turn closes.
     if (finalMessage !== streamedText) options.onDelta?.(finalMessage);
     return {
       message: finalMessage,
@@ -3867,22 +3946,22 @@ async function runToolLoop(
     options.telemetry.routeKind = route.kind;
   }
   let round = 0;
-  /** O texto que JÁ foi para a tela nesta rodada. `finish` usa isto para não mandar de novo. */
+  /** The text that has ALREADY gone to the screen in this round. `finish` uses this so as not to send it again. */
   let streamedText = "";
   try {
     for (; round < MAX_TOOL_ROUNDS; round++) {
       throwIfAssistantCancelled(options.signal);
       options.onProgress?.("thinking");
       const roundStarted = Date.now();
-      // QUANDO O TEXTO PODE IR PRA TELA ENQUANTO NASCE.
+      // WHEN THE TEXT CAN GO TO THE SCREEN AS IT IS BORN.
       //
-      // Depois da primeira rodada o modelo já tem o resultado das tools na mão: o que ele escreve
-      // agora é a resposta, e transmitir é puro ganho. Na primeira rodada, não — ali o texto costuma
-      // ser preâmbulo ("vou olhar sua semana") de uma mensagem que ainda vai virar tool call.
+      // After the first round the model already has the tool results in hand: what it writes now is the answer, and
+      // streaming is pure gain. On the first round, no: there the text is usually a preamble ("let me look at your
+      // week") of a message that will still become a tool call.
       //
-      // Turno com mutação a executar também não transmite: lá o recibo pode SUBSTITUIR a frase do
-      // modelo por "3 de 4" no fim, e ninguém deve ler "pronto!" aparecendo letra a letra antes de
-      // uma correção dessas.
+      // A turn with a mutation to execute does not stream either: there the receipt may REPLACE the model's
+      // sentence with "3 of 4" at the end, and nobody should read "done!" appearing letter by letter before a
+      // correction like that.
       const streamThisRound = round > 0 && !executableMutationExpected && typeof options.onDelta === "function";
       const {
         content: rawContent,
@@ -3896,9 +3975,9 @@ async function runToolLoop(
         toolset.definitions,
         tuning,
         options.signal,
-        // `runAssistant` já embrulha o onDelta com o carimbo de firstContentMs: o primeiro pedaço
-        // transmitido passa a ser o que a telemetria chama de "primeiro texto", que é o número que
-        // dói. Não há segunda instrumentação aqui de propósito.
+        // `runAssistant` already wraps onDelta with the firstContentMs stamp: the first streamed chunk becomes what
+        // telemetry calls "first text", which is the number that hurts. There is deliberately no second
+        // instrumentation here.
         streamThisRound ? options.onDelta : undefined,
       );
       streamedText = streamedThisRound;
@@ -3912,17 +3991,17 @@ async function runToolLoop(
         if (!content) throw new AssistantRuntimeError("MODEL_NO_OUTPUT");
         assertSafeFinalContent(content);
         if (executableMutationExpected && mutationReceipts === 0) {
-          // Uma pergunta explícita de desambiguação depois de leitura é permitida; qualquer alegação
-          // final após escrita ausente/falha é recusada deterministicamente, em qualquer idioma.
+          // An explicit disambiguation question after a read is allowed; any final claim after an absent/failed
+          // write is refused deterministically, in any language.
           const clarificationAfterRead = mutatingAttempts === 0 && calls > 0 && /\?\s*$/.test(content);
           if (!clarificationAfterRead && mutatingAttempts === 0 && mutationRecoveryAttempts === 0) {
-            // Pedidos compostos podem levar o modelo a responder a leitura antes de executar a ação.
-            // Dê uma única oportunidade explícita para concluir a mutação; ainda exigimos receipt
-            // abaixo, então esta recuperação nunca libera sucesso sem efeito confirmado.
+            // Compound requests may lead the model to answer the read before executing the action. Give a single
+            // explicit chance to complete the mutation; we still require a receipt below, so this recovery never
+            // releases success without a confirmed effect.
             mutationRecoveryAttempts += 1;
-            // Turno de escrita que terminou sem NENHUMA mutação bem-sucedida é incapacidade, não
-            // auto-correção: a segunda tentativa recebe a superfície inteira e o modelo avançado.
-            // Só aqui — o caminho feliz nunca paga por nenhum dos dois.
+            // A write turn that ended without ANY successful mutation is incapacity, not self-correction: the
+            // second attempt gets the whole surface and the advanced model. Only here: the happy path never pays
+            // for either.
             widenToolset();
             escalateModel();
             messages.push({
@@ -3953,8 +4032,8 @@ async function runToolLoop(
         } catch {
           args = null;
         }
-        // INTERROMPER PARA OS EFEITOS SEGUINTES, e não desfaz os anteriores. Fingir rollback seria
-        // mentir sobre o banco: o recibo do que já foi gravado viaja com o cancelamento.
+        // INTERRUPTING STOPS THE FOLLOWING EFFECTS, and does not undo the previous ones. Faking a rollback would be
+        // lying about the database: the receipt of what was already written travels with the cancellation.
         if (options.signal?.aborted) {
           ledger.markCancelled();
           throw new AssistantCancelledError(ledger.close());
@@ -3968,16 +4047,15 @@ async function runToolLoop(
           mutating: isMutatingTool(name),
         });
         const toolStarted = Date.now();
-        // A allowlist é lida do toolset VIGENTE a cada chamada — nunca de uma cópia tirada no começo
-        // do turno. É o que mantém a propriedade válida depois do alargamento de recuperação, que
-        // recalcula o toolset no meio do loop: o que passou a ser oferecido passa a ser executável,
-        // e nada além disso.
+        // The allowlist is read from the CURRENT toolset on every call, never from a copy taken at the start of the
+        // turn. This keeps the property valid after recovery widening, which recalculates the toolset in the middle
+        // of the loop: what is now offered is now executable, and nothing beyond that.
         const allowed = new Set<string>(toolset.names);
-        // IDEMPOTÊNCIA POR EFEITO LÓGICO, não por ordem da chamada. A chave antiga era
-        // `request_id:ordinal`: bastava o cliente reenviar com outro UUID, ou o modelo chamar as
-        // mesmas coisas em outra ordem, para o mesmo efeito ser aplicado de novo. Agora ela é
-        // derivada do plano + da capability + dos argumentos, então a mesma mutação é a mesma
-        // mutação — e um retry autorizado retoma o plano em vez de duplicá-lo.
+        // IDEMPOTENCY BY LOGICAL EFFECT, not by call order. The old key was `request_id:ordinal`: it was enough for
+        // the client to resend with another UUID, or for the model to call the same things in another order, for
+        // the same effect to be applied again. Now it is derived from the plan + the capability + the arguments, so
+        // the same mutation is the same mutation, and an authorized retry resumes the plan instead of duplicating
+        // it.
         const effectId = await assistantEffectIdForToolCall(ledger.planId, name, args, input.message);
         const result =
           name === "background_web_context" && backgroundWebCalls++ > 0
@@ -4000,9 +4078,9 @@ async function runToolLoop(
         if (options.telemetry)
           options.telemetry.toolMsTotal = (options.telemetry.toolMsTotal ?? 0) + (Date.now() - toolStarted);
         if (result.effect) mutationReceipts += 1;
-        // O RECIBO registra toda TENTATIVA de mutação, não só o que deu certo — é isso que permite
-        // dizer "11 de 15" em vez de "Pronto!". `duplicate` vem das capabilities quando a chave de
-        // idempotência já tinha registro: o efeito existe, mas não foi este turno que o criou.
+        // The RECEIPT records every mutation ATTEMPT, not only what worked: that is what allows saying "11 of 15"
+        // instead of "Done!". `duplicate` comes from the capabilities when the idempotency key already had a
+        // record: the effect exists, but it was not this turn that created it.
         if (isMutatingTool(name)) {
           const duplicate = (result.data as { duplicate?: boolean } | undefined)?.duplicate === true;
           ledger.record({
@@ -4019,18 +4097,18 @@ async function runToolLoop(
           });
         }
         if (!result.ok) {
-          // Um not_found isolado é auto-correção normal (o modelo busca e tenta de novo com o id
-          // certo) e NÃO escala. Duas falhas no mesmo turno são outra coisa: o rápido está patinando.
+          // An isolated not_found is normal self-correction (the model searches and tries again with the right id)
+          // and does NOT escalate. Two failures in the same turn are something else: the fast model is struggling.
           if (++failedToolCalls >= 2) escalateModel();
           const signature = `${name}:${stableJson(args)}:${result.error ?? "unknown"}`;
           const repeats = (failedSignatures.get(signature) ?? 0) + 1;
           failedSignatures.set(signature, repeats);
           if (repeats >= 2) {
             if (mutationReceipts > 0) return confirmedResult();
-            // RECUSA NÃO É INDISPONIBILIDADE. Quando a política barrou a mutação duas vezes
-            // (`tool_not_allowed`, `write_not_authorized`), o sistema está funcionando exatamente como
-            // deveria — e devolver 503 "assistente indisponível" transformava uma decisão nossa em
-            // aparência de defeito, além de esconder da pessoa que nada foi gravado.
+            // REFUSAL IS NOT UNAVAILABILITY. When the policy blocked the mutation twice (`tool_not_allowed`,
+            // `write_not_authorized`), the system is working exactly as it should, and returning 503 "assistant
+            // unavailable" turned a decision of ours into the appearance of a defect, besides hiding from the
+            // person that nothing was written.
             if (result.error === "tool_not_allowed" || result.error === "write_not_authorized") {
               return finish(unconfirmedMutationReply(input.locale));
             }
@@ -4050,9 +4128,9 @@ async function runToolLoop(
           content: JSON.stringify(result),
         });
       }
-      // O RECIBO ENTRA NO CONTEXTO, e é dele que a resposta final tira o que pode afirmar. Sem isto,
-      // o modelo narra de memória o que ACHA que executou — e memória de turno longo confunde tool
-      // chamada com tool bem-sucedida.
+      // THE RECEIPT ENTERS THE CONTEXT, and it is from it that the final answer draws what it can claim. Without
+      // this, the model narrates from memory what it THINKS it executed, and long-turn memory confuses a called
+      // tool with a successful tool.
       if (ledger.size > 0) messages.push({ role: "system", content: receiptBriefing(ledger.close()) });
       if (calls > MAX_TOOL_CALLS) break;
     }
@@ -4068,8 +4146,8 @@ async function runToolLoop(
     if (mutationReceipts > 0) return confirmedResult();
     throw new AssistantRuntimeError("AGENT_MAX_TURNS");
   } catch (error) {
-    // O provedor também pode observar o abort enquanto aguarda a rodada seguinte. Nessa
-    // saída, o recibo continua sendo o ledger do turno, inclusive efeitos já confirmados.
+    // The provider may also observe the abort while waiting for the next round. On that exit, the receipt remains
+    // the turn's ledger, including already confirmed effects.
     if (error instanceof AssistantCancelledError || options.signal?.aborted) {
       ledger.markCancelled();
       throw new AssistantCancelledError(ledger.close());
@@ -4084,10 +4162,12 @@ async function runToolLoop(
   }
 }
 
-/** Ponto de entrada único: leitura comum e determinística sai pelo atalho de uma inferência
- * (runReadOnlyFastPath); qualquer outra coisa — escrita, busca, pedido ambíguo — cai no loop de
- * tools de sempre. classifyReadIntent nunca reconhece um pedido de escrita (explicitWriteAuthorized
- * é checado primeiro nele), então esta escolha não abre um atalho pra mutação sem tool. */
+/**
+ * Single entry point: a common, deterministic read goes out through the one-inference shortcut
+ * (runReadOnlyFastPath); anything else (write, search, ambiguous request) falls into the usual tool loop.
+ * classifyReadIntent never recognizes a write request (explicitWriteAuthorized is checked first in it), so this
+ * choice opens no shortcut to mutation without a tool.
+ */
 export async function runAssistant(
   env: Env,
   userId: string,
@@ -4095,9 +4175,9 @@ export async function runAssistant(
   options: AssistantRunOptions = {},
 ): Promise<AssistantTurnResult> {
   if (!env.AI) throw new AssistantRuntimeError("MODEL_UNAVAILABLE");
-  // TTFF medido no ponto onde o dado sai para a pessoa, não onde nós achamos que sai: as duas
-  // marcas são carimbadas envolvendo os próprios callbacks, então valem para o caminho rápido, para
-  // o loop de tools e para qualquer caminho futuro sem ninguém precisar lembrar de instrumentá-lo.
+  // TTFF measured at the point where data goes out to the person, not where we think it goes out: both marks are
+  // stamped by wrapping the callbacks themselves, so they apply to the fast path, the tool loop and any future path
+  // without anyone needing to remember to instrument it.
   const turnStarted = Date.now();
   if (options.telemetry) {
     const { onProgress, onDelta, telemetry } = options;
@@ -4119,19 +4199,18 @@ export async function runAssistant(
   }
   const readIntent = classifyReadIntent(input.message);
   if (readIntent) return runReadOnlyFastPath(env, userId, readIntent, input, options);
-  // O harness legado usa trajetórias de tool determinísticas; a suíte de preflight cobre a
-  // chamada semântica isoladamente. Produção/staging sempre passam pelo preflight antes de
-  // qualquer conteúdo da conta entrar no loop.
+  // The legacy harness uses deterministic tool trajectories; the preflight suite covers the semantic call in
+  // isolation. Production/staging always go through the preflight before any account content enters the loop.
   if (env.APP_ENV === "test" && (env as Env & { ASSISTANT_PREFLIGHT?: string }).ASSISTANT_PREFLIGHT !== "1") {
     return runToolLoop(env, userId, input, options);
   }
-  // A classificação do turno e a leitura do mapa não dependem uma da outra: a query D1 sai do
-  // caminho crítico e o turno passa a custar o preflight, não preflight + banco.
+  // The turn classification and the map read do not depend on each other: the D1 query leaves the critical path and
+  // the turn now costs the preflight, not preflight + database.
   //
-  // Cada ramo é cronometrado SOZINHO de propósito. Medir o `Promise.all` inteiro e chamar o
-  // resultado de "preflight" atribuiria tempo de D1 ao modelo sempre que o banco fosse o ramo mais
-  // lento — e aí a telemetria mentiria exatamente na pergunta que ela existe para responder.
-  // O caminho crítico é max(preflightMs, routineMapMs) e continua derivável dos dois.
+  // Each branch is timed ON ITS OWN, on purpose. Measuring the whole `Promise.all` and calling the result
+  // "preflight" would attribute D1 time to the model whenever the database was the slower branch, and then
+  // telemetry would lie exactly on the question it exists to answer. The critical path is max(preflightMs,
+  // routineMapMs) and remains derivable from the two.
   let preflightMs = 0;
   let routineMapMs = 0;
   const [intent, map] = await Promise.all([
@@ -4165,8 +4244,8 @@ export async function runAssistant(
   if (options.telemetry) {
     options.telemetry.preflightMs = preflightMs;
     options.telemetry.routineMapMs = routineMapMs;
-    // O preflight é uma inferência que a pessoa PAGA. Contá-lo fora do total escondia justamente o
-    // que esta medição existe para achar — e agora entra só o tempo do modelo, sem o banco junto.
+    // The preflight is an inference the person PAYS for. Counting it outside the total hid exactly what this
+    // measurement exists to find; now only the model's time goes in, without the database.
     options.telemetry.modelCalls = (options.telemetry.modelCalls ?? 0) + 1;
     options.telemetry.modelMsTotal = (options.telemetry.modelMsTotal ?? 0) + preflightMs;
     options.telemetry.preflightModel = ASSISTANT_COMPILER_MODEL;
@@ -4181,10 +4260,9 @@ export async function runAssistant(
     return runReadOnlyFastPath(env, userId, "best_slot", input, options);
   }
 
-  // A AUTORIZAÇÃO DE ESCRITA entra no ROTEAMENTO, com a mesma função e os mesmos argumentos que o
-  // loop usa depois (authorizeAssistantWrite é pura). O roteamento precisa dela porque "pediu uma
-  // alteração" é o que separa a clarificação determinística do caminho quente — e porque uma
-  // proposta do modelo nunca pode ser a própria licença de gravar.
+  // WRITE AUTHORIZATION goes into ROUTING, with the same function and the same arguments the loop uses afterwards
+  // (authorizeAssistantWrite is pure). Routing needs it because "asked for a change" is what separates the hot path
+  // from the deterministic clarification, and because a model proposal can never be its own license to write.
   const previousAssistantMessage = [...input.history].reverse().find((entry) => entry.role === "assistant")?.content;
   const authorization = authorizeAssistantWrite({
     mode: intent.mode,
@@ -4202,15 +4280,15 @@ export async function runAssistant(
 
   if (route.kind === "clarify") {
     const reply = clarificationReply(intent.concept, intent.missing_fields, input.locale);
-    // A frase determinística pode não existir para um conceito sem rótulo mapeado. Nesse caso o
-    // turno segue pelo agente, como sempre seguiu — a economia é oportunista, nunca obrigatória.
+    // The deterministic sentence may not exist for a concept without a mapped label. In that case the turn goes
+    // through the agent, as it always did: the savings are opportunistic, never mandatory.
     if (reply) return finishDeterministic(env, userId, reply, options);
   }
   if (route.kind === "hot_path" && intent.proposal) {
     const executed = await runHotPath(env, userId, input, options, intent, intent.proposal, authorization);
     if (executed) return executed;
-    // A proposta não passou por alguma validação (allowlist, schema, proveniência, fonte ausente).
-    // Cair no agente é o comportamento certo: o turno continua, com o contexto intacto.
+    // The proposal failed some validation (allowlist, schema, provenance, missing source). Falling through to the
+    // agent is the right behavior: the turn continues, with the context intact.
     if (options.telemetry) {
       options.telemetry.hotPathFellBack = true;
       options.telemetry.routeKind = "default_agent";
@@ -4223,8 +4301,10 @@ export async function runAssistant(
   return runToolLoop(env, userId, input, options, intent, map, route);
 }
 
-/** Fecha um turno que o Worker respondeu SOZINHO: zero tool, zero segunda inferência, e o mesmo
- *  contrato de saída de sempre (assinatura de histórico inclusa). */
+/**
+ * Closes a turn the Worker answered ON ITS OWN: zero tools, zero second inference, and the same output contract as
+ * always (history signature included).
+ */
 async function finishDeterministic(
   env: Env,
   userId: string,
@@ -4246,16 +4326,15 @@ async function finishDeterministic(
 }
 
 /**
- * CAMINHO QUENTE — uma inferência barata, execução determinística, recibo, resposta do Worker.
+ * HOT PATH: one cheap inference, deterministic execution, receipt, Worker answer.
  *
- * O que ele NÃO faz, e é o que o mantém seguro: não executa SQL, não escolhe fonte por sorteio,
- * não amplia autoridade e não aceita texto que o compilador inventou. A proposta atravessa
- * `executeTool` como qualquer tool call do agente — mesma allowlist, mesma autorização, mesmo
- * schema, mesma política de proveniência (é ela que devolve "GEO" a "GEO"), mesma idempotência por
- * efeito lógico e mesmo recibo. A diferença é só quem escolheu os argumentos.
+ * What it does NOT do, and this is what keeps it safe: it runs no SQL, picks no source at random, widens no
+ * authority and accepts no text the compiler invented. The proposal goes through `executeTool` like any agent tool
+ * call: same allowlist, same authorization, same schema, same provenance policy (that is what restores "GEO" to
+ * "GEO"), same idempotency by logical effect and same receipt. The only difference is who chose the arguments.
  *
- * Devolve `null` quando qualquer validação recusa: aí o turno segue pelo agente com o contexto
- * intacto, e nada foi meio-executado.
+ * Returns `null` when any validation refuses: then the turn goes through the agent with the context intact, and
+ * nothing was half-executed.
  */
 async function runHotPath(
   env: Env,
@@ -4267,9 +4346,9 @@ async function runHotPath(
   authorization: AssistantWriteAuthorization,
 ): Promise<AssistantTurnResult | null> {
   if (!authorization.authorized) return null;
-  // A fonte é resolvida pelo WORKER, nunca proposta pelo modelo: Ritmo e Tarefas são singleton por
-  // rotina, então "qual fonte" tem resposta determinística. Sem fonte compatível, o caminho quente
-  // não inventa uma — a política de criação daquelas duas estruturas é `canAutoCreate: false`.
+  // The source is resolved by the WORKER, never proposed by the model: Rhythm and Tasks are singletons per routine,
+  // so "which source" has a deterministic answer. Without a compatible source, the hot path does not invent one:
+  // the creation policy of those two structures is `canAutoCreate: false`.
   const sourceType = proposal.capability === "add_rhythm_items" ? "rhythm" : "tasks";
   const source = await env.DB.prepare("SELECT id FROM sources WHERE user_id=?1 AND type=?2 ORDER BY position LIMIT 1")
     .bind(userId, sourceType)

@@ -1,14 +1,14 @@
-// tests/writingCrypto.test.ts — CONTRATO do regime 'server' ponta a ponta (docs/ENCRYPTION.md,
-// Fatia 2) nas rotas de worker/routes/writing.ts. HTTP de verdade contra o Worker sobre um D1
-// efêmero (mesmo harness dos outros testes de rota). Cobre exatamente o que o plano pede:
-//   • round-trip com CONTENT_KEK (unicode/emoji/texto longo/vazio) — banco guarda ciphertext,
-//     API devolve o texto original intacto e TRANSPARENTE (a resposta não denuncia que cifrou).
-//   • sem CONTENT_KEK: tudo em claro, nada quebra.
-//   • backfill: converte linhas antigas, é idempotente, não toca linha já enc=1.
-//   • estado misto: uma página cifrada e uma em claro, as duas voltam certas.
-//   • compartilhado: o MEMBRO lê decifrado com a DEK do DONO; um estranho continua not_found (§9).
-//   • PATCH parcial (só título) também cifra o corpo que ainda estava em claro (a invariante:
-//     enc=1 nunca mente sobre metade do conteúdo continuar em claro).
+// tests/writingCrypto.test.ts: CONTRACT of the 'server' regime end to end (docs/ENCRYPTION.md, Slice 2) on the
+// routes of worker/routes/writing.ts. Real HTTP against the Worker over an ephemeral D1 (same harness as the other
+// route tests). Covers exactly what the plan asks:
+//   • round trip with CONTENT_KEK (unicode/emoji/long text/empty): the database stores ciphertext, the API returns
+//     the original text intact and TRANSPARENT (the response does not reveal it was encrypted).
+//   • without CONTENT_KEK: everything in plaintext, nothing breaks.
+//   • backfill: converts old rows, is idempotent, does not touch a row already enc=1.
+//   • mixed state: one encrypted page and one in plaintext, both come back right.
+//   • shared: the MEMBER reads decrypted with the OWNER's DEK; a stranger still gets not_found (§9).
+//   • partial PATCH (title only) also encrypts the body that was still in plaintext (the invariant: enc=1 never
+//     lies about half of the content still being plaintext).
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { randomBytes } from "node:crypto";
@@ -44,7 +44,7 @@ describe("cifra 'server' · note_pages ponta a ponta (CONTENT_KEK presente)", ()
     return (r.json.pages as any[]).find((p) => p.id === id);
   }
 
-  it("POST cifra na hora: banco guarda ciphertext, API devolve o claro — unicode/emoji/longo/vazio", async () => {
+  it("POST encrypts immediately: the database stores ciphertext, the API returns the plaintext: unicode/emoji/long/empty", async () => {
     const user = await h.createUser("Ana");
     const casos = [
       { title: "Plano do ano", body: "café com açúcar 🍰 — «notas» ção" },
@@ -56,7 +56,7 @@ describe("cifra 'server' · note_pages ponta a ponta (CONTENT_KEK presente)", ()
       expect(created.status).toBe(201);
       const id = created.json.page.id as string;
 
-      // a resposta do POST já vem decifrada e TRANSPARENTE: enc=false, sem blobs
+      // the POST response already comes decrypted and TRANSPARENT: enc=false, no blobs
       expect(created.json.page.title).toBe(title);
       expect(created.json.page.body).toBe(body);
       expect(created.json.page.enc).toBe(false);
@@ -71,7 +71,7 @@ describe("cifra 'server' · note_pages ponta a ponta (CONTENT_KEK presente)", ()
       if (title.length > 0) expect(row!.title_enc!.startsWith("eutc2.")).toBe(true);
       expect(row!.body_enc!.startsWith("eutc2.")).toBe(true);
 
-      // GET devolve o original intacto
+      // GET returns the original intact
       const lido = await pageOf(user, id);
       expect(lido.title).toBe(title);
       expect(lido.body).toBe(body);
@@ -79,7 +79,7 @@ describe("cifra 'server' · note_pages ponta a ponta (CONTENT_KEK presente)", ()
     }
   });
 
-  it("PATCH (autosave em claro) também cifra, e decifra de volta no GET", async () => {
+  it("PATCH (plaintext autosave) also encrypts, and decrypts back on GET", async () => {
     const user = await h.createUser("Beto");
     const created = await h.request(user.token, "POST", "/api/writing", { kind: "page", title: "t", body: "b" });
     const id = created.json.page.id as string;
@@ -95,17 +95,18 @@ describe("cifra 'server' · note_pages ponta a ponta (CONTENT_KEK presente)", ()
     expect(row!.enc).toBe(1);
   });
 
-  it("PATCH parcial (só título) cifra o CORPO junto se ele ainda estava em claro — enc nunca mente", async () => {
+  it("partial PATCH (title only) encrypts the BODY too if it was still plaintext: enc never lies", async () => {
     const user = await h.createUser("Carla");
-    // página criada ANTES de existir cifra nesta conta (simula backlog): insere direto, sem DEK
+    // page created BEFORE encryption existed in this account (simulates a backlog): inserted directly, without a
+    // DEK
     const created = await h.request(user.token, "POST", "/api/writing", {
       kind: "page",
       title: "Original",
       body: "Corpo original",
     });
     const id = created.json.page.id as string;
-    // (nesta suíte a cifra já está ligada, então a criação acima já veio cifrada — pra testar o
-    // caso de uma linha ANTIGA em claro dentro de uma conta com cifra ligada, zera manualmente)
+    // (in this suite encryption is already on, so the creation above already came encrypted. To test the case of an
+    // OLD plaintext row inside an account with encryption on, reset it manually)
     await h.db
       .prepare(
         "UPDATE note_pages SET title = 'Original', body = 'Corpo original', title_enc = NULL, body_enc = NULL, enc = 0 WHERE id = ?1",
@@ -127,7 +128,7 @@ describe("cifra 'server' · note_pages ponta a ponta (CONTENT_KEK presente)", ()
     expect(row!.body_enc).not.toBeNull();
   });
 
-  it("estado misto: uma página cifrada e uma em claro (linha antiga) — as duas voltam certas", async () => {
+  it("mixed state: one encrypted page and one plaintext (old row), both come back right", async () => {
     const user = await h.createUser("Dora");
     const cifrada = await h.request(user.token, "POST", "/api/writing", {
       kind: "page",
@@ -136,7 +137,7 @@ describe("cifra 'server' · note_pages ponta a ponta (CONTENT_KEK presente)", ()
     });
     const idCifrada = cifrada.json.page.id as string;
 
-    // simula uma linha de ANTES desta migration existir: em claro, enc=0
+    // simulates a row from BEFORE this migration existed: plaintext, enc=0
     const claraCriada = await h.request(user.token, "POST", "/api/writing", {
       kind: "page",
       title: "Clara",
@@ -158,12 +159,12 @@ describe("cifra 'server' · note_pages ponta a ponta (CONTENT_KEK presente)", ()
     expect(b.body).toBe("corpo claro");
 
     const rowClara = await rawRow(idClara);
-    expect(rowClara!.enc).toBe(0); // ninguém tocou nela ainda — continua em claro até o backfill
+    expect(rowClara!.enc).toBe(0); // nobody has touched it yet: stays plaintext until the backfill
   });
 
-  it("backfill: converte linhas em claro, é IDEMPOTENTE, e não toca linha já enc=1", async () => {
+  it("backfill: converts plaintext rows, is IDEMPOTENT, and does not touch a row already enc=1", async () => {
     const user = await h.createUser("Elis");
-    // 3 páginas "antigas" em claro
+    // 3 "old" pages in plaintext
     const ids: string[] = [];
     for (const [title, body] of [
       ["Um", "um corpo"],
@@ -173,11 +174,11 @@ describe("cifra 'server' · note_pages ponta a ponta (CONTENT_KEK presente)", ()
       const r = await h.request(user.token, "POST", "/api/writing", { kind: "page", title, body });
       ids.push(r.json.page.id as string);
     }
-    // zera pra simular pré-cifra (enc=0) — as 3
+    // reset to simulate pre-encryption (enc=0): all 3
     for (const id of ids) {
       await h.db.prepare("UPDATE note_pages SET title_enc=NULL, body_enc=NULL, enc=0 WHERE id=?1").bind(id).run();
     }
-    // fixa o claro de volta (já que os títulos/corpos foram limpados na criação cifrada)
+    // sets the plaintext back (since titles/bodies were cleared on encrypted creation)
     await h.db.prepare("UPDATE note_pages SET title='Um', body='um corpo' WHERE id=?1").bind(ids[0]).run();
     await h.db.prepare("UPDATE note_pages SET title='Dois', body='dois corpo' WHERE id=?1").bind(ids[1]).run();
     await h.db.prepare("UPDATE note_pages SET title='Três', body='três côrpo' WHERE id=?1").bind(ids[2]).run();
@@ -196,14 +197,14 @@ describe("cifra 'server' · note_pages ponta a ponta (CONTENT_KEK presente)", ()
       expect(lido.title).toBe(["Um", "Dois", "Três"][i]);
     }
 
-    // idempotente: rodar de novo não muda nada nem quebra (guarda WHERE enc=0 não acha ninguém)
+    // idempotent: running again changes nothing and breaks nothing (the WHERE enc=0 guard finds nobody)
     const second = await h.request(user.token, "POST", "/api/writing/enc/backfill");
     expect(second.status).toBe(200);
     expect(second.json.converted).toBe(0);
     expect(second.json.remaining).toBe(0);
   });
 
-  it("§9 compartilhado: o MEMBRO lê a página do DONO decifrada (DEK do dono); um estranho continua not_found", async () => {
+  it("§9 shared: the MEMBER reads the OWNER's page decrypted (owner's DEK); a stranger still gets not_found", async () => {
     const dono = await h.createUser("Dono");
     const membro = await h.createUser("Membro");
     const estranho = await h.createUser("Estranho");
@@ -218,7 +219,7 @@ describe("cifra 'server' · note_pages ponta a ponta (CONTENT_KEK presente)", ()
     });
     const paginaId = pagina.json.page.id as string;
 
-    // confirma que realmente cifrou (senão o teste não prova nada)
+    // confirms it really encrypted (otherwise the test proves nothing)
     const row = await rawRow(paginaId);
     expect(row!.enc).toBe(1);
     expect(row!.user_id).toBe(dono.id);
@@ -226,8 +227,8 @@ describe("cifra 'server' · note_pages ponta a ponta (CONTENT_KEK presente)", ()
     const invite = await h.request(dono.token, "POST", `/api/writing/${pastaId}/invite`);
     const token = invite.json.token as string;
 
-    // a prévia do convite (tela deslogada de /invite/:token) também decifra — senão mostraria
-    // o título da PASTA em branco pra quem ainda nem entrou (worker/routes/share.ts)
+    // the invitation preview (logged-out screen of /invite/:token) also decrypts, otherwise it would show a blank
+    // FOLDER title to someone who has not even joined (worker/routes/share.ts)
     const preview = await h.request(null, "GET", `/api/invite-preview/${token}`);
     expect(preview.status).toBe(200);
     expect(preview.json.invite.title).toBe("Pasta");
@@ -240,7 +241,7 @@ describe("cifra 'server' · note_pages ponta a ponta (CONTENT_KEK presente)", ()
     expect(vistoPeloMembro.title, "decifrado com a DEK do DONO, não a do membro").toBe("Segredo do dono");
     expect(vistoPeloMembro.body).toBe("só o dono devia ter a DEK disto");
 
-    // estranho não vê a página nem indiretamente
+    // a stranger does not see the page, not even indirectly
     const listaEstranho = await h.request(estranho.token, "GET", "/api/writing");
     expect((listaEstranho.json.pages as any[]).some((p) => p.id === paginaId)).toBe(false);
     const patchEstranho = await h.request(estranho.token, "PATCH", `/api/writing/${paginaId}`, { title: "invasão" });
@@ -248,16 +249,16 @@ describe("cifra 'server' · note_pages ponta a ponta (CONTENT_KEK presente)", ()
   });
 });
 
-describe("cifra 'server' · SEM CONTENT_KEK (dev local sem segredo)", () => {
+describe("'server' encryption · WITHOUT CONTENT_KEK (local dev without the secret)", () => {
   let h: Harness;
   beforeAll(async () => {
     h = await makeHarness();
-  }); // sem envOverrides — CONTENT_KEK ausente
+  }); // no envOverrides: CONTENT_KEK absent
   afterAll(async () => {
     await h.dispose();
   });
 
-  it("tudo em claro: nada quebra, nada cifra", async () => {
+  it("everything in plaintext: nothing breaks, nothing encrypts", async () => {
     const user = await h.createUser("SemKek");
     const created = await h.request(user.token, "POST", "/api/writing", {
       kind: "page",

@@ -1,9 +1,9 @@
 import { expect, it } from "vitest";
 import { makeHarness } from "./helpers/worker";
 
-// A rota pública de "esqueci a senha" não pode virar canhão de e-mail contra uma caixa: um link
-// por conta a cada poucos minutos, venha o pedido de quantos IPs vier. A resposta não muda.
-it("pedidos repetidos de redefinição mandam um e-mail por conta dentro do intervalo", async () => {
+// The public "forgot password" route cannot become an email cannon against a mailbox: one link per account every
+// few minutes, however many IPs the request comes from. The response does not change.
+it("repeated reset requests send one email per account within the interval", async () => {
   const sent: string[] = [];
   const h = await makeHarness({
     EMAIL: {

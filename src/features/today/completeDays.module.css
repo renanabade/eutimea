@@ -1,8 +1,7 @@
-/* completeDays.module.css — os dias completos no cabeçalho do Ritmo. No desktop ficam na mesma
-   linha do título; no celular descem para uma fileira própria, número à esquerda e semana à
-   direita, para o cabeçalho nunca espremer o nome nem empurrar a seta para fora da tela. O texto
-   quebra linha e a semana nunca encolhe: sem isso a frase longa ("Complete o Ritmo…") passava por
-   cima da seta no desktop e empurrava a página para o lado no celular. */
+/* completeDays.module.css: the complete days in the Rhythm header. On desktop they stay on the title line; on
+   mobile they drop to their own row, number on the left and week on the right, so the header never squeezes the
+   name or pushes the arrow off screen. The text wraps and the week never shrinks: without this the long sentence
+   ("Complete o Ritmo…") ran over the arrow on desktop and pushed the page sideways on mobile. */
 .line {
   display: flex;
   align-items: center;
@@ -50,7 +49,7 @@
   animation: pop 700ms cubic-bezier(0.2, 1.4, 0.4, 1);
 }
 
-/* Até 900px a frase não cabe entre o nome e "Abrir o ritmo": desce para uma fileira própria. */
+/* Up to 900px the sentence does not fit between the name and "Abrir o ritmo": it drops to its own row. */
 @media (max-width: 900px) {
   .line {
     order: 3;
@@ -77,7 +76,7 @@
   }
 }
 
-/* Barra do dia (R2-09): 3 px, a largura do card, sem texto próprio. */
+/* Day bar (R2-09): 3 px, the card's width, no text of its own. */
 .dayBar {
   display: block;
   height: 3px;

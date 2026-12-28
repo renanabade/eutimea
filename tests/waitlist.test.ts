@@ -1,27 +1,30 @@
-// tests/waitlist.test.ts — a lista de espera do app de celular (/app · POST /api/waitlist).
+// tests/waitlist.test.ts: the waitlist for the mobile app (/app · POST /api/waitlist).
 //
-// O que este arquivo trava:
-//   1. É PÚBLICA. Quem quer ser avisado do app ainda não tem conta — se um dia alguém pendurar
-//      requireAuth aí, a página vira um formulário que só funciona pra quem já está dentro.
-//   2. Uma pessoa, uma linha. Mandar de novo (trocou de celular, lembrou do WhatsApp) ATUALIZA;
-//      sem isso a lista vira uma pilha de duplicatas e ninguém consegue usar.
-//   3. Canal sem contato não é canal: escolher WhatsApp e deixar o campo vazio volta a 'email'.
-//   4. A leitura é do MOD e só dele: e-mail e telefone de gente que nem conta tem são o dado mais
-//      sensível que a tabela guarda.
+// What this file locks in:
+//   1. It is PUBLIC. Whoever wants to hear about the app has no account yet: if someone ever hangs requireAuth
+//      there, the page becomes a form that only works for people already inside.
+//   2. One person, one row. Sending again (changed phones, remembered WhatsApp) UPDATES; without this the list
+//      becomes a pile of duplicates and nobody can use it.
+//   3. A channel without a contact is not a channel: choosing WhatsApp and leaving the field empty falls back to
+//      'email'.
+//   4. Reading is for the MOD only: email and phone of people who do not even have an account are the most
+//      sensitive data the table holds.
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { makeHarness, type Harness } from "./helpers/worker";
 
-/** Cada teste fala de um IP próprio. O `rateLimit` guarda a janela num Map de MÓDULO (não morre
- *  entre testes do mesmo arquivo), então sem isto os últimos envios virariam 429 — um 429 que não
- *  diz nada sobre a rota, só sobre a ordem em que os testes rodaram. */
+/**
+ * Each test speaks from its own IP. `rateLimit` keeps the window in a MODULE-level Map (it does not die between
+ * tests in the same file), so without this the last submissions would turn into 429, which says nothing about the
+ * route, only about the order the tests ran.
+ */
 let ipSeq = 0;
 function fromNewIp(): Record<string, string> {
   ipSeq += 1;
   return { "CF-Connecting-IP": `203.0.113.${ipSeq}` };
 }
 
-describe("lista de espera do app (/api/waitlist)", () => {
+describe("app waitlist (/api/waitlist)", () => {
   let h: Harness;
 
   beforeEach(async () => {
@@ -31,7 +34,7 @@ describe("lista de espera do app (/api/waitlist)", () => {
     await h.dispose();
   });
 
-  it("aceita sem sessão nenhuma — é a pessoa que ainda NÃO tem conta", async () => {
+  it("accepts with no session at all: it is the person who does NOT have an account yet", async () => {
     const res = await h.request(
       null,
       "POST",
@@ -51,7 +54,7 @@ describe("lista de espera do app (/api/waitlist)", () => {
     const row = await h.db
       .prepare("SELECT email, contact, contact_channel, platform, locale FROM app_waitlist")
       .first<{ email: string; contact: string; contact_channel: string; platform: string; locale: string }>();
-    // e-mail normalizado (sem espaço, minúsculo): é ele que garante uma pessoa por linha
+    // normalized email (no whitespace, lowercase): it is what guarantees one row per person
     expect(row).toMatchObject({
       email: "alguem@exemplo.com",
       contact: "(71) 90000-0000",
@@ -61,7 +64,7 @@ describe("lista de espera do app (/api/waitlist)", () => {
     });
   });
 
-  it("mandar de novo atualiza a MESMA linha, nunca duplica", async () => {
+  it("sending again updates the SAME row, never duplicates", async () => {
     const first = await h.request(
       null,
       "POST",
@@ -98,7 +101,7 @@ describe("lista de espera do app (/api/waitlist)", () => {
     expect(rows.results[0]).toMatchObject({ platform: "ios", contact: "@perfil", contact_channel: "instagram" });
   });
 
-  it("canal escolhido sem contato nenhum volta a ser e-mail", async () => {
+  it("a channel chosen without any contact falls back to email", async () => {
     await h.request(
       null,
       "POST",
@@ -117,7 +120,7 @@ describe("lista de espera do app (/api/waitlist)", () => {
     expect(row).toMatchObject({ contact: null, contact_channel: "email" });
   });
 
-  it("recusa e-mail inválido e sistema que não existe", async () => {
+  it("rejects an invalid email and a nonexistent system", async () => {
     const badEmail = await h.request(null, "POST", "/api/waitlist", { email: "isto-nao-e-email" }, fromNewIp());
     expect(badEmail.status).toBe(400);
     const badPlatform = await h.request(
@@ -130,9 +133,9 @@ describe("lista de espera do app (/api/waitlist)", () => {
     expect(badPlatform.status).toBe(400);
   });
 
-  // --- "qual celular você usa?" saiu da PORTA e virou pergunta da CONFIRMAÇÃO (migração 0044) ---
+  // --- "which phone do you use?" left the FRONT DOOR and became a CONFIRMATION question (migration 0044) ---
 
-  it("entra na lista SEM dizer o sistema — a porta não cobra essa decisão", async () => {
+  it("joins the list WITHOUT naming the system: the front door does not demand that decision", async () => {
     const res = await h.request(
       null,
       "POST",
@@ -147,11 +150,11 @@ describe("lista de espera do app (/api/waitlist)", () => {
     const row = await h.db
       .prepare("SELECT platform FROM app_waitlist WHERE email = 'sem.sistema@exemplo.com'")
       .first<{ platform: string | null }>();
-    // NULL é a verdade ("não informou") — nunca um valor inventado
+    // NULL is the truth ("did not say"), never an invented value
     expect(row?.platform).toBeNull();
   });
 
-  it("a confirmação completa o sistema depois, sem captcha e sem criar linha nova", async () => {
+  it("the confirmation fills in the system later, without captcha and without creating a new row", async () => {
     await h.request(null, "POST", "/api/waitlist", { email: "depois@exemplo.com" }, fromNewIp());
 
     const ok = await h.request(
@@ -170,8 +173,8 @@ describe("lista de espera do app (/api/waitlist)", () => {
       .first<{ platform: string }>();
     expect(row?.platform).toBe("ios");
 
-    // e-mail que não está na lista NÃO vira linha: senão isto seria porta dos fundos pra entrar
-    // na lista sem passar pelo Turnstile
+    // an email that is not on the list does NOT become a row: otherwise this would be a back door to get on the
+    // list without passing Turnstile
     const fantasma = await h.request(
       null,
       "POST",
@@ -182,12 +185,12 @@ describe("lista de espera do app (/api/waitlist)", () => {
       },
       fromNewIp(),
     );
-    expect(fantasma.status).toBe(200); // resposta uniforme: não conta quem está na lista
+    expect(fantasma.status).toBe(200); // uniform response: does not reveal who is on the list
     const total = await h.db.prepare("SELECT COUNT(*) AS n FROM app_waitlist").first<{ n: number }>();
     expect(total?.n).toBe(1);
   });
 
-  it("mandar o formulário de novo não apaga o sistema que a confirmação já gravou", async () => {
+  it("sending the form again does not erase the system the confirmation already saved", async () => {
     await h.request(null, "POST", "/api/waitlist", { email: "mantem@exemplo.com" }, fromNewIp());
     await h.request(
       null,
@@ -214,7 +217,7 @@ describe("lista de espera do app (/api/waitlist)", () => {
     expect(row).toMatchObject({ platform: "both", contact: "@perfil" });
   });
 
-  it("a lista só abre pro mod — conta comum leva a mesma porta fechada do resto do painel", async () => {
+  it("the list opens only to the mod: a regular account gets the same closed door as the rest of the panel", async () => {
     await h.request(null, "POST", "/api/waitlist", { email: "alguem@exemplo.com", platform: "ios" }, fromNewIp());
 
     const comum = await h.createUser("Pessoa");
@@ -236,7 +239,7 @@ describe("lista de espera do app (/api/waitlist)", () => {
     expect(ok.json.waitlist[0]).toMatchObject({ email: "alguem@exemplo.com", platform: "ios" });
   });
 
-  it("com TURNSTILE_SECRET_KEY no ambiente, envio sem token de captcha não entra", async () => {
+  it("with TURNSTILE_SECRET_KEY in the environment, a submission without a captcha token does not get in", async () => {
     const res = await h.requestWithEnv(
       { TURNSTILE_SECRET_KEY: "segredo-de-teste" },
       null,

@@ -1,4 +1,4 @@
-// Protocolo financeiro: paginação por versão e aplicação pelas operações existentes.
+// Finance protocol: pagination by version and application through the existing operations.
 import type { z } from "zod";
 import {
   financeSyncPullSchema,
@@ -45,7 +45,7 @@ interface SnapshotReceipt extends Receipt {
 }
 
 async function operationHash(op: FinanceSyncOperation): Promise<string> {
-  // Todos os inputs financeiros são planos. Ordem de propriedades não muda a intenção.
+  // All finance inputs are flat. Property order does not change the intent.
   const data =
     "data" in op ? Object.fromEntries(Object.entries(op.data).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) : null;
   const digest = await crypto.subtle.digest(
@@ -76,8 +76,8 @@ function receiptResult(
   };
 }
 
-// Versão e conteúdo pertencem à mesma leitura SQL. Não consultar linhas separadamente
-// depois de avançar o cursor: outra gravação poderia misturar versões e conteúdo.
+// Version and content belong to the same SQL read. Do not query rows separately after advancing the cursor: another
+// write could mix versions and content.
 const documentsSql = `SELECT v.resource,v.id,v.version,v.deleted,
   CASE v.resource
     WHEN 'book' THEN json_object('id',b.id,'user_id',b.user_id,'name',b.name,'name_enc',b.name_enc,'enc',b.enc,'currency',b.currency,'is_default',b.is_default,'position',b.position,'created_at',b.created_at,'updated_at',b.updated_at)
@@ -92,8 +92,10 @@ const documentsSql = `SELECT v.resource,v.id,v.version,v.deleted,
   LEFT JOIN finance_subscriptions s ON v.resource='subscription' AND v.deleted=0 AND s.id=v.id AND s.user_id=v.user_id
   WHERE v.user_id=?1 AND `;
 
-/** Prévia gratuita: só lançamentos do mês corrente; exclusões e os demais recursos passam sempre.
- *  `from` é o número do primeiro parâmetro livre da consulta. */
+/**
+ * Free preview: only entries from the current month; deletions and the other resources always pass. `from` is the
+ * number of the query's first free parameter.
+ */
 const previewFilter = (from: number) =>
   ` AND (v.deleted=1 OR v.resource<>'transaction' OR (t.occurred_on>=?${from} AND t.occurred_on<?${from + 1}))`;
 
@@ -185,7 +187,7 @@ export async function pullFinance(
   };
 }
 
-/** Leitura apenas: ausência de recibo nunca executa nem altera a identidade da operação. */
+/** Read only: the absence of a receipt never executes nor changes the operation's identity. */
 export async function snapshotFinance(
   ctx: FinanceContext,
   query: FinanceSyncSnapshotRequest,
@@ -194,8 +196,8 @@ export async function snapshotFinance(
   const window = access.premium ? "" : previewFilter(4);
   if (query.after > 0 && !query.fence) throw new FinanceError("invalid_cursor");
   const hashes = await Promise.all(query.operations.map(operationHash));
-  // Uma transação de leitura por página: relógio, revisão do dono, conteúdo e recibos
-  // precisam observar o mesmo estado. Mudanças de outras contas não invalidam a janela.
+  // One read transaction per page: clock, owner revision, content and receipts must observe the same state. Changes
+  // from other accounts do not invalidate the window.
   const [clockResult, documentsResult, receiptsResult] = await ctx.env.DB.batch<
     SnapshotClock | VersionRow | SnapshotReceipt
   >([
@@ -234,7 +236,7 @@ export async function snapshotFinance(
     has_more,
     revision: clock.revision,
     scope: access.scope,
-    // Recibos são permanentes neste protocolo, mesmo depois de excluir o recurso.
+    // Receipts are permanent in this protocol, even after the resource is deleted.
     receipts: query.operations.map((op, index) => ({
       operation_id: op.operation_id,
       result: receiptResult(receipts.get(op.operation_id), op, hashes[index]!, true),
@@ -283,13 +285,13 @@ async function dispatch(ctx: FinanceContext, op: FinanceSyncOperation): Promise<
   }
 }
 
-/** Uma operação por request; o cliente ordena dependências e confirma cada recibo. */
+/** One operation per request; the client orders dependencies and confirms each receipt. */
 export async function applyFinanceOperation(
   context: FinanceContext,
   op: FinanceSyncOperation,
 ): Promise<FinanceSyncResult> {
   const ctx: FinanceContext = { env: context.env, userId: context.userId };
-  await requireFinance(ctx); // Inclusive para reenvio de um recibo já confirmado.
+  await requireFinance(ctx); // Also for resending an already confirmed receipt.
   const resource = op.type.split(".")[0] as FinanceSyncResource;
   const inputHash = await operationHash(op);
   const receipt = async (duplicate: boolean): Promise<FinanceSyncResult | null> => {
@@ -305,7 +307,7 @@ export async function applyFinanceOperation(
   const conflict = async (): Promise<FinanceSyncResult | null> => {
     const current = await currentDocument(ctx, resource, op.id);
     if ((current?.version ?? null) !== op.base_version || current?.deleted) {
-      // Outro envio idêntico pode confirmar entre a consulta do recibo e a da versão.
+      // Another identical send may commit between the receipt query and the version query.
       return (await receipt(true)) ?? { status: "conflict", operation_id: op.operation_id, current };
     }
     return null;
@@ -320,7 +322,7 @@ export async function applyFinanceOperation(
     if (completed) return completed;
     const changed = await conflict();
     if (changed) return changed;
-    // IDs são globais por tabela. Uma colisão não deve expor o registro de outro usuário.
+    // IDs are global per table. A collision must not expose another user's record.
     const table = {
       book: "finance_books",
       account: "finance_accounts",

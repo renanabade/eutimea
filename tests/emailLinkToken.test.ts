@@ -1,9 +1,9 @@
 import { expect, it } from "vitest";
 import { makeHarness } from "./helpers/worker";
 
-// Token de link de e-mail viaja no fragmento: o navegador não o envia ao Worker, então ele não
-// aparece nos logs de requisição (que guardam a URL completa de 100% das chamadas).
-it("o link de confirmação leva o token no fragmento, e esse token confirma o e-mail", async () => {
+// The email link token travels in the fragment: the browser does not send it to the Worker, so it does not show in
+// request logs (which store the full URL of 100% of calls).
+it("the confirmation link carries the token in the fragment, and that token confirms the email", async () => {
   let text = "";
   const h = await makeHarness({
     EMAIL: {

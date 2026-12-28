@@ -345,7 +345,7 @@ describe("upsertAgendaException · D1 and content encryption", () => {
     const encrypted = (await row(f.seriesId))!;
     expect(encrypted.id).toBe(clear.id);
     expect(encrypted.enc).toBe(1);
-    // Um deploy sem a KEK nasce em outro isolate, sem a DEK ainda disponível em memória.
+    // A deploy without the KEK is born in another isolate, without the DEK yet available in memory.
     __resetCryptoCachesForTests();
     await expect(
       upsertAgendaException(plainEnv, member.id, { ...input, payload: { title: "Synthetic rejected cleartext" } }),

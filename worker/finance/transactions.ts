@@ -1,4 +1,4 @@
-// Movimentações: relações no mesmo livro e campos de texto cifrados.
+// Transactions: relations within the same book and encrypted text fields.
 import { FinanceError, requireFinance, requireFinanceDay, type FinanceContext } from "./access";
 import type { Env } from "../env";
 import { LIMITS } from "../../shared/limits";
@@ -123,7 +123,7 @@ export async function createTransaction(ctx: FinanceContext, body: CreateTransac
     body.occurred_on,
     body.account_id,
     transferencia ? body.dest_account_id! : null,
-    transferencia ? null : (body.category ?? null), // transferência não tem categoria: não é gasto
+    transferencia ? null : (body.category ?? null), // a transfer has no category: it is not spending
     body.repeat_period ?? null,
     body.repeat_next ?? null,
     body.kind === "expense" ? (body.subscription_id ?? null) : null,
@@ -150,7 +150,7 @@ export async function updateTransaction(
   if (!atual) throw new FinanceError("not_found");
   requireFinanceDay(access, atual.occurred_on, body.occurred_on);
 
-  // PATCH valida a combinação final: mudar só a origem também pode produzir "de X para X".
+  // PATCH validates the final combination: changing only the source can also produce "from X to X".
   const kind = body.kind ?? atual.kind;
   const accountId = body.account_id ?? atual.account_id;
   const destAccountId =
@@ -204,7 +204,7 @@ export async function updateTransaction(
 
   if (sets.length === 1) throw new FinanceError("nothing_to_update");
 
-  // Mesma normalização da criação, inclusive quando kind/categoria/destino foram omitidos.
+  // Same normalization as creation, including when kind/category/destination were omitted.
   if (body.dest_account_id === undefined && kind !== "transfer") sets.push("dest_account_id = NULL");
   if (body.category === undefined && kind === "transfer") sets.push("category = NULL");
 

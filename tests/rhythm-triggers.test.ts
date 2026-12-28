@@ -1,11 +1,11 @@
-// tests/rhythm-triggers.test.ts — FR1 (CHECKLIST_ANALISE, [alta]): os triggers dos 3 momentos do
-// Ritmo ("após acordar"/"após almoço"/"após jantar") eram gravados VERBATIM EM PT pelo template
-// routine-week, pra QUALQUER conta — uma conta en/es que criasse o Ritmo pela galeria via
-// POST /sources/from-template via português cravado, não-editável na prática (sem UI dedicada).
+// tests/rhythm-triggers.test.ts: FR1 ([high]): the triggers of the Rhythm's 3 moments ("after waking"/"after
+// lunch"/"after dinner") were written VERBATIM IN PT by the routine-week template, for ANY account. An en/es
+// account creating the Rhythm from the gallery via POST /sources/from-template saw hard-coded Portuguese, not
+// editable in practice (no dedicated UI).
 //
-// O conserto segue o MESMO pacto do título (D17, CONTRACTS §8): o template deixa de carregar o
-// texto fixo; o worker resolve o trigger pelo `users.locale` NA CRIAÇÃO e grava como DADO —
-// nunca mais re-traduzido, mesmo se a conta trocar de idioma depois.
+// The fix follows the SAME pact as the title (D17, CONTRACTS §8): the template stops carrying fixed text; the
+// worker resolves the trigger from `users.locale` AT CREATION and writes it as DATA, never re-translated again,
+// even if the account changes language later.
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { makeHarness, type Harness, type TestUser } from "./helpers/worker";
@@ -29,8 +29,8 @@ const fromTemplate = (user: TestUser, title: string) =>
     category_ids: [],
   });
 
-describe("FR1 — trigger do Ritmo resolvido pelo idioma da conta (D17/CONTRACTS §8)", () => {
-  it("conta pt: os 3 triggers em pt (o texto original, agora como DADO gravado, não hardcode)", async () => {
+describe("FR1: Rhythm trigger resolved by the account's language (D17/CONTRACTS §8)", () => {
+  it("pt account: the 3 triggers in pt (the original text, now as stored DATA, not hardcode)", async () => {
     const user = await userWithLocale("pt");
     const r = await fromTemplate(user, "Ritmo semanal");
     expect(r.status).toBe(201);
@@ -40,7 +40,7 @@ describe("FR1 — trigger do Ritmo resolvido pelo idioma da conta (D17/CONTRACTS
     expect(moments.noite.trigger).toBe("após jantar");
   });
 
-  it("conta en: os triggers saem em inglês — NUNCA português cravado", async () => {
+  it("en account: the triggers come out in English, NEVER hard-coded Portuguese", async () => {
     const user = await userWithLocale("en");
     const r = await fromTemplate(user, "Weekly rhythm");
     expect(r.status).toBe(201);
@@ -51,7 +51,7 @@ describe("FR1 — trigger do Ritmo resolvido pelo idioma da conta (D17/CONTRACTS
     expect(JSON.stringify(moments)).not.toMatch(/acordar|almoço|jantar/);
   });
 
-  it("conta es: os triggers saem em espanhol", async () => {
+  it("es account: the triggers come out in Spanish", async () => {
     const user = await userWithLocale("es");
     const r = await fromTemplate(user, "Ritmo semanal");
     expect(r.status).toBe(201);
@@ -61,8 +61,8 @@ describe("FR1 — trigger do Ritmo resolvido pelo idioma da conta (D17/CONTRACTS
     expect(moments.noite.trigger).toBe("después de cenar");
   });
 
-  it("conta sem locale reconhecido cai em en (mesma estratégia de alcance do resto do app)", async () => {
-    const user = await h.createUser(); // locale default da coluna é 'pt' — força algo fora do enum
+  it("account without a recognized locale falls back to en (same reach strategy as the rest of the app)", async () => {
+    const user = await h.createUser(); // the column's default locale is 'pt': force something outside the enum
     await h.db.prepare("UPDATE users SET locale = ?1 WHERE id = ?2").bind("xx", user.id).run();
     const r = await fromTemplate(user, "Weekly rhythm");
     expect(r.status).toBe(201);
@@ -70,14 +70,14 @@ describe("FR1 — trigger do Ritmo resolvido pelo idioma da conta (D17/CONTRACTS
     expect(moments.manha.trigger).toBe("after waking up");
   });
 
-  it("shared/templates.ts não carrega mais o texto pt fixo (o template fica sem `moments`)", async () => {
+  it("shared/templates.ts no longer carries the fixed pt text (the template is left without `moments`)", async () => {
     const { getTemplate } = await import("../shared/templates");
     const tpl = getTemplate("routine-week")!;
     expect(tpl.config?.moments).toBeUndefined();
     expect(JSON.stringify(tpl.config ?? {})).not.toMatch(/acordar|almoço|jantar/);
   });
 
-  it("o trigger gravado é DADO comum da fonte — PATCH /sources/:id reconfigura como qualquer texto do usuário", async () => {
+  it("the stored trigger is ordinary source DATA: PATCH /sources/:id reconfigures it like any user text", async () => {
     const user = await userWithLocale("pt");
     const created = await fromTemplate(user, "Ritmo semanal");
     const sourceId = created.json.source.id as string;
@@ -93,7 +93,7 @@ describe("FR1 — trigger do Ritmo resolvido pelo idioma da conta (D17/CONTRACTS
     expect(patched.status).toBe(200);
     expect(patched.json.source.config.moments.manha.trigger).toBe("ao levantar da cama");
 
-    // e persiste: um GET subsequente devolve o texto editado, não o original do template
+    // and it persists: a later GET returns the edited text, not the template original
     const reread = await h.request(user.token, "GET", "/api/sources");
     const rhythm = (
       reread.json.sources as { id: string; config: { moments?: Record<string, { trigger: string }> } }[]

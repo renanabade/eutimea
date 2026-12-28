@@ -346,7 +346,7 @@
   color: var(--text-muted);
   opacity: 0.6;
 }
-/* Toast em sobreposição: aparece sobre a página, acima da barra de baixo, e não empurra nada (#90 B11). */
+/* Overlay toast: appears over the page, above the bottom bar, and pushes nothing (#90 B11). */
 .notice {
   position: fixed;
   z-index: 40;
@@ -590,9 +590,9 @@
   }
 }
 
-/* ═══════════ Áreas no desenho de 2026-10-08 (canvas "Treino e Áreas do eutimea") ═══════════
-   A linguagem do Hoje: ferramentas e Áreas viram cartões translúcidos (os tokens do cartão do
-   Hoje), o nome em fonte de exibição, linhas sem divisória e a gestão no "⋯". Vem por último. */
+/* --- Areas in the 2026-10-08 design (canvas "Treino e Áreas do eutimea") ---
+   The Today language: tools and Areas become translucent cards (the Today card tokens), the name in the display
+   font, rows without dividers and management in the "⋯". Comes last. */
 .heading {
   align-items: flex-end;
 }
@@ -628,8 +628,8 @@
   color: var(--text-bright);
 }
 
-/* ferramentas: um cartão por ferramenta, ícone no tom dela */
-/* quatro ferramentas (Financeiro, Ritmo, Leitura, Agora): uma linha no largo, 2×2 no celular */
+/* tools: one card per tool, icon in its tone */
+/* four tools (Finance, Rhythm, Reading, NOW): one row on wide screens, 2×2 on mobile */
 .tools :global(.eut-ax-fixos) {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.875rem;
@@ -678,7 +678,7 @@
   color: var(--text-muted);
 }
 
-/* Áreas: grade de cartões */
+/* Areas: card grid */
 .groups {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
   gap: 0.875rem;
@@ -869,7 +869,7 @@
   color: var(--text-muted);
 }
 
-/* Uma linha com o modelo das Áreas, embaixo do título (#90 A1). */
+/* One line with the Areas template, under the title (#90 A1). */
 .lead {
   margin: var(--space-2) 0 0;
   max-width: 40rem;
@@ -879,7 +879,7 @@
 .empty .toolbar {
   margin: var(--space-3) 0 0;
 }
-/* Cartões: a chave "No Hoje" de cada cartão. */
+/* Cards: each card's "On Today" switch. */
 .cardSwitch[aria-checked="true"] {
   background: var(--accent);
   border-color: var(--accent);

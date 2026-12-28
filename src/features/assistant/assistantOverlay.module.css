@@ -3,12 +3,12 @@
 }
 .overlay :global(.ast-window) {
   box-sizing: border-box;
-  /* Painel ao lado do app, não uma segunda página: a conversa lê numa coluna e o app segue
-     visível à esquerda. Quem quer espaço usa a página completa. */
+  /* A panel beside the app, not a second page: the conversation reads in one column and the app stays visible on
+     the left. Whoever wants space uses the full page. */
   width: min(44rem, 100%);
   height: min(46rem, 100%);
   max-height: 100%;
-  /* Flutuante é opaco: cobre o app, e o vidro deixava o conteúdo de trás vazar no texto. */
+  /* Floating things are opaque: it covers the app, and glass let the content behind leak into the text. */
   background: var(--material-floating);
 }
 .overlay :global(.ast-head) {

@@ -1,5 +1,5 @@
-// Navegação do desktop: barra lateral que recolhe para uma coluna de ícones. A escolha fica neste
-// aparelho (localStorage); abaixo de 900px ela é sempre a coluna de ícones. No celular não aparece.
+// Desktop navigation: sidebar that collapses into an icon column. The choice stays on this device (localStorage);
+// below 900px it is always the icon column. Does not appear on mobile.
 
 import { useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
@@ -44,7 +44,7 @@ export function SideNav() {
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const scenario = useActiveScenario();
   const sources = useSources().data;
-  // Compras ganha atalho quando a pessoa já tem uma lista (a primeira visível da rotina ativa).
+  // Shopping gets a shortcut when the person already has a list (the first visible one of the active routine).
   const shopping = sources?.find(
     (source) =>
       source.type === "shopping" && !source.hidden && !source.archived_at && matchScenario(source, scenario ?? null),
@@ -65,7 +65,7 @@ export function SideNav() {
     try {
       localStorage.setItem(COLLAPSED_KEY, next ? "1" : "0");
     } catch {
-      /* vale só nesta sessão */
+      /* valid for this session only */
     }
   };
 

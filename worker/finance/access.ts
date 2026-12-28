@@ -10,13 +10,13 @@ import {
   type FinanceScope,
 } from "../../shared/premium/limits";
 
-/** userId vem da autenticação no servidor, nunca do corpo de uma requisição ou de uma tool. */
+/** userId comes from server authentication, never from the body of a request or of a tool. */
 export interface FinanceContext {
   env: Env;
   userId: string;
-  /** Identidade do efeito autenticado; ausente nas operações normais da interface. */
+  /** Identity of the authenticated effect; absent in normal interface operations. */
   mutation?: { key: string; tool: string; inputHash: string };
-  /** Preenchido pelo adaptador autenticado depois de validar a operação inteira. */
+  /** Filled in by the authenticated adapter after validating the whole operation. */
   sync?: {
     operationId: string;
     resource: FinanceSyncResource;
@@ -24,11 +24,13 @@ export interface FinanceContext {
     baseVersion: number | null;
     inputHash: string;
   };
-  /** Resolvido uma vez por requisição em `requireFinance`. */
+  /** Resolved once per request in `requireFinance`. */
   access?: FinanceAccess;
 }
 
-/** `premium` falso = prévia gratuita: só o mês corrente no fuso da conta (`shared/premium/limits.ts`). */
+/**
+ * `premium` false = free preview: only the current month in the account's time zone (`shared/premium/limits.ts`).
+ */
 export interface FinanceAccess {
   premium: boolean;
   today: string;
@@ -55,7 +57,7 @@ export type FinanceErrorCode =
   | "account_mismatch"
   | "preview_limit";
 
-/** Falha de domínio; cada adaptador decide como apresentá-la. */
+/** Domain failure; each adapter decides how to present it. */
 export class FinanceError extends Error {
   constructor(
     readonly code: FinanceErrorCode,
@@ -66,8 +68,10 @@ export class FinanceError extends Error {
   }
 }
 
-/** Cada operação verifica o direito atual; perder o plano nunca exclui dados, só estreita a janela
- *  para a prévia do mês corrente. */
+/**
+ * Each operation checks the current right; losing the plan never deletes data, it only narrows the window to the
+ * current-month preview.
+ */
 export async function requireFinance(ctx: FinanceContext): Promise<FinanceAccess> {
   if (ctx.access) return ctx.access;
   const [denied, user] = await Promise.all([
@@ -82,14 +86,14 @@ export async function requireFinance(ctx: FinanceContext): Promise<FinanceAccess
   return ctx.access;
 }
 
-/** Recursos sem prévia (outro livro, o Assistente): só com o Financeiro completo. */
+/** Features without a preview (another book, the Assistant): only with full Finance. */
 export async function requireFinanceFull(ctx: FinanceContext): Promise<FinanceAccess> {
   const access = await requireFinance(ctx);
   if (!access.premium) throw new FinanceError("premium_required", { feature: "finance" });
   return access;
 }
 
-/** Na prévia, um lançamento só pode estar (e ficar) no mês corrente. */
+/** In the preview, an entry can only be (and stay) in the current month. */
 export function requireFinanceDay(access: FinanceAccess, ...days: (string | null | undefined)[]): void {
   if (access.premium) return;
   if (days.some((day) => day != null && !financeDayInPreview(day, access.today))) {

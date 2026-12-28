@@ -1,4 +1,4 @@
-// Preserva AAD (tabela, ID, campo) e reescreve os campos cifrados de uma linha juntos.
+// Preserves the AAD (table, ID, field) and rewrites a row's encrypted fields together.
 import { getOrCreateDek, decryptField, encryptField } from "../lib/contentCrypto";
 import type { Env } from "../env";
 

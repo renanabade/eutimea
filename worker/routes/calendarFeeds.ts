@@ -2,12 +2,12 @@ import { Hono } from "hono";
 import type { AppBindings } from "../env";
 import { feedUrl, listFeeds, newFeedToken, ownedCalendarIds, renderFeed, tokenHash } from "../lib/calendarFeeds";
 
-// Links de assinatura dos calendários (#75). Gestão com sessão; o feed em si é público pelo token.
+// Calendar subscription links (#75). Management requires a session; the feed itself is public via the token.
 export const calendarFeedRoutes = new Hono<AppBindings>();
 
 type FeedBody = { scope?: unknown; source_id?: unknown; source_ids?: unknown; hide_details?: unknown };
 
-/** Só calendários que a conta possui entram num link: os compartilhados por outras pessoas, não. */
+/** Only calendars the account owns go into a link: those shared by other people do not. */
 async function validSelection(
   c: { env: AppBindings["Bindings"] },
   userId: string,
@@ -90,7 +90,7 @@ calendarFeedRoutes.patch("/:id", async (c) => {
   return c.json({ feeds: await listFeeds(c.env, userId) });
 });
 
-// Gerar novo link: o token antigo deixa de valer na mesma escrita.
+// Generate a new link: the old token stops working in the same write.
 calendarFeedRoutes.post("/:id/rotate", async (c) => {
   const token = newFeedToken();
   const written = await c.env.DB.prepare(
@@ -111,8 +111,8 @@ calendarFeedRoutes.delete("/:id", async (c) => {
   return written.meta.changes > 0 ? c.body(null, 204) : c.json({ error: "not_found" }, 404);
 });
 
-// O feed público: o token é a credencial. Resposta igual para token inválido ou revogado, sem
-// detalhe; nada aqui escreve o token em log.
+// The public feed: the token is the credential. Same response for an invalid or revoked token, with no detail;
+// nothing here writes the token to logs.
 export const calendarFeedPublicRoutes = new Hono<AppBindings>();
 calendarFeedPublicRoutes.on(["GET", "HEAD"], "/:file", async (c) => {
   const match = /^([A-Za-z0-9_-]{43})\.ics$/.exec(c.req.param("file"));

@@ -5,7 +5,7 @@ import { sourceKey } from "../shared/keys";
 import { weekOccurrenceKey } from "../shared/occurrence";
 import { rhythmDoneKeys } from "../src/features/rhythm/local/model";
 
-// Uma escrita concorrente real logo antes do lote atômico do sync, uma vez só.
+// A real concurrent write right before the sync's atomic batch, only once.
 function beforeBatch(db: D1Database, compete: () => Promise<void>): D1Database {
   let pending = true;
   return new Proxy(db, {
@@ -24,18 +24,18 @@ function beforeBatch(db: D1Database, compete: () => Promise<void>): D1Database {
   });
 }
 
-describe("protocolo offline de Ritmo", () => {
+describe("Rhythm offline protocol", () => {
   let h: Harness, user: TestUser;
-  it("a réplica local acha a marca do dia pelo escopo da semana, como o servidor", () => {
+  it("the local replica finds the day's check by the week scope, like the server", () => {
     const key = sourceKey("src", weekOccurrenceKey(new Date(2026, 8, 22), 2), "item");
     const docs = [{ resource: "completion", id: key, source_id: "src", version: 1, deleted: false, data: {} }] as never;
     expect(rhythmDoneKeys(docs, "week-2026-09-21")).toEqual(new Set([key]));
     expect(rhythmDoneKeys(docs, "week-2026-09-14")).toEqual(new Set());
   });
-  it("preserva período/dias, usa ocorrência semanal e reenvio idempotente", async () => {
+  it("preserves period/days, uses weekly occurrence and idempotent resend", async () => {
     h = await makeHarness();
     user = await h.createUser("Rhythm sync");
-    // Marca uma semana fixa do passado: a conta precisa existir desde antes dela.
+    // Checks a fixed week in the past: the account must have existed since before it.
     await h.db.prepare("UPDATE users SET created_at = '2020-01-01 00:00:00' WHERE id = ?1").bind(user.id).run();
     const source = (
       await h.request(user.token, "POST", "/api/sources", { type: "rhythm", title: "Ritmo", category_ids: [] })
@@ -73,7 +73,7 @@ describe("protocolo offline de Ritmo", () => {
     ).toEqual({ moment: "noite", dow: [2, 4] });
     expect(pulled.json.documents.some((doc: any) => doc.resource === "completion" && doc.id === key)).toBe(true);
   }, 30_000);
-  it("responde conflict, não 500, quando outra escrita passa entre a leitura da versão e o commit", async () => {
+  it("answers conflict, not 500, when another write gets in between the version read and the commit", async () => {
     const source = (
       await h.request(user.token, "POST", "/api/sources", { type: "rhythm", title: "Ritmo 2", category_ids: [] })
     ).json.source;

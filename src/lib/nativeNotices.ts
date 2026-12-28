@@ -1,18 +1,18 @@
-// src/lib/nativeNotices.ts — avisos datados que as próprias ferramentas calculam (contas a vencer,
-// provas e entregas). O texto já vem traduzido; o aparelho só agenda e dispara (Notifier.kt,
-// NoticePlan.swift). Cada ferramenta publica a sua lista; o retrato dos widgets junta todas.
+// src/lib/nativeNotices.ts: dated notices computed by the tools themselves (bills due, exams and assignments). The
+// text already comes translated; the device only schedules and fires (Notifier.kt, NoticePlan.swift). Each tool
+// publishes its list; the widget snapshot joins them all.
 import { useSyncExternalStore } from "react";
 
 export type NoticeKind = "bills" | "study";
 export type DeviceNotice = {
-  /** Único e estável enquanto o aviso valer (muda se a data mudar). */
+  /** Unique and stable while the notice is valid (changes if the date changes). */
   key: string;
-  /** "YYYY-MM-DD" e "HH:MM" locais do aparelho. */
+  /** Device-local "YYYY-MM-DD" and "HH:MM". */
   date: string;
   at: string;
   title: string;
   body: string;
-  /** Tela que o toque abre: "finance" ou "source/<id>" (widgetDestination). */
+  /** Screen the tap opens: "finance" or "source/<id>" (widgetDestination). */
   path: string;
 };
 
@@ -40,7 +40,7 @@ export function useNotices() {
   );
 }
 
-/** Os avisos desta conta que as preferências deixam passar. */
+/** This account's notices that the preferences let through. */
 export function noticesFor(all: typeof lists, account: string, allow: Record<NoticeKind, boolean>): DeviceNotice[] {
   return (Object.keys(all) as NoticeKind[])
     .filter((kind) => allow[kind] && all[kind]?.account === account)

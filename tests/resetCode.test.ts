@@ -1,5 +1,5 @@
-// tests/resetCode.test.ts — "Esqueci a senha" por código no app (#82). O link da web segue em
-// tests/resetRecovery.test.ts e tests/resetRequestCooldown.test.ts.
+// tests/resetCode.test.ts: "Forgot password" by code in the app (#82). The web link remains in
+// tests/resetRecovery.test.ts and tests/resetRequestCooldown.test.ts.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeHarness, type Harness } from "./helpers/worker";
@@ -59,8 +59,8 @@ async function passwordAccount(h: Harness, email: string, ip: string) {
 const post = (h: Harness, path: string, body: unknown, ip: string) =>
   h.request(null, "POST", `/api/auth/reset/code/${path}`, body, { "CF-Connecting-IP": ip });
 
-describe("reset por código", () => {
-  it("e-mail sem conta responde igual e não envia nada", async () => {
+describe("reset by code", () => {
+  it("an email without an account answers the same and sends nothing", async () => {
     const { h, outbox } = await setup();
     try {
       const response = await post(h, "request", { email: "ninguem@exemplo.com" }, "203.0.113.50");
@@ -73,7 +73,7 @@ describe("reset por código", () => {
     }
   });
 
-  it("código certo troca a senha, derruba as outras sessões e abre uma nova; errado e reutilizado não", async () => {
+  it("the right code changes the password, drops the other sessions and opens a new one; wrong and reused do not", async () => {
     const { h, codeFor } = await setup();
     try {
       const email = "reset@exemplo.com";
@@ -110,7 +110,7 @@ describe("reset por código", () => {
     }
   });
 
-  it("código vencido não vale", async () => {
+  it("an expired code is not valid", async () => {
     const { h, codeFor } = await setup();
     try {
       const email = "vencido@exemplo.com";
@@ -130,7 +130,7 @@ describe("reset por código", () => {
     }
   });
 
-  it("os palpites são contados por e-mail e queimam o código ao esgotar", async () => {
+  it("guesses are counted per email and burn the code when exhausted", async () => {
     const { h, codeFor } = await setup();
     try {
       const email = "palpite@exemplo.com";
@@ -148,7 +148,7 @@ describe("reset por código", () => {
     }
   });
 
-  it("conta com chave mestra pede o envelope antes de consumir o código", async () => {
+  it("an account with a master key asks for the envelope before consuming the code", async () => {
     const { h, codeFor } = await setup();
     try {
       const email = "chave@exemplo.com";
@@ -187,7 +187,7 @@ describe("reset por código", () => {
     }
   });
 
-  it("conta só Google ganha senha pelo código e passa a entrar com e-mail e senha", async () => {
+  it("a Google-only account gains a password through the code and can then log in with email and password", async () => {
     const { h, codeFor } = await setup();
     vi.stubGlobal(
       "fetch",

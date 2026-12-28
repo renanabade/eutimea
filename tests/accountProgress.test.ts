@@ -1,8 +1,8 @@
-// tests/accountProgress.test.ts — o fim do onboarding e as dicas dispensadas moram na CONTA.
+// tests/accountProgress.test.ts: the end of onboarding and dismissed tips live on the ACCOUNT.
 //
-// O bug que isto trava: os dois marcos viviam só no localStorage. Num navegador novo, uma conta
-// antiga via de novo a introdução e todas as dicas de "primeira visita". Agora /me devolve
-// onboarded_at e hints_seen, e POST /auth/progress grava os dois, escopado pela sessão.
+// The bug this locks down: the two marks lived only in localStorage. In a new browser, an old account saw the
+// introduction and every "first visit" tip again. Now /me returns onboarded_at and hints_seen, and POST
+// /auth/progress writes both, scoped by the session.
 
 import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
@@ -24,15 +24,15 @@ const account = async (name: string) => {
 
 type Me = { user: { id: string; onboarded_at: string | null; hints_seen: string[] } };
 
-describe("CONTRATO · progresso de primeiro uso fica na conta", () => {
-  it("conta nova nasce sem onboarding concluído e sem dicas vistas", async () => {
+describe("CONTRACT · first-use progress stays on the account", () => {
+  it("a new account is born without completed onboarding and without seen tips", async () => {
     const a = await account("progresso-nova@example.com");
     const me = (await h.request(a.token, "GET", "/api/auth/me")).json as Me;
     expect(me.user.onboarded_at).toBeNull();
     expect(me.user.hints_seen).toEqual([]);
   });
 
-  it("concluir o onboarding grava a data uma vez e /me passa a devolvê-la", async () => {
+  it("completing onboarding records the date once and /me returns it from then on", async () => {
     const a = await account("progresso-fim@example.com");
     const first = await h.request(a.token, "POST", "/api/auth/progress", { onboarded: true });
     expect(first.status).toBe(200);
@@ -45,7 +45,7 @@ describe("CONTRATO · progresso de primeiro uso fica na conta", () => {
     expect(me.user.onboarded_at).toBe("2026-01-01 00:00:00");
   });
 
-  it("dicas dispensadas acumulam sem repetir e recusam chave inválida", async () => {
+  it("dismissed tips accumulate without repeating and reject an invalid key", async () => {
     const a = await account("progresso-dicas@example.com");
     await h.request(a.token, "POST", "/api/auth/progress", { hint_seen: "today" });
     await h.request(a.token, "POST", "/api/auth/progress", { hint_seen: "calendar" });
@@ -56,7 +56,7 @@ describe("CONTRATO · progresso de primeiro uso fica na conta", () => {
     expect((await h.request(a.token, "POST", "/api/auth/progress", { onboarded: false })).status).toBe(400);
   });
 
-  it("exige sessão e só altera a própria conta", async () => {
+  it("requires a session and only changes one's own account", async () => {
     expect((await h.request(null, "POST", "/api/auth/progress", { onboarded: true })).status).toBe(401);
     const a = await account("progresso-a@example.com");
     const b = await account("progresso-b@example.com");
@@ -66,7 +66,7 @@ describe("CONTRATO · progresso de primeiro uso fica na conta", () => {
     expect(other.user.hints_seen).toEqual([]);
   });
 
-  it("a migration marca contas existentes e preserva só a introdução de conta recente e vazia", async () => {
+  it("the migration marks existing accounts and preserves only the introduction of a recent, empty account", async () => {
     const old = await account("progresso-antiga@example.com");
     const withContent = await account("progresso-conteudo@example.com");
     const fresh = await account("progresso-recente@example.com");

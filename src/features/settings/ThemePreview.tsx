@@ -1,16 +1,15 @@
-// src/features/settings/ThemePreview.tsx — VER O TEMA ANTES DE ASSINAR.
+// src/features/settings/ThemePreview.tsx: SEE THE THEME BEFORE SUBSCRIBING.
 //
-// Um tema não se escolhe por três bolinhas de cor. Quem paga por Safira precisa ver Safira — e a
-// alternativa antiga (aplicar e ver) é justamente o que não pode acontecer com tema bloqueado.
+// A theme is not chosen by three color dots. Whoever pays for Sapphire needs to see Sapphire, and the old
+// alternative (apply and see) is exactly what cannot happen with a locked theme.
 //
-// COMO ISTO FUNCIONA, e por que não custou quase nada: os seletores de tokens.css são
-// `[data-theme="x"][data-mode="y"]`, NÃO `:root[data-theme=...]`. Ou seja, qualquer elemento com
-// esses dois atributos herda a paleta inteira do tema — accent, tons, cats, atmosfera, raio. A
-// prévia é um pedaço real do app dentro de uma <div>, com os mesmos tokens que a tela verdadeira
-// usaria. Nada de screenshot estático: captura envelhece em silêncio e passa a mentir sobre o
-// produto, que é exatamente o defeito que a landing tem hoje.
+// HOW THIS WORKS, and why it cost almost nothing: the selectors in tokens.css are
+// `[data-theme="x"][data-mode="y"]`, NOT `:root[data-theme=...]`. So any element with those two attributes inherits
+// the theme's whole palette: accent, tones, cats, atmosphere, radius. The preview is a real piece of the app inside
+// a <div>, with the same tokens the real screen would use. No static screenshot: a capture ages silently and starts
+// lying about the product, which is exactly the defect the landing has today.
 //
-// A prévia NÃO troca o tema da conta, NÃO grava claim e NÃO salva preferência. Ela só desenha.
+// The preview does NOT change the account's theme, writes no claim and saves no preference. It only draws.
 
 import { BrandMark } from "@/components/BrandMark";
 import { createPortal } from "react-dom";
@@ -32,14 +31,16 @@ export function ThemePreview({
 }: {
   theme: string;
   mode: ColorMode;
-  /** direito adquirido: a pessoa JÁ pode usar, então a prévia não pede nada — só mostra. */
+  /** acquired right: the person CAN already use it, so the preview asks for nothing, it just shows. */
   claimed: boolean;
   onClose: () => void;
-  /** SEM esta função a prévia não vende nada: só mostra o tema e fecha. É assim que o onboarding
-   *  a usa — lá o Premium tem um momento próprio, e mandar a pessoa pro checkout no meio da
-   *  escolha de tema arrebentava a apresentação que vem depois (queixa do autor, 2026-09-04). */
+  /**
+   * WITHOUT this function the preview sells nothing: it just shows the theme and closes. That is how onboarding
+   * uses it: there Premium has its own moment, and sending the person to checkout in the middle of choosing a theme
+   * wrecked the presentation that comes after (complaint from 2026-09-04).
+   */
   onSubscribe?: () => void;
-  /** substitui a nota do rodapé quando quem chama tem algo mais certo a dizer ali. */
+  /** replaces the footer note when the caller has something more accurate to say there. */
   note?: string;
   checkoutError?: boolean;
 }) {
@@ -69,7 +70,7 @@ export function ThemePreview({
           </button>
         </header>
 
-        {/* O RECORTE REAL. Os dois data-* fazem a paleta inteira do tema descer por aqui. */}
+        {/* The REAL CLIPPING. The two data-* attributes make the whole theme palette flow down from here. */}
         <div className={styles.modes} role="group" aria-label={t("settings.mode")}>
           {(["light", "dark"] as const).map((m) => (
             <button type="button" key={m} aria-pressed={resolvido === m} onClick={() => setPreviewMode(m)}>

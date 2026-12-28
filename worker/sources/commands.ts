@@ -1,16 +1,16 @@
-// worker/sources/commands.ts — CRIAR UMA FONTE, num lugar só.
+// worker/sources/commands.ts: CREATING A SOURCE, in a single place.
 //
-// Esta lógica nasceu dentro de `POST /api/sources` e ficou lá: singleton por rotina, teto de fontes,
-// carimbo de cenário, posição, cifra de título, cifra de rótulo de seção e cifra do texto do
-// planner. Nada disso é "detalhe da rota" — é o que significa criar uma fonte neste produto.
+// This logic was born inside `POST /api/sources` and stayed there: singleton per routine, source cap, scenario
+// stamp, position, title encryption, section label encryption and planner text encryption. None of this is a "route
+// detail": it is what creating a source means in this product.
 //
-// Ela sai daqui agora porque o Assistente passou a precisar criar a estrutura correta quando ela não
-// existe (uma Grade, quando a pessoa manda a grade da faculdade numa conta vazia). A alternativa
-// seria uma segunda implementação dentro do Assistente — e uma segunda implementação de cifra e de
-// limite é a forma mais previsível de um dos dois envelhecer sem ninguém ver.
+// It moves out now because the Assistant came to need to create the correct structure when it does not exist (a
+// Timetable, when the person sends their college timetable to an empty account). The alternative would be a second
+// implementation inside the Assistant, and a second implementation of encryption and limits is the most predictable
+// way for one of the two to age unnoticed.
 //
-// O que NÃO mora aqui: montar a resposta HTTP da rota (itens, categorias decoradas, decoração de
-// config para o cliente). Isso é apresentação, e continua na rota.
+// What does NOT live here: building the route's HTTP response (items, decorated categories, config decoration for
+// the client). That is presentation, and stays in the route.
 
 import type { Env } from "../env";
 import { sourceAccess } from "../lib/access";
@@ -45,9 +45,11 @@ export type CreateSourceCommandResult =
       position: number;
       scenarioId: string | null;
       deduped: false;
-      /** O que a cifra fez com a config — a rota precisa disso para devolver ao cliente a config
-       *  decorada, exatamente como antes. É o único vazamento de detalhe interno neste contrato, e
-       *  existe para não mudar a resposta de uma rota que a UI inteira consome. */
+      /**
+       * What encryption did to the config: the route needs this to return the decorated config to the client,
+       * exactly as before. It is the only leak of internal detail in this contract, and it exists so as not to
+       * change the response of a route the whole UI consumes.
+       */
       plannerEncrypted: boolean;
       sectionsConfig: Record<string, unknown> | null;
       sectionsFields: {
@@ -57,13 +59,13 @@ export type CreateSourceCommandResult =
         sections_label_enc: string | null;
       } | null;
     }
-  /** Tipo singleton que já existia nesta rotina: devolve o existente, sem criar. */
+  /** Singleton type that already existed in this routine: return the existing one, without creating. */
   | { ok: true; sourceId: string; deduped: true }
   | { ok: false; error: "limit_reached" };
 
 /**
- * Cria a fonte com todas as regras do produto aplicadas. Idempotente para os tipos singleton (Ritmo,
- * Tarefas, Sorteio): pedir de novo devolve o que já existe, na rotina em que ele nasceria.
+ * Creates the source with all product rules applied. Idempotent for singleton types (Rhythm, Tasks, Picker): asking
+ * again returns what already exists, in the routine where it would be born.
  */
 export async function createSourceCommand(
   env: Env,
@@ -104,16 +106,16 @@ export async function prepareSourceCreate(
   const config = input.config ?? {};
   const categoryIds = input.categoryIds ?? [];
 
-  // Rotina ATIVA: a fonte nova nasce carimbada nela (perfis de rotina). NULL = "Rotina 1" implícita.
-  // Tipos GLOBAIS (calendar/note/timetable) nunca carimbam — aparecem em toda rotina.
+  // ACTIVE routine: the new source is born stamped with it (routine profiles). NULL = implicit "Rotina 1". GLOBAL
+  // types (calendar/note/timetable) never get stamped: they show up in every routine.
   const owner = await env.DB.prepare("SELECT active_scenario_id FROM users WHERE id = ?1")
     .bind(userId)
     .first<{ active_scenario_id: string | null }>();
   const stampScenario = GLOBAL_SCENARIO_TYPES.includes(input.type) ? null : (owner?.active_scenario_id ?? null);
 
   if (SINGLETON_TYPES.includes(input.type)) {
-    // Dedupe pela ROTINA em que a fonte NASCERIA: rhythm segue a rotina ativa; tipo global nasce com
-    // scenario_id NULL, e o existente também é buscado por NULL.
+    // Dedupe by the ROUTINE where the source WOULD BE BORN: rhythm follows the active routine; a global type is
+    // born with scenario_id NULL, and the existing one is also looked up by NULL.
     const existing = await env.DB.prepare(
       "SELECT id FROM sources WHERE user_id = ?1 AND type = ?2 AND scenario_id IS ?3 ORDER BY position LIMIT 1",
     )
@@ -133,8 +135,8 @@ export async function prepareSourceCreate(
   const position = next?.pos ?? 0;
   const id = input.id ?? crypto.randomUUID();
 
-  // 0023 · cifra obrigatória e sem cerimônia: o título já nasce cifrado (regime 'server') se a cifra
-  // está ligada — nunca guarda um instante de texto claro no banco.
+  // 0023: mandatory encryption with no ceremony: the title is born encrypted ('server' regime) if encryption is on;
+  // no instant of plaintext is ever stored in the database.
   const titleEnc = await encryptTitle(env.DB, env, "sources", userId, id, input.title);
   const plannerWrite =
     input.type === "planner" ||
@@ -178,7 +180,7 @@ export async function prepareSourceCreate(
   for (let index = 0; index < categoryIds.length; index += 1) {
     statements.push(
       env.DB.prepare(
-        // Só vincula Área da própria conta: um id alheio é ignorado, como a atualização recusa.
+        // Links only an Area of the account itself: someone else's id is ignored, as the update refuses it.
         "INSERT OR IGNORE INTO source_categories (source_id, category_id, position) SELECT ?1, ?2, ?3 WHERE EXISTS (SELECT 1 FROM categories WHERE id = ?2 AND user_id = ?4)",
       ).bind(id, categoryIds[index], index, userId),
     );
@@ -262,15 +264,15 @@ async function commitSourceConfig(
 }
 
 /**
- * Aplica mutações de GRADE sobre o config mais novo lido do banco, com concorrência otimista.
+ * Applies TIMETABLE mutations over the newest config read from the database, with optimistic concurrency.
  *
- * Aceita uma LISTA porque a diferença entre "cadastre minha grade" e "adicione uma aula" é só
- * quantas linhas vêm juntas: dobrar a grade inteira numa leitura e uma escrita evita N ciclos de
- * leitura/escrita e N conflitos de versão. A rota HTTP passa uma mutação só e nada muda para ela.
+ * Accepts a LIST because the difference between "register my timetable" and "add a class" is only how many rows
+ * come together: folding the whole timetable into one read and one write avoids N read/write cycles and N version
+ * conflicts. The HTTP route passes a single mutation and nothing changes for it.
  *
- * A regra de negócio continua inteira em `shared/timetableConfig.ts` (mesma função que a rota
- * sempre usou): faixa de horário inválida, dia de ciclo fora do intervalo, id duplicado e teto de
- * slots são recusados lá, não aqui, e não numa segunda validação do Assistente.
+ * The business rule stays entirely in `shared/timetableConfig.ts` (the same function the route always used):
+ * invalid time range, cycle day out of bounds, duplicate id and slot cap are rejected there, not here, and not in a
+ * second validation by the Assistant.
  */
 export async function applyTimetableMutations(
   env: Env,
@@ -317,15 +319,15 @@ export type PlannerCommandResult =
   { ok: true; config: Record<string, unknown>; configVersion: number } | { ok: false; error: string };
 
 /**
- * Aplica mutações do ESTUDOS sobre o config mais novo lido do banco, com concorrência otimista.
+ * Applies STUDIES mutations over the newest config read from the database, with optimistic concurrency.
  *
- * Gêmea de `applyTimetableMutations`, e saiu da rota `PATCH /:id/planner-config` pelo mesmo motivo
- * que a de grade saiu: o Assistente passou a precisar cadastrar um semestre inteiro — disciplinas
- * mais aulas — e a alternativa seria uma segunda implementação da mesma regra dentro dele. A regra
- * continua inteira em `shared/plannerConfig.ts`; aqui mora só a leitura, a cifra e a versão.
+ * Twin of `applyTimetableMutations`, and it moved out of the `PATCH /:id/planner-config` route for the same reason
+ * the timetable one did: the Assistant came to need to register a whole semester (subjects plus classes), and the
+ * alternative would be a second implementation of the same rule inside it. The rule stays entirely in
+ * `shared/plannerConfig.ts`; here lives only the read, the encryption and the version.
  *
- * Aceita uma LISTA porque um pacote acadêmico são dezenas de mutações que precisam caber numa
- * leitura e numa escrita — N ciclos seriam N conflitos de versão e N releituras de config cifrado.
+ * Accepts a LIST because an academic package is dozens of mutations that need to fit in one read and one write: N
+ * cycles would be N version conflicts and N re-reads of encrypted config.
  */
 export async function applyPlannerMutations(
   env: Env,
@@ -374,8 +376,8 @@ export async function updateSourceCommand(
   body: UpdateSource,
   commit: (statements: D1PreparedStatement[]) => Promise<unknown> = (statements) => env.DB.batch(statements),
 ): Promise<{ ok: true } | { ok: false; error: "not_found" | "narrow_mutation_required" | "invalid_scenario" }> {
-  // Reconfigurar/renomear/reordenar/ocultar a fonte é do DONO. Membro passa por sourceAccess
-  // mas não é 'owner' → not_found (não pode alterar a fonte da casa).
+  // Reconfiguring/renaming/reordering/hiding the source is the OWNER's right. A member passes sourceAccess but is
+  // not 'owner' → not_found (cannot change the household's source).
   const access = await sourceAccess(env.DB, srcId, userId);
   if (!access || access.role !== "owner") return { ok: false, error: "not_found" };
   for (const categoryId of body.category_ids ?? []) {
@@ -390,8 +392,8 @@ export async function updateSourceCommand(
   let n = 1;
 
   if (body.title !== undefined) {
-    // 0023: título troca inteiro (nunca "parcial") — sempre re-cifra os 3 campos juntos, nunca
-    // deixa `enc` mentir sobre o que está de fato na coluna `title`.
+    // 0023: the title is swapped whole (never "partial"): always re-encrypt the 3 fields together, never let `enc`
+    // lie about what is actually in the `title` column.
     const t = await encryptTitle(env.DB, env, "sources", userId, srcId, body.title);
     sets.push(`title = ?${n}`);
     vals.push(t.title);
@@ -433,15 +435,14 @@ export async function updateSourceCommand(
     if (rowType?.type === "planner" || rowType?.type === "timetable") {
       return { ok: false, error: "narrow_mutation_required" };
     }
-    // 0025: se o config trouxer `sections` (Tarefas), separa o rótulo (Classe C) da estrutura
-    // ANTES de gravar — o cliente manda [{id,label}] (mesmo pacto de shelves/disciplines); vira
-    // sections=[ids] em claro + o mapa {id:label} cifrado à parte. Qualquer PATCH que toque
-    // `config.sections` CONVERTE a fonte pro formato novo a partir de agora (sections_conv=1),
-    // reaproveitando os ids que o cliente já tinha — é isso que torna "renomear" seguro (o id não
-    // muda, só o rótulo no mapa) e "remover" limpo (o id que sumiu do array simplesmente não entra
-    // no mapa novo). Config sem `sections` (a maioria dos tipos) não é afetado.
-    // Uma Rotina pode ter grade. Se o config já usa o mapa cifrado ou traz a chave timetable,
-    // qualquer ajuste estrutural (ex.: semanas do ciclo) recifra a grade junto, sem vazar rótulos.
+    // 0025: if the config brings `sections` (Tasks), separate the label (Class C) from the structure BEFORE
+    // storing: the client sends [{id,label}] (same pact as shelves/disciplines); it becomes sections=[ids] in
+    // plaintext + the {id:label} map encrypted separately. Any PATCH touching `config.sections` CONVERTS the source
+    // to the new format from now on (sections_conv=1), reusing the ids the client already had: that is what makes
+    // "rename" safe (the id does not change, only the label in the map) and "remove" clean (the id that vanished
+    // from the array simply does not enter the new map). A config without `sections` (most types) is not affected.
+    // A Routine can have a timetable. If the config already uses the encrypted map or brings the timetable key, any
+    // structural adjustment (e.g. cycle weeks) re-encrypts the timetable along with it, without leaking labels.
     if (
       rowType?.type === "cycle" &&
       rowType.planner_conv !== 1 &&
@@ -449,8 +450,8 @@ export async function updateSourceCommand(
     ) {
       return { ok: false, error: "narrow_mutation_required" };
     }
-    // A mutação larga da Rotina nunca escreve a grade: ao recifrar, preserva a versão atual
-    // lida do D1. Assim salvar outro ajuste da Rotina não apaga um horário salvo em paralelo.
+    // The Routine's broad mutation never writes the timetable: when re-encrypting, it preserves the current version
+    // read from D1. So saving another Routine setting does not erase a schedule saved in parallel.
     const currentWithTimetable =
       rowType?.type === "cycle" && rowType.planner_conv === 1
         ? await decoratePlannerForClient(env.DB, env, "sources", rowType, safeConfig(rowType.config_json))
@@ -497,7 +498,7 @@ export async function updateSourceCommand(
       n++;
     }
   }
-  // mover entre ROTINAS: valida que a rotina é do usuário (§9) antes de carimbar. null = Rotina 1.
+  // moving between ROUTINES: validate that the routine belongs to the user (§9) before stamping. null = Rotina 1.
   if (body.scenario_id !== undefined) {
     if (body.scenario_id !== null) {
       const ownsScen = await env.DB.prepare("SELECT 1 FROM scenarios WHERE id = ?1 AND user_id = ?2")

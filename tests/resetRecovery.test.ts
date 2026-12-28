@@ -1,19 +1,19 @@
-// tests/resetRecovery.test.ts — CONTRATO da Fatia A (CHECKLIST_CIFRA): reset de senha com
-// recovery code, o caminho que destrava o bloqueio deixado pela PR1 (POST /auth/reset/confirm
-// respondia 422 keys_rewrap_required pra conta com chave e a pessoa ficava presa, sem senha
-// antiga nem sessão). Prova o NOVO endpoint (POST /auth/reset/keys) e o round-trip completo:
-// 422 → busca o envelope pelo TOKEN (sem sessão) → abre a MK com o recovery code → reenvia o
-// /confirm com o envelope novo → a MESMA MK sobrevive e a senha nova abre a conta.
+// tests/resetRecovery.test.ts: CONTRACT of Slice A (encryption checklist): password reset with a recovery code, the
+// path that unlocks the block left by PR1 (POST /auth/reset/confirm answered 422 keys_rewrap_required for an
+// account with a key and the person was stuck, with no old password and no session). Proves the NEW endpoint (POST
+// /auth/reset/keys) and the full round trip: 422 → fetches the envelope by TOKEN (without session) → opens the MK
+// with the recovery code → resends /confirm with the new envelope → the SAME MK survives and the new password opens
+// the account.
 //
-// HTTP de verdade contra o Worker (tests/helpers/worker.ts) + a cripto REAL de src/lib/crypto —
-// não strings fingindo envelope.
+// Real HTTP against the Worker (tests/helpers/worker.ts) + the REAL crypto from src/lib/crypto, not strings
+// pretending to be envelopes.
 //
-// ORÇAMENTO DE CHAMADAS: /auth/reset/keys tem rate limit 5/300s (worker/index.ts), e o Map do
-// middleware é module-scope (mesmo padrão documentado em keysGuard.test.ts — sobrevive entre
-// arquivos no mesmo processo do vitest). Este arquivo soma EXATAMENTE 5 chamadas ao endpoint no
-// total (2 no primeiro teste, 1 em cada um dos outros três) — de propósito, pra não estourar o
-// próprio teto sozinho. Rode isolado (`vitest run tests/resetRecovery.test.ts`) antes de tratar
-// uma falha aqui como regressão real, mesma ressalva de param-limits.test.ts/account.test.ts.
+// CALL BUDGET: /auth/reset/keys has a rate limit of 5/300s (worker/index.ts), and the middleware Map is
+// module-scope (same pattern documented in keysGuard.test.ts: it survives across files in the same vitest process).
+// This file adds up to EXACTLY 5 calls to the endpoint in total (2 in the first test, 1 in each of the other
+// three), on purpose, so as not to blow its own cap alone. Run it in isolation (`vitest run
+// tests/resetRecovery.test.ts`) before treating a failure here as a real regression, same caveat as
+// param-limits.test.ts/account.test.ts.
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { randomUUID } from "node:crypto";
@@ -45,10 +45,10 @@ async function registerAndSession(
   const userId = `u-${randomUUID()}`;
   const token = `sess-${randomUUID().replace(/-/g, "")}`;
   await h.db.batch([
-    // e-mail JÁ VERIFICADO: login exige endereço confirmado (auth.ts — "senha correta comprova
-    // posse da senha, não do endereço"). Estes testes são sobre cifra e troca de senha; sem isto o
-    // login que eles usam como prova devolve 403 `email_verification_required`, que é o
-    // comportamento certo e esconderia o que está sendo afirmado.
+    // email ALREADY VERIFIED: login requires a confirmed address (auth.ts: a correct password proves possession of
+    // the password, not of the address). These tests are about encryption and password changes; without this, the
+    // login they use as proof returns 403 `email_verification_required`, which is the right behavior and would hide
+    // what is being asserted.
     h.db
       .prepare("INSERT INTO users (id, display_name, email_verified_at) VALUES (?1, ?2, datetime('now'))")
       .bind(userId, name),
@@ -89,15 +89,15 @@ async function issueResetToken(userId: string): Promise<string> {
   return token;
 }
 
-describe("cifra · reset com recovery code (Fatia A — destrava o 422 da PR1)", () => {
-  it("fluxo completo + idempotência: 422 → keys (2x, mesmo envelope, token intocado) → recovery code abre a MESMA MK → confirm 200 → senha nova funciona", async () => {
+describe("encryption · reset with recovery code (Slice A: unlocks PR1's 422)", () => {
+  it("full flow + idempotency: 422 → keys (2x, same envelope, token untouched) → recovery code opens the SAME MK → confirm 200 → new password works", async () => {
     const user = await registerAndSession("recupera@ex.com", "corrente-azul-9", "Recupera");
     const { mk, code } = await activateKeys(user, "corrente-azul-9");
     const resetToken = await issueResetToken(user.userId);
     const newPassword = "verde-monte-7";
 
-    // 1) como hoje: senha nova sozinha → 422, sem envelope, token NÃO consumido (já coberto em
-    // keysGuard.test.ts; repetido aqui só o suficiente pra encadear o cenário completo)
+    // 1) as today: new password alone → 422, no envelope, token NOT consumed (already covered in keysGuard.test.ts;
+    //    repeated here only enough to chain the full scenario)
     const first = await h.request(null, "POST", "/api/auth/reset/confirm", {
       token: resetToken,
       password: newPassword,
@@ -105,8 +105,8 @@ describe("cifra · reset com recovery code (Fatia A — destrava o 422 da PR1)",
     expect(first.status).toBe(422);
     expect(first.json.error).toBe("keys_rewrap_required");
 
-    // 2) a página revela o campo — busca o envelope pelo TOKEN (sem sessão). Chamado 2x seguidas
-    // pra provar que NÃO CONSOME (o mesmo blob volta as duas vezes) sem gastar chamadas extras.
+    // 2) the page reveals the field: fetches the envelope by TOKEN (no session). Called 2x in a row to prove it
+    //    does NOT CONSUME (the same blob comes back both times) without spending extra calls.
     const call1 = await h.request(null, "POST", "/api/auth/reset/keys", { token: resetToken });
     const call2 = await h.request(null, "POST", "/api/auth/reset/keys", { token: resetToken });
     expect(call1.status).toBe(200);
@@ -117,15 +117,15 @@ describe("cifra · reset com recovery code (Fatia A — destrava o 422 da PR1)",
       .prepare("SELECT used_at FROM auth_tokens WHERE user_id = ?1 AND purpose = 'reset'")
       .bind(user.userId)
       .first<{ used_at: number | null }>();
-    expect(row?.used_at).toBeNull(); // ainda vivo — só /confirm consome
+    expect(row?.used_at).toBeNull(); // still alive: only /confirm consumes
 
-    // 3) abre a MK com o recovery code e re-embrulha com a senha nova
+    // 3) opens the MK with the recovery code and re-wraps with the new password
     const envelope = JSON.parse(call2.json.mk_wrapped_rc as string) as KeyEnvelope;
     const recoveredMk = await unwrapMasterKey(envelope, { recoveryBytes: recoveryCodeToBytes(code) });
-    expect(new Uint8Array(recoveredMk)).toEqual(mk); // é a MESMA MK, só reaberta
+    expect(new Uint8Array(recoveredMk)).toEqual(mk); // it is the SAME MK, just reopened
     const newEnvelope = await wrapMasterKey(recoveredMk, { password: newPassword });
 
-    // 4) reenvia o MESMO token com o envelope novo → 200
+    // 4) resends the SAME token with the new envelope → 200
     const ok = await h.request(null, "POST", "/api/auth/reset/confirm", {
       token: resetToken,
       password: newPassword,
@@ -133,7 +133,7 @@ describe("cifra · reset com recovery code (Fatia A — destrava o 422 da PR1)",
     });
     expect(ok.status).toBe(200);
 
-    // 5) a senha nova abre a conta; a antiga não
+    // 5) the new password opens the account; the old one does not
     const loginNew = await h.request(null, "POST", "/api/auth/login", {
       email: "recupera@ex.com",
       password: newPassword,
@@ -145,7 +145,7 @@ describe("cifra · reset com recovery code (Fatia A — destrava o 422 da PR1)",
     });
     expect(loginOld.status).toBe(401);
 
-    // 6) round-trip real: o envelope GRAVADO no servidor abre com a senha nova pra MESMA MK
+    // 6) real round trip: the envelope STORED on the server opens with the new password to the SAME MK
     const stored = await h.db
       .prepare("SELECT mk_wrapped_pw FROM user_keys WHERE user_id = ?1")
       .bind(user.userId)
@@ -154,35 +154,35 @@ describe("cifra · reset com recovery code (Fatia A — destrava o 422 da PR1)",
     expect(new Uint8Array(await unwrapMasterKey(serverEnv, { password: newPassword }))).toEqual(mk);
   });
 
-  it("código de recuperação ERRADO: unwrap falha nomeado (EutCryptoError); o MESMO envelope, com o código certo, ainda abre a MK depois", async () => {
+  it("WRONG recovery code: unwrap fails with a named error (EutCryptoError); the SAME envelope, with the right code, still opens the MK afterwards", async () => {
     const user = await registerAndSession("codeerrado@ex.com", "corrente-azul-9", "Código Errado");
     const { mk, code } = await activateKeys(user, "corrente-azul-9");
     const resetToken = await issueResetToken(user.userId);
 
-    const got = await h.request(null, "POST", "/api/auth/reset/keys", { token: resetToken }); // única chamada deste teste
+    const got = await h.request(null, "POST", "/api/auth/reset/keys", { token: resetToken }); // the only call in this test
     expect(got.status).toBe(200);
     const envelope = JSON.parse(got.json.mk_wrapped_rc as string) as KeyEnvelope;
 
-    // código Crockford válido na FORMA, mas não é o código certo — a autenticação do GCM falha
+    // a Crockford code valid in SHAPE, but not the right code: GCM authentication fails
     await expect(
       unwrapMasterKey(envelope, { recoveryBytes: recoveryCodeToBytes("0000-0000-0000-0000-0000-0000") }),
     ).rejects.toMatchObject({ name: "EutCryptoError" });
 
-    // o campo "continua lá": o MESMO envelope (já em mãos, sem nova chamada) abre com o código certo
+    // the field "stays there": the SAME envelope (already in hand, no new call) opens with the right code
     const mkOk = await unwrapMasterKey(envelope, { recoveryBytes: recoveryCodeToBytes(code) });
     expect(new Uint8Array(mkOk)).toEqual(mk);
   });
 
-  it("token inexistente/expirado/usado → 422 invalid_token (mesmo erro genérico do /confirm)", async () => {
-    const bogus = await h.request(null, "POST", "/api/auth/reset/keys", { token: "nao-existe-nunca-existiu" }); // única chamada
+  it("nonexistent/expired/used token → 422 invalid_token (same generic error as /confirm)", async () => {
+    const bogus = await h.request(null, "POST", "/api/auth/reset/keys", { token: "nao-existe-nunca-existiu" }); // the only call
     expect(bogus.status).toBe(422);
     expect(bogus.json.error).toBe("invalid_token");
   });
 
-  it("conta sem chave (sem user_keys) → 422 no_keys, mesmo com token válido", async () => {
+  it("account without a key (no user_keys) → 422 no_keys, even with a valid token", async () => {
     const user = await registerAndSession("semchave2@ex.com", "corrente-azul-9", "Sem Chave 2");
     const resetToken = await issueResetToken(user.userId);
-    const r = await h.request(null, "POST", "/api/auth/reset/keys", { token: resetToken }); // única chamada
+    const r = await h.request(null, "POST", "/api/auth/reset/keys", { token: resetToken }); // the only call
     expect(r.status).toBe(422);
     expect(r.json.error).toBe("no_keys");
   });

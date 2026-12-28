@@ -3,9 +3,9 @@ import { makeHarness, type Harness, type TestUser } from "./helpers/worker";
 import { randomUUID } from "node:crypto";
 import { sourceKey } from "../shared/keys";
 
-describe("protocolo offline de Treino", () => {
+describe("Workout offline protocol", () => {
   let h: Harness, user: TestUser;
-  it("preserva sessão, conclusão por data, flags por série e retry idempotente", async () => {
+  it("preserves session, completion by date, per-set flags and idempotent retry", async () => {
     h = await makeHarness();
     user = await h.createUser("Workout sync");
     const source = (
@@ -69,7 +69,7 @@ describe("protocolo offline de Treino", () => {
       ),
     ).toBe(true);
   }, 30_000);
-  it("flag.set não grava sobre a chave de uma fonte de outra conta", async () => {
+  it("flag.set does not write over the key of another account's source", async () => {
     const victim = await h.createUser("Workout vítima"),
       attacker = await h.createUser("Workout atacante");
     const create = (u: TestUser) =>

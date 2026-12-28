@@ -6,18 +6,18 @@ import { STATISTICS_PERIODS, type StatisticsPeriod } from "../../shared/statisti
 
 export const statisticsRoutes = new Hono<AppBindings>();
 
-// Contadas para toda conta; o detalhe é Premium. A prévia só devolve totais da própria sessão.
+// Counted for every account; the detail is Premium. The preview returns only totals of the session itself.
 statisticsRoutes.get("/preview", async (c) => c.json(await personalStatisticsPreview(c.env, c.var.userId)));
 
-// Padrões da rotina: toda conta vê o melhor período (7 dias); os outros padrões e a janela de 30
-// dias são Premium e, sem ele, nem o valor sai daqui (só metadados).
+// Routine patterns: every account sees the best period (7 days); the other patterns and the 30-day window are
+// Premium, and without it not even the value leaves here (metadata only).
 statisticsRoutes.get("/insights", async (c) => {
   const denied = await requireFeature(c.env, c.var.userId, "statistics");
   return c.json(await personalInsights(c.env, c.var.userId, !denied));
 });
 
 statisticsRoutes.get("/", async (c) => {
-  // Sem Premium, a semana corrente vira a prévia dos últimos 7 dias; o resto é o limite (402).
+  // Without Premium, the current week becomes the preview of the last 7 days; the rest is the limit (402).
   const denied = await requireFeature(c.env, c.var.userId, "statistics");
   const period = c.req.query("period") ?? "week";
   const date = c.req.query("date") ?? "";

@@ -1,11 +1,10 @@
-// src/features/auth/PasswordStrength.tsx — medidor calmo de força de senha.
-// SÓ registro e /reset-password (o login nunca julga a senha que já existe). Heurística
-// local de comprimento + variedade; a autoridade real é o passwordSchema no worker.
-// Informação, nunca placar: 3 níveis, sem vermelho, sem "senha fraca!".
+// src/features/auth/PasswordStrength.tsx: calm password strength meter. Sign-up and /reset-password ONLY (login
+// never judges an existing password). Local heuristic of length + variety; the real authority is passwordSchema in
+// the worker. Information, never a scoreboard: 3 levels, no red, no "weak password!".
 
 import { useTranslation } from "react-i18next";
 
-/** 0 = vazio (nada a dizer) · 1 "dá pra fortalecer" · 2 "boa" · 3 "forte". */
+/** 0 = empty (nothing to say) · 1 "could be stronger" · 2 "good" · 3 "strong". */
 export function strengthLevel(pw: string): 0 | 1 | 2 | 3 {
   if (!pw) return 0;
   const variety = [/[a-z]/, /[A-Z]/, /\d/, /[^a-zA-Z0-9]/].filter((r) => r.test(pw)).length;
@@ -13,7 +12,7 @@ export function strengthLevel(pw: string): 0 | 1 | 2 | 3 {
   if (pw.length >= 8) score += 1;
   if (pw.length >= 12) score += 1;
   if (pw.length >= 16) score += 1;
-  score += Math.max(0, variety - 1); // a 1ª classe é dada; cada classe extra soma
+  score += Math.max(0, variety - 1); // the 1st class is given; each extra class adds
   if (score <= 1) return 1;
   if (score <= 3) return 2;
   return 3;

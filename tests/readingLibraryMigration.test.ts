@@ -56,7 +56,7 @@ it("0088 preserves ciphertext, IDs, category links, daily history and old client
     expect(library.activities[0].tracks[0]).toMatchObject({ id: track.id, progress_page: 37, days: [{ page: 37 }] });
     expect((await h.request(member.token, "GET", "/api/reading/library")).json.books).toHaveLength(1);
     expect((await h.request(member.token, "GET", "/api/reading/library")).json.activities).toEqual([]);
-    // A exportação lê a conta com o schema atual: o resto da cadeia entra antes, como no deploy.
+    // The export reads the account with the current schema: the rest of the chain goes in first, as in a deploy.
     await applyMigrations(h.db, { after: 88 });
     const exported = (await h.request(owner.token, "GET", "/api/auth/export")).json;
     expect(exported.reading_books[0].title).toBe("Livro cifrado sintético");

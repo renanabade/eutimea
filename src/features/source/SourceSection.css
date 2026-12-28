@@ -1,4 +1,4 @@
-/* SourceSection: estilos próprios; independentes da tela Hoje. */
+/* SourceSection: own styles; independent of the Today screen. */
 .eut-sec-head {
   display: flex;
   align-items: center;
@@ -7,7 +7,7 @@
 }
 .eut-sec-label {
   font-family: var(--font-label);
-  font-size: clamp(0.9375rem, 1.4vw, 1rem); /* refino handoff: +definição no rótulo de seção (15→16) */
+  font-size: clamp(0.9375rem, 1.4vw, 1rem); /* handoff refinement: more definition on the section label (15→16) */
   color: var(--text-bright);
 }
 .eut-sec-rule {

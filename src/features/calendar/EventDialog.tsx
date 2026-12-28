@@ -1,5 +1,5 @@
-// src/features/calendar/EventDialog.tsx — criar/editar evento da agenda, com recorrência e
-// escopo de exceção ("este dia" vs "a série"). Marcação de conclusão da ocorrência aqui também.
+// src/features/calendar/EventDialog.tsx: create/edit an agenda event, with recurrence and exception scope ("this
+// day" vs "the series"). Marking the occurrence complete also here.
 
 import { displaySourceTitle } from "@/lib/sourceTitle";
 import { CalendarOverlay } from "./CalendarOverlay";
@@ -33,14 +33,14 @@ export type DialogState =
 type Freq = "none" | "daily" | "weekly" | "monthly" | "yearly";
 type Scope = "occurrence" | "series";
 
-/** Alinhado a `createEventSchema.title` em shared/schemas.ts. */
+/** Aligned with `createEventSchema.title` in shared/schemas.ts. */
 const EVENT_TITLE_MAX = 200;
 
-// Códigos que o worker/agenda devolve (schema.superRefine + rotas) → linha calma sob o form.
-// Tudo que não estiver aqui (incl. falha de rede) cai na mensagem genérica, sem bronca.
+// Codes the worker/agenda returns (schema.superRefine + routes) → calm line under the form. Anything not here
+// (incl. network failure) falls to the generic message, without scolding.
 const KNOWN_AGENDA_ERR = new Set([
-  // `end_before_start` morreu: fim menor que início virou evento atravessando a meia-noite, não
-  // erro. Sobrou `empty_range`, que é começo e fim na MESMA hora — aí não há evento nenhum.
+  // `end_before_start` is gone: an end earlier than the start became an event crossing midnight, not an error. What
+  // remains is `empty_range`, which is start and end at the SAME time: then there is no event at all.
   "empty_range",
   "until_before_start",
   "invalid_date",
@@ -55,7 +55,7 @@ function agendaErrKey(e: unknown): string {
   return KNOWN_AGENDA_ERR.has(code) ? `calendar.err.${code}` : "calendar.err.generic";
 }
 
-const TONES = ["tranquilo", "leve", "foco", "urgente", "livre"] as const; /* v4 R4c: o tom livre entra */
+const TONES = ["tranquilo", "leve", "foco", "urgente", "livre"] as const; /* v4 R4c: the free tone comes in */
 const weekdayFromIso = (iso: string) => new Date(`${iso}T12:00:00`).getDay();
 
 export function EventDialog({
@@ -90,16 +90,16 @@ export function EventDialog({
   const isShared = selectedCalendar ? !!selectedCalendar.shared_role : shared;
   const members = useMembers(mutationSourceId, isShared, "calendar");
 
-  // Confirmação contextual estável; Desfazer apenas quando restaura a mesma identidade.
+  // Stable contextual confirmation; Undo only when it restores the same identity.
   const [confirmDel, setConfirmDel] = useState(false);
   const [undo, setUndo] = useState<null | (() => Promise<void>)>(null);
 
-  // Um 400 do worker (ex.: end_before_start) não pode deixar o diálogo mudo: vira uma LINHA
-  // CALMA de texto sob o form. Informação, não bronca.
+  // A 400 from the worker (e.g. end_before_start) cannot leave the dialog mute: it becomes a CALM LINE of text
+  // under the form. Information, not scolding.
   const [errMsg, setErrMsg] = useState<string | null>(null);
 
-  // diálogo modal acessível (E18/T8): Esc fecha, foco preso, foco volta ao gatilho ao fechar.
-  // `phase` re-entra o foco quando o conteúdo vira a barra "apagado — desfazer".
+  // accessible modal dialog (E18/T8): Esc closes, focus trapped, focus returns to the trigger on close. `phase`
+  // re-enters focus when the content becomes the "deleted: undo" bar.
 
   const editing = state.mode === "edit";
   const occ = editing ? state.occ : null;
@@ -111,8 +111,8 @@ export function EventDialog({
   const [title, setTitle] = useState(occ?.title ?? "");
   const titleRef = useRef<HTMLInputElement>(null);
   const [date, setDate] = useState(state.mode === "create" ? state.date : occ!.date);
-  // Ao editar, `date` começa como a data DA OCORRÊNCIA (não do mestre). Só mandamos `date` num
-  // PATCH de série se o usuário mexeu no campo — senão o início da série mudaria e o passado sumiria.
+  // When editing, `date` starts as the OCCURRENCE's date (not the master's). We only send `date` in a series PATCH
+  // if the user touched the field: otherwise the series start would change and the past would disappear.
   const [dateDirty, setDateDirty] = useState(false);
   const [allDay, setAllDay] = useState(birthday || (occ?.all_day ?? false));
   const [startTime, setStartTime] = useState(occ?.start_time ?? (state.mode === "create" ? state.startTime : "") ?? "");
@@ -120,15 +120,15 @@ export function EventDialog({
   const [tone, setTone] = useState<string | null>(occ?.tone ?? null);
   const [location, setLocation] = useState(occ?.location ?? "");
   const [taskSourceId, setTaskSourceId] = useState(occ?.task_source_id ?? "");
-  // lembrete por e-mail desligado na UI; mantém o valor existente para compatibilidade
+  // email reminder turned off in the UI; keeps the existing value for compatibility
   const remindDays: 0 | 1 | 2 | null = occ?.remind_days ?? null;
 
   const [freq, setFreq] = useState<Freq>(baseRule?.freq ?? "none");
   const [interval, setInterval] = useState(baseRule?.interval ?? 1);
   const [byDays, setByDays] = useState<number[]>(baseRule?.byDays ?? []);
   const [until, setUntil] = useState(baseRule?.until ?? "");
-  // O dia do evento acompanha a data do formulário. Um único dia marcado se move com ela;
-  // vários dias só ganham o dia novo, sem apagar os outros.
+  // The event's day follows the form's date. A single marked day moves with it; several days only gain the new day,
+  // without erasing the others.
   useEffect(() => {
     if (freq !== "weekly" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
     const dow = weekdayFromIso(date);
@@ -160,8 +160,8 @@ export function EventDialog({
     [i18n.language],
   );
 
-  // escopo só importa ao editar uma série recorrente
-  // padrão seguro = "só este dia": editar a série inteira é escolha explícita (v4 R4a)
+  // scope only matters when editing a recurring series; safe default = "this day only": editing the whole series is
+  // an explicit choice (v4 R4a)
   const [scope, setScope] = useState<Scope>(birthday ? "series" : "occurrence");
   const [deleteScope, setDeleteScope] = useState<Scope>("occurrence");
 
@@ -169,7 +169,7 @@ export function EventDialog({
 
   const birthdayDate = (): string => {
     let year = Number(date.slice(0, 4)) || new Date().getFullYear();
-    // 29/fev precisa de um ano-base em que a data exista; o ano real continua separado e opcional.
+    // Feb 29 needs a base year in which the date exists; the real year stays separate and optional.
     if (birthMonth === 2 && birthDay === 29) while (year % 4 !== 0 || (year % 100 === 0 && year % 400 !== 0)) year--;
     return `${year}-${String(birthMonth).padStart(2, "0")}-${String(birthDay).padStart(2, "0")}`;
   };
@@ -177,8 +177,8 @@ export function EventDialog({
   const done = occ ? (doneKeys?.has(occ.source_key) ?? false) : false;
 
   const save = async () => {
-    // Sem título não há evento. No Android o foco automático não abre o teclado, então o botão
-    // não fica mudo: leva ao campo (o toque abre o teclado) e diz o que falta.
+    // Without a title there is no event. On Android automatic focus does not open the keyboard, so the button does
+    // not stay mute: it takes you to the field (the tap opens the keyboard) and says what is missing.
     if (!title.trim()) {
       setErrMsg(t(birthday ? "calendar.birthday.personMissing" : "calendar.titleMissing"));
       titleRef.current?.focus();
@@ -189,7 +189,7 @@ export function EventDialog({
       titleRef.current?.focus();
       return;
     }
-    // Duração zero continua inválida; fim antes do início é virada da meia-noite (permitido).
+    // Zero duration remains invalid; end before start is crossing midnight (allowed).
     if (!birthday && !allDay && isEmptyRange(startTime || null, endTime || null)) {
       setErrMsg(t("calendar.err.empty_range"));
       return;
@@ -204,8 +204,8 @@ export function EventDialog({
       end_time: birthday || allDay ? null : endTime || null,
       tone: birthday ? null : tone,
       location: birthday ? null : location.trim() || null,
-      // Novo evento com hora nasce ancorado no fuso da conta. Ao editar, preserva o fuso em
-      // que a hora foi escrita; evento legado só ganha semântica nova após uma edição explícita.
+      // A new timed event is born anchored to the account's time zone. When editing, it preserves the zone in which
+      // the time was written; a legacy event only gains new semantics after an explicit edit.
       time_zone: birthday || allDay ? null : (occ?.time_zone ?? deviceTimeZone ?? null),
     };
     const eventDate = birthday ? birthdayDate() : date;
@@ -217,15 +217,15 @@ export function EventDialog({
           date: eventDate,
           recurrence: buildRecurrence(),
           assignee_id: isShared ? assignee || null : undefined,
-          // o lembrete acompanha a recorrência: os dois são da SÉRIE, e nenhum dos dois entra
-          // no payload de exceção (o "só este dia" não guarda propriedade de série).
+          // the reminder follows the recurrence: both belong to the SERIES, and neither goes into the exception
+          // payload ("this day only" does not store series properties).
           remind_days: remindDays,
           task_source_id: birthday ? null : taskSourceId || null,
           ...payloadCommon,
         });
       } else if (isRecurring && scope === "occurrence") {
-        // modifica só este dia via exceção (overrides). A data nova também é deste dia: a
-        // exceção continua no dia que a regra gerou e a ocorrência aparece no novo.
+        // modifies only this day via an exception (overrides). The new date is also this day's: the exception stays
+        // on the day the rule generated and the occurrence appears on the new one.
         const originalDate = occ!.original_date ?? occ!.date;
         await createException.mutateAsync({
           series_id: occ!.series_id,
@@ -234,8 +234,8 @@ export function EventDialog({
           payload: { ...payloadCommon, ...(eventDate !== originalDate ? { date: eventDate } : {}) },
         });
       } else {
-        // série inteira (ou evento único). Numa série recorrente, `date` só vai se o usuário editou o
-        // campo; num evento único, date === data do mestre, então mandar é inofensivo.
+        // whole series (or single event). In a recurring series, `date` only goes if the user edited the field; in
+        // a single event, date === the master's date, so sending it is harmless.
         await updateEvent.mutateAsync({
           id: occ!.event_id,
           ...(isRecurring && !dateDirty ? {} : { date: eventDate }),
@@ -249,7 +249,7 @@ export function EventDialog({
       onClose();
       askForRemindersAfterTimedSave();
     } catch (e) {
-      // erro do worker → o diálogo FICA aberto com o que a pessoa digitou + a linha calma.
+      // worker error → the dialog STAYS open with what the person typed + the calm line.
       setErrMsg(t(agendaErrKey(e)));
     }
   };
@@ -259,7 +259,7 @@ export function EventDialog({
     setErrMsg(null);
     try {
       if (isRecurring && deleteScope === "occurrence") {
-        // cancela só esta ocorrência; Desfazer = remover a exceção (restauração PERFEITA, barata).
+        // cancels only this occurrence; Undo = remove the exception (PERFECT, cheap restore).
         await createException.mutateAsync({
           series_id: occ.series_id,
           original_date: occ.original_date ?? occ.date,
@@ -277,8 +277,8 @@ export function EventDialog({
           });
         }
       } else if (isRecurring) {
-        // apagar a SÉRIE inteira: recriar sem perda (id/exceções) não é barato → sem Desfazer, o
-        // guarda de 2 toques basta. Fecha após apagar.
+        // delete the whole SERIES: recreating without loss (id/exceptions) is not cheap → no Undo, the 2-tap guard
+        // is enough. Closes after deleting.
         await deleteEvent.mutateAsync(occ.event_id);
         onClose();
       } else {
@@ -287,7 +287,7 @@ export function EventDialog({
         onClose();
       }
     } catch (e) {
-      // falha ao apagar/cancelar → diálogo segue aberto com a linha calma, sem barra de Desfazer.
+      // failure to delete/cancel → dialog stays open with the calm line, without the Undo bar.
       setErrMsg(t(agendaErrKey(e)));
     }
   };
@@ -345,7 +345,7 @@ export function EventDialog({
       if (returnFocus.isConnected) returnFocus.focus({ preventScroll: true });
     };
   }, [returnFocus]);
-  // Cancelamento reversível: toast com Desfazer (sem modal bloqueando a grade).
+  // Reversible cancellation: toast with Undo (no modal blocking the grid).
   useEffect(() => {
     if (!undo) return;
     const timer = window.setTimeout(() => {
@@ -495,7 +495,7 @@ export function EventDialog({
               : t("calendar.newEvent")}
         </div>
 
-        {/* marcar feito (só ao editar uma ocorrência concreta) */}
+        {/* mark done (only when editing a concrete occurrence) */}
         {occ && !birthday && (
           <button
             type="button"
@@ -508,8 +508,8 @@ export function EventDialog({
           </button>
         )}
 
-        {/* AG9: <form> de verdade — Enter em qualquer campo salva (o try/catch de `save` segue
-            intacto; só troca de "onClick" pra "onSubmit", com preventDefault pra não recarregar). */}
+        {/* AG9: a real <form>: Enter in any field saves (the try/catch of `save` stays intact; it just moves from
+           "onClick" to "onSubmit", with preventDefault so it does not reload). */}
         <form
           className="eut-dialog-form"
           onSubmit={(e) => {
@@ -517,10 +517,10 @@ export function EventDialog({
             void save();
           }}
         >
-          {/* `<label>` e não `<div>`: o rótulo é um <span> solto, então sem o label envolvendo o
-            campo a data e as horas chegavam ao leitor de tela como "textbox" e mais nada (as
-            de texto se salvavam pelo placeholder). Só os campos NATIVOS viram label — o
-            <Select> é botão, que label não nomeia, e já leva o seu ariaLabel. */}
+          {/* `<label>` and not `<div>`: the label is a loose <span>, so without the label wrapping the field the
+             date and times reached the screen reader as "textbox" and nothing else (the text ones were saved by
+             the placeholder). Only NATIVE fields become labels: <Select> is a button, which label does not name,
+             and it already takes its ariaLabel. */}
           <label className="eut-field">
             <span className="eut-field-label">
               {birthday ? t("calendar.birthday.person") : t("calendar.fieldTitle")}
@@ -747,7 +747,7 @@ export function EventDialog({
               </div>
             )}
 
-            {/* v4 R4c: o nome acompanha a cor — o olho lê, não só o aria-label */}
+            {/* v4 R4c: the name follows the color: the eye reads it, not only the aria-label */}
             {!birthday && (
               <div className="eut-field">
                 <span className="eut-field-label">{t("calendar.tone")}</span>
@@ -798,8 +798,8 @@ export function EventDialog({
             )}
           </details>
 
-          {/* escopo este-dia vs série (só ao editar série recorrente).
-            v4 R4a: moldura no tom do evento — a escolha pertence a ELE. */}
+          {/* this-day vs series scope (only when editing a recurring series). v4 R4a: frame in the event's tone:
+             the choice belongs to IT. */}
           {editing && isRecurring && !birthday && (
             <div
               className="eut-field eut-scope-box"
@@ -834,7 +834,7 @@ export function EventDialog({
             </div>
           )}
 
-          {/* linha calma sob o form: erro do worker vira informação, nunca bronca (sem vermelho) */}
+          {/* calm line under the form: a worker error becomes information, never scolding (no red) */}
           {errMsg && (
             <p className="eut-dialog-error" role="status">
               {errMsg}

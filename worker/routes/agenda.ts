@@ -1,10 +1,10 @@
-// worker/routes/agenda.ts — calendário: a ÚNICA fonte que escreve as próprias linhas (CONTRACTS §7).
-// Recorrência é MATERIALIZADA EM MEMÓRIA (shared/recurrence.ts) — nunca pré-gravar N ocorrências.
-// Exceções por ocorrência decidem "este dia" vs "a série inteira".
+// worker/routes/agenda.ts: calendar, the ONLY source that writes its own rows (CONTRACTS §7). Recurrence is
+// MATERIALIZED IN MEMORY (shared/recurrence.ts): never pre-write N occurrences. Per-occurrence exceptions decide
+// "this day" vs "the whole series".
 //
-// COMPARTILHADO (§9): o escopo passa por sourceAccess (dono OU membro), nunca pelo user_id do
-// requisitante. Os eventos gravam user_id do DONO (convenção do access.ts); leitura e escrita
-// resolvem o dono via sourceAccess e escopam por ownerId — assim o casal divide a agenda sem vazar.
+// SHARED (§9): scope goes through sourceAccess (owner OR member), never through the requester's user_id. Events
+// store the OWNER's user_id (access.ts convention); reads and writes resolve the owner via sourceAccess and scope
+// by ownerId, so a couple shares the calendar without leaking.
 
 import { Hono } from "hono";
 import { zValidator } from "../lib/validator";
@@ -49,9 +49,9 @@ interface ExceptionRow {
   original_date: string;
   action: string;
   payload_json: string;
-  // 0022: o título de "só este dia" sai do payload_json pra cá quando cifrado; o resto do
-  // payload (start_time/end_time/all_day/tone) continua em claro — o Worker precisa lê-lo pra
-  // expandir a série (CONTRACTS §7).
+  // 0022: the "just this day" title moves from payload_json to here when encrypted; the rest of the payload
+  // (start_time/end_time/all_day/tone) stays plaintext: the Worker must read it to expand the series (CONTRACTS
+  // §7).
   title_enc: string | null;
   location_enc: string | null;
   enc: number;
@@ -66,13 +66,14 @@ const safeParse = (s: string | null): Record<string, unknown> => {
   }
 };
 
-// Visão anual folgada: o front pede no máximo 42 dias (mês = 6 semanas) e o Hoje pede 1 dia.
-// 370 dá margem pra qualquer visão anual legítima sem deixar uma faixa forjada
-// (ex.: to=9999-12-31) rodar o expandSeries até o HARD_CAP=10000 por série (DoS barato).
+// Generous yearly view: the front end asks for at most 42 days (month = 6 weeks) and Today asks for 1 day. 370
+// leaves room for any legitimate yearly view without letting a forged range (e.g. to=9999-12-31) run expandSeries
+// up to HARD_CAP=10000 per series (cheap DoS).
 const MAX_RANGE_DAYS = 370;
 
-// `source_ids` chega pela URL: sem teto, um `IN (...)` de mil itens forjado vira consulta cara de
-// graça. O limite de fontes por conta (LIMITS.sources) é o piso natural do que é legítimo pedir.
+// `source_ids` comes in through the URL: without a cap, a forged `IN (...)` of a thousand items becomes an
+// expensive query for free. The per-account source limit (LIMITS.sources) is the natural floor of what is
+// legitimate to ask.
 const MAX_SOURCES_PER_READ = LIMITS.sources;
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -82,7 +83,7 @@ interface IcsPreviewEvent extends ParsedIcsEvent {
   conflict_with: string | null;
 }
 
-/** ms epoch (meia-noite UTC) de um 'YYYY-MM-DD' REAL, ou null se o formato/data não existe. */
+/** ms epoch (UTC midnight) of a REAL 'YYYY-MM-DD', or null if the format/date does not exist. */
 const isoDayToUtc = (s: string): number | null => {
   if (!ISO_DAY.test(s)) return null;
   const [y, mo, d] = s.split("-").map(Number);
@@ -111,16 +112,16 @@ function conflictSignature(event: Pick<ParsedIcsEvent, "date" | "start_time" | "
 }
 
 /**
- * O fuso ALVO da importação: o arquivo traz TZID/Z e precisa de um destino pra virar tempo de
- * parede (CONTRACTS §7). A cascata é conta → borda, e termina em `null` — nunca em UTC.
+ * The TARGET time zone of the import: the file carries TZID/Z and needs a destination to become wall time
+ * (CONTRACTS §7). The cascade is account → edge, ending in `null`, never UTC.
  *
- * O UTC que estava aqui não era palpite honesto, era a hora errada disfarçada: uma conta
- * brasileira importava um .ics e ficava com os compromissos três horas fora do lugar. A RFC 5545
- * §3.3.5 diz o oposto do que fazíamos — hora sem fuso se lê no fuso de QUEM RECEBE.
+ * The UTC that was here was not an honest guess, it was the wrong time in disguise: a Brazilian account imported an
+ * .ics and got its appointments three hours out of place. RFC 5545 §3.3.5 says the opposite of what we did: a time
+ * without a zone is read in the zone of WHOEVER RECEIVES it.
  *
- * `request.cf.timezone` é o fuso IANA que a Cloudflare deriva do IP, disponível em todos os
- * planos. É um palpite de geolocalização, então serve só como alvo de conversão nesta requisição;
- * quem grava `users.time_zone` continua sendo o cadastro/Ajustes, com o fuso que o navegador diz.
+ * `request.cf.timezone` is the IANA zone Cloudflare derives from the IP, available on all plans. It is a
+ * geolocation guess, so it serves only as the conversion target in this request; `users.time_zone` is still written
+ * by sign-up/Settings, with the zone the browser reports.
  */
 function edgeTimeZone(c: { req: { raw: Request } }): string | null {
   const zone = (c.req.raw as { cf?: { timezone?: string } }).cf?.timezone;
@@ -152,7 +153,7 @@ async function previewIcsEvents(
   timeZone: string;
 } | null> {
   const access = await sourceAccess(db, sourceId, userId);
-  // Calendário assinado é somente leitura: nada se importa para dentro dele (#75).
+  // A subscribed calendar is read-only: nothing is imported into it (#75).
   if (!access || access.type !== "calendar" || access.subscribed) return null;
   const ownerId = access.ownerId;
   const dek = await getOrCreateDek(db, env, ownerId);
@@ -187,19 +188,18 @@ async function previewIcsEvents(
   return { name: parsed.name, events, ownerId, dek, timeZone };
 }
 
-// GET /?source_id(s)&from&to — expande as séries da(s) fonte(s) no range [from, to] (inclusivo).
+// GET /?source_id(s)&from&to: expands the series of the source(s) over the range [from, to] (inclusive).
 //
-// PERFORMANCE (medido em produção 2026-08-12: uma ida ao D1 custa ~130ms do Brasil, com o
-// primário em Newark — 160ms sem consulta, 292ms com uma). A tela abria uma requisição POR
-// CALENDÁRIO, cada uma pagando QUATRO idas em fila: sessão, `sourceAccess`, DEK e só então os
-// dados. Hoje:
-//   • `scope=calendars` — "todos os meus calendários", sem precisar dizer quais. É o que mata a
-//     CASCATA: antes o cliente só podia pedir a agenda depois que /sources dissesse os ids, e
-//     essa espera era uma requisição inteira (~420ms) no caminho crítico;
-//   • `source_ids` — lista explícita, pra quem já sabe quais quer;
-//   • `source_id` — uma só, contrato antigo intacto, 404 de quem não tem acesso incluído.
-// A AUTORIZAÇÃO é subconsulta dentro da consulta de dados: nenhuma linha sai sem passar pelo
-// filtro de dono-ou-membro (§9) e some mais uma ida. Sobram duas: sessão + batch.
+// PERFORMANCE (measured in production 2026-08-12: one D1 round trip costs ~130ms from Brazil, with the primary in
+// Newark: 160ms with no query, 292ms with one). The screen opened one request PER CALENDAR, each paying FOUR round
+// trips in a row: session, `sourceAccess`, DEK and only then the data. Today:
+//   • `scope=calendars`: "all my calendars", without having to say which. This is what kills the WATERFALL: before,
+//     the client could only ask for the calendar after /sources said the ids, and that wait was a whole request
+//     (~420ms) in the critical path;
+//   • `source_ids`: explicit list, for whoever already knows which ones;
+//   • `source_id`: just one, old contract intact, including 404 for those without access.
+// AUTHORIZATION is a subquery inside the data query: no row comes out without passing the owner-or-member filter
+// (§9) and one more round trip disappears. Two remain: session + batch.
 agendaRoutes.get("/", async (c) => {
   const userId = c.var.userId;
   const sourceId = c.req.query("source_id");
@@ -211,7 +211,7 @@ agendaRoutes.get("/", async (c) => {
     return c.json({ error: "missing_params" }, 400);
   }
 
-  // teto de fontes por requisição: a lista vem da URL, então não pode virar IN (...) sem limite
+  // cap on sources per request: the list comes from the URL, so it cannot become an unbounded IN (...)
   const requested = todosOsCalendarios
     ? []
     : sourceIdsRaw
@@ -228,35 +228,34 @@ agendaRoutes.get("/", async (c) => {
     return c.json({ error: "invalid_range" }, 422);
   }
 
-  // Valida/limita a faixa ANTES de tocar o banco: recusa data irreal, faixa invertida ou larga
-  // demais (senão uma faixa forjada faz o expandSeries varrer até HARD_CAP por série → 500/DoS).
+  // Validates/limits the range BEFORE touching the database: refuses an unreal date, an inverted or too wide range
+  // (otherwise a forged range makes expandSeries sweep up to HARD_CAP per series → 500/DoS).
   const fromT = isoDayToUtc(from);
   const toT = isoDayToUtc(to);
   if (fromT === null || toT === null) return c.json({ error: "invalid_range" }, 422);
   const spanDays = (toT - fromT) / 86_400_000;
   if (spanDays < 0 || spanDays > MAX_RANGE_DAYS) return c.json({ error: "invalid_range" }, 422);
   const isoAround = (epoch: number) => new Date(epoch).toISOString().slice(0, 10);
-  // Um instante pode cair no dia anterior/seguinte de quem lê. Expandir um dia em cada ponta
-  // evita perder o evento antes da projeção; a resposta volta a ser filtrada no range pedido.
+  // An instant may fall on the previous/next day for the reader. Expanding one day at each end avoids losing the
+  // event before projection; the response is filtered back to the requested range.
   const queryFrom = isoAround(fromT - 86_400_000);
   const queryTo = isoAround(toT + 86_400_000);
 
-  // §9 DENTRO da consulta: `visiveis` é a subconsulta "as fontes que EU posso ler, como dono ou
-  // como membro". Toda leitura abaixo passa por ela, então nenhuma linha escapa por esquecimento —
-  // é a mesma garantia do `sourceAccess`, sem a ida extra ao banco. Em `scope=calendars` o recorte
-  // é por TIPO em vez de por lista: o servidor já sabe quais são os calendários de quem pediu, e é
-  // justamente por isso que o cliente não precisa mais esperar /sources pra perguntar.
+  // §9 INSIDE the query: `visiveis` is the subquery "the sources I can read, as owner or member". Every read below
+  // goes through it, so no row slips out by oversight: it is the same guarantee as `sourceAccess`, without the
+  // extra database round trip. In `scope=calendars` the slice is by TYPE instead of by list: the server already
+  // knows which calendars belong to the requester, and that is precisely why the client no longer has to wait for
+  // /sources before asking.
   const ph = requested.map((_, i) => `?${i + 2}`).join(",");
   const recorte = todosOsCalendarios ? "s.type = 'calendar'" : `s.id IN (${ph})`;
   const visiveis = `SELECT s.id FROM sources s
      LEFT JOIN source_members m ON m.source_id = s.id AND m.user_id = ?1
      WHERE ${recorte} AND (s.user_id = ?1 OR m.user_id IS NOT NULL)`;
 
-  // A janela [from, to] corta os eventos AVULSOS do passado e do futuro distante, que antes vinham
-  // todos a cada abertura da tela. Série (inclusive aniversário, que grava freq=yearly) fica sempre:
-  // uma semanal de 2024 ainda produz ocorrência hoje, e quem decide é o expandSeries em memória.
-  // Exceção 'modify' nunca muda a DATA da ocorrência (o override troca título/hora/local), então
-  // nada entra na faixa por essa porta.
+  // The [from, to] window cuts ONE-OFF events from the past and distant future, which used to all come in every
+  // time the screen opened. A series (including birthdays, which store freq=yearly) always stays: a weekly one from
+  // 2024 still produces an occurrence today, and expandSeries decides in memory. A 'modify' exception never changes
+  // the occurrence DATE (the override changes title/time/location), so nothing enters the range through that door.
   const janela = `(e.recurrence_json IS NOT NULL OR e.date BETWEEN ?${requested.length + 2} AND ?${requested.length + 3})`;
   const args = [userId, ...requested, queryFrom, queryTo];
 
@@ -276,8 +275,8 @@ agendaRoutes.get("/", async (c) => {
   ]);
 
   const events = evRes.results as EventRow[];
-  // pedir fonte que não existe (ou de outra conta) não devolve evento nenhum; com UMA fonte
-  // pedida o contrato antigo continua: 404, sem dizer se ela existe e é de outro (§9).
+  // asking for a source that does not exist (or belongs to another account) returns no events; with ONE source
+  // requested the old contract holds: 404, without saying whether it exists and belongs to someone else (§9).
   if (events.length === 0 && sourceId && !sourceIdsRaw) {
     const access = await sourceAccess(c.env.DB, sourceId, userId);
     if (!access) return c.json({ error: "not_found" }, 404);
@@ -287,9 +286,9 @@ agendaRoutes.get("/", async (c) => {
     (assigneeRes.results as { event_id: string; user_id: string }[]).map((row) => [row.event_id, row.user_id]),
   );
 
-  // 0022: a DEK é do DONO do evento (nunca de quem pede) — um membro lendo a agenda compartilhada
-  // decifra com a chave do dono, exatamente como writing.ts já faz pro Caderno compartilhado. Com
-  // várias fontes numa requisição, os donos podem ser vários; getOrCreateDek cacheia por isolate.
+  // 0022: the DEK belongs to the event's OWNER (never to whoever asks): a member reading the shared calendar
+  // decrypts with the owner's key, exactly as writing.ts already does for the shared Notebook. With several sources
+  // in one request, there may be several owners; getOrCreateDek caches per isolate.
   const deks = new Map<string, Awaited<ReturnType<typeof getOrCreateDek>>>();
   for (const dono of new Set(events.map((e) => e.user_id))) {
     deks.set(dono, await getOrCreateDek(c.env.DB, c.env, dono));
@@ -303,10 +302,10 @@ agendaRoutes.get("/", async (c) => {
   }
 
   const occurrences: AgendaOccurrence[] = [];
-  // O dispositivo ativo pede a agenda projetada no fuso em que está, sem gravar uma preferência
-  // manual. `users.time_zone` é apenas o último contexto disponível para jobs com o app fechado.
-  // Este parâmetro muda só a projeção DESTA leitura; um valor inválido é ignorado em silêncio,
-  // porque um contexto torto nunca pode impedir a agenda de abrir.
+  // The active device asks for the calendar projected into the zone it is in, without saving a manual preference.
+  // `users.time_zone` is only the last context available for jobs with the app closed. This parameter changes only
+  // the projection of THIS read; an invalid value is silently ignored, because a crooked context must never prevent
+  // the calendar from opening.
   const lens = c.req.query("viewer_tz");
   const viewerTimeZone = lens && isValidTimeZone(lens) ? lens : await accountTimeZone(c.env.DB, userId);
 
@@ -322,9 +321,9 @@ agendaRoutes.get("/", async (c) => {
     const rule = (ev.recurrence as Recurrence | null) ?? null;
     const occ = expandSeries(ev.date, rule, queryFrom, queryTo, ruleExceptions);
 
-    // mapa de overrides p/ dias 'modify'. 0022: o título "só este dia" pode morar em title_enc
-    // (linha cifrada por este mesmo Worker) OU embutido no payload_json em claro (linha antiga,
-    // de antes desta migration/backfill) — os dois formatos coexistem até o backfill passar.
+    // map of overrides for 'modify' days. 0022: the "just this day" title may live in title_enc (row encrypted by
+    // this same Worker) OR embedded in payload_json in plaintext (old row, from before this migration/backfill):
+    // both formats coexist until the backfill runs.
     const overrides = new Map<string, Record<string, unknown>>();
     for (const e of seriesExceptions) {
       if (e.action !== "modify") continue;
@@ -353,10 +352,10 @@ agendaRoutes.get("/", async (c) => {
           : null;
       const viewerDate = viewerStart?.date ?? o.date;
       if (viewerDate < from || viewerDate > to) continue;
-      // A projeção só EXISTE quando de fato move o relógio. Zona igual (ou zona diferente com o
-      // mesmo offset, tipo São Paulo e Buenos Aires) devolve o próprio horário — e mandar isso como
-      // "viewer_*" fazia a tela imprimir "America/Sao_Paulo" embaixo de um evento que está no fuso
-      // de casa. Quem lê a resposta pode confiar: viewer_* presente = leitura deslocada.
+      // The projection only EXISTS when it actually moves the clock. Same zone (or a different zone with the same
+      // offset, like São Paulo and Buenos Aires) returns the time itself, and sending that as "viewer_*" made the
+      // screen print "America/Sao_Paulo" under an event that is in the home zone. Whoever reads the response can
+      // trust it: viewer_* present = shifted reading.
       const shifted = !!viewerStart && (viewerStart.date !== o.date || viewerStart.time !== startTime);
       occurrences.push({
         event_id: ev.id,
@@ -376,8 +375,8 @@ agendaRoutes.get("/", async (c) => {
         ...(shifted
           ? { viewer_date: viewerDate, viewer_start_time: viewerStart!.time, viewer_end_time: viewerEnd?.time ?? null }
           : {}),
-        // override de "só este dia" também vale para all_day (auditoria de Agenda: antes o
-        // servidor descartava o all_day da exceção modify e o dia herdava o da série).
+        // the "just this day" override also applies to all_day (previously the server discarded the all_day of the
+        // modify exception and the day inherited the series').
         all_day: allDay,
         tone: ov.tone !== undefined ? (ov.tone as string | null) : ev.tone,
         modified: o.modified,
@@ -397,7 +396,7 @@ agendaRoutes.get("/", async (c) => {
   return c.json({ occurrences });
 });
 
-// POST /ics/preview — lê sem gravar. A UI só oferece seleção depois desta resposta.
+// POST /ics/preview: reads without writing. The UI only offers selection after this response.
 agendaRoutes.post("/ics/preview", zValidator("json", agendaIcsPreviewSchema), async (c) => {
   const userId = c.var.userId;
   const { source_id, content } = c.req.valid("json");
@@ -414,21 +413,20 @@ agendaRoutes.post("/ics/preview", zValidator("json", agendaIcsPreviewSchema), as
   return c.json({ name: preview.name, events: preview.events, counts });
 });
 
-// POST /ics/fetch — o link público (iCloud) vira o MESMO preview do arquivo escolhido à mão.
+// POST /ics/fetch: the public link (iCloud) becomes the SAME preview as a hand-picked file.
 //
-// Quem tem só iPhone não consegue exportar um .ics: o app Calendário não exporta e o iCloud.com
-// também não. Sobra o "Calendário Público", que é um endereço servindo ICS. Buscar por ele é o
-// que faz a importação existir no celular — e é a única rota do produto onde o servidor busca um
-// endereço que veio de fora. Daí o cerco: crivo de host antes do fetch, redirecionamento
-// revalidado a cada salto, teto de tamanho, prazo curto e o corpo tendo que ser um calendário.
-// A resposta devolve o `content` junto porque o import relê o mesmo texto para recalcular
-// duplicata/conflito — o mesmo contrato do arquivo, sem uma segunda ida à rede.
+// Someone with only an iPhone cannot export an .ics: the Calendar app does not export and neither does iCloud.com.
+// What remains is the "Public Calendar", which is an address serving ICS. Fetching it is what makes import exist on
+// the phone, and it is the only route in the product where the server fetches an address that came from outside.
+// Hence the fence: host screening before the fetch, redirects revalidated at each hop, size cap, short timeout and
+// the body having to be a calendar. The response returns `content` too because the import rereads the same text to
+// recompute duplicates/conflicts: the same contract as the file, without a second trip to the network.
 agendaRoutes.post("/ics/fetch", zValidator("json", agendaIcsFetchSchema), async (c) => {
   const userId = c.var.userId;
   const { source_id, url } = c.req.valid("json");
 
-  // O acesso à fonte é checado ANTES de sair buscando: sem isso, qualquer conta logada usaria
-  // a rota como buscador de terceiros mesmo sem ter agenda nenhuma.
+  // Access to the source is checked BEFORE fetching: without this, any logged-in account would use the route as a
+  // third-party fetcher even with no calendar at all.
   const access = await sourceAccess(c.env.DB, source_id, userId);
   if (!access || access.type !== "calendar") return c.json({ error: "not_found" }, 404);
   if (access.subscribed) return c.json({ error: "read_only" }, 403);
@@ -451,7 +449,7 @@ agendaRoutes.post("/ics/fetch", zValidator("json", agendaIcsFetchSchema), async 
   return c.json({ name: preview.name, events: preview.events, counts, content });
 });
 
-// POST /ics/import — reabre o MESMO arquivo, recalcula duplicatas/conflitos e só então grava.
+// POST /ics/import: reopens the SAME file, recomputes duplicates/conflicts and only then writes.
 agendaRoutes.post("/ics/import", zValidator("json", agendaIcsImportSchema), async (c) => {
   const userId = c.var.userId;
   const { source_id, content, selected_ids, conflict_strategy } = c.req.valid("json");
@@ -517,7 +515,7 @@ agendaRoutes.post("/ics/import", zValidator("json", agendaIcsImportSchema), asyn
         storeLocation,
         locationEnc,
         enc,
-        // o VALARM do arquivo vira lembrete daqui (aproximado pra 0/1/2 dias — ver shared/ics.ts)
+        // the file's VALARM becomes a reminder here (approximated to 0/1/2 days, see shared/ics.ts)
         event.remind_days,
         event.all_day || !event.start_time ? null : preview.timeZone,
       ),
@@ -593,7 +591,7 @@ agendaRoutes.post("/ics/import", zValidator("json", agendaIcsImportSchema), asyn
   });
 });
 
-// POST /ics/export — arquivo legível gerado no servidor, onde os títulos já podem ser decifrados.
+// POST /ics/export: readable file generated on the server, where titles can already be decrypted.
 agendaRoutes.post("/ics/export", zValidator("json", agendaIcsExportSchema), async (c) => {
   const userId = c.var.userId;
   const { source_id, scope, from, to, event_ids } = c.req.valid("json");
@@ -626,7 +624,7 @@ agendaRoutes.post("/ics/export", zValidator("json", agendaIcsExportSchema), asyn
   });
 });
 
-// POST /events — cria evento (único ou recorrente). series_id = id do mestre.
+// POST /events: creates an event (single or recurring). series_id = the master's id.
 agendaRoutes.post("/events", zValidator("json", createEventSchema), async (c) => {
   const body = c.req.valid("json");
   const prepared = await prepareAgendaEventCreate(c.env, c.var.userId, body);
@@ -641,7 +639,7 @@ agendaRoutes.post("/events", zValidator("json", createEventSchema), async (c) =>
   return c.json({ event: await toEvent(prepared.dek, row!, body.assignee_id ?? null) }, 201);
 });
 
-// PATCH /events/:id — edita a SÉRIE inteira (título/horário/tom/recorrência).
+// PATCH /events/:id: edits the WHOLE series (title/time/tone/recurrence).
 agendaRoutes.patch("/events/:id", zValidator("json", updateEventSchema), async (c) => {
   const eventId = c.req.param("id");
   const prepared = await prepareAgendaEventUpdate(c.env, c.var.userId, eventId, c.req.valid("json"));
@@ -658,7 +656,7 @@ agendaRoutes.patch("/events/:id", zValidator("json", updateEventSchema), async (
   return c.json({ event: await toEvent(prepared.dek, row!, assigned?.user_id ?? null) });
 });
 
-// DELETE /events/:id — apaga a série inteira (+ suas exceções).
+// DELETE /events/:id: deletes the whole series (+ its exceptions).
 agendaRoutes.delete("/events/:id", async (c) => {
   const userId = c.var.userId;
   const eventId = c.req.param("id");
@@ -669,7 +667,7 @@ agendaRoutes.delete("/events/:id", async (c) => {
   return c.json({ deleted: true });
 });
 
-// POST /exceptions — cancela ou modifica UMA ocorrência (este dia, não a série).
+// POST /exceptions: cancels or modifies ONE occurrence (this day, not the series).
 agendaRoutes.post("/exceptions", zValidator("json", createExceptionSchema), async (c) => {
   const result = await upsertAgendaException(c.env, c.var.userId, c.req.valid("json"));
   if (!result.ok) {
@@ -681,18 +679,18 @@ agendaRoutes.post("/exceptions", zValidator("json", createExceptionSchema), asyn
   return c.json({ ok: true });
 });
 
-// DELETE /exceptions — remove uma exceção (volta a ocorrência ao padrão da série).
+// DELETE /exceptions: removes an exception (the occurrence goes back to the series default).
 agendaRoutes.delete("/exceptions", async (c) => {
   const userId = c.var.userId;
   const seriesId = c.req.query("series_id");
   const originalDate = c.req.query("original_date");
   if (!seriesId || !originalDate) return c.json({ error: "missing_params" }, 400);
 
-  // resolve a fonte da série → acesso; escopa o delete pelo DONO
+  // resolves the series source → access; scopes the delete by the OWNER
   const serRow = await c.env.DB.prepare("SELECT source_id, user_id FROM agenda_events WHERE series_id = ?1 LIMIT 1")
     .bind(seriesId)
     .first<{ source_id: string; user_id: string }>();
-  if (!serRow) return c.json({ deleted: true }); // já não existe: idempotente
+  if (!serRow) return c.json({ deleted: true }); // no longer exists: idempotent
   const access = await sourceAccess(c.env.DB, serRow.source_id, userId);
   if (!access) return c.json({ error: "not_found" }, 404);
 
@@ -703,20 +701,18 @@ agendaRoutes.delete("/exceptions", async (c) => {
   return c.json({ deleted: true });
 });
 
-// POST /enc/backfill — converte em lote os eventos e exceções AINDA em claro (enc=0) pro regime
-// 'server' (mesmo padrão de worker/routes/writing.ts). Escopado direto por user_id: eventos e
-// exceções sempre gravam o user_id do DONO da fonte (nunca de um membro que edita uma agenda
-// compartilhada), então rodar "pelas minhas linhas" já cobre exatamente o que esta conta tem
-// autoridade de cifrar (CONTRACTS §9). Retomável: um lote por chamada; quem chama repete até
-// `remaining` chegar a 0 — mesma guarda `WHERE enc = 0` que torna a corrida com escrita
-// concorrente inofensiva (uma linha tocada entre o SELECT e o UPDATE já está enc=1 e o UPDATE
-// simplesmente não a encontra).
+// POST /enc/backfill: batch-converts events and exceptions STILL in plaintext (enc=0) to the 'server' regime (same
+// pattern as worker/routes/writing.ts). Scoped directly by user_id: events and exceptions always store the user_id
+// of the source OWNER (never of a member editing a shared calendar), so running "over my rows" covers exactly what
+// this account has authority to encrypt (CONTRACTS §9). Resumable: one batch per call; the caller repeats until
+// `remaining` reaches 0. The same `WHERE enc = 0` guard makes the race with a concurrent write harmless (a row
+// touched between SELECT and UPDATE is already enc=1 and the UPDATE simply does not find it).
 const AGENDA_BACKFILL_BATCH = 50;
 agendaRoutes.post("/enc/backfill", async (c) => {
   const userId = c.var.userId;
 
   const dek = await getOrCreateDek(c.env.DB, c.env, userId);
-  if (!dek) return c.json({ error: "encryption_disabled" }, 422); // sem CONTENT_KEK — nada a fazer
+  if (!dek) return c.json({ error: "encryption_disabled" }, 422); // no CONTENT_KEK: nothing to do
 
   const evBatch = await c.env.DB.prepare(
     "SELECT id, title, location FROM agenda_events WHERE user_id = ?1 AND enc = 0 LIMIT ?2",
@@ -740,9 +736,9 @@ agendaRoutes.post("/enc/backfill", async (c) => {
     if (res.meta.changes > 0) convertedEvents++;
   }
 
-  // exceções 'modify' que ainda carregam o título DENTRO do payload_json (formato pré-0022).
-  // 'cancel' nunca entra aqui (nunca teve título pra mover) — fica enc=0 pra sempre, e é o
-  // estado CORRETO pra ela, não "pendente" (mesmo pacto do caminho de escrita acima).
+  // 'modify' exceptions that still carry the title INSIDE payload_json (pre-0022 format). 'cancel' never enters
+  // here (it never had a title to move): it stays enc=0 forever, and that is the CORRECT state for it, not
+  // "pending" (same pact as the write path above).
   const exBatch = await c.env.DB.prepare(
     "SELECT id, payload_json FROM agenda_exceptions WHERE user_id = ?1 AND enc = 0 AND action = 'modify' LIMIT ?2",
   )
@@ -763,8 +759,8 @@ agendaRoutes.post("/enc/backfill", async (c) => {
       restPayload = rest;
       if (location === null || location === "") restPayload.location = null;
     }
-    // marca enc=1 mesmo quando não havia título pra mover (anomalia rara: 'modify' sem título) —
-    // garante que o lote AVANÇA a cada chamada em vez de reprocessar as mesmas linhas pra sempre.
+    // marks enc=1 even when there was no title to move (rare anomaly: 'modify' without a title): guarantees the
+    // batch ADVANCES on each call instead of reprocessing the same rows forever.
     const res = await c.env.DB.prepare(
       `UPDATE agenda_exceptions SET payload_json = ?1, title_enc = ?2, location_enc = ?3, enc = 1
        WHERE id = ?4 AND user_id = ?5 AND enc = 0`,

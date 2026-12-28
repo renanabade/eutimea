@@ -1,6 +1,6 @@
-// src/features/invite/FriendInvitePage.tsx — rota pública /friend/:token (amigos, ARCHITECTURE §13).
-// Mesmo padrão da InvitePage: fica fora do router (navegação por window.location). Deslogado,
-// valida o token antes de oferecer cadastro; logado, mostra quem convidou e aceita.
+// src/features/invite/FriendInvitePage.tsx: public route /friend/:token (friends, ARCHITECTURE §13). Same pattern
+// as InvitePage: stays outside the router (navigation via window.location). Logged out, validates the token before
+// offering sign-up; logged in, shows who invited and accepts.
 
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -60,7 +60,7 @@ export function FriendInvitePage() {
       </Card>
     );
   }
-  // nome de exibição = dado da pessoa → verbatim
+  // display name = person's data → verbatim
   const inviter = preview.data.name || t("friends.unnamed");
   const inviterAvatar = preview.data.avatar;
 

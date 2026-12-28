@@ -1,28 +1,28 @@
-// worker/lib/assistantStructure.ts — CRIAR A ESTRUTURA CERTA QUANDO ELA NÃO EXISTE.
+// worker/lib/assistantStructure.ts: CREATE THE RIGHT STRUCTURE WHEN IT DOES NOT EXIST.
 //
-// O caso que originou este arquivo: a pessoa mandou os horários da faculdade e o Assistente
-// cadastrou tudo na Agenda, só da semana seguinte, sem recorrência. Não foi burrice do modelo — foi
-// a arquitetura. Grade não tinha capability de escrita nenhuma, Agenda tinha, e o modelo escolheu o
-// que conseguia executar. É a corrupção de destino por affordance, e a resposta certa para ela não
-// é proibir a Agenda: é dar à Grade uma porta.
+// The case that led to this file: the person sent their college class times and the Assistant put everything in the
+// Calendar, only for the following week, with no recurrence. It was not the model being dumb, it was the
+// architecture. The Timetable had no write capability at all, the Calendar did, and the model picked the one it
+// could execute. This is destination corruption by affordance, and the right answer is not to forbid the Calendar:
+// it is to give the Timetable a door.
 //
-// DECISÃO DE MODELO, CORRIGIDA nesta rodada e registrada aqui porque o código não grita decisão.
+// MODEL DECISION, later corrected and recorded here because code does not shout its decisions.
 //
-// A versão anterior mandava TODA grade para uma fonte `timetable` solta. Isso funcionava para uma
-// escala de trabalho e partia ao meio uma faculdade: `planner` (Estudos) já carrega disciplinas,
-// período letivo, grade semanal embutida (`config.classes`) E itens datados, e mandar as aulas para
-// uma `timetable` irmã deixava as provas e os trabalhos sem lugar nenhum. A regra agora é
-// CONTEXTUAL, e as duas fontes continuam existindo porque as duas representam coisas diferentes:
+// The previous version sent EVERY timetable to a standalone `timetable` source. That worked for a work shift roster
+// and split a college in half: `planner` (Studies) already carries subjects, the academic term, an embedded weekly
+// timetable (`config.classes`) AND dated items, and sending classes to a sibling `timetable` left exams and
+// assignments with nowhere to go. The rule is now CONTEXTUAL, and both source types still exist because they
+// represent different things:
 //
-//   contexto acadêmico (disciplina, curso, semestre, prova)  →  Estudos, com a grade DENTRO
-//   horário fixo sem contexto acadêmico (escala, plantão)    →  Grade solta
+//   academic context (subject, course, semester, exam) → Studies, with the timetable INSIDE
+//   fixed schedule without academic context (roster, on-call) → standalone Timetable
 //
-// Os dois tipos seguem IRMÃOS, sem FK entre eles: nada aqui cria as duas juntas para satisfazer um
-// desenho de árvore que o banco não tem.
+// The two types remain SIBLINGS, with no FK between them: nothing here creates both together to satisfy a tree
+// design that the database does not have.
 //
-// POLÍTICA DE CRIAÇÃO, em uma linha: criar só como efeito auxiliar INEQUÍVOCO de uma escrita que a
-// pessoa pediu, e só quando não existe nenhuma fonte compatível. Uma existente é reutilizada; várias
-// param e perguntam, porque escolher a primeira seria escolher por sorteio.
+// CREATION POLICY, in one line: create only as an UNAMBIGUOUS auxiliary effect of a write the person asked for, and
+// only when no compatible source exists. An existing one is reused; several stop and ask, because picking the first
+// would be picking at random.
 
 import type { Env } from "../env";
 import { LIMITS } from "../../shared/limits";
@@ -39,9 +39,11 @@ import { mutatePlannerConfig } from "../../shared/plannerConfig";
 import { prepareSourceItemCreateBatch, prepareSourceItemInserts } from "../sources/items";
 import { assistantLanguageOf } from "./assistantLanguage";
 
-/** Nome canônico da Grade nos seis idiomas — classe `generated` da política de texto: o produto
- *  nomeia, e nomeia com o nome que a interface usa. Nunca "Faculdade 2026.2" nem outra invenção
- *  simpática sobre a vida da pessoa. */
+/**
+ * Canonical name of the Timetable in the six languages, `generated` class of the text policy: the product names it,
+ * using the name the interface uses. Never "College 2026.2" or any other friendly invention about the person's
+ * life.
+ */
 const TIMETABLE_TITLE: Record<ReturnType<typeof assistantLanguageOf>, string> = {
   pt: "Grade",
   en: "Timetable",
@@ -57,11 +59,10 @@ export type StructureResolution =
   | { ok: false; error: "limit_reached" | "not_found" };
 
 /**
- * Resolve a Grade desta conta, criando-a quando não existe nenhuma.
+ * Resolves this account's Timetable, creating it when there is none.
  *
- * Os três caminhos do §17 do briefing, explícitos: nenhuma → cria; uma → reutiliza; várias →
- * devolve os nomes para o modelo perguntar. O que NÃO existe é um quarto caminho em que se escolhe
- * a primeira da lista.
+ * The three paths, explicit: none → create; one → reuse; several → return the names so the model can ask. What does
+ * NOT exist is a fourth path where the first one in the list is picked.
  */
 async function prepareTimetableSource(
   env: Env,
@@ -111,13 +112,13 @@ export type TimetableWriteResult =
   | { ok: false; error: string; candidates?: Array<{ id: string; title: string }> };
 
 /**
- * Cadastra horários fixos na Grade — a estrutura inteira de uma vez, que é como a pessoa manda.
+ * Registers fixed times in the Timetable: the whole structure at once, which is how the person sends it.
  *
- * RECORRÊNCIA É ESTRUTURA, NÃO CÓPIA: um slot de grade vale todas as semanas do semestre por
- * definição, e é por isso que ele não vira N eventos de agenda. Nada aqui expande nada no tempo.
+ * RECURRENCE IS STRUCTURE, NOT COPIES: a timetable slot applies to every week of the semester by definition, which
+ * is why it does not become N calendar events. Nothing here expands anything over time.
  *
- * A validação é a canônica (`shared/timetableConfig.ts`, via `applyTimetableMutations`): faixa
- * inválida, dia fora do ciclo e teto de slots são recusados pela MESMA função que recusa na tela.
+ * Validation is the canonical one (`shared/timetableConfig.ts`, via `applyTimetableMutations`): an invalid range, a
+ * day outside the cycle and the slot cap are rejected by the SAME function that rejects them on screen.
  */
 export async function writeTimetableSlots(
   env: Env,
@@ -137,8 +138,8 @@ export async function writeTimetableSlots(
       detail: slot.detail ?? "",
     },
   }));
-  // Valida o lote inteiro sobre uma Grade vazia ANTES de criar a fonte auxiliar. Sem isso, faixa
-  // impossível devolvia "nada foi gravado" enquanto deixava uma Grade órfã na conta.
+  // Validates the whole batch against an empty Timetable BEFORE creating the auxiliary source. Without this, an
+  // impossible range returned "nothing was saved" while leaving an orphan Timetable in the account.
   let candidate: Record<string, unknown> = { timetable: [] };
   for (const mutation of mutations) {
     const checked = mutateTimetableConfig(candidate, mutation);
@@ -168,18 +169,17 @@ export async function writeTimetableSlots(
   return { ok: true, sourceId: resolved.sourceId, created: resolved.created, slots: input.slots.length };
 }
 
-// ── ESTUDOS: O PACOTE ACADÊMICO ─────────────────────────────────────────────────────────────────
+// --- STUDIES: THE ACADEMIC PACKAGE ---
 //
-// A GRADE É PROPRIEDADE DA EXPERIÊNCIA ACADÊMICA, e não o contrário. O `planner` já tem tudo que um
-// semestre precisa — disciplinas (`config.disciplines`), grade semanal embutida (`config.classes`,
-// via `add_class`/`add_discipline_class`) e itens datados (`source_items` kind `study`, com
-// `payload.date`, `payload.discipline` e `payload.exam`). Uma fonte `timetable` solta resolvia só a
-// metade das aulas: as provas e os trabalhos ficavam sem lugar, e a pessoa terminava com duas
-// estruturas que não se conhecem.
+// THE TIMETABLE BELONGS TO THE ACADEMIC EXPERIENCE, not the other way around. `planner` already has everything a
+// semester needs: subjects (`config.disciplines`), an embedded weekly timetable (`config.classes`, via
+// `add_class`/`add_discipline_class`) and dated items (`source_items` kind `study`, with `payload.date`,
+// `payload.discipline` and `payload.exam`). A standalone `timetable` source covered only the class half: exams and
+// assignments had nowhere to go, and the person ended up with two structures that do not know each other.
 //
-// NENHUM CAMPO ACADÊMICO NOVO foi inventado aqui. Universidade, curso e semestre são texto da
-// pessoa e vão para as abstrações que já existem: o TÍTULO da fonte e `study_period_custom` (o
-// contexto de período da tela de Estudos). Criar um schema de universidade seria inventar produto.
+// NO NEW ACADEMIC FIELD was invented here. University, course and semester are the person's text and go into the
+// abstractions that already exist: the source TITLE and `study_period_custom` (the term context of the Studies
+// screen). Creating a university schema would be inventing product.
 
 const STUDY_TITLE: Record<ReturnType<typeof assistantLanguageOf>, string> = {
   pt: "Estudos",
@@ -190,15 +190,17 @@ const STUDY_TITLE: Record<ReturnType<typeof assistantLanguageOf>, string> = {
   it: "Studio",
 };
 
-/** Cor de disciplina: escolhida pelo PRODUTO, não pelo modelo. É classe `generated` — pedir a cor
- *  ao modelo seria dar-lhe uma decisão de interface e um campo a mais para errar. */
+/**
+ * Subject color: chosen by the PRODUCT, not by the model. It is `generated` class: asking the model for the color
+ * would give it an interface decision and one more field to get wrong.
+ */
 const DISCIPLINE_PALETTE = ["#7C6BAF", "#4F8A6E", "#B4703C", "#3E6E9E", "#A8546B", "#6B7F3C", "#8A5FA8", "#3F7E80"];
 
 export type StudyPlanInput = {
   source_id?: string;
-  /** Como a pessoa chama esse plano ("Geologia 2026.2"). Ausente = o nome canônico da interface. */
+  /** What the person calls this plan ("Geologia 2026.2"). Absent = the canonical interface name. */
   title?: string;
-  /** Contexto de período, como a pessoa escreveu ("2026.2", "3º semestre"). */
+  /** Term context, as the person wrote it ("2026.2", "3º semestre"). */
   period?: string;
   disciplines: Array<{ code: string; name?: string }>;
   classes: Array<{ discipline: string; weekday: number; start: string; end?: string; room?: string }>;
@@ -210,8 +212,8 @@ export type StudyPlanResult =
   | { ok: false; error: string; candidates?: Array<{ id: string; title: string }> };
 
 /**
- * Resolve o Estudos desta conta pelos mesmos três caminhos da Grade: nenhum → cria; um → reutiliza;
- * vários → devolve os nomes para o modelo perguntar. Escolher o primeiro seria escolher por sorteio.
+ * Resolves this account's Studies through the same three paths as the Timetable: none → create; one → reuse;
+ * several → return the names so the model can ask. Picking the first would be picking at random.
  */
 async function prepareStudySource(
   env: Env,
@@ -248,9 +250,11 @@ async function prepareStudySource(
   return { ok: true, sourceId: created.sourceId, created: true, creation: created.statements };
 }
 
-/** A CHAVE da disciplina é derivada do CÓDIGO que a pessoa escreveu, nunca de um id aleatório: é
- *  ela que liga aula e item datado à matéria, e um id opaco tornaria o vínculo impossível de
- *  reconferir. O RÓTULO continua sendo o texto dela, intacto (proveniência). */
+/**
+ * The subject KEY is derived from the CODE the person wrote, never from a random id: it is what links a class and a
+ * dated item to the subject, and an opaque id would make the link impossible to re-verify. The LABEL remains their
+ * text, untouched (provenance).
+ */
 function disciplineKey(code: string): string {
   const slug = code
     .trim()
@@ -262,16 +266,16 @@ function disciplineKey(code: string): string {
 }
 
 /**
- * Cadastra um SEMESTRE INTEIRO numa fonte Estudos: disciplinas, grade semanal e itens datados.
+ * Registers a WHOLE SEMESTER in a Studies source: subjects, weekly timetable and dated items.
  *
- * Tudo pelos comandos canônicos: `mutatePlannerConfig` (a mesma regra da tela, via
- * `applyPlannerMutations`) e `prepareSourceItemCreateBatch` (o mesmo caminho de
- * `POST /sources/:id/items`, que resolve acesso, limite, posição e cifra — e resolve a DEK UMA vez
- * para o lote inteiro). Nenhum SQL do Planner é replicado aqui.
+ * Everything goes through the canonical commands: `mutatePlannerConfig` (the same rule as the screen, via
+ * `applyPlannerMutations`) and `prepareSourceItemCreateBatch` (the same path as `POST /sources/:id/items`, which
+ * resolves access, limit, position and encryption, and resolves the DEK ONCE for the whole batch). No Planner SQL
+ * is replicated here.
  *
- * VALIDA ANTES DE CRIAR: o lote inteiro é aplicado sobre um config vazio em memória primeiro. Sem
- * isso, uma faixa de horário impossível deixaria uma fonte Estudos órfã na conta e responderia
- * "nada foi gravado" — o defeito que a Grade já teve.
+ * VALIDATE BEFORE CREATING: the whole batch is first applied to an empty config in memory. Without this, an
+ * impossible time range would leave an orphan Studies source in the account and answer "nothing was saved", the
+ * defect the Timetable already had.
  */
 export async function writeStudyPlan(
   env: Env,
@@ -291,8 +295,8 @@ export async function writeStudyPlan(
       op: "add_discipline",
       discipline: {
         key,
-        // O RÓTULO é o texto da pessoa: o nome quando ela deu um, senão o próprio código. "GEO"
-        // continua "GEO" — expandir para "Geografia" foi o defeito que a proveniência fechou.
+        // The LABEL is the person's text: the name when they gave one, otherwise the code itself. "GEO" stays
+        // "GEO"; expanding it to "Geografia" was the defect that provenance closed.
         label: (name?.trim() || code.trim()).slice(0, 80),
         color: DISCIPLINE_PALETTE[keyOf.size % DISCIPLINE_PALETTE.length]!,
       },
@@ -300,8 +304,8 @@ export async function writeStudyPlan(
   };
   for (const discipline of input.disciplines) declareDiscipline(discipline.code, discipline.name);
   for (const [index, slot] of input.classes.entries()) {
-    // Aula de uma disciplina que não veio na lista: a disciplina nasce junto, com o código como
-    // rótulo. Recusar seria transformar um esquecimento da pessoa em pacote pela metade.
+    // A class of a subject that was not in the list: the subject is created along with it, with the code as label.
+    // Rejecting would turn the person's omission into a half-done package.
     declareDiscipline(slot.discipline);
     mutations.push({
       op: "add_class",

@@ -37,8 +37,8 @@ export function GoogleCalendarDialog({
   const connect = useConnectGoogleCalendar();
   const sync = useSyncGoogleCalendar();
   const disconnect = useDisconnectGoogleCalendar();
-  // conectar e sincronizar falam com o Google em nome da conta — pedem e-mail confirmado.
-  // Desconectar NÃO entra no gate: sair sempre pode.
+  // connecting and syncing talk to Google on behalf of the account: they require a confirmed email. Disconnecting
+  // is NOT gated: leaving is always allowed.
   const emailPendente = useEmailPendente();
   const [confirmDisconnect, setConfirmDisconnect] = useState(false);
   const [connectSourceId, setConnectSourceId] = useState(sourceId);
@@ -69,7 +69,7 @@ export function GoogleCalendarDialog({
           </button>
         </div>
 
-        {/* Via dupla é o que distingue o Google das assinaturas por link: fica dito sempre. */}
+        {/* Two-way is what distinguishes Google from link subscriptions: it is always stated. */}
         <p className="eut-field-hint">
           <strong>{t("calendar.mode.twoWay")}</strong> · {t("calendar.mode.twoWayHelp")}
         </p>
@@ -204,7 +204,7 @@ export function GoogleCalendarDialog({
                 >
                   {connect.isPending ? t("common.loading") : t("calendar.google.connect")}
                 </button>
-                {/* Sair sem conectar não pode depender do × nem do Esc. */}
+                {/* Leaving without connecting cannot depend on the × or on Esc. */}
                 <button type="button" className="eut-btn-outline" onClick={onClose}>
                   {t("common.cancel")}
                 </button>

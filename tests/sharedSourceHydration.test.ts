@@ -10,8 +10,8 @@ import { openAgendaLocal } from "../src/features/agenda/local/store";
 
 Object.defineProperty(globalThis, "navigator", { configurable: true, value: {} });
 
-// #60 (B20): quem aceita o convite depois de ter sincronizado já está com o cursor além das
-// versões antigas da fonte. A réplica precisa trazer itens e marcações antigos sem recriar convite.
+// #60 (B20): whoever accepts the invitation after having synced already has a cursor beyond the
+// source's old versions. The replica needs to bring old items and checks without recreating the invitation.
 type Doc = { resource: string; id: string; source_id: string; deleted: boolean };
 type Store = { sync(): Promise<void>; documents(): Promise<Doc[]>; close(): Promise<void> };
 type Opener = (options: { userId: string; deviceId: string; transport: any }) => Promise<Store>;
@@ -36,7 +36,7 @@ const families: Array<{
   { family: "agenda", type: "calendar", header: "X-Agenda-Account", open: openAgendaLocal as Opener },
 ];
 
-describe("fonte compartilhada aceita depois do primeiro sync", () => {
+describe("shared source accepted after the first sync", () => {
   let h: Harness, owner: TestUser, member: TestUser;
   beforeAll(async () => {
     h = await makeHarness({ CONTENT_KEK: Buffer.alloc(32, 23).toString("base64") });
@@ -95,13 +95,13 @@ describe("fonte compartilhada aceita depois do primeiro sync", () => {
   }
 
   it.each(families)(
-    "$family: o próximo sync traz os itens antigos da fonte compartilhada",
+    "$family: the next sync brings the old items of the shared source",
     async (family) => {
       const shared = (await request(owner, "/sources", { type: family.type, title: "Compartilhada", category_ids: [] }))
         .source;
       const old = await addEntries(owner, family, shared.id, 3);
 
-      // A participante usa a própria fonte depois: o cursor dela passa das versões da compartilhada.
+      // The participant uses their own source afterwards: their cursor passes the shared one's versions.
       const own = (await request(member, "/sources", { type: family.type, title: "Minha", category_ids: [] })).source;
       await addEntries(member, family, own.id, 1);
       const pull = (query: object) =>

@@ -1,10 +1,10 @@
-// src/features/invite/InvitePage.tsx — rota pública /invite/:token (o growth loop).
-// Renderizada pelo AuthGate FORA do router (mesmo padrão de /reset-password e /welcome): o router só
-// existe logado. Por isso navegação aqui é window.location, nunca TanStack Router.
+// src/features/invite/InvitePage.tsx: public route /invite/:token (the growth loop). Rendered by the AuthGate
+// OUTSIDE the router (same pattern as /reset-password and /welcome): the router only exists when logged in. So
+// navigation here is window.location, never TanStack Router.
 //
-// DESLOGADO → convite calmo + criar conta / entrar (a URL /invite/:token NÃO muda no caminho, o
-//   token nunca se perde). Ao autenticar, useAuth vira e cai no ramo logado.
-// LOGADO → prévia (nome da fonte + quem convidou) e "Entrar na lista" (aceite idempotente) → fonte.
+// LOGGED OUT → calm invitation + create account / sign in (the URL /invite/:token does NOT change in the path, the
+// token is never lost). On authenticating, useAuth flips and falls into the logged-in branch.
+// LOGGED IN → preview (source name + who invited) and "Entrar na lista" (idempotent accept) → source.
 
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -19,7 +19,7 @@ import { BrandMark } from "@/components/BrandMark";
 import "@/features/auth/login.css";
 import "./invite.css";
 
-/** Token da URL /invite/<token> (lido de window.location — estamos fora do router). */
+/** Token from the URL /invite/<token> (read from window.location: we are outside the router). */
 function tokenFromPath(): string {
   const m = window.location.pathname.match(/^\/invite\/([^/]+)/);
   return m ? decodeURIComponent(m[1]!) : "";
@@ -36,19 +36,19 @@ export function InvitePage() {
   return user ? <InviteAccept token={token} user={user} /> : <InviteSignedOut token={token} />;
 }
 
-// -------- DESLOGADO: valida o token ANTES de oferecer cadastro (achado #24) --------
-// Sem validar, /invite/<qualquer-coisa> virava funil de signup pra link forjado/morto. Agora
-// a prévia pública (usePublicInvitePreview, sem sessão) valida primeiro: inválido → tela de
-// convite quebrado (sem cadastro); válido → mostra o NOME da lista e de quem convida, e SÓ aí
-// oferece criar conta / entrar (token preso na URL, some no ramo logado ao autenticar).
+// -------- LOGGED OUT: validates the token BEFORE offering sign-up (#24) --------
+// Without validating, /invite/<anything> became a signup funnel for a forged/dead link. Now the public preview
+// (usePublicInvitePreview, no session) validates first: invalid → broken invitation screen (no sign-up); valid →
+// shows the NAME of the list and who invites, and ONLY then offers create account / sign in (token held in the URL,
+// gone in the logged-in branch on authenticating).
 function InviteSignedOut({ token }: { token: string }) {
   const { t } = useTranslation();
   const [mode, setMode] = useState<null | "login" | "register">(null);
   const preview = usePublicInvitePreview(token);
 
-  // ao escolher criar-conta/login, mostramos o gate (LoginPage) SEM trocar a URL — o token
-  // segue em /invite/:token; ao autenticar, o AuthGate re-renderiza aqui no ramo logado.
-  // No app, a entrada é a nativa (#87); a URL continua em /invite/:token e o convite volta depois.
+  // on choosing create account/login, we show the gate (LoginPage) WITHOUT changing the URL: the token stays at
+  // /invite/:token; on authenticating, the AuthGate re-renders here in the logged-in branch. In the app, sign-in is
+  // the native one (#87); the URL stays at /invite/:token and the invitation comes back afterwards.
   if (mode)
     return isNativeApp() ? (
       <NativeLoginPage initialView={mode} />
@@ -68,7 +68,7 @@ function InviteSignedOut({ token }: { token: string }) {
     );
   }
 
-  // token forjado / expirado / revogado → NÃO oferece cadastro
+  // forged / expired / revoked token → does NOT offer sign-up
   if (preview.isError || !preview.data) return <InviteBroken />;
 
   const inviter = preview.data.owner_name || t("share.someone");
@@ -83,7 +83,7 @@ function InviteSignedOut({ token }: { token: string }) {
           <BrandMark />
         </div>
         <h1 className="eut-invite-title">{t(isCopy ? "invite.copyTitle" : "invite.joinTitle")}</h1>
-        {/* nome da lista = DADO do usuário → verbatim (CONTRACTS §8) */}
+        {/* list name = user DATA → verbatim (CONTRACTS §8) */}
         <div className="eut-invite-source">{preview.data.title}</div>
         <p className="eut-login-note">
           {t("invite.fromLabel")} <span>{inviter}</span>
@@ -102,20 +102,20 @@ function InviteSignedOut({ token }: { token: string }) {
   );
 }
 
-// -------- LOGADO: prévia + aceite --------
+// -------- LOGGED IN: preview + accept --------
 function InviteAccept({ token, user }: { token: string; user: User }) {
   const { t } = useTranslation();
   const preview = useInvitePreview(token);
   const accept = useAcceptInvite();
 
-  // fonte → /source/:id; nó do Caderno → /writing (o backend manda `target`).
+  // source → /source/:id; Notebook node → /writing (the backend sends `target`).
   const goToTarget = (r: { source_id?: string; target?: string }) =>
     window.location.assign(r.target ?? `/source/${r.source_id}`);
 
-  // Aceitar um convite (fonte OU página do Caderno) é uma escolha deliberada equivalente a
-  // terminar o onboarding: quem só tem acesso compartilhado nunca teria "fontes" próprias (o
-  // Caderno nem grava linha em `sources`) e cairia de volta na tela de onboarding depois — ex.
-  // se for removido da fonte/página. markOnboarded grava a MESMA flag do gate (FC2).
+  // Accepting an invitation (source OR Notebook page) is a deliberate choice equivalent to finishing onboarding:
+  // someone with only shared access would never have "sources" of their own (the Notebook does not even write a row
+  // in `sources`) and would fall back to the onboarding screen later, e.g. if removed from the source/page.
+  // markOnboarded writes the SAME flag as the gate (FC2).
   const finish = (r: { source_id?: string; target?: string }) => {
     markOnboarded(user.id);
     goToTarget(r);
@@ -135,7 +135,7 @@ function InviteAccept({ token, user }: { token: string; user: User }) {
     );
   }
 
-  // convite inválido / expirado / revogado (backend: 404 invite_invalid)
+  // invalid / expired / revoked invitation (backend: 404 invite_invalid)
   if (preview.isError || !preview.data) return <InviteBroken />;
 
   const inv = preview.data;
@@ -154,7 +154,7 @@ function InviteAccept({ token, user }: { token: string; user: User }) {
         {inv.already ? (
           <>
             <h1 className="eut-invite-title">{t(isCopy ? "invite.copyAlreadyTitle" : "invite.alreadyTitle")}</h1>
-            {/* nome da fonte/nó = DADO do usuário → verbatim (CONTRACTS §8) */}
+            {/* source/node name = user DATA → verbatim (CONTRACTS §8) */}
             <div className="eut-invite-source">{inv.title}</div>
             <button type="button" className="eut-login-submit" onClick={() => finish(inv)}>
               {t(isCopy ? "invite.openCopy" : "invite.openList")}
@@ -163,7 +163,7 @@ function InviteAccept({ token, user }: { token: string; user: User }) {
         ) : (
           <>
             <h1 className="eut-invite-title">{t(isCopy ? "invite.copyTitle" : "invite.joinTitle")}</h1>
-            {/* nome da fonte = DADO do usuário → verbatim (CONTRACTS §8) */}
+            {/* source name = user DATA → verbatim (CONTRACTS §8) */}
             <div className="eut-invite-source">{inv.title}</div>
             <p className="eut-login-note">
               {t("invite.fromLabel")} <span>{inviter}</span>
@@ -181,7 +181,7 @@ function InviteAccept({ token, user }: { token: string; user: User }) {
   );
 }
 
-// -------- convite que não vale mais --------
+// -------- invitation that is no longer valid --------
 function InviteBroken() {
   const { t } = useTranslation();
   return (

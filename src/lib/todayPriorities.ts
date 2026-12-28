@@ -1,8 +1,8 @@
-// src/lib/todayPriorities.ts — PRIORIDADES DO DIA no Hoje (shared/todayPriorities.ts, CONTRACTS §18).
+// src/lib/todayPriorities.ts: DAY PRIORITIES on Today (shared/todayPriorities.ts, CONTRACTS §18).
 //
-// Funciona offline: a escolha vale na hora pela cópia local da conta (`eut:today_priorities:<uid>`,
-// só source_keys, nunca texto) e vai para o servidor quando houver rede. Entre aparelhos vence a
-// escolha mais nova (client_updated_at), a mesma regra do Worker. Escolher não conclui nada.
+// Works offline: the choice applies right away from the account's local copy (`eut:today_priorities:<uid>`, only
+// source_keys, never text) and goes to the server when there is network. Across devices the newest choice wins
+// (client_updated_at), the same rule as the Worker. Choosing does not complete anything.
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { newerPriorities, TODAY_PRIORITIES_MAX, type TodayPriorities } from "@shared/todayPriorities";
@@ -30,7 +30,7 @@ function read(uid: string): Local | null {
     )
       value = parsed;
   } catch {
-    /* sem armazenamento ou valor corrompido: começa vazio */
+    /* no storage or corrupted value: starts empty */
   }
   cache.set(uid, value);
   return value;
@@ -41,7 +41,7 @@ function write(uid: string, value: Local) {
   try {
     localStorage.setItem(keyFor(uid), JSON.stringify(value));
   } catch {
-    /* aba privada: vale só nesta sessão */
+    /* private tab: applies only in this session */
   }
   emit();
 }
@@ -54,13 +54,13 @@ if (typeof window !== "undefined") {
   });
 }
 
-/** Apaga a cópia local da conta (exclusão de conta neste aparelho). */
+/** Deletes the account's local copy (account deletion on this device). */
 export function clearLocalTodayPriorities(uid: string) {
   cache.delete(uid);
   try {
     localStorage.removeItem(keyFor(uid));
   } catch {
-    /* nada guardado */
+    /* nothing saved */
   }
   emit();
 }
@@ -86,7 +86,7 @@ export function useTodayPriorities(date: string) {
     queryFn: () => api.get<TodayPriorities>(`/today-priorities?date=${date}`),
   });
 
-  // Manda a escolha pendente; a resposta do servidor (que aplica a regra da mais nova) fica.
+  // Sends the pending choice; the server response (which applies the newest-wins rule) stays.
   const flush = useCallback(async () => {
     const pending = uid ? read(uid) : null;
     if (!pending?.pending) return;
@@ -101,7 +101,7 @@ export function useTodayPriorities(date: string) {
         write(uid, { ...saved, pending: false });
       client.setQueryData(queryKey(uid, saved.date), saved);
     } catch {
-      /* offline ou erro: continua pendente e tenta de novo */
+      /* offline or error: stays pending and retries */
     }
   }, [uid, client]);
 

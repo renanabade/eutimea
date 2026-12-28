@@ -56,7 +56,7 @@ export function AreaManagementProvider({
     setNotice(t("areas.manage.saved"));
     close();
   };
-  // Aviso em sobreposição, que some sozinho: não empurra a página (#90 B11).
+  // Overlay notice that disappears by itself: it does not push the page (#90 B11).
   useEffect(() => {
     if (!notice) return;
     const timer = window.setTimeout(() => setNotice(""), 4000);
@@ -567,7 +567,8 @@ export function AreaSourceRow({ source, displayName }: { source: SourceWithItems
   const { open } = useAreaManagement();
   const name = displayName ?? (source.title.trim() || t("tasks.untitled"));
   const preview = sourceWhisper(source);
-  // O tipo só aparece quando diz algo que o nome não diz ("Compras" sob "Mercado", não "Treino" sob "Treino").
+  // The type only appears when it says something the name does not ("Shopping" under "Market", not "Workout" under
+  // "Workout").
   const type = t(`source.type.${source.type}`);
   const meta = [
     type.trim().toLocaleLowerCase() === name.trim().toLocaleLowerCase() ? "" : type,
@@ -596,7 +597,7 @@ export function AreaSourceRow({ source, displayName }: { source: SourceWithItems
           {preview && <p className={styles.preview}>{preview}</p>}
         </div>
       </Link>
-      {/* Gestão no "⋯" de sempre: a linha fica para abrir a fonte, sem dois botões por item. */}
+      {/* Management in the usual "⋯": the row is left for opening the source, without two buttons per item. */}
       {source.shared_role !== "member" && (
         <div className={styles.rowActions}>
           <ObjectMenu ariaLabel={t("areas.options") + " · " + name}>

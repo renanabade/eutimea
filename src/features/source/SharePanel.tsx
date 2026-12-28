@@ -1,7 +1,7 @@
-// src/features/source/SharePanel.tsx — painel calmo de compartilhamento da fonte (list/shopping).
-// DONO: convidar um amigo (ShareFriends), link de convite (criar/copiar/revogar) + lista de membros (remover). MEMBRO: vê quem
-// participa e pode SAIR. Só consome os endpoints de worker/routes/share.ts — nenhuma regra de
-// papel mora aqui. Confirmação inline (nunca confirm() nativo — CONTRIBUTING.md).
+// src/features/source/SharePanel.tsx: calm sharing panel for the source (list/shopping). OWNER: invite a friend
+// (ShareFriends), invitation link (create/copy/revoke) + member list (remove). MEMBER: sees who takes part and can
+// LEAVE. Only consumes the endpoints in worker/routes/share.ts: no role rule lives here. Inline confirmation (never
+// native confirm(), CONTRIBUTING.md).
 
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -31,15 +31,15 @@ function roleLabel(t: (k: string) => string, role: "owner" | "editor") {
 
 export function SharePanel({ source, onLeave }: { source: SourceWithItems; onLeave: () => void }) {
   const { t } = useTranslation();
-  const isMember = source.shared_role === "member"; // convidado (não é dono da fonte)
+  const isMember = source.shared_role === "member"; // guest (not the source owner)
 
   const members = useMembers(source.id, true, source.type);
   const removeMember = useRemoveMember(source.id);
 
   const meId = members.data?.find((m) => m.me)?.user_id ?? null;
 
-  // FB5: dois membros com o MESMO nome (dois "Ana") ganham um índice discreto — não há e-mail
-  // entre membros (privacidade §), então a desambiguação é textual, não por endereço.
+  // FB5: two members with the SAME name (two "Ana") get a discreet index: there is no e-mail between members
+  // (privacy §), so disambiguation is textual, not by address.
   const displayName = (m: SourceMember) => m.name?.trim() || t("share.someone");
   const nameCounts = new Map<string, number>();
   for (const m of members.data ?? []) {
@@ -68,7 +68,7 @@ export function SharePanel({ source, onLeave }: { source: SourceWithItems; onLea
 
   return (
     <section className="eut-share" aria-label={t("share.title")}>
-      {/* ── AMIGOS E LINK DE CONVITE (só o dono) ────────────────── */}
+      {/* -- FRIENDS AND INVITATION LINK (owner only) -- */}
       {!isMember && <ShareFriends sourceId={source.id} />}
       {!isMember && <InviteLinkBlock source={source} />}
 
@@ -82,7 +82,7 @@ export function SharePanel({ source, onLeave }: { source: SourceWithItems; onLea
             {memberRows.map(({ m, dup }) => (
               <li key={m.user_id} className="eut-share-member">
                 <span className="eut-share-member-main">
-                  {/* nome = DADO do usuário → verbatim, nunca t() (CONTRACTS §8) */}
+                  {/* name = user DATA → verbatim, never t() (CONTRACTS §8) */}
                   <span className="eut-share-member-name">
                     <span className="eut-share-member-nametext">{m.name || t("share.someone")}</span>
                     {dup != null && <span className="eut-share-member-dup">({dup})</span>}
@@ -92,7 +92,7 @@ export function SharePanel({ source, onLeave }: { source: SourceWithItems; onLea
                     {m.me && ` · ${t("share.you")}`}
                   </span>
                 </span>
-                {/* dono remove qualquer convidado; nunca a si mesmo por aqui (usa "Sair") */}
+                {/* the owner removes any guest; never themselves through here (uses "Leave") */}
                 {!isMember &&
                   !m.me &&
                   m.role === "editor" &&
@@ -125,7 +125,7 @@ export function SharePanel({ source, onLeave }: { source: SourceWithItems; onLea
           </ul>
         )}
 
-        {/* MEMBRO: sair da lista (confirmação inline) */}
+        {/* MEMBER: leave the list (inline confirmation) */}
         {isMember && (
           <div className="eut-share-leave">
             {confirmLeave ? (
@@ -384,7 +384,7 @@ function SendCopyBlock({ source }: { source: SourceWithItems }) {
   );
 }
 
-// -------- link de convite (dono) --------
+// --- invite link (owner) ---
 function InviteLinkBlock({ source }: { source: SourceWithItems }) {
   const { t } = useTranslation();
   const link = useInviteLink(source.id);
@@ -401,7 +401,7 @@ function InviteLinkBlock({ source }: { source: SourceWithItems }) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2200);
     } catch {
-      // clipboard indisponível (contexto sem permissão): seleciona o texto pra copiar à mão
+      // clipboard unavailable (context without permission): select the text to copy by hand
       const el = document.getElementById(`eut-share-url-${source.id}`) as HTMLInputElement | null;
       el?.select();
     }

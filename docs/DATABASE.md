@@ -2,7 +2,7 @@
 
 How to change the D1 schema without breaking people who are already using the app. Companion to
 `CONTRACTS.md` (what the data must never violate) and `ENCRYPTION.md` (classification and operation of
-the encryption). What each migration does is described in the header of its own `migrations/NNNN_*.sql`.
+the encryption). What each migration does is listed in `MIGRATIONS.md`.
 
 ---
 

@@ -125,10 +125,10 @@ describe("adaptive login captcha", () => {
     try {
       const userId = crypto.randomUUID();
       await h.db.batch([
-        // e-mail JÁ VERIFICADO: este teste é sobre o captcha adaptativo, e login exige endereço
-        // confirmado (auth.ts: "senha correta comprova posse da senha, não do endereço"). Sem isto
-        // o login final devolve 403 `email_verification_required` — certo, mas outro assunto, e
-        // esconderia justamente o que este teste quer provar.
+        // email ALREADY VERIFIED: this test is about the adaptive captcha, and login requires a confirmed address
+        // (auth.ts: "senha correta comprova posse da senha, não do endereço"). Without this the final login returns
+        // 403 `email_verification_required`, which is correct but another subject, and would hide precisely what
+        // this test wants to prove.
         h.db
           .prepare("INSERT INTO users (id, display_name, email_verified_at) VALUES (?1, 'Lia', datetime('now'))")
           .bind(userId),
@@ -166,8 +166,8 @@ describe("adaptive login captcha", () => {
       });
       expect(success.status).toBe(200);
 
-      // O risco do e-mail zera: a próxima senha errada volta a ser só "senha incorreta". O contador
-      // do IP fica de propósito (entrar na própria conta não apaga palpites contra outras).
+      // The email risk resets: the next wrong password is again just "wrong password". The IP counter stays on
+      // purpose (signing into your own account does not erase guesses against others).
       const afterSuccess = await h.request(null, "POST", "/api/auth/login", {
         email: "lia@example.com",
         password: "senha-errada-3",

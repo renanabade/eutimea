@@ -42,7 +42,7 @@ export interface AssistantRun {
   ack?: string;
   /** Live count while a batch of writes is being applied. */
   progress?: { done: number; total: number };
-  /** Em andamento, mas sem gravar nada há mais de 90 s: a tela oferece tentar de novo ou interromper. */
+  /** Running, but nothing written for more than 90 s: the screen offers to retry or interrupt. */
   stalled?: boolean;
   updated_at: string;
 }

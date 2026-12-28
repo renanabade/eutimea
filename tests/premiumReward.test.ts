@@ -1,12 +1,12 @@
-// tests/premiumReward.test.ts — recompensa por constância (shared/premiumReward.ts, ARCHITECTURE §13):
-// a cada 4 cartões, 2 congelamentos, uma vez a cada 90 dias. Os 7 dias de Premium no Free estão
-// desligados (PREMIUM_DAYS_REWARD_ENABLED) desde a reforma de 2026-11.
+// tests/premiumReward.test.ts: consistency reward (shared/premiumReward.ts, ARCHITECTURE §13): every 4 cards, 2
+// freezes, once every 90 days. The 7 Premium days on Free are turned off (PREMIUM_DAYS_REWARD_ENABLED) since the
+// 2026-11 redesign.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { makeHarness, type Harness } from "./helpers/worker";
 import { cardsToNextReward, premiumRewardUntil, rewardCooldownUntil, rewardDue } from "../shared/premiumReward";
 
 describe("regra", () => {
-  it("a cada 4 cartões, com 90 dias entre recompensas", () => {
+  it("every 4 cards, with 90 days between rewards", () => {
     expect(cardsToNextReward({ cards: 3, rewards: 0, lastRewardOn: null, today: "2026-11-03" })).toBe(1);
     expect(rewardDue({ cards: 4, rewards: 0, lastRewardOn: null, today: "2026-11-03" })).toBe(true);
     expect(rewardDue({ cards: 8, rewards: 1, lastRewardOn: "2026-10-01", today: "2026-11-03" })).toBe(false);
@@ -38,9 +38,9 @@ describe("rota", () => {
   };
   const read = async (token: string) => (await h.request(token, "GET", "/api/completion/account-streak")).json;
 
-  // Os dias de Premium estão desligados no lançamento da reforma (PREMIUM_DAYS_REWARD_ENABLED):
-  // a recompensa dos 4 cartões é a de congelamentos para todo mundo, e ninguém ganha plano pago.
-  it("no Free, 4 cartões dão congelamentos e nenhum dia de Premium, uma vez", async () => {
+  // The Premium days are off for the redesign launch (PREMIUM_DAYS_REWARD_ENABLED): the reward for the 4 cards is
+  // freezes for everyone, and nobody gets a paid plan.
+  it("on Free, 4 cards give freezes and no Premium days, once", async () => {
     const user = await h.createUser("Pessoa sintética", { timeZone: "America/Sao_Paulo" });
     await seedCards(user.id, 4);
     const first = await read(user.token);
@@ -57,7 +57,7 @@ describe("rota", () => {
     expect(rows).toEqual([{ kind: "freezes" }]);
   });
 
-  it("quem já é Premium ganha 2 congelamentos no lugar", async () => {
+  it("whoever is already Premium gets 2 freezes instead", async () => {
     const user = await h.createUser("Pessoa sintética", { timeZone: "America/Sao_Paulo" });
     await h.db
       .prepare("INSERT INTO entitlements(id,user_id,key,source) VALUES (?1,?2,'ai:assistant','manual')")

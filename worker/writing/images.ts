@@ -1,5 +1,5 @@
-// worker/writing/images.ts — guardar e servir as imagens do Caderno (shared/noteImages.ts).
-// Acesso pela página (dono ou membro do galho), identidade da sessão; a cifra é a da conta dona.
+// worker/writing/images.ts: storing and serving Notebook images (shared/noteImages.ts). Access through the page
+// (owner or branch member), identity from the session; the encryption is that of the owning account.
 import type { Env } from "../env";
 import { NOTE_IMAGE_CHUNK, NOTE_IMAGE_QUOTA_BYTES, type NoteImageUpload } from "../../shared/noteImages";
 import { noteAccess } from "../lib/access";

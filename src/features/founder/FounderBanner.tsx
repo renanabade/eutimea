@@ -1,5 +1,5 @@
-// Banner do Lote Fundador 2027: só na web (eutimea.com), na landing e nas telas do app logado.
-// A regra mora em bannerRule.ts; a API decide se o lote está ligado e com vagas.
+// Founder Batch 2027 banner: web only (eutimea.com), on the landing page and on the logged-in app screens. The rule
+// lives in bannerRule.ts; the API decides whether the batch is on and has spots.
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isNativeApp } from "@/lib/native";
@@ -41,7 +41,7 @@ export function FounderBanner({ path }: { path: string }) {
   const allowed = bannerAllowedHere(base);
   const auth = useAuth();
   const signedIn = !!auth.data;
-  // O plano só é consultado quando o banner poderia aparecer para uma conta logada.
+  // The plan is only queried when the banner could appear for a logged-in account.
   const billing = useBillingStatus({ enabled: allowed && !dismissed && signedIn });
   const account = founderAudience(
     { pending: auth.data === undefined && auth.isPending, signedIn },
@@ -72,7 +72,7 @@ export function FounderBanner({ path }: { path: string }) {
     try {
       localStorage.setItem(DISMISS_KEY, "1");
     } catch {
-      /* storage indisponível: fecha só nesta visita */
+      /* storage unavailable: closes only for this visit */
     }
   };
   return (

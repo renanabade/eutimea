@@ -1,5 +1,5 @@
-// src/components/LegalLink.tsx — link para /terms ou /privacy. Na web é um link comum; no app abre
-// a aba interna do sistema (openLegalPage), a exceção aceita para páginas do site dentro do app.
+// src/components/LegalLink.tsx: link to /terms or /privacy. On the web it is a normal link; in the app it opens the
+// system's in-app tab (openLegalPage), the accepted exception for site pages inside the app.
 import type { ReactNode } from "react";
 import { isNativeApp, openLegalPage } from "@/lib/native";
 

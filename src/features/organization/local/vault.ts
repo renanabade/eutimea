@@ -30,7 +30,7 @@ export async function openOrganizationVault(namespace: string) {
       try {
         await keys.add(saved);
       } catch (error) {
-        /* outra aba criou a chave ao mesmo tempo: adota a gravada, nunca a sobrescreve */ if (
+        /* another tab created the key at the same time: adopt the stored one, never overwrite it */ if (
           !(error instanceof Error) ||
           error.name !== "ConstraintError"
         )

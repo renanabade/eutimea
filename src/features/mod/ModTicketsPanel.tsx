@@ -1,4 +1,4 @@
-// src/features/mod/ModTicketsPanel.tsx — fila de chamados de suporte no painel /mod.
+// src/features/mod/ModTicketsPanel.tsx: support ticket queue in the /mod panel.
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { SUPPORT_STATUSES, type ModSupportTicketDetail, type SupportStatus } from "@shared/support";

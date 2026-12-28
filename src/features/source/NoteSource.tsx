@@ -1,4 +1,4 @@
-// NoteSource: apresentação da fonte; operações continuam nos hooks compartilhados.
+// NoteSource: source presentation; operations stay in the shared hooks.
 import type { SourceWithItems } from "@/lib/sources";
 import { useTranslation } from "react-i18next";
 import { useAddItem, useUpdateItem } from "@/lib/sources";
@@ -30,8 +30,8 @@ export function NoteSource({ source }: { source: SourceWithItems }) {
   const running = useRef<Promise<void> | null>(null);
   const timer = useRef<number | null>(null);
   const mounted = useRef(true);
-  // Depois da 1ª semente, um HTTP atrasado com corpo velho não pode apagar o que a réplica
-  // local (ou a própria digitação já confirmada) já mostrou.
+  // After the 1st seed, a delayed HTTP response with an old body must not erase what the local replica (or the
+  // already confirmed typing itself) already showed.
   const seededLen = useRef(text.length);
   const show = (value: SaveStatus) => {
     if (mounted.current) setStatus(value);
@@ -47,8 +47,8 @@ export function NoteSource({ source }: { source: SourceWithItems }) {
     if (!note || creation.current || running.current || draft.current.revision !== 0) return;
     if (noteIdRef.current && noteIdRef.current !== note.id) return;
     const body = (note.payload?.body as string | undefined) ?? note.title ?? "";
-    // Corrida HTTP×réplica: a resposta remota antiga (mais curta) chegava depois da hidratação
-    // local e reescrevia o textarea — ~1.500 caracteres sumiam no reload.
+    // HTTP×replica race: the old (shorter) remote response arrived after local hydration and rewrote the textarea:
+    // ~1,500 characters vanished on reload.
     if (noteIdRef.current === note.id && body.length < seededLen.current) return;
     noteIdRef.current = note.id;
     draft.current = { ...draft.current, text: body };
@@ -65,8 +65,10 @@ export function NoteSource({ source }: { source: SourceWithItems }) {
     return first.slice(0, 80) || t("source.note.untitled");
   };
 
-  /** Depois de um recibo local, só marca "salvo" quando a fila foi pro servidor. `pending` =
-   *  ainda não reconhecer a revisão (beforeunload continua protegendo). */
+  /**
+   * After a local receipt, only marks "saved" when the queue went to the server. `pending` = do not acknowledge the
+   * revision yet (beforeunload keeps protecting).
+   */
   const confirmServer = async (localReceipt: boolean): Promise<"saved" | "local" | "pending"> => {
     if (!localReceipt) return "saved";
     if (!noteRuntime || typeof noteRuntime.synchronize !== "function") return "local";
@@ -87,7 +89,7 @@ export function NoteSource({ source }: { source: SourceWithItems }) {
     if (modo === "unload") exitModo.current = "unload";
     else if (modo === "background" && exitModo.current !== "unload") exitModo.current = "background";
     if (running.current) {
-      // Saída no meio do flush: ao terminar, reenvia o que sobrou com remote/keepalive.
+      // Exit in the middle of a flush: when it ends, resend what is left with remote/keepalive.
       if (exitModo.current) {
         return running.current
           .catch(() => {})
@@ -106,8 +108,8 @@ export function NoteSource({ source }: { source: SourceWithItems }) {
       try {
         while (draft.current.revision !== draft.current.acknowledged) {
           const current = { ...draft.current };
-          // Lê a cada iteração: saída no meio do flush ainda força remote/keepalive no próximo envio.
-          // background = fetch comum (página viva); unload = keepalive (~64KB) pra F5/aba.
+          // Reads on every iteration: an exit mid-flush still forces remote/keepalive on the next send. background
+          // = normal fetch (page alive); unload = keepalive (~64KB) for F5/tab.
           const forceRemote = !!exitModo.current;
           const keepalive = exitModo.current === "unload";
           let receipt;
@@ -123,7 +125,7 @@ export function NoteSource({ source }: { source: SourceWithItems }) {
             const where = await confirmServer(!!receipt.local);
             if (where === "pending") {
               show("local");
-              // Tenta de novo em breve até a fila esvaziar — sem marcar como reconhecido.
+              // Tries again shortly until the queue empties, without marking as acknowledged.
               clearTimer();
               timer.current = window.setTimeout(() => void persist(), 1200);
               return;

@@ -1,7 +1,6 @@
-// src/features/areas/AreaShared.tsx — peças compartilhadas entre o hub (/areas)
-// e a página da categoria (/areas/$categoryId): color picker, galeria essencialista,
-// modal de criação e a linha de fonte. Movidas 1:1 do AreasPage na reformulação
-// hub+página (2026-07-03) — sem mudança de lógica.
+// src/features/areas/AreaShared.tsx: pieces shared between the hub (/areas) and the category page
+// (/areas/$categoryId): color picker, essentialist gallery, creation modal and the source row. Moved 1:1 from
+// AreasPage in the hub+page rework (2026-07-03), with no logic change.
 
 import { Select } from "@/components/Select";
 import { useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -33,16 +32,15 @@ import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { RoutineMover } from "./ScenarioBar";
 import { useModalA11y } from "@/lib/useModalA11y";
 
-// ══════════════════════════════════════════════════════════════════════════════
-//  A PRATELEIRA — peças da tela-de-botões de Áreas (direção "Prateleira", 2026-07-13).
-//  Áreas deixou de ser "listas dentro de categorias" e virou uma tela de BOTÕES: cada
-//  botão é uma PASTA (abre a página da área) ou um ATALHO/FONTE (abre a página da fonte
-//  direto). Forma editorial (cabeçalho monumental, cards com fita na cor, sussurro do
-//  conteúdo real) roubada do protótipo firelink, vestida nos tokens do eutimea.
-// ══════════════════════════════════════════════════════════════════════════════
+// THE SHELF: pieces of the Areas button screen ("Shelf" direction, 2026-07-13). Areas stopped being "lists inside
+// categories" and became a screen of BUTTONS: each button is a FOLDER (opens the area page) or a SHORTCUT/SOURCE
+// (opens the source page directly). Editorial form (monumental header, cards with a colored ribbon, a whisper of
+// the real content) borrowed from the firelink prototype, dressed in eutimea tokens.
 
-/** Glifo de PASTA — traço fino e sóbrio. Categorias são do usuário (nome/cor livres),
- * então a pasta não tem ícone de domínio: a identidade vem da fita colorida + do nome. */
+/**
+ * FOLDER glyph: thin, sober stroke. Categories belong to the user (free name/color), so the folder has no domain
+ * icon: identity comes from the colored ribbon + the name.
+ */
 export function FolderGlyph({ size = 23 }: { size?: number }) {
   return (
     <svg
@@ -61,7 +59,7 @@ export function FolderGlyph({ size = 23 }: { size?: number }) {
   );
 }
 
-/** Sussurro do conteúdo real de uma fonte: os primeiros títulos, dado do usuário (nunca t()). */
+/** Whisper of a source's real content: the first titles, user data (never t()). */
 export function sourceWhisper(src: SourceWithItems): string | null {
   const titles = src.items
     .filter((i) => !i.hidden && i.kind !== "anchor" && i.title.trim() !== "")
@@ -70,8 +68,10 @@ export function sourceWhisper(src: SourceWithItems): string | null {
   return titles.length > 0 ? titles.join(" · ") : null;
 }
 
-/** Cabeçalho monumental (stem+gema → eyebrow → título Cinzel Decorative → régua-gema → data).
- * `accent` tinge a gema/stem na cor do contexto (o acento na raiz, a cor da pasta na área). */
+/**
+ * Monumental header (stem+gem → eyebrow → Cinzel Decorative title → gem rule → date). `accent` tints the gem/stem
+ * with the context color (the accent at the root, the folder color inside the area).
+ */
 export function AreaHeader({
   eyebrow,
   title,
@@ -106,7 +106,7 @@ export function AreaHeader({
   );
 }
 
-/** Cabeça de seção — versalete + tracinho. */
+/** Section head: small caps + short dash. */
 export function AreaSectionHead({ title, sub, accent }: { title: string; sub?: ReactNode; accent?: string }) {
   const style = accent ? ({ "--hd": accent } as CSSProperties) : undefined;
   return (
@@ -117,14 +117,16 @@ export function AreaSectionHead({ title, sub, accent }: { title: string; sub?: R
   );
 }
 
-/** O CARD-BOTÃO. Um de dois papéis, distinguidos pela FORMA (3B, decisão do autor 2026-07-18):
- *  - pasta  → corpo de pasta: ABA no topo + volumes empilhados + ícone de pasta na moldura.
- *  - fonte  → card liso com prévia do conteúdo e ↗ quieto (o selo de 11px "PASTA/ATALHO" morreu
- *             — colidia com títulos no mobile e não sobrevivia ao bater de olho).
- * `kindLabel` segue existindo pro leitor de tela (aria); `badge` = texto visível extra
- * (ex.: o NOME DO DONO numa fonte compartilhada). `menu` = o "⋯" de gestão, SEMPRE visível,
- * pousado no canto do card (fora do link — abrir o menu nunca navega). O modo Editar morreu
- * aqui (2026-07-25): a ação vive no objeto, um toque, sem estado de tela. */
+/**
+ * THE BUTTON CARD. One of two roles, told apart by SHAPE (3B, product decision 2026-07-18):
+ *  - folder → folder body: TAB at the top + stacked volumes + folder icon in the frame.
+ *  - source → plain card with content preview and a quiet ↗ (the 11px "FOLDER/SHORTCUT" badge was removed: it
+ *    collided with titles on mobile and did not survive a glance).
+ * `kindLabel` still exists for the screen reader (aria); `badge` = extra visible text (e.g. the OWNER'S NAME on a
+ * shared source). `menu` = the management "⋯", ALWAYS visible, resting on the card corner (outside the link:
+ * opening the menu never navigates). The Edit mode was removed here (2026-07-25): the action lives on the object,
+ * one tap, no screen state.
+ */
 export function AreaCard({
   kind,
   kindLabel,
@@ -155,11 +157,11 @@ export function AreaCard({
   const { t } = useTranslation();
   const cls = `eut-ax-card${kind === "folder" ? " is-folder" : ""}${dim ? " is-dim" : ""}`;
   const style = { "--cat-color": color } as CSSProperties;
-  // Nome em branco vira card OCO — só o ícone, sem nada pra ler nem pra reconhecer.
-  // O nome pode chegar vazio por API, por cópia ou pela mão de um membro;
-  // com etiqueta o card volta a ser um objeto que dá pra abrir, renomear e apagar.
+  // A blank name becomes a HOLLOW card: just the icon, nothing to read or recognize. The name can arrive empty via
+  // API, via a copy or by a member's hand; with a label the card is again an object that can be opened, renamed and
+  // deleted.
   const nomeVisivel = name.trim() || t("tasks.untitled");
-  // `to` dinâmico foge da união tipada do router; params e search casam em runtime.
+  // dynamic `to` escapes the router's typed union; params and search match at runtime.
   const destination = { to, params, search } as unknown as LinkProps;
   const card = (
     <Link {...destination} className={cls} style={style} aria-label={`${kindLabel} · ${nomeVisivel}`}>
@@ -189,9 +191,11 @@ export function AreaCard({
   );
 }
 
-/** O "⋯" de uma FONTE — o mesmo menu no hub (fonte solta) e na página da área. Fecha os dois
- *  buracos históricos: RENOMEAR fonte (o PATCH sempre aceitou `title`; nenhuma tela mandava)
- *  e APAGAR fonte solta (as ferramentas só existiam dentro de categoria real). */
+/**
+ * The "⋯" of a SOURCE: the same menu on the hub (loose source) and on the area page. It closes the two historical
+ * holes: RENAMING a source (PATCH always accepted `title`; no screen sent it) and DELETING a loose source (the
+ * tools only existed inside a real category).
+ */
 export function SourceMenu({ source, currentCatId }: { source: SourceWithItems; currentCatId: string | null }) {
   const { t } = useTranslation();
   const categories = useCategories();
@@ -199,11 +203,10 @@ export function SourceMenu({ source, currentCatId }: { source: SourceWithItems; 
   const deleteSource = useDeleteSource();
   const [shareOpen, setShareOpen] = useState(false);
   const shareable = (SHAREABLE_TYPES as string[]).includes(source.type);
-  // Uma fonte pode ter uma SEÇÃO DE TAREFAS vinculada (a pílula "Tarefas" dentro dela, 0020) — as
-  // tarefas moram no quadro canônico, não na fonte. Apagar a fonte sempre soltou o vínculo e
-  // manteve tudo, sem perguntar: quem tinha criado a lista PELA fonte via as tarefas sobreviverem
-  // e lia como defeito. Agora a fonte pergunta a mesma coisa que a seção pergunta — mesma escolha,
-  // mesma casa, e "junto" continua sendo a lixeira, não o fim.
+  // A source may have a linked TASK SECTION (the "Tasks" pill inside it, 0020): the tasks live in the canonical
+  // board, not in the source. Deleting the source always released the link and kept everything, without asking:
+  // whoever had created the list FROM the source saw the tasks survive and read it as a defect. Now the source asks
+  // the same thing the section asks: same choice, same home, and "together" still means the trash, not the end.
   const { linkedSectionId, taskSource } = useSourceLinks(source);
   const updateTask = useUpdateItem(taskSource?.id ?? "");
   const linkedTasks =
@@ -319,7 +322,7 @@ export function SourceMenu({ source, currentCatId }: { source: SourceWithItems; 
   );
 }
 
-/** Card fantasma "+ nova área / + nova fonte" — criação visível, nunca competindo. */
+/** Ghost card "+ new area / + new source": creation visible, never competing. */
 export function AreaGhostCard({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <button type="button" className="eut-ax-card is-ghost" onClick={onClick}>
@@ -331,7 +334,7 @@ export function AreaGhostCard({ label, onClick }: { label: string; onClick: () =
   );
 }
 
-// -------- paleta das categorias (--cat-1..7) --------
+// -------- category palette (--cat-1..7) --------
 export const CAT_COLORS = [
   "var(--cat-1)",
   "var(--cat-2)",
@@ -342,12 +345,14 @@ export const CAT_COLORS = [
   "var(--cat-7)",
 ] as const;
 
-// (o modo "do zero"/Avançado morreu em 2026-07-25 — a galeria é a única porta; tipos de papel
-// automático — tasks, calendar — nascem sozinhos pelos próprios portais)
+// (the "from scratch"/Advanced mode was removed on 2026-07-25: the gallery is the only door; automatic role types
+// such as tasks and calendar are born by themselves through their own portals)
 
-/** A cor menos usada da paleta — pasta nova (de topo OU subpasta) nunca nasce cinza.
- * Compartilhada pelo hub (/areas) e pela página da pasta (/areas/$categoryId): as duas criam
- * pasta com a MESMA regra de cor (paridade subpasta/pasta-de-topo). */
+/**
+ * The least used color of the palette: a new folder (top-level OR subfolder) is never born gray. Shared by the hub
+ * (/areas) and the folder page (/areas/$categoryId): both create folders with the SAME color rule
+ * (subfolder/top-folder parity).
+ */
 export function nextCategoryColor(allCats: { color: string | null }[]): string {
   const used = allCats.map((c) => c.color);
   let best: string = CAT_COLORS[0];
@@ -382,12 +387,12 @@ export function ColorPicker({ value, onChange }: { value: string | null; onChang
   );
 }
 
-// Galeria ESSENCIALISTA: poucas áreas certas; variação (divisão de treino) é escolha DENTRO da
-// criação (na própria página). Singleton some enquanto a fonte existir.
-// 1B (decisão do autor 2026-07-18): o clique NÃO cria mais — abre a 2ª etapa (nomear com fantasma
-// + exemplos em pílulas + Criar explícito). Mata a fonte-fantasma de quem só espiava e o
-// "criei corrida e virou card de treino" (a fonte nasce nomeada). Singleton (Sorteio/Ritmo) tem
-// nome canônico e papel único — segue criando direto, como antes.
+// ESSENTIALIST gallery: a few right areas; variation (workout split) is a choice INSIDE creation (on the page
+// itself). A singleton disappears while the source exists.
+// 1B (product decision 2026-07-18): the click NO LONGER creates; it opens step 2 (name it, with placeholder +
+// example pills + explicit Create). It kills the ghost source of people who were only peeking and the "I created
+// running and it became a workout card" (the source is born named). A singleton (Picker/Rhythm) has a canonical
+// name and a single role: it still creates directly, as before.
 function GalleryPicker({
   categoryId,
   existingTypes,
@@ -417,16 +422,16 @@ function GalleryPicker({
   const running = useRef(false);
   const categoryLabelId = useId();
 
-  // categoryId null = criar SOLTO na raiz (atalho) — category_ids: []
+  // categoryId null = create LOOSE at the root (shortcut): category_ids: []
   const cats = selectedCategory ? [selectedCategory] : [];
-  // O Ritmo nasce na aba dele. O Agora é cartão único: some da galeria enquanto existir.
+  // The Rhythm is born in its own tab. NOW is a single card: it disappears from the gallery while it exists.
   const visible = GALLERY.filter(
     (g) => !isRetiredSource(g) && g.type !== "rhythm" && !(g.singleton && existingTypes.has(g.type)),
   );
 
-  // Título congelado no idioma do usuário (D17, CONTRACTS §8): o que a pessoa digitou (obrigatório
-  // na 2ª etapa) ou — no singleton, que cria direto — o rótulo localizado, resolvido AGORA e
-  // gravado verbatim. Nunca re-traduzido depois.
+  // Title frozen in the user's language (D17, CONTRACTS §8): what the person typed (required in step 2) or, for a
+  // singleton, which creates directly, the localized label, resolved NOW and stored verbatim. Never re-translated
+  // afterwards.
   const finish = async (g: GalleryEntry, resolvedTitle: string) => {
     if (g.type === "reading_list") {
       onDone();
@@ -450,15 +455,15 @@ function GalleryPicker({
         const res = await createSource.mutateAsync({
           title: resolvedTitle,
           type: g.type,
-          // Treino nasce "vazio" e marcado p/ o setup guiado (modalidade → divisão) na página.
+          // Workout is born "empty" and flagged for the guided setup (modality → split) on the page.
           ...(g.type === "workout" ? { config: { setup: "pending" } } : {}),
           category_ids: cats,
         });
         newId = res.source.id;
       }
       onDone();
-      // Criar LEVA DIRETO pra coisa criada — a pessoa vê o que nasceu e já começa a preencher (o
-      // empty-state de cada fonte ensina ali). O Sorteio mora no /now (não tem página própria).
+      // Creating TAKES YOU STRAIGHT to the created thing: the person sees what was born and starts filling it in
+      // (each source's empty state teaches there). The Picker lives in /now (it has no page of its own).
       if (newId) {
         if (g.type === "picker") void navigate({ to: "/now" });
         else void navigate({ to: "/source/$sourceId", params: { sourceId: newId } });
@@ -486,7 +491,8 @@ function GalleryPicker({
     setFailed(false);
   };
 
-  // O seletor da casa, como no resto do app: o <select> nativo trazia o foco laranja e a roda do Android.
+  // The house selector, as in the rest of the app: the native <select> brought the orange focus and the Android
+  // wheel.
   const chooseArea = categoryOptions && (
     <div className={workspace.galleryArea}>
       <span id={categoryLabelId}>{t("areas.title")}</span>
@@ -503,7 +509,7 @@ function GalleryPicker({
     </div>
   );
 
-  // ── 2ª etapa: o tipo virou cabeçalho; nome com fantasma (aceita exemplo ou digita o seu) ──
+  // ── step 2: the type became the header; name with placeholder (accepts an example or type your own) ──
   if (picked) {
     const examples = t(`areas.gallery.${picked.id}.examples`).split("|").filter(Boolean);
     return (
@@ -593,13 +599,13 @@ function GalleryPicker({
   );
 }
 
-// Modal de criação: SÓ a galeria (a aba "Avançado" morreu em 2026-07-25 — pedido do autor,
-// eco do amigo dele: "o usuário não quer muitas opções; tem que dar pra usar sem pensar").
-// A galeria cobre tudo que se cria à mão; Tarefas e Calendário nascem sozinhos pelos portais.
+// Creation modal: ONLY the gallery (the "Advanced" tab was removed on 2026-07-25 by product decision: the user does
+// not want many options; it must be usable without thinking). The gallery covers everything created by hand; Tasks
+// and Calendar are born by themselves through the portals.
 //
-// S4 (2026-07-18): fechar por Cancelar/Esc/clique-fora NÃO rola a página — o backdrop é
-// `position: fixed`. `useModalA11y` (o mesmo hook do EventDialog) prende o foco dentro
-// enquanto o modal existe e devolve pro gatilho ao desmontar.
+// S4 (2026-07-18): closing via Cancel/Esc/outside click does NOT scroll the page: the backdrop is `position:
+// fixed`. `useModalA11y` (the same hook as EventDialog) traps focus inside while the modal exists and returns it to
+// the trigger on unmount.
 export function NewSourceForm({
   categoryId,
   categoryName,
@@ -607,7 +613,7 @@ export function NewSourceForm({
   categoryOptions,
   onDone,
 }: {
-  // categoryId null = criar SOLTO na raiz de Áreas (o atalho — pedido do autor 2026-07-13)
+  // categoryId null = create LOOSE at the root of Areas (the shortcut, product decision 2026-07-13)
   categoryId: string | null;
   categoryName?: string;
   initialGalleryId?: string;
@@ -624,9 +630,9 @@ export function NewSourceForm({
   const dialogRef = useModalA11y<HTMLDivElement>(close);
   const titleId = useId();
 
-  // Singleton some enquanto existir na rotina ativa; tipos globais mantêm o escopo global.
-  // dedupe de singleton conta só as fontes PRÓPRIAS — uma singleton COMPARTILHADA comigo (ex.: a
-  // agenda/tarefas do parceiro) não me impede de criar a minha (o membro não é dono dela).
+  // A singleton disappears while it exists in the active routine; global types keep the global scope. Singleton
+  // dedupe counts only OWN sources: a singleton SHARED with me (e.g. my partner's calendar/tasks) does not stop me
+  // from creating mine (the member is not its owner).
   const existingTypes = new Set<SourceType>(
     (sources.data ?? [])
       .filter((s) => s.shared_role !== "member" && matchScenario(s, activeScenario))

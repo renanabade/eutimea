@@ -1,8 +1,8 @@
-// Web Push sem conteúdo (RFC 8030 + VAPID, RFC 8292). Sem payload não há cifra de mensagem: o
-// navegador acorda o service worker, que mostra um texto fixo. Assinatura ES256 pelo WebCrypto.
+// Web Push without content (RFC 8030 + VAPID, RFC 8292). Without a payload there is no message encryption: the
+// browser wakes the service worker, which shows a fixed text. ES256 signature via WebCrypto.
 import type { Env } from "../env";
 
-/** Serviços de push dos navegadores. O Worker só faz POST nesses hosts (sem SSRF). */
+/** Browser push services. The Worker only POSTs to these hosts (no SSRF). */
 const PUSH_HOSTS = [
   /^fcm\.googleapis\.com$/,
   /^updates\.push\.services\.mozilla\.com$/,
@@ -56,8 +56,8 @@ async function vapidHeader(env: Env, endpoint: string, now: Date): Promise<strin
 
 export type PushResult = "sent" | "gone" | "failed";
 
-/** Um aviso sem conteúdo. 404/410: a inscrição acabou e deve ser apagada. */
-/** Manda um push vazio a todos os aparelhos inscritos da conta; tira os que o serviço diz que sumiram. */
+/** A notification without content. 404/410: the subscription is gone and must be deleted. */
+/** Sends an empty push to every subscribed device of the account; removes the ones the service reports as gone. */
 export async function pushToUser(env: Env, userId: string, now = new Date()): Promise<boolean> {
   if (!webPushConfigured(env)) return false;
   const endpoints = (

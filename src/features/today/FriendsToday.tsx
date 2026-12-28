@@ -1,6 +1,6 @@
-// src/features/today/FriendsToday.tsx — os amigos no Hoje (ARCHITECTURE §13): quem já contou o dia.
-// Sem amigos, um convite que aparece depois da primeira marca (e depois da oferta de lembrete) e que
-// "Agora não" esconde até a próxima semana. Convidar e remover ficam no Progresso.
+// src/features/today/FriendsToday.tsx: friends in Today (ARCHITECTURE §13): who has already counted the day. With
+// no friends, an invitation that appears after the first check (and after the reminder offer) and that "Not now"
+// hides until next week. Inviting and removing stay in Progress.
 
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -13,7 +13,7 @@ import { useFriendInvite } from "./useFriendInvite";
 import { useReminderOfferOpen } from "@/features/source/ReminderOffer";
 import styles from "./friendsToday.module.css";
 
-/** A recusa vale pela semana: o hint leva a segunda-feira (dia local) em que foi dada. */
+/** The refusal lasts a week: the hint carries the Monday (local day) on which it was given. */
 function inviteHint(now = new Date()): string {
   const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
   const two = (n: number) => String(n).padStart(2, "0");
@@ -62,7 +62,7 @@ export function FriendsToday() {
 
   const list = friends.data.friends.filter((friend) => !friend.hidden);
   if (friends.data.friends.length === 0) {
-    // Só depois da primeira marca, e um convite por vez: a oferta de lembrete vem antes.
+    // Only after the first check, and one invitation at a time: the reminder offer comes first.
     if (hint.seen || streak.current < 1 || reminderOpen) return null;
     return (
       <section className={`${styles.card} ${styles.inviteCard}`} aria-label={t("friends.title")}>

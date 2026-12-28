@@ -1,13 +1,13 @@
-// worker/middleware/auth.ts — sessão por cookie (D1). Resolve userId e o injeta no contexto.
+// worker/middleware/auth.ts: cookie session (D1). Resolves userId and injects it into the context.
 //
-// CONTRACTS.md §9: D1 não tem row-level security; TODO query escopa por userId da sessão.
-// Esquecer aqui (ou nas rotas) vaza dado entre contas. Coberto por teste.
+// CONTRACTS.md §9: D1 has no row-level security; EVERY query is scoped by the session userId. Forgetting it here
+// (or in the routes) leaks data between accounts. Covered by a test.
 
 import type { MiddlewareHandler } from "hono";
 import type { AppBindings } from "../env";
 import { resolveUserId } from "../auth/session";
 
-/** Bloqueia a rota se não houver sessão válida; senão injeta c.var.userId. */
+/** Blocks the route if there is no valid session; otherwise injects c.var.userId. */
 export const requireAuth: MiddlewareHandler<AppBindings> = async (c, next) => {
   const userId = await resolveUserId(c);
   if (!userId) return c.json({ error: "unauthorized" }, 401);

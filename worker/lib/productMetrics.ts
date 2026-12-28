@@ -7,7 +7,7 @@ async function digest(value: string): Promise<string> {
   return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-/** Grava somente nome enumerado, dia e hash de deduplicação; nunca conteúdo, IP ou user-agent. */
+/** Stores only an enumerated name, the day and a deduplication hash; never content, IP or user-agent. */
 export async function recordProductMetric(
   db: D1Database,
   userId: string,
@@ -28,16 +28,20 @@ export async function recordProductMetric(
   return result.meta.changes === 1;
 }
 
-/** Abertura do app (#74): last_seen_on guarda só a data (UTC), no máximo uma escrita por dia. Vai no
- *  lote do GET /me, que todo cliente chama ao abrir; muda uma linha só na primeira abertura do dia. */
+/**
+ * App open (#74): last_seen_on keeps only the date (UTC), at most one write per day. It goes in the GET /me batch,
+ * which every client calls on open; it changes a single row only on the first open of the day.
+ */
 export function dailyOpenStatement(db: D1Database, userId: string, now = new Date()): D1PreparedStatement {
   return db
     .prepare("UPDATE users SET last_seen_on=?2 WHERE id=?1 AND last_seen_on IS NOT ?2")
     .bind(userId, now.toISOString().slice(0, 10));
 }
 
-/** O resto da primeira abertura do dia: app_open (respeita product_metrics_enabled e deduplica por
- *  dia) e a conferência do domínio interno. */
+/**
+ * The rest of the first open of the day: app_open (respects product_metrics_enabled and deduplicates per day) and
+ * the internal domain check.
+ */
 export async function recordFirstOpenOfDay(env: Env, userId: string, now = new Date()): Promise<void> {
   await recordProductMetric(env.DB, userId, "app_open", undefined, now);
   await markInternalByDomain(env, userId);

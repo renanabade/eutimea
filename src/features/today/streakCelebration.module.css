@@ -1,4 +1,4 @@
-/* A tela da chama (StreakCelebration). Laranja da chama local, como no cartão da sequência. */
+/* The flame screen (StreakCelebration). Local flame orange, as in the streak card. */
 .backdrop {
   --streak: #c84b1c;
   --streak: light-dark(#c84b1c, #f28c52);

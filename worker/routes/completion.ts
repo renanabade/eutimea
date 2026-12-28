@@ -1,7 +1,7 @@
-// worker/routes/completion.ts — o coração: UMA linha por chave canônica (CONTRACTS §1–2).
+// worker/routes/completion.ts: the heart: ONE row per canonical key (CONTRACTS §1–2).
 //
-// Marcar a partir do Today, do calendário ou da página-fonte cai TUDO aqui e escreve a
-// mesma source_key em completion_log. Mutação ESTREITA (CONTRACTS §10): uma linha por vez.
+// Checking from Today, from the calendar or from the source page ALL lands here and writes the same source_key to
+// completion_log. NARROW mutation (CONTRACTS §10): one row at a time.
 
 import { Hono } from "hono";
 import { zValidator } from "../lib/validator";
@@ -40,8 +40,10 @@ completionRoutes.post("/toggle", zValidator("json", toggleCompletionSchema), asy
   return c.json(result.data);
 });
 
-/** A SEQUÊNCIA DA CONTA (ARCHITECTURE §13): créditos gravados por setCompletion, reconstruídos do
- *  histórico na primeira leitura. Só a conta da sessão; dia de hoje pelo fuso da conta. */
+/**
+ * THE ACCOUNT STREAK (ARCHITECTURE §13): credits written by setCompletion, rebuilt from history on first read. Only
+ * the session account; today by the account's time zone.
+ */
 function accountStreakJson(streak: AccountStreakResponse) {
   return {
     current: streak.current,
@@ -89,14 +91,14 @@ completionRoutes.get("/account-streak", async (c) => {
   return c.json(accountStreakJson(await readAccountStreak(c.env.DB, userId)));
 });
 
-/** Troca saldo de XP por um congelamento: uma por dia, abaixo do limite e com saldo. */
+/** Trades XP balance for a freeze: one per day, below the limit and with balance. */
 completionRoutes.post("/account-streak/freeze", async (c) => {
   const result = await buyFreeze(c.env.DB, c.var.userId);
   if (!result.ok) return c.json({ error: result.error }, 409);
   return c.json(accountStreakJson(result.streak));
 });
 
-/** Pausa planejada da sequência (Premium): começa em `start` e dura `days` dias. */
+/** Planned streak pause (Premium): starts on `start` and lasts `days` days. */
 completionRoutes.post("/account-streak/pause", async (c) => {
   const body = await c.req
     .json<{ start?: unknown; days?: unknown }>()
@@ -114,25 +116,26 @@ completionRoutes.delete("/account-streak/pause", async (c) =>
   c.json(accountStreakJson(await endPause(c.env.DB, c.var.userId))),
 );
 
-/** O PROGRESSO DO RITMO parte do completion_log e conserva reconhecimentos em registro próprio.
- *  A `source_key` do ritmo é
- *  `${sourceId}|week-<segunda>-dow-<n>|${itemId}` — ou seja, a data local em que a marca foi feita
- *  já está gravada na chave, e o passado se reconstrói dela.
+/**
+ * RHYTHM PROGRESS starts from completion_log and keeps acknowledgments in its own record. The rhythm `source_key`
+ * is `${sourceId}|week-<monday>-dow-<n>|${itemId}`, meaning the local date when the completion was made is already
+ * stored in the key, and the past is rebuilt from it.
  *
- *  Quem diz que dia é HOJE é o servidor, pelo `users.time_zone` — nunca o relógio do cliente, que
- *  faria a mesma conta responder coisas diferentes em duas abas. A regra completa (dia neutro, hoje
- *  em aberto, item novo que não cobra o passado) mora em shared/rhythmStreak.ts. */
+ *  The server says which day is TODAY, by `users.time_zone`, never the client's clock, which would make the same
+ *  account answer differently in two tabs. The full rule (neutral day, today still open, new item that does not
+ *  charge the past) lives in shared/rhythmStreak.ts.
+ */
 completionRoutes.get("/rhythm-streak", async (c) => {
   const userId = c.var.userId;
   const sourceId = c.req.query("source_id") ?? "";
   if (!sourceId) return c.json({ error: "unknown_source" }, 422);
 
-  // §9: sem acesso à fonte, not_found — a sequência de outra conta não vaza nem por contagem.
+  // §9: without access to the source, not_found: another account's streak does not leak, not even as a count.
   const access = await sourceAccess(c.env.DB, sourceId, userId);
   if (!access) return c.json({ error: "not_found" }, 404);
   if (access.type !== "rhythm") return c.json({ error: "not_a_rhythm" }, 422);
 
-  // Consultas agrupadas em lotes (#90 B6): cada `batch` é uma ida ao D1.
+  // Queries grouped in batches (#90 B6): each `batch` is one D1 round trip.
   const [userResult, itensResult] = await c.env.DB.batch<unknown>([
     c.env.DB.prepare(
       "SELECT time_zone,rhythm_progress_hidden,rhythm_celebrations_hidden FROM users WHERE id = ?1",
@@ -158,7 +161,7 @@ completionRoutes.get("/rhythm-streak", async (c) => {
   const hoje = diaLocal(new Date(), user?.time_zone ?? null);
 
   const slots = itens.results
-    // âncora é referência fixa, nunca vira checkbox — o motor a ignora e a sequência também
+    // an anchor is a fixed reference, never becomes a checkbox: the engine ignores it and so does the streak
     .filter((r) => r.hidden !== 1 && r.kind !== "anchor")
     .map((r) => {
       let dow: unknown;
@@ -167,17 +170,17 @@ completionRoutes.get("/rhythm-streak", async (c) => {
       } catch {
         dow = undefined;
       }
-      // o item não pode ser cobrado nos dias em que ele ainda não existia
+      // the item cannot be charged on days when it did not exist yet
       return { itemId: r.id, dow, since: diaLocal(instanteDoBanco(r.created_at), user?.time_zone ?? null) };
     });
 
-  // Faixa por scope_key em vez de varrer a fonte inteira: a chave começa com a SEGUNDA da semana
-  // em largura fixa, então a comparação de string é uma faixa de verdade (e usa o índice de 0014).
+  // Range by scope_key instead of scanning the whole source: the key starts with the week's MONDAY in fixed width,
+  // so string comparison is a real range (and uses the 0014 index).
   const inicioJanela = fromIso(hoje);
   inicioJanela.setDate(inicioJanela.getDate() - (RHYTHM_STREAK_WINDOW_DAYS - 1));
   const piso = `week-${mondayOf(inicioJanela)}`;
-  // Os dias já reconhecidos são lidos desde o início da janela, junto com as marcas; o filtro por
-  // `consideredSince` é feito aqui. Faltar algum só repetiria um INSERT OR IGNORE.
+  // The already acknowledged days are read from the start of the window, together with the completions; the filter
+  // by `consideredSince` is done here. Missing one would only repeat an INSERT OR IGNORE.
   const [marcasResult, existingResult] = await c.env.DB.batch<unknown>([
     c.env.DB.prepare(
       "SELECT source_key FROM completion_log WHERE source_id = ?1 AND done = 1 AND scope_key >= ?2",
@@ -196,8 +199,8 @@ completionRoutes.get("/rhythm-streak", async (c) => {
       .filter((row) => row.local_date >= progress.consideredSince)
       .map((row) => row.local_date),
   );
-  // Só dia já fechado: o de hoje é gravado (e retirado) junto da marca, em setCompletion. Gravar
-  // aqui corria com o desmarcar e deixava +20 XP para trás.
+  // Only closed days: today's is written (and removed) together with the completion, in setCompletion. Writing it
+  // here raced with unchecking and left +20 XP behind.
   const completedDates = progress.days
     .filter((day) => day.state === "complete" && day.date < hoje && !existingDates.has(day.date))
     .map((day) => day.date);
@@ -209,8 +212,8 @@ completionRoutes.get("/rhythm-streak", async (c) => {
   for (const dates of lotes.slice(0, -1)) await c.env.DB.batch(dates.map(recognize));
   const thresholds = [7, 30, 100];
   const total = "(SELECT COUNT(*) FROM rhythm_day_recognitions WHERE user_id=?1 AND source_id=?2)";
-  // Último lote: reconhecimentos, estado, contagem e marcos na mesma ida; o batch é sequencial,
-  // então a contagem e os marcos já enxergam os dias inseridos acima.
+  // Last batch: acknowledgments, state, count and milestones in the same round trip; the batch is sequential, so
+  // the count and milestones already see the days inserted above.
   const finais = await c.env.DB.batch<unknown>([
     ...(lotes.at(-1) ?? []).map(recognize),
     c.env.DB.prepare(
@@ -233,7 +236,7 @@ completionRoutes.get("/rhythm-streak", async (c) => {
       "SELECT considered_since,best_streak FROM rhythm_progress_state WHERE user_id=?1 AND source_id=?2",
     ).bind(userId, sourceId),
   ]);
-  const tail = finais.slice(-(thresholds.length + 4)); // estado, marcos, contagem, marcos gravados, estado salvo
+  const tail = finais.slice(-(thresholds.length + 4)); // state, milestones, count, recorded milestones, saved state
   const milestoneResults = tail.slice(1, 1 + thresholds.length);
   const count = (tail[1 + thresholds.length]!.results[0] ?? null) as { total: number } | null;
   const newlyAchieved = thresholds.filter((_, index) => (milestoneResults[index]?.meta.changes ?? 0) > 0);
@@ -263,26 +266,27 @@ completionRoutes.get("/rhythm-streak", async (c) => {
   });
 });
 
-/** Flags de item (reading_list 3-estados: lido → relendo). source_key é o espaço compartilhado. */
+/** Item flags (3-state reading_list: read → rereading). source_key is the shared space. */
 completionRoutes.post("/flag", zValidator("json", setFlagSchema), async (c) => {
   const userId = c.var.userId;
   const { source_key, flag, value } = c.req.valid("json");
 
-  // item_flags compartilha o espaço de chave do completion_log → mesma guarda anti-órfã.
-  // parseKey lança em chave malformada — pro cliente é o mesmo caso: fonte desconhecida.
+  // item_flags shares the key space of completion_log → same anti-orphan guard. parseKey throws on a malformed key:
+  // for the client it is the same case, unknown source.
   let sourceId: string;
   try {
     sourceId = parseKey(source_key).sourceId;
   } catch {
     return c.json({ error: "unknown_source" }, 422);
   }
-  // Numa fonte COMPARTILHADA a flag é estado COMUM (o "relendo", a carga do treino) — quem tem
-  // acesso (dono OU membro) lê e escreve, como o /toggle. sourceAccess barra quem não é membro (§9).
+  // In a SHARED source the flag is COMMON state ("rereading", the workout load): whoever has access (owner OR
+  // member) reads and writes it, like /toggle. sourceAccess bars non-members (§9).
   const access = await sourceAccess(c.env.DB, sourceId, userId);
   if (!access) return c.json({ error: "unknown_source" }, 422);
 
   if (value === null || value === undefined) {
-    // desmarcar apaga a flag COMUM por chave — não trava em quem a pôs (senão o membro não limpa)
+    // unchecking deletes the COMMON flag by key: not restricted to who set it (otherwise the member cannot clear
+    // it)
     await c.env.DB.prepare("DELETE FROM item_flags WHERE source_key = ?1 AND flag = ?2").bind(source_key, flag).run();
     return c.json({ source_key, flag, value: null });
   }
@@ -299,7 +303,7 @@ completionRoutes.post("/flag", zValidator("json", setFlagSchema), async (c) => {
   return c.json({ source_key, flag, value });
 });
 
-/** Flags de itens de uma fonte. Dono OU membro (estado comum); sem acesso → vazio (§9, não vaza). */
+/** Item flags of a source. Owner OR member (common state); without access → empty (§9, no leak). */
 completionRoutes.get("/flags", async (c) => {
   const userId = c.var.userId;
   const sourceId = c.req.query("source_id") ?? "";
@@ -315,13 +319,15 @@ completionRoutes.get("/flags", async (c) => {
   return c.json({ flags: rows.results });
 });
 
-/** Histórico do concluído: itens marcados (done) nos últimos N dias, com título resolvido. Read-only,
- * factual — "o que você fez", não placar (sem streak/score). Item removido sai do histórico. */
+/**
+ * History of completed: items checked (done) in the last N days, with resolved title. Read-only, factual: "what you
+ * did", not a scoreboard (no streak or score). A removed item leaves the history.
+ */
 completionRoutes.get("/history", async (c) => {
   const userId = c.var.userId;
   const asked = Number(c.req.query("days") ?? 30);
-  // Sem Premium, o Histórico é a mesma prévia das Estatísticas: os últimos 7 dias (contando hoje)
-  // no fuso da conta, por mais que o cliente peça.
+  // Without Premium, History is the same preview as Statistics: the last 7 days (counting today) in the account's
+  // time zone, however much the client asks for.
   const full = await hasFeature(c.env.DB, userId, "statistics");
   const days = Math.min(full ? 365 : FREE_HISTORY_DAYS, Math.max(1, Number.isFinite(asked) ? Math.floor(asked) : 30));
   const user = await c.env.DB.prepare("SELECT time_zone FROM users WHERE id = ?1")
@@ -329,7 +335,7 @@ completionRoutes.get("/history", async (c) => {
     .first<{ time_zone: string | null }>();
   const timeZone = user?.time_zone ?? null;
   const firstDay = historyWindowStart(diaLocal(new Date(), timeZone), days);
-  // Busca com folga de um dia em UTC e corta pelo dia local da conta.
+  // Queries with a one-day slack in UTC and cuts by the account's local day.
   const since = new Date(Date.now() - (days + 1) * 86_400_000).toISOString();
 
   const fetched = await c.env.DB.prepare(
@@ -343,15 +349,15 @@ completionRoutes.get("/history", async (c) => {
     results: fetched.results.filter((row) => diaLocal(instanteDoBanco(row.completed_at), timeZone) >= firstDay),
   };
 
-  // Resolve em JS: itemKey → título do item; source_id → título/cor da fonte.
-  // 0023: title/title_enc/enc são Classe C (docs/ENCRYPTION.md) — sem decifrar aqui, o
-  // Histórico mostraria toda linha em branco assim que a cifra ligasse (decryptTitle aceita
-  // qualquer linha no formato {id,user_id,title,title_enc,enc}, sirva de source_items ou sources).
+  // Resolves in JS: itemKey → item title; source_id → source title/color. 0023: title/title_enc/enc are Class C
+  // (docs/ENCRYPTION.md). Without decrypting here, History would show every row blank as soon as encryption turned
+  // on (decryptTitle accepts any row shaped {id,user_id,title,title_enc,enc}, whether from source_items or
+  // sources).
   const items = await c.env.DB.prepare(`SELECT id, user_id, title, title_enc, enc FROM source_items WHERE user_id = ?1`)
     .bind(userId)
     .all<{ id: string; user_id: string; title: string; title_enc: string | null; enc: number }>();
-  // table difere por linha: `items` vem de source_items (a mesma AAD que encryptItemFields usa
-  // pro título), `sources` vem de sources — misturar os dois faria o GCM rejeitar (AAD errada).
+  // table differs per row: `items` comes from source_items (the same AAD that encryptItemFields uses for the
+  // title), `sources` comes from sources. Mixing the two would make GCM reject (wrong AAD).
   const itemTitle = new Map(
     await Promise.all(
       items.results.map(async (r) => [r.id, await decryptTitle(c.env.DB, c.env, "source_items", r)] as const),
@@ -387,7 +393,7 @@ completionRoutes.get("/history", async (c) => {
       return [];
     }
     const title = itemTitle.get(itemKey);
-    if (!title) return []; // item removido → fora do histórico
+    if (!title) return []; // removed item → out of history
     const src = row.source_id ? srcById.get(row.source_id) : undefined;
     return [
       {
@@ -403,32 +409,31 @@ completionRoutes.get("/history", async (c) => {
   return c.json({ entries, days, limited: !full });
 });
 
-/** Lê as chaves marcadas de um período (scope_key prefixado), p/ hidratar Today/fontes.
+/**
+ * Reads the checked keys of a period (prefixed scope_key), to hydrate Today/sources.
  *
- * Amplia p/ as fontes COMPARTILHADAS que o usuário enxerga (membro OU dono com convidados):
- * uma marca feita por outro membro precisa aparecer riscada pra todos. `authors` diz QUEM
- * marcou cada chave de fonte compartilhada (id → a UI resolve o apelido depois); em fonte
- * pessoal não há autor a expor (é sempre o próprio). Sem compartilhamento, a query recai em
- * `user_id = ?1` — idêntica ao comportamento anterior (CONTRACTS §9 segue verde). */
+ * Extends to the SHARED sources the user sees (member OR owner with guests): a completion made by another member
+ * must show crossed out for everyone. `authors` says WHO checked each key of a shared source (id → the UI resolves
+ * the nickname later); in a personal source there is no author to expose (it is always oneself). Without sharing,
+ * the query falls back to `user_id = ?1`, identical to the previous behavior (CONTRACTS §9 still green).
+ */
 completionRoutes.get("/", async (c) => {
   const userId = c.var.userId;
   const prefix = c.req.query("scope_prefix") ?? "";
   const shared = await sharedSourceIds(c.env.DB, userId);
 
-  // Caminho QUENTE (hidrata o Hoje a cada carga). `shared` pode chegar a centenas (fontes
-  // próprias com convidados + memberships), e um `IN` com um placeholder por id estouraria o
-  // teto de ~100 parâmetros do D1 (→ 500 pra quem tem muitas fontes compartilhadas). Fatiamos
-  // `shared` em blocos de ≤90 e rodamos uma query por bloco no MESMO batch, unindo por
-  // source_key (PK única → dedup natural). O ramo `user_id = ?2` (marcas próprias) repete em
-  // cada bloco; a dedup por chave cuida da repetição. Aqui chunking (e não subquery) porque já
-  // precisamos da LISTA `shared` em memória p/ o mapa `authors` — reusar a mesma lista mantém
-  // uma única fonte da verdade. Sem fonte compartilhada, é uma query só, idêntica ao antes.
+  // HOT path (hydrates Today on every load). `shared` can reach hundreds (own sources with guests + memberships),
+  // and an `IN` with one placeholder per id would exceed D1's ~100 parameter cap (→ 500 for people with many shared
+  // sources). We slice `shared` into blocks of ≤90 and run one query per block in the SAME batch, merging by
+  // source_key (unique PK → natural dedup). The `user_id = ?2` branch (own completions) repeats in each block; the
+  // key dedup takes care of the repetition. Chunking here (not a subquery) because we already need the `shared`
+  // LIST in memory for the `authors` map: reusing the same list keeps a single source of truth. Without a shared
+  // source it is a single query, identical to before.
   type Row = { source_key: string; source_id: string | null; user_id: string };
-  // O padrão do LIKE é montado AQUI (JS) e ligado inteiro em ?1 — não `scope_key LIKE ?1 || '%'`.
-  // Um `||` na cláusula é uma expressão em tempo de execução: o otimizador do SQLite não
-  // consegue enxergar o prefixo pra transformar em faixa de índice (idx_completion_user_scope,
-  // migrations/0014). Ligando o padrão pronto, `col LIKE ?` cai na "LIKE optimization" de
-  // verdade — mesmo resultado, faixa usável pelo índice.
+  // The LIKE pattern is built HERE (JS) and bound whole in ?1, not `scope_key LIKE ?1 || '%'`. A `||` in the clause
+  // is a runtime expression: the SQLite optimizer cannot see the prefix to turn it into an index range
+  // (idx_completion_user_scope, migrations/0014). Binding the ready pattern, `col LIKE ?` gets the real "LIKE
+  // optimization": same result, a range the index can use.
   const likePattern = prefix ? `${prefix}%` : null;
   const base = `SELECT source_key, source_id, user_id FROM completion_log
      WHERE done = 1 AND (?1 IS NULL OR scope_key LIKE ?1) AND `;

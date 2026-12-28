@@ -1,6 +1,6 @@
-// GET /api/statistics/insights: sem Premium, só o melhor período (7 dias) sai com valor; os outros
-// padrões vão como metadados, sem número nem rótulo real no JSON. Com Premium, tudo em 30 dias.
-// E a pausa herdada de quem era Premium continua podendo ser encerrada (R2-34).
+// GET /api/statistics/insights: without Premium, only the best period (7 days) comes out with a value; the other
+// patterns go as metadata, without number or real label in the JSON. With Premium, everything over 30 days. And the
+// pause inherited from a former Premium user can still be ended (R2-34).
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { makeHarness, type Harness, type TestUser } from "./helpers/worker";
@@ -20,7 +20,7 @@ const monday = (date: string) => addDays(date, -((new Date(`${date}T12:00:00Z`).
 const weekKey = (sourceId: string, itemId: string, date: string) =>
   `${sourceId}|week-${monday(date)}-dow-${new Date(`${date}T12:00:00Z`).getUTCDay()}|${itemId}`;
 
-/** Conta com duas práticas diárias (manhã e noite) e 20 dias de marcas, alternando o horário. */
+/** Account with two daily practices (morning and evening) and 20 days of checks, alternating the time. */
 async function seeded(): Promise<TestUser> {
   const user = await h.createUser("Insights sintético", { timeZone: "UTC" });
   await h.db.prepare("UPDATE users SET created_at = '2020-01-01 00:00:00' WHERE id = ?1").bind(user.id).run();
@@ -56,7 +56,7 @@ async function seeded(): Promise<TestUser> {
   for (let offset = -20; offset <= -1; offset++) {
     const date = addDays(today(), offset);
     const early = offset % 2 === 0;
-    // Dias "cedo": as duas práticas (Dia Perfeito), a primeira às 08h. Dias "tarde": só a da noite, às 20h.
+    // "Early" days: both practices (Perfect Day), the first at 08h. "Late" days: only the evening one, at 20h.
     if (early) rows.push(insert.bind(weekKey(sourceId, morning, date), user.id, sourceId, `${date}T08:00:00.000Z`));
     rows.push(
       insert.bind(weekKey(sourceId, evening, date), user.id, sourceId, `${date}T${early ? "09" : "20"}:00:00.000Z`),
@@ -66,8 +66,8 @@ async function seeded(): Promise<TestUser> {
   return user;
 }
 
-describe("padrões da rotina no servidor", () => {
-  it("conta grátis recebe só o melhor período em 7 dias e nenhum valor dos padrões bloqueados", async () => {
+describe("routine patterns on the server", () => {
+  it("a free account receives only the best period over 7 days and no value of the locked patterns", async () => {
     const user = await seeded();
     const response = await h.request(user.token, "GET", "/api/statistics/insights");
     expect(response.status).toBe(200);
@@ -96,7 +96,7 @@ describe("padrões da rotina no servidor", () => {
     );
   });
 
-  it("conta Premium recebe os três padrões calculados em 30 dias", async () => {
+  it("a Premium account receives the three patterns computed over 30 days", async () => {
     const user = await seeded();
     await h.db
       .prepare("INSERT INTO entitlements(id,user_id,key,source) VALUES(?1,?2,?3,'test')")
@@ -109,10 +109,10 @@ describe("padrões da rotina no servidor", () => {
     };
     expect(body).toMatchObject({ premium: true, window: 30 });
     expect(body.insights.every((insight) => insight.locked === false)).toBe(true);
-    // Noite 20/20 contra manhã 10/20 em 30 dias (marcas só nos últimos 20).
+    // Evening 20/20 against morning 10/20 over 30 days (checks only in the last 20).
     expect(body.insights[0]).toMatchObject({ value: { kind: "compare", period: "evening", pct: 100 } });
     expect(body.insights[1]).toMatchObject({ id: "hardest_weekday", value: { kind: "hardest" } });
-    // Cedo: todos os dias perfeitos; tarde: nenhum. P_late = 0 → só percentual, nunca Infinity.
+    // Early: all days perfect; late: none. P_late = 0 → percentage only, never Infinity.
     expect(body.insights[2]).toMatchObject({
       id: "early_start_impact",
       value: { kind: "percent", early_pct: 100, late_pct: 0 },
@@ -121,7 +121,7 @@ describe("padrões da rotina no servidor", () => {
     expect(JSON.stringify(body)).not.toMatch(/NaN|Infinity/);
   });
 
-  it("outra conta não enxerga as marcas de ninguém", async () => {
+  it("another account sees nobody's checks", async () => {
     await seeded();
     const stranger = await h.createUser("Outra conta", { timeZone: "UTC" });
     const body = (await h.request(stranger.token, "GET", "/api/statistics/insights")).json;
@@ -130,8 +130,8 @@ describe("padrões da rotina no servidor", () => {
   });
 });
 
-describe("pausa herdada de ex-Premium (R2-34)", () => {
-  it("conta que perdeu o Premium com pausa ativa vê a pausa e consegue encerrá-la", async () => {
+describe("pause inherited from former Premium", () => {
+  it("an account that lost Premium with an active pause sees the pause and can end it", async () => {
     const user = await h.createUser("Ex-premium sintético", { timeZone: "UTC" });
     const insert = h.db.prepare("INSERT INTO streak_covers(user_id,local_date,kind) VALUES (?1,?2,'pause')");
     await h.db.batch([0, 1, 2].map((offset) => insert.bind(user.id, addDays(today(), offset))));

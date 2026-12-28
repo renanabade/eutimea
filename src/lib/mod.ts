@@ -71,14 +71,16 @@ export function useModSuggestions(user: User | null | undefined) {
   });
 }
 
-/** Uma linha da lista de espera do app de celular (/app). Tudo aqui é DADO DE PESSOA
- *  (CONTRACTS §8): e-mail e contato saem na tela como vieram, nunca por t(). */
+/**
+ * One row of the phone app waiting list (/app). Everything here is PERSONAL DATA (CONTRACTS §8): email and contact
+ * appear on screen as they came, never through t().
+ */
 export interface ModWaitlistEntry {
   id: string;
   email: string;
   contact_channel: string;
   contact: string | null;
-  /** null = não respondeu "qual celular?" na confirmação (migração 0044) */
+  /** null = did not answer "which phone?" at confirmation (migration 0044) */
   platform: string | null;
   locale: string | null;
   created_at: number;

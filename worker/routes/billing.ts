@@ -27,10 +27,11 @@ billingRoutes.post("/checkout", async (c) => {
     return c.json({ error: "invalid_billing_cycle" }, 400);
   if (body.return_to !== undefined && body.return_to !== "onboarding" && body.return_to !== "settings")
     return c.json({ error: "invalid_return_to" }, 400);
-  // Pix foi removido do produto: não aceitamos nem o campo legado para não reabrir o fluxo por API.
+  // Pix was removed from the product: we do not even accept the legacy field, so the flow is not reopened through
+  // the API.
   if (body.method !== undefined && body.method !== "card") return c.json({ error: "invalid_billing_method" }, 400);
-  // A compra avulsa de vitalício (3× o anual) foi desligada de vez, com ou sem Lote Fundador. Quem já
-  // comprou continua vitalício; o webhook ainda honra uma sessão paga que chegue atrasada.
+  // The one-off lifetime purchase (3× the yearly price) was turned off for good, with or without the Founder Batch.
+  // Those who already bought it remain lifetime; the webhook still honors a paid session that arrives late.
   if (body.cycle === "lifetime") return c.json({ error: "lifetime_ended" }, 409);
   try {
     const country = ipCountry((n) => c.req.header(n));

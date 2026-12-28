@@ -116,9 +116,9 @@
   border-color: color-mix(in srgb, var(--accent) 86%, var(--text-bright));
 }
 
-/* Os quatro portões (conhecer, assinar, confirmar e-mail, esperar o pagamento) são a MESMA
-   superfície: a pessoa parada diante de algo que ainda não abriu. Quem entrar aqui depois entra
-   nesta lista junto — deixar um de fora é ele aparecer com o material antigo ao lado dos outros. */
+/* The four gates (get to know, subscribe, confirm email, wait for payment) are the SAME surface: the person
+   standing before something not yet open. Whoever joins later goes into this list too: leaving one out means it
+   appears with the old material next to the others. */
 .assistant-onboarding,
 .assistant-upgrade,
 .assistant-verify,
@@ -134,8 +134,8 @@
   font-weight: var(--fw-heading);
 }
 
-/* O contador de caracteres flutua sobre o compositor, então acompanha o material dele: sem isso
-   ele ficaria com a borda e o fundo da camada base sobre o vidro novo. */
+/* The character counter floats over the composer, so it follows its material: without this it would keep the
+   base layer's border and background over the new glass. */
 .assistant-compose-count {
   background: var(--material-elevated);
   border-color: var(--material-border);

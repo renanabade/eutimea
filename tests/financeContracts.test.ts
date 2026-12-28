@@ -1,4 +1,4 @@
-// Contratos de entrada de F1: a extração preserva aceitação, limites e PATCH atuais.
+// F1 input contracts: the extraction preserves current acceptance, limits and PATCH.
 import { describe, expect, it } from "vitest";
 import {
   createAccountSchema,
@@ -24,8 +24,8 @@ const transaction = {
   account_id: accountId,
 };
 
-describe("Financeiro · contratos de entrada", () => {
-  it("livros mantêm o nome sem trim e aceitam somente as moedas disponíveis", () => {
+describe("Finance · input contracts", () => {
+  it("books keep the name without trim and accept only the available currencies", () => {
     expect(createBookSchema.parse({ name: " ", currency: "BRL", extra: true })).toEqual({ name: " ", currency: "BRL" });
     expect(createBookSchema.safeParse({ name: "", currency: "BRL" }).success).toBe(false);
     expect(createBookSchema.safeParse({ name: "a".repeat(60), currency: "BRL" }).success).toBe(true);
@@ -63,17 +63,17 @@ describe("Financeiro · contratos de entrada", () => {
     }
   });
 
-  it.each([0, 1, 100_000_000])("aceita %i centavos sem converter o valor", (amount_cents) => {
+  it.each([0, 1, 100_000_000])("accepts %i cents without converting the value", (amount_cents) => {
     expect(createSubscriptionSchema.parse({ ...subscription, amount_cents }).amount_cents).toBe(amount_cents);
     expect(createTransactionSchema.parse({ ...transaction, amount_cents }).amount_cents).toBe(amount_cents);
   });
 
-  it.each([-1, 0.5, 100_000_001, "100"])("recusa centavos inválidos: %s", (amount_cents) => {
+  it.each([-1, 0.5, 100_000_001, "100"])("rejects invalid cents: %s", (amount_cents) => {
     expect(createSubscriptionSchema.safeParse({ ...subscription, amount_cents }).success).toBe(false);
     expect(createTransactionSchema.safeParse({ ...transaction, amount_cents }).success).toBe(false);
   });
 
-  it("contas aceitam os quatro tipos, saldo de abertura negativo e limite não negativo", () => {
+  it("accounts accept the four types, a negative opening balance and a non-negative limit", () => {
     for (const kind of ["checking", "savings", "cash", "card"]) {
       expect(
         createAccountSchema.parse({ ...account, kind, opening_cents: -100_000_000, limit_cents: 0 }),
@@ -86,7 +86,7 @@ describe("Financeiro · contratos de entrada", () => {
     expect(createAccountSchema.safeParse({ ...account, limit_cents: 100_000_001 }).success).toBe(false);
   });
 
-  it("campos opcionais de cartão preservam nulos e os limites de dias, final e cor", () => {
+  it("optional card fields preserve nulls and the limits of days, last digits and color", () => {
     const fields = { last4: null, closing_day: null, due_day: null, color: null, pay_from_id: null };
     expect(createAccountSchema.parse({ ...account, ...fields })).toMatchObject(fields);
     expect(
@@ -117,13 +117,13 @@ describe("Financeiro · contratos de entrada", () => {
     ["2026-09-01T00:00:00Z", false],
     ["0099-01-01", false],
     ["0100-01-01", true],
-  ])("datas financeiras preservam a aceitação de %s (%s)", (date, accepted) => {
+  ])("financial dates preserve acceptance of %s (%s)", (date, accepted) => {
     expect(createTransactionSchema.safeParse({ ...transaction, occurred_on: date }).success).toBe(accepted);
     expect(createTransactionSchema.safeParse({ ...transaction, repeat_next: date }).success).toBe(accepted);
     expect(createSubscriptionSchema.safeParse({ ...subscription, next_charge: date }).success).toBe(accepted);
   });
 
-  it("data impossível conserva código, mensagem e caminho de erro", () => {
+  it("an impossible date keeps the error code, message and path", () => {
     const result = createTransactionSchema.safeParse({ ...transaction, occurred_on: "2026-02-30" });
     expect(result.success).toBe(false);
     if (!result.success) {
@@ -131,7 +131,7 @@ describe("Financeiro · contratos de entrada", () => {
     }
   });
 
-  it("assinatura pode nascer sem data e sem vínculos, inclusive com nulos explícitos", () => {
+  it("a subscription can be born without a date and without links, including with explicit nulls", () => {
     expect(createSubscriptionSchema.parse(subscription)).toEqual(subscription);
     const fields = { next_charge: null, book_id: null, account_id: null, category: null, card_label: null, note: null };
     expect(createSubscriptionSchema.parse({ ...subscription, ...fields, active: false })).toEqual({
@@ -147,7 +147,7 @@ describe("Financeiro · contratos de entrada", () => {
     expect(createSubscriptionSchema.safeParse({ ...subscription, ends_on: "2026-02-30" }).success).toBe(false);
   });
 
-  it("distingue conta a pagar de assinatura e aceita cobrança única", () => {
+  it("distinguishes a bill to pay from a subscription and accepts a one-time charge", () => {
     expect(createSubscriptionSchema.parse({ ...subscription, charge_kind: "bill", period: "one_time" })).toMatchObject({
       charge_kind: "bill",
       period: "one_time",
@@ -155,7 +155,7 @@ describe("Financeiro · contratos de entrada", () => {
     expect(createSubscriptionSchema.safeParse({ ...subscription, charge_kind: "fee" }).success).toBe(false);
   });
 
-  it("movimentações mantêm enums e deixam a exigência de destino da transferência para a operação", () => {
+  it("transactions keep their enums and leave the transfer destination requirement to the operation", () => {
     for (const kind of ["expense", "income", "transfer"]) {
       expect(createTransactionSchema.safeParse({ ...transaction, kind }).success).toBe(true);
     }
@@ -195,7 +195,7 @@ describe("Financeiro · contratos de entrada", () => {
     }
   });
 
-  it("PATCH vazio continua aceito e book_id só é removido de contas e movimentações", () => {
+  it("an empty PATCH is still accepted and book_id is only removed from accounts and transactions", () => {
     for (const schema of [updateBookSchema, updateAccountSchema, updateTransactionSchema, updateSubscriptionSchema]) {
       expect(schema.parse({})).toEqual({});
     }

@@ -8,7 +8,7 @@ afterEach(async () => {
   h = undefined;
 });
 
-it("atende pesquisa pedida pela pessoa e devolve URLs citáveis", async () => {
+it("serves research requested by the person and returns citable URLs", async () => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async () =>
@@ -84,7 +84,7 @@ it("atende pesquisa pedida pela pessoa e devolve URLs citáveis", async () => {
   });
 });
 
-it("lê página pública para apoiar a resposta e recusa endereço privado", async () => {
+it("reads a public page to support the answer and refuses a private address", async () => {
   const fetchSpy = vi.fn(
     async () =>
       new Response(

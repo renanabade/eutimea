@@ -26,8 +26,8 @@ afterEach(async () => {
   host.remove();
 });
 
-describe("TaskRecovery UI fail-closed sem Web Locks", () => {
-  it("exibe erro recuperável e preserva a fila quando reviewRecovery rejeita com web_locks_required_for_recovery", async () => {
+describe("TaskRecovery UI fail-closed without Web Locks", () => {
+  it("shows a recoverable error and preserves the queue when reviewRecovery rejects with web_locks_required_for_recovery", async () => {
     const blockedEntry: PendingTaskChange = {
       operationId: "op-blocked-1",
       change: { type: "item.delete", id: "item-1", source_id: "src-1" },

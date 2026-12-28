@@ -1,4 +1,4 @@
-// src/lib/friends.ts — amigos por convite (worker/routes/friends.ts, ARCHITECTURE §13).
+// src/lib/friends.ts: friends by invitation (worker/routes/friends.ts, ARCHITECTURE §13).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
 import { shareInviteUrl } from "./native";
@@ -7,22 +7,22 @@ export interface Friend {
   id: string;
   name: string | null;
   avatar?: string | null;
-  /** O amigo escolheu não mostrar o progresso: os três campos vêm nulos. */
+  /** The friend chose not to show progress: the three fields come as null. */
   hidden: boolean;
   streak: number | null;
   level: number | null;
   today: boolean | null;
-  /** Dias seguidos em que os dois contaram o dia (null se o amigo esconde o progresso). */
+  /** Consecutive days on which both counted the day (null if the friend hides progress). */
   together: number | null;
-  /** Dias desta semana em que os dois contaram o dia (desafio em dupla). */
+  /** Days this week on which both counted the day (duo challenge). */
   week_together: number | null;
-  /** XP ganho na semana corrente do amigo (null se ele esconde o progresso). */
+  /** XP earned in the friend's current week (null if they hide progress). */
   week_xp: number | null;
   nudged_me: boolean;
   i_nudged: boolean;
 }
 
-/** Desafio da semana em dupla: o melhor progresso com um amigo, a meta e o XP que rende. */
+/** Weekly duo challenge: the best progress with a friend, the goal and the XP it yields. */
 export interface FriendsDuo {
   days: number;
   target: number;
@@ -40,8 +40,10 @@ export function useFriends(enabled = true) {
   });
 }
 
-/** O link de convite da própria conta (sempre o mesmo) como URL completa. `rotate` gera um novo,
- *  e o anterior para de valer. */
+/**
+ * The account's own invite link (always the same) as a full URL. `rotate` generates a new one, and the previous one
+ * stops working.
+ */
 export function useCreateFriendInvite() {
   return useMutation({
     mutationFn: async (options: { rotate?: boolean } = {}) => {
@@ -67,7 +69,7 @@ export function useAcceptFriend() {
   });
 }
 
-/** Prévia pública do convite (sem sessão): quem convidou. */
+/** Public invite preview (no session): who invited. */
 export function useFriendPreview(token: string) {
   return useQuery({
     queryKey: ["friend-preview", token],

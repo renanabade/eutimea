@@ -318,7 +318,7 @@ fun BrandText(
     )
 }
 
-// --- Week marks (CompleteDays.tsx) ------------------------------------------------------------
+// --- Week marks (CompleteDays.tsx) ---
 
 // Drawn in this order: tracks first, so the accent (today's progress) lands on top of them.
 private enum class Layer { BASE, FUTURE, ACCENT22, ACCENT55, ACCENT, MUTED, BRIGHT }

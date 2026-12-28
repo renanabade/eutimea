@@ -33,14 +33,14 @@ async function click(page: "terms" | "privacy") {
   return { link, event };
 }
 
-it("no app abre a página na aba interna, sem navegar o WebView", async () => {
+it("in the app, opens the page in the in-app tab without navigating the WebView", async () => {
   mocks.native = true;
   const { event } = await click("privacy");
   expect(event.defaultPrevented).toBe(true);
   expect(mocks.open).toHaveBeenCalledWith({ url: "https://eutimea.com/privacy" });
 });
 
-it("na web é um link comum", async () => {
+it("on the web it is a plain link", async () => {
   mocks.native = false;
   const { link, event } = await click("terms");
   expect(link.getAttribute("href")).toBe("/terms");

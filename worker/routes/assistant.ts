@@ -26,10 +26,11 @@ function sse(event: string, data: unknown): Uint8Array {
   return new TextEncoder().encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
 }
 
-/** Observabilidade interna: só forma e números (requestId/model/timings/finishReason/usage),
- * nunca a mensagem da pessoa nem o que a rotina guarda (CONTRACTS §8). É o que substitui
- * "assistant_request_failed unknown" por um motivo real nos logs do Worker — a resposta que a UI
- * recebe continua a mesma mensagem genérica de sempre. */
+/**
+ * Internal observability: only shape and numbers (requestId/model/timings/finishReason/usage), never the person's
+ * message or what the routine stores (CONTRACTS §8). It is what replaces "assistant_request_failed unknown" with a
+ * real reason in the Worker logs. The response the UI receives remains the same generic message as always.
+ */
 function logAssistantTelemetry(telemetry: AssistantTelemetry): void {
   console.log("assistant_telemetry", JSON.stringify(telemetry));
 }
@@ -83,7 +84,7 @@ assistantRoutes.post("/chat", zValidator("json", assistantChatSchema), async (c)
   if (input.conversation_id) return persistentAssistantChat(c, input, false);
   if (!(await verifyAssistantHistory(c.env, c.var.userId, input.history)))
     return c.json({ error: "assistant_history_unverified" }, 400);
-  // Sem conversa não há cota a contar: só assinante usa o chat avulso.
+  // Without a conversation there is no quota to count: only subscribers use the standalone chat.
   const access = await assistantAccessStatus(c.env.DB, c.var.userId, assistantTrialLimit(c.env));
   if (!access.entitlement) return c.json(assistantQuotaExceeded(access.quota!.reset_at), 402);
   const scope = classifyAssistantScope(input.message, input.locale);
@@ -112,7 +113,7 @@ assistantRoutes.post("/chat/stream", zValidator("json", assistantChatSchema), as
   if (input.conversation_id) return persistentAssistantChat(c, input, true);
   if (!(await verifyAssistantHistory(c.env, c.var.userId, input.history)))
     return c.json({ error: "assistant_history_unverified" }, 400);
-  // Sem conversa não há cota a contar: só assinante usa o chat avulso.
+  // Without a conversation there is no quota to count: only subscribers use the standalone chat.
   const access = await assistantAccessStatus(c.env.DB, c.var.userId, assistantTrialLimit(c.env));
   if (!access.entitlement) return c.json(assistantQuotaExceeded(access.quota!.reset_at), 402);
   const scope = classifyAssistantScope(input.message, input.locale);
@@ -152,8 +153,8 @@ assistantRoutes.post("/chat/stream", zValidator("json", assistantChatSchema), as
       };
       const heartbeat = setInterval(() => send("heartbeat", {}), 10_000);
       const onProgress = (phase: AssistantProgress) => send("phase", { phase });
-      // Tokens conforme o modelo gera, não só depois que a resposta inteira termina — é o que tira
-      // a UI do "Pensando..." estático até o fim (worker/lib/assistant.ts runModelStreamed).
+      // Tokens as the model generates them, not only after the whole response finishes: it is what takes the UI out
+      // of the static "Pensando..." until the end (worker/lib/assistant.ts runModelStreamed).
       const onDelta = (text: string) => send("delta", { text });
       try {
         const result = await runAssistant(c.env, c.var.userId, input, {
@@ -165,8 +166,8 @@ assistantRoutes.post("/chat/stream", zValidator("json", assistantChatSchema), as
         send("result", result);
       } catch (error) {
         recordAssistantError(telemetry, error);
-        // O que já foi gravado antes da interrupção viaja junto: parar não desfaz, e um cancelamento
-        // mudo deixava a pessoa sem saber se algo ficou salvo.
+        // What was already written before the interruption travels along: stopping does not undo, and a silent
+        // cancellation left the person not knowing whether something had been saved.
         if (error instanceof AssistantCancelledError)
           send("cancelled", error.receipt ? { receipt: error.receipt } : {});
         else if (requestSignal.aborted) send("cancelled", {});

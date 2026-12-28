@@ -1,12 +1,12 @@
-// tests/financeBudget.test.ts — orçamento mensal por categoria (shared/finance/budget.ts).
+// tests/financeBudget.test.ts: monthly budget per category (shared/finance/budget.ts).
 import { randomBytes, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { makeHarness, type Harness } from "./helpers/worker";
 import { PLAN_KEY } from "../worker/lib/entitlements";
 import { budgetLines, parseBudgets } from "../shared/finance/budget";
 
-describe("orçamento por categoria", () => {
-  it("diz quanto foi, quanto falta e quanto passou, só nas categorias com limite", () => {
+describe("budget per category", () => {
+  it("says how much was spent, how much is left and how much was exceeded, only in categories with a limit", () => {
     const lines = budgetLines(
       [
         { category: "food", cents: 30_000 },
@@ -32,7 +32,7 @@ describe("orçamento por categoria", () => {
     await h?.dispose();
   });
 
-  it("o limite fica no livro, fora do documento sincronizado, e não aparece para outra conta", async () => {
+  it("the limit is stored on the book, outside the synced document, and does not show for another account", async () => {
     const user = await h.createUser("Orçamento sintético");
     const other = await h.createUser("Outra conta sintética");
     for (const owner of [user, other])
@@ -50,7 +50,7 @@ describe("orçamento por categoria", () => {
     expect((await h.request(user.token, "PUT", path, { budgets: { food: -5 } })).status).toBe(400);
     expect((await h.request(other.token, "GET", path)).status).toBe(404);
     expect((await h.request(other.token, "PUT", path, { budgets: { food: 1 } })).status).toBe(404);
-    // Clientes antigos validam o livro com schema estrito: o documento sincronizado não muda.
+    // Old clients validate the book with a strict schema: the synced document does not change.
     const pulled = (await h.request(user.token, "POST", "/api/finance/sync/pull", { limit: 100 })).json;
     const doc = pulled.documents.find(
       (d: { resource: string; id: string }) => d.resource === "book" && d.id === book.id,

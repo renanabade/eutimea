@@ -1,10 +1,11 @@
-// tests/account.test.ts — CONTRATO de gestão de conta (Bloco C14): troca de senha e apagar conta.
+// tests/account.test.ts: account management CONTRACT (Block C14): password change and account deletion.
 //
-// Fala HTTP de verdade com o Worker sobre um D1 efêmero (tests/helpers/worker.ts): register/login,
-// PBKDF2 real e o DELETE cascade escopado por user_id (CONTRACTS §9). O que se prova:
-//   1. Trocar a senha logado confere a atual e a nova passa a valer no login (a antiga cai).
-//   2. Apagar a conta ZERA todas as tabelas do usuário — e NÃO encosta na conta de ninguém mais
-//      (nem apaga item que outro dono tem, mesmo que este usuário o tenha criado: created_by → NULL).
+// Speaks real HTTP to the Worker over an ephemeral D1 (tests/helpers/worker.ts): register/login, real PBKDF2 and
+// the DELETE cascade scoped by user_id (CONTRACTS §9). What is proven:
+//   1. Changing the password while logged in checks the current one and the new one works at login (the old one
+//      stops).
+//   2. Deleting the account EMPTIES all of the user's tables, and touches nobody else's account (nor deletes an
+//      item another owner has, even if this user created it: created_by → NULL).
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { randomUUID } from "node:crypto";
@@ -19,8 +20,10 @@ afterAll(async () => {
   await h.dispose();
 });
 
-/** Registra pela rota real (cria users + auth_identities + categorias) e devolve uma sessão viva.
- *  O cookie do register não volta pelo harness, então gravamos uma sessão à parte (multi-sessão ok). */
+/**
+ * Registers through the real route (creates users + auth_identities + categories) and returns a live session. The
+ * register cookie does not come back through the harness, so a separate session is written (multi-session is fine).
+ */
 async function registerAndSession(email: string, password: string, name: string) {
   const res = await h.request(null, "POST", "/api/auth/register", {
     email,
@@ -29,8 +32,8 @@ async function registerAndSession(email: string, password: string, name: string)
     locale: "pt",
   });
   expect(res.status).toBe(201);
-  // o cadastro nasce pendente (código por e-mail); o gate tem sentinela própria em
-  // tests/emailVerificado.test.ts — aqui ele é só o degrau até a conta poder entrar.
+  // signup is born pending (email code); the gate has its own sentinel in tests/emailVerified.test.ts, here it is
+  // only the step until the account can sign in.
   await h.confirmSignup(email);
   const userId = (await registeredUser(h, email)).id;
   const token = `sess-${randomUUID().replace(/-/g, "")}`;
@@ -50,12 +53,12 @@ async function count(table: string, userId: string): Promise<number> {
   return r?.n ?? 0;
 }
 
-// Semeia UMA linha em cada tabela escopada por user_id que o DELETE precisa varrer.
+// Seeds ONE row in each user_id-scoped table the DELETE must sweep.
 async function seedAll(userId: string, sourceId: string) {
   const uuid = () => randomUUID();
   await h.db.batch([
-    // categories entrava de graça pelas pastas padrão do cadastro; elas saíram em 2026-09-02
-    // (tests/seed.test.ts), e a tabela precisa continuar coberta pela varredura do DELETE.
+    // categories used to come free with the signup's default folders; those were removed on 2026-09-02
+    // (tests/seed.test.ts), and the table must stay covered by the DELETE sweep.
     h.db.prepare("INSERT INTO categories (id, user_id, name, position) VALUES (?1,?2,'Pasta',0)").bind(uuid(), userId),
     h.db
       .prepare(
@@ -114,10 +117,10 @@ const SCOPED_TABLES = [
   "apple_tokens",
 ];
 
-describe("CONTRATO · troca de senha logado", () => {
-  it("confere a atual, aceita a nova, e a nova passa a valer (a antiga deixa de entrar)", async () => {
+describe("CONTRACT · password change while logged in", () => {
+  it("checks the current password, accepts the new one, and the new one works (the old one no longer signs in)", async () => {
     const { token, userId } = await registerAndSession("ana@ex.com", "corrente-azul-9", "Ana");
-    // Este contrato testa senha; o login atual exige uma conta já verificada.
+    // This contract tests passwords; current login requires an already verified account.
     await h.db.prepare("UPDATE users SET email_verified_at=datetime('now') WHERE id=?1").bind(userId).run();
 
     const wrong = await h.request(token, "POST", "/api/auth/password", {
@@ -147,12 +150,12 @@ describe("CONTRATO · troca de senha logado", () => {
   });
 });
 
-describe("CONTRATO · apagar conta é escopado por user_id (§9)", () => {
-  it("zera TODAS as tabelas do usuário e não encosta na conta de ninguém mais", async () => {
+describe("CONTRACT · account deletion is scoped by user_id (§9)", () => {
+  it("empties ALL of the user's tables and touches nobody else's account", async () => {
     const a = await registerAndSession("dono@ex.com", "corrente-azul-9", "Dono");
     const b = await registerAndSession("outro@ex.com", "corrente-azul-9", "Outro");
 
-    // cada um cria uma fonte 'list' pela rota real
+    // each one creates a 'list' source through the real route
     const srcA = (await h.request(a.token, "POST", "/api/sources", { type: "list", title: "A" })).json.source
       .id as string;
     const srcB = (await h.request(b.token, "POST", "/api/sources", { type: "list", title: "B" })).json.source
@@ -161,7 +164,7 @@ describe("CONTRATO · apagar conta é escopado por user_id (§9)", () => {
     await seedAll(a.userId, srcA);
     await seedAll(b.userId, srcB);
 
-    // A é membro da fonte de B e criou lá um item (autoria de A numa fonte de OUTRO dono).
+    // A is a member of B's source and created an item there (A's authorship in ANOTHER owner's source).
     await h.db
       .prepare("INSERT INTO source_members (source_id, user_id, role) VALUES (?1,?2,'editor')")
       .bind(srcB, a.userId)
@@ -171,16 +174,16 @@ describe("CONTRATO · apagar conta é escopado por user_id (§9)", () => {
       .prepare("INSERT INTO source_items (id, source_id, user_id, title, created_by) VALUES (?1,?2,?3,'de A',?4)")
       .bind(itemAonB, srcB, b.userId, a.userId)
       .run();
-    // B é membro da fonte de A (membership deve sumir junto com a fonte de A).
+    // B is a member of A's source (membership must disappear along with A's source).
     await h.db
       .prepare("INSERT INTO source_members (source_id, user_id, role) VALUES (?1,?2,'editor')")
       .bind(srcA, b.userId)
       .run();
 
-    // sanidade: antes de apagar, A tem linhas em toda tabela escopada.
+    // sanity: before deleting, A has rows in every scoped table.
     for (const tbl of SCOPED_TABLES) expect(await count(tbl, a.userId)).toBeGreaterThan(0);
-    // Restos sem FK para users: o log de versões do sync (owner_id) e o orçamento do Assistente,
-    // que guarda a conta dentro do nome do recurso.
+    // Leftovers without an FK to users: the sync version log (owner_id) and the Assistant budget, which stores the
+    // account inside the resource name.
     const versionTables = (
       await h.db
         .prepare(
@@ -218,25 +221,25 @@ describe("CONTRATO · apagar conta é escopado por user_id (§9)", () => {
       .run();
     expect(await leftovers()).toBeGreaterThan(2);
 
-    // re-auth: senha ERRADA não apaga (apagar é irreversível; um cookie roubado não basta)
+    // re-auth: a WRONG password does not delete (deleting is irreversible; a stolen cookie is not enough)
     const wrongDel = await h.request(a.token, "DELETE", "/api/auth/me", { current_password: "senha-errada-9" });
     expect(wrongDel.status).toBe(401);
-    for (const tbl of SCOPED_TABLES) expect(await count(tbl, a.userId)).toBeGreaterThan(0); // nada apagado
+    for (const tbl of SCOPED_TABLES) expect(await count(tbl, a.userId)).toBeGreaterThan(0); // nothing deleted
 
-    // apaga a conta de A pela rota real (senha correta)
+    // deletes A's account through the real route (correct password)
     const del = await h.request(a.token, "DELETE", "/api/auth/me", { current_password: "corrente-azul-9" });
     expect(del.status).toBe(200);
     expect(del.json).toEqual({ ok: true }); // Existing clients keep the exact response contract.
 
-    // A: TUDO zerado, em toda tabela escopada por user_id.
+    // A: EVERYTHING emptied, in every user_id-scoped table.
     for (const tbl of SCOPED_TABLES) expect(await count(tbl, a.userId)).toBe(0);
     expect(await leftovers(), "versões de sync e orçamento do Assistente da conta apagada").toBe(0);
 
-    // A: a sessão morreu → /me responde 401.
+    // A: the session died, so /me answers 401.
     const me = await h.request(a.token, "GET", "/api/auth/me");
     expect(me.status).toBe(401);
 
-    // B: intacto — conta, categorias, sua fonte e as linhas semeadas seguem lá.
+    // B: intact: account, categories, their source and the seeded rows are still there.
     expect(await count("users", b.userId)).toBe(1);
     expect(await count("categories", b.userId)).toBeGreaterThan(0);
     expect(await count("sources", b.userId)).toBe(1);
@@ -244,7 +247,8 @@ describe("CONTRATO · apagar conta é escopado por user_id (§9)", () => {
     expect(bSources.status).toBe(200);
     expect(bSources.json.sources.some((s: { id: string }) => s.id === srcB)).toBe(true);
 
-    // O item que A criou na fonte de B NÃO some (é do dono B); só a AUTORIA vira NULL.
+    // The item A created in B's source does NOT disappear (it belongs to owner B); only the AUTHORSHIP becomes
+    // NULL.
     const survivor = await h.db
       .prepare("SELECT user_id, created_by FROM source_items WHERE id = ?1")
       .bind(itemAonB)
@@ -253,7 +257,7 @@ describe("CONTRATO · apagar conta é escopado por user_id (§9)", () => {
     expect(survivor!.user_id).toBe(b.userId);
     expect(survivor!.created_by).toBeNull();
 
-    // A membership de B na fonte (apagada) de A também sumiu.
+    // B's membership in A's (deleted) source also disappeared.
     const orphanMembership = await h.db
       .prepare("SELECT COUNT(*) AS n FROM source_members WHERE source_id = ?1")
       .bind(srcA)
@@ -262,7 +266,7 @@ describe("CONTRATO · apagar conta é escopado por user_id (§9)", () => {
   });
 });
 
-describe("CONTRATO · identidade esperada na exclusão e saída", () => {
+describe("CONTRACT · expected identity on deletion and sign-out", () => {
   it("never confirms guarded logout when revoking the server session fails", async () => {
     const user = await h.createUser("Synthetic revocation failure");
     await h.db
@@ -368,8 +372,8 @@ describe("CONTRATO · identidade esperada na exclusão e saída", () => {
   });
 });
 
-describe("CONTRATO · sair dos outros aparelhos", () => {
-  it("encerra só as outras sessões da própria conta; esta e as de outra conta continuam", async () => {
+describe("CONTRACT · sign out of other devices", () => {
+  it("ends only the other sessions of the same account; this one and those of another account remain", async () => {
     const a = await h.createUser(),
       b = await h.createUser();
     const other = `sess-${randomUUID().replace(/-/g, "")}`;

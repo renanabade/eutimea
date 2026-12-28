@@ -43,7 +43,7 @@ export function updateSubtask(payload: Record<string, unknown>, id: string, done
   };
 }
 
-/** Próxima ocorrência de uma série começa limpa: marca nenhuma subtarefa. */
+/** The next occurrence of a series starts clean: no subtask checked. */
 export function resetSubtasks(payload: Record<string, unknown>): Record<string, unknown> {
   const subtasks = taskSubtasks(payload);
   if (subtasks.length === 0 || subtasks.every((subtask) => !subtask.done)) return payload;

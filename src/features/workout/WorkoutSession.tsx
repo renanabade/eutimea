@@ -1,15 +1,15 @@
-// src/features/workout/WorkoutSession.tsx — o painel de UMA sessão de treino (Fase B, direção
-// "Ficha Viva"). Os exercícios (payload.entries) viram cards com uma LINHA POR SÉRIE: peso × reps
-// registrados um a um (item_flags na chave `sessão:exercício:sN`) + o ✓ da série (completion, a
-// MESMA chave). Marcar uma série NÃO avança a rotação — só "Concluir treino" (a chave de sessão).
+// src/features/workout/WorkoutSession.tsx: the panel of ONE workout session (Phase B, "Living Plan" direction). The
+// exercises (payload.entries) become cards with ONE ROW PER SET: weight × reps recorded one by one (item_flags on
+// the key `sessão:exercício:sN`) + the set's ✓ (completion, the SAME key). Checking a set does NOT advance the
+// rotation; only "Concluir treino" (the session key) does.
 //
-// POR QUE LINHA POR SÉRIE (e não o quadrado + uma carga por dia): o formato antigo guardava UM
-// valor por (dia, exercício) e nenhuma repetição feita — dropset, pirâmide e rampa não cabiam, e
-// "o que eu fiz" nunca era gravado, só o que estava prescrito. Ver o cabeçalho de
-// shared/workoutLog.ts pro argumento inteiro e pra invariante que protege a rotação.
+// WHY A ROW PER SET (and not the square + one load per day): the old format stored ONE value per (day, exercise)
+// and no reps done, so drop sets, pyramids and ramps did not fit, and "what I did" was never recorded, only what
+// was prescribed. See the header of shared/workoutLog.ts for the full argument and the invariant that protects the
+// rotation.
 //
-// Nada é gravado sem ATO EXPLÍCITO: os valores sugeridos são PLACEHOLDER (fantasma) — tocar o ✓
-// numa série vazia materializa o fantasma e marca de uma vez ([[eutimea-empty-ghost]]).
+// Nothing is written without an EXPLICIT ACT: the suggested values are a PLACEHOLDER (ghost). Tapping ✓ on an empty
+// set materializes the ghost and checks at once ([[eutimea-empty-ghost]]).
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -239,14 +239,14 @@ export function WorkoutSession({
   const setFlag = useSetFlag(source.id);
   const updateItem = useUpdateItem(source.id);
   const concludeSession = useConcludeSession(source.id);
-  const rirTeach = useLearned("workout-rir"); // 2b: a nota do RIR se aposenta e volta pelo "?"
+  const rirTeach = useLearned("workout-rir"); // 2b: the RIR note retires and comes back via "?"
   const sid = item.id;
   const [addName, setAddName] = useState("");
   const [adding, setAdding] = useState(false);
 
-  // ── CRONÔMETRO de descanso: contador regressivo DISCRETO, inline no exercício (client-only, nada
-  //    no D1). UM de cada vez (marcar outra série substitui); zero = SOME quieto, sem som nem alarme
-  //    (nada de vibração — [[philosophy]] anti-nag). Opt-out por config.rest_timer === false. ──
+  // ── Rest TIMER: DISCREET countdown, inline on the exercise (client-only, nothing in D1). ONE at a time (checking
+  // another set replaces it); zero = it DISAPPEARS quietly, no sound or alarm (no vibration, [[philosophy]]
+  // anti-nag). Opt-out via config.rest_timer === false. ──
   const restOn = restTimerEnabled(source);
   const [timer, setTimer] = useState<{ exId: string; endsAt: number; left: number } | null>(null);
   useEffect(() => {
@@ -273,9 +273,9 @@ export function WorkoutSession({
     if (restOn && sec > 0) setTimer({ exId, endsAt: Date.now() + sec * 1000, left: sec });
   };
 
-  // ── O REGISTRO: um índice exId → dia → séries, montado em UMA passada sobre as flags da fonte
-  //    + as done-keys (lê o formato por série E a carga legada de um valor por dia). Antes cada
-  //    exercício varria o Map inteiro — O(N×F) por render. ──
+  // ── THE LOG: an index exId → day → sets, built in ONE pass over the source flags + the done-keys (reads the
+  // per-set format AND the legacy one-value-per-day load). Previously each exercise scanned the whole Map: O(N×F)
+  // per render. ──
   const log = useMemo(
     () => buildWorkoutLog(source.id, sid, flags.data, doneKeys),
     [source.id, sid, flags.data, doneKeys],
@@ -287,15 +287,15 @@ export function WorkoutSession({
   const writeSet = (e: WorkoutEntry, j: number, flag: "load" | "reps", value: string | null) =>
     setFlag.mutate({ source_key: setKey(source.id, occ, sid, e.id, j), flag, value });
 
-  // ── marcar uma série. Numa série AINDA VAZIA, o ✓ materializa o fantasma (o que está cinza no
-  //    campo) e marca de uma vez — um toque só, celular na mão, entre séries. Desmarcar NUNCA
-  //    apaga o que foi registrado (o valor é informação; a marca é outra coisa). ──
+  // ── check a set. On a STILL EMPTY set, ✓ materializes the ghost (what is gray in the field) and checks at once:
+  // one tap, phone in hand, between sets. Unchecking NEVER deletes what was recorded (the value is information; the
+  // check is something else). ──
   const markSet = (e: WorkoutEntry, j: number, next: boolean, row: HTMLLIElement | null) => {
     if (next) {
       const rec = recOf(e, j);
       const ghost = ghostOf(e, j);
-      // Blur já iniciou a escrita, mas as flags podem ainda não ter atualizado.
-      // Os campos montados preservam esse valor até o ack; não gravar o fantasma por cima.
+      // Blur already started the write, but the flags may not have updated yet. The mounted fields keep that value
+      // until the ack; do not write the ghost over it.
       const enteredLoad = row?.querySelector<HTMLInputElement>('input[name="load"]')?.value.trim();
       const enteredReps = row?.querySelector<HTMLInputElement>('input[name="reps"]')?.value.trim();
       if (!rec?.load && !enteredLoad && ghost.load) writeSet(e, j, "load", ghost.load);
@@ -305,21 +305,21 @@ export function WorkoutSession({
     if (next && e.restSec) startTimer(e.id, e.restSec);
   };
 
-  // ── "antes": as últimas sessões deste exercício, em TEXTO. Recolhido por exercício. ──
+  // ── "before": the last sessions of this exercise, as TEXT. Collapsed per exercise. ──
   const [openBefore, setOpenBefore] = useState<Record<string, boolean>>({});
   const fmtDay = (iso: string) =>
     new Intl.DateTimeFormat(i18n.language, { weekday: "short", day: "2-digit", month: "2-digit" }).format(
       dateFromIso(iso),
     );
 
-  // ── concluir a sessão (marca a chave de SESSÃO → avança a rotação) ──
+  // ── conclude the session (checks the SESSION key → advances the rotation) ──
   const sessKey = sourceKey(source.id, occ, sid);
   const sessionDone = doneKeys.has(sessKey);
-  // O resumo de um dia concluído lê a ficha EXECUTADA (a foto gravada ao concluir); sem foto (dias
-  // de antes desta regra), a ficha atual.
+  // The summary of a completed day reads the EXECUTED plan (the snapshot saved on conclusion); without a snapshot
+  // (days from before this rule), the current plan.
   const summaryEntries: { id: string; name: string }[] = executedSheet(source.id, occ, sid, flags.data) ?? entries;
 
-  // ── edição de exercícios (atrás do Editar): PATCH do payload da sessão ──
+  // ── exercise editing (behind Editar): PATCH of the session payload ──
   const writeEntries = (next: WorkoutEntry[]) =>
     updateItem.mutate({ itemId: sid, payload: { ...item.payload, entries: next } });
   const addNamed = (name: string) => {
@@ -330,7 +330,7 @@ export function WorkoutSession({
     setAddName("");
     setAdding(true);
   };
-  // sugestões-fantasma só quando a sessão está vazia (padrão autocomplete — aceita por cima ou digita o seu)
+  // ghost suggestions only when the session is empty (autocomplete pattern: accept over it or type your own)
   const ghosts = entries.length === 0 ? suggestedExercises(item, i18n.language) : [];
   const removeEntry = (id: string) => writeEntries(entries.filter((e) => e.id !== id));
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -344,8 +344,8 @@ export function WorkoutSession({
           </button>
         </div>
       )}
-      {/* UMA barra para o descanso e o concluir: flutua sobre a barra de abas no celular e fica
-            no alto no largo. O cronômetro é discreto: tocar pula, "+15" estende, zero some quieto. */}
+      {/* ONE bar for rest and conclude: floats above the tab bar on mobile and stays at the top on wide screens.
+         The timer is discreet: tapping skips, "+15" extends, zero disappears quietly. */}
       <div className="wkt-session-action" data-timer={timer ? "1" : "0"}>
         {timer && (
           <div className="wkt-resttimer" role="timer" aria-live="off">
@@ -420,11 +420,11 @@ export function WorkoutSession({
           t={t}
         />
       )}
-      {/* 2b: nome da sessão + foco (grupos) migraram pro cabeçalho ÚNICO do WorkoutView (era o 3º
-          "Superior" repetido). Aqui fica só a ficha: exercícios + concluir. */}
+      {/* 2b: session name + focus (groups) moved to the SINGLE WorkoutView header (it was the 3rd repeated
+         "Superior"). Only the plan stays here: exercises + conclude. */}
       {entries.length === 0 ? (
-        // fantasmas só quando o NOME da sessão sugere uma família (senão o app estaria chutando num
-        // vazio). Sem sugestão, a legenda não aparece — só o campo "novo exercício" abaixo.
+        // ghosts only when the session NAME suggests a family (otherwise the app would be guessing in a void).
+        // Without a suggestion the legend does not show, only the "new exercise" field below.
         ghosts.length > 0 ? (
           <div className="wkt-sess-suggest">
             <p className="wkt-sess-suggest-cap">{t("workout.suggestCap")}</p>
@@ -444,8 +444,8 @@ export function WorkoutSession({
         entries.map((e, i) => {
           const doneCount = entryDoneCount(source.id, occ, sid, e, doneKeys);
           const full = doneCount >= e.sets;
-          // "antes": as últimas sessões deste exercício em texto. Informação pura — sem seta, sem
-          // recorde, sem meta, sem cor de progresso.
+          // "before": the last sessions of this exercise as text. Pure information: no arrow, no record, no goal,
+          // no progress color.
           const before = daysBefore(log, e.id, occ, 5);
           const openB = !!openBefore[e.id];
           const unit = e.unit || "kg";
@@ -455,8 +455,8 @@ export function WorkoutSession({
                 <span className="wkt-ex-num">{String(i + 1).padStart(2, "0")}</span>
                 <div className="wkt-ex-title">
                   <h3 className="wkt-ex-name">{e.name}</h3>
-                  {/* Descanso e RIR em TEXTO sob o nome. O descanso segue clicável (dispara o
-                      cronômetro), mas quieto; RIR é só a nota. */}
+                  {/* Rest and RIR as TEXT under the name. Rest stays clickable (starts the timer), but quiet; RIR
+                     is just the note. */}
                   <div className="wkt-ex-meta">
                     <span className="wkt-ex-presc">{prescription(e)}</span>
                     {e.restSec ? (
@@ -472,9 +472,9 @@ export function WorkoutSession({
                     {e.rir != null && <span className="wkt-rir">RIR {e.rir}</span>}
                   </div>
                 </div>
-                {/* informação de que as séries fecharam, nunca celebração: mesmo ✓ do resto da
-                    ficha (linha 258), não a estrela ritual do Hoje/matriz do ciclo — ✦ é exclusiva
-                    dessas duas telas (ETAPA 3.5 do redesign). */}
+                {/* information that the sets are closed, never a celebration: same ✓ as the rest of the plan
+                   (line 258), not the ritual star of Today/cycle matrix. ✦ is exclusive to those two screens
+                   (STEP 3.5 of the redesign). */}
                 {full && (
                   <span className="wkt-ex-check" aria-hidden="true">
                     ✓
@@ -542,10 +542,10 @@ export function WorkoutSession({
               )}
               {e.target && <p className="wkt-ex-target">{e.target}</p>}
               <div className="wkt-ex-rule" aria-hidden="true" />
-              {/* UMA LINHA POR SÉRIE: peso × reps + o ✓. Os campos nascem VAZIOS com o valor
-                  sugerido em cinza (placeholder, nunca defaultValue) — o ✓ numa linha vazia
-                  materializa o cinza e marca junto. O `key` acompanha o valor gravado pro campo
-                  não-controlado refletir a materialização sem virar estado paralelo (§1). */}
+              {/* ONE ROW PER SET: weight × reps + ✓. The fields start EMPTY with the suggested value in gray
+                 (placeholder, never defaultValue): ✓ on an empty row materializes the gray and checks along with
+                 it. The `key` follows the saved value so the uncontrolled field reflects the materialization
+                 without becoming parallel state (§1). */}
               <div className="wkt-set-heading" aria-hidden="true">
                 <span>{t("workout.setColumn")}</span>
                 <span>
@@ -611,8 +611,8 @@ export function WorkoutSession({
                   );
                 })}
               </ol>
-              {/* "antes" — recolhido: a linha da última sessão fica à vista (nada de botão oco) e
-                  o toque abre as últimas 5, em texto. Sem gráfico, sem seta, sem recorde. */}
+              {/* "before", collapsed: the last session's line stays visible (no hollow button) and the tap opens
+                 the last 5, as text. No chart, no arrow, no record. */}
               {before.length > 0 && (
                 <div className="wkt-before">
                   <button
@@ -651,7 +651,7 @@ export function WorkoutSession({
         })
       )}
 
-      {/* 2b: a explicação do RIR se aposenta depois das 1ªs visitas; um "?" quieto a reabre. */}
+      {/* 2b: the RIR explanation retires after the 1st visits; a quiet "?" reopens it. */}
       {entries.some((e) => e.rir != null) && (
         <div className="wkt-legend-row">
           {rirTeach.teaching && <p className="wkt-legend">{t("workout.rirLegend")}</p>}
@@ -669,12 +669,12 @@ export function WorkoutSession({
         </div>
       )}
 
-      {/* concluir o treino do dia — marca a SESSÃO (avança a volta). Calmo, informação. */}
+      {/* conclude the day's workout: checks the SESSION (advances the loop). Calm, information. */}
       <div className="wkt-sess-foot">
-        {/* Concluir deixa de ser um toggle e nada mais: o RESUMO devolve o que ficou registrado,
-            exercício por exercício. Factual e quieto — sem tonelagem (kg×reps é placar), sem
-            "3/5", sem duração, sem comparação, sem parabéns. Exercício sem registro leva um
-            travessão: nunca "0", nunca vermelho — não fazer não vira falha com forma própria. */}
+        {/* Concluding stops being a toggle and nothing more: the SUMMARY gives back what was recorded, exercise
+           by exercise. Factual and quiet: no tonnage (kg×reps is a scoreboard), no "3/5", no duration, no
+           comparison, no congratulations. An exercise with no record gets a dash: never "0", never red, not
+           doing does not become a failure with its own shape. */}
         {sessionDone && summaryEntries.length > 0 && (
           <div className="wkt-summary">
             <p className="wkt-summary-cap">{t("workout.summaryCap")}</p>

@@ -7,15 +7,15 @@ afterEach(async () => {
   await h?.dispose();
 });
 
-describe("não notificar por item (#73)", () => {
-  it("a chave do aviso datado vira a do item: conta e prova silenciam a série inteira", () => {
+describe("do not notify per item (#73)", () => {
+  it("the dated notice key becomes the item key: subject and exam silence the whole series", () => {
     expect(muteKeyOfNotice("bill:sub1:2026-11-05")).toBe("bill:sub1");
     expect(muteKeyOfNotice("statement:card1:2026-11-10")).toBe("statement:card1");
     expect(muteKeyOfNotice("exam-eve:x:2026-11-03")).toBe("study:x");
     expect(muteKeyOfNotice("outro:x")).toBeNull();
   });
 
-  it("grava, lista e remove só na conta da sessão, e recusa chave com conteúdo", async () => {
+  it("saves, lists and removes only in the session's account, and refuses a key with content", async () => {
     h = await makeHarness();
     const a = await h.createUser(),
       b = await h.createUser();

@@ -1,10 +1,10 @@
-// Troca de XP por congelamento (ARCHITECTURE §13): o saldo vem só do que a pessoa fez, a troca
-// respeita o limite de guardados, acontece no máximo uma vez por dia e nunca derruba o nível.
+// Trading XP for a freeze (ARCHITECTURE §13): the balance comes only from what the person did, the trade respects
+// the stored limit, happens at most once a day and never lowers the level.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { FREEZE_PRICE_XP } from "../shared/xp";
 import { makeHarness, type Harness } from "./helpers/worker";
 
-describe("troca de XP por congelamento", () => {
+describe("trading XP for a freeze", () => {
   let h: Harness;
   beforeAll(async () => {
     h = await makeHarness();
@@ -15,7 +15,7 @@ describe("troca de XP por congelamento", () => {
 
   const read = async (token: string) => (await h.request(token, "GET", "/api/completion/account-streak")).json;
   const buy = (token: string) => h.request(token, "POST", "/api/completion/account-streak/freeze", {});
-  /** XP sintético: marcos gravados valem 50 XP cada, sem mexer na sequência. */
+  /** Synthetic XP: recorded milestones are worth 50 XP each, without touching the streak. */
   const giveXp = async (userId: string, milestones: number[]) => {
     for (const days of milestones) {
       await h.db
@@ -26,7 +26,7 @@ describe("troca de XP por congelamento", () => {
         .run();
     }
   };
-  /** Gasta os congelamentos iniciais: um dia programado sem marca, já congelado. */
+  /** Spends the initial freezes: one scheduled day without a check, already frozen. */
   const useFreezes = async (userId: string, n: number) => {
     await h.db
       .prepare("UPDATE account_streak_state SET processed_through = '2020-01-01' WHERE user_id = ?1")
@@ -40,7 +40,7 @@ describe("troca de XP por congelamento", () => {
     }
   };
 
-  it("sem saldo não troca, e a resposta diz o preço", async () => {
+  it("no trade without balance, and the response states the price", async () => {
     const user = await h.createUser("Pessoa sintética", { timeZone: "America/Sao_Paulo" });
     const before = await read(user.token);
     expect(before.freeze).toEqual({ price: FREEZE_PRICE_XP, bought_today: false });
@@ -55,7 +55,7 @@ describe("troca de XP por congelamento", () => {
     );
   });
 
-  it("com os guardados no limite não troca", async () => {
+  it("no trade with stored freezes at the limit", async () => {
     const user = await h.createUser("Pessoa sintética", { timeZone: "America/Sao_Paulo" });
     await read(user.token);
     await giveXp(user.id, [7, 14, 30]);
@@ -66,7 +66,7 @@ describe("troca de XP por congelamento", () => {
     expect(denied.json.error).toBe("freezes_full");
   });
 
-  it("troca uma vez por dia: gasta o saldo, soma um guardado e mantém o nível", async () => {
+  it("trades once a day: spends the balance, adds a stored freeze and keeps the level", async () => {
     const user = await h.createUser("Pessoa sintética", { timeZone: "America/Sao_Paulo" });
     await read(user.token);
     await giveXp(user.id, [7, 14, 30, 50, 100]);
@@ -90,7 +90,7 @@ describe("troca de XP por congelamento", () => {
     );
   });
 
-  it("a troca é da conta da sessão: outra conta não vê nem gasta o saldo", async () => {
+  it("the trade belongs to the session's account: another account does not see or spend the balance", async () => {
     const owner = await h.createUser("Pessoa sintética", { timeZone: "America/Sao_Paulo" });
     const other = await h.createUser("Outra pessoa sintética", { timeZone: "America/Sao_Paulo" });
     await read(owner.token);

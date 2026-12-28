@@ -1,18 +1,18 @@
-// src/lib/usePersisted.ts — preferência de UI persistida POR CONTA (mesmo pacto de
-// useLearned/OnboardingGate: `eut:<key>:<uid>`). É pra escolhas de interface que não são dado do
-// usuário (não passam pelo servidor, não sincronizam entre dispositivos) mas também não deveriam
-// se perder ao sair da tela — ex.: "Ordenar por urgência" em Tarefas (T5, 2026-07-18) virava
-// useState solto e esquecia a escolha assim que você saía da aba.
+// src/lib/usePersisted.ts: UI preference persisted PER ACCOUNT (same pact as useLearned/OnboardingGate:
+// `eut:<key>:<uid>`). It is for interface choices that are not user data (do not go through the server, do not sync
+// across devices) but should not be lost on leaving the screen either, e.g. "Sort by urgency" in Tasks (T5,
+// 2026-07-18) was a loose useState and forgot the choice as soon as you left the tab.
 //
-// O hook só roda LOGADO (AuthGate) → o cache de /auth/me já está populado no 1º render, igual
+// The hook only runs LOGGED IN (AuthGate) → the /auth/me cache is already populated on the 1st render, like
 // useLearned.
 
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
 
-/** @param key  identificador da preferência (ex.: "tasks_sort").
- *  @param initial  valor quando não há nada salvo (ou o salvo é inválido).
- *  @param allowed  valores aceitos — protege contra lixo de uma versão antiga da chave. */
+/**
+ * @param key preference identifier (e.g. "tasks_sort"). @param initial value when nothing is saved (or the saved
+ * one is invalid). @param allowed accepted values: protects against junk from an old version of the key.
+ */
 export function usePersistedChoice<T extends string>(
   key: string,
   initial: T,
@@ -30,9 +30,9 @@ export function usePersistedChoice<T extends string>(
     }
   });
 
-  // Algumas allowlists chegam depois do primeiro render (ex.: seções do quadro de Tarefas).
-  // Se outra tela acabou de gravar uma escolha válida e navegou pra cá, releia assim que essa
-  // opção existir — sem isto o mount prematuro descartava o vínculo e abria em "Tudo".
+  // Some allowlists arrive after the first render (e.g. Tasks board sections). If another screen just saved a valid
+  // choice and navigated here, reread it as soon as that option exists; without this the premature mount discarded
+  // the link and opened on "All".
   const allowedKey = allowed.join("\u0000");
   useEffect(() => {
     try {
@@ -41,7 +41,7 @@ export function usePersistedChoice<T extends string>(
         setValue(raw as T);
       }
     } catch {
-      /* localStorage indisponível — mantém o estado atual */
+      /* localStorage unavailable: keeps the current state */
     }
   }, [storeKey, allowedKey]);
 
@@ -50,7 +50,7 @@ export function usePersistedChoice<T extends string>(
     try {
       localStorage.setItem(storeKey, next);
     } catch {
-      /* localStorage indisponível (modo privado/negado) → sem persistência, tudo bem */
+      /* localStorage unavailable (private/denied mode) → no persistence, that is fine */
     }
   };
 

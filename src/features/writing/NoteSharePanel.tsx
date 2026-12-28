@@ -1,7 +1,7 @@
-// src/features/writing/NoteSharePanel.tsx — painel calmo de compartilhamento de um NÓ do Caderno
-// (página ou pasta). Espelha src/features/source/SharePanel.tsx: DONO gera/copia/revoga o link e
-// gere membros; MEMBRO vê quem participa e pode SAIR. Só consome worker/routes/writing.ts (§9).
-// Confirmação inline (nunca confirm() nativo — CONTRIBUTING.md). Reusa a folha share.css.
+// src/features/writing/NoteSharePanel.tsx: quiet sharing panel for a Notebook NODE (page or folder). Mirrors
+// src/features/source/SharePanel.tsx: the OWNER generates/copies/revokes the link and manages members; a MEMBER
+// sees who takes part and can LEAVE. Only consumes worker/routes/writing.ts (§9). Inline confirmation (never native
+// confirm(), see CONTRIBUTING.md). Reuses the share.css sheet.
 
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -22,7 +22,7 @@ function roleLabel(t: (k: string) => string, role: "owner" | "editor") {
 
 export function NoteSharePanel({ node, onLeave }: { node: NotePage; onLeave: () => void }) {
   const { t } = useTranslation();
-  const isMember = node.shared_role === "member"; // convidado (não é dono do nó)
+  const isMember = node.shared_role === "member"; // invitee (not the node's owner)
   const members = useNoteMembers(node.id);
   const removeMember = useRemoveNoteMember(node.id);
 
@@ -37,7 +37,7 @@ export function NoteSharePanel({ node, onLeave }: { node: NotePage; onLeave: () 
 
   return (
     <section className="eut-share" aria-label={t("share.title")}>
-      {/* ── LINK DE CONVITE (só o dono) ─────────────────────────── */}
+      {/* --- INVITE LINK (owner only) --- */}
       {!isMember && <NoteInviteLinkBlock node={node} />}
 
       {/* ── MEMBROS ─────────────────────────────────────────────── */}
@@ -50,7 +50,7 @@ export function NoteSharePanel({ node, onLeave }: { node: NotePage; onLeave: () 
             {(members.data ?? []).map((m) => (
               <li key={m.user_id} className="eut-share-member">
                 <span className="eut-share-member-main">
-                  {/* nome = DADO do usuário → verbatim, nunca t() (CONTRACTS §8) */}
+                  {/* name = user DATA → verbatim, never t() (CONTRACTS §8) */}
                   <span className="eut-share-member-name">{m.name || t("share.someone")}</span>
                   <span className="eut-share-member-role">
                     {roleLabel(t, m.role)}
@@ -89,7 +89,7 @@ export function NoteSharePanel({ node, onLeave }: { node: NotePage; onLeave: () 
           </ul>
         )}
 
-        {/* MEMBRO: sair do galho (confirmação inline) */}
+        {/* MEMBER: leave the branch (inline confirmation) */}
         {isMember && (
           <div className="eut-share-leave">
             {confirmLeave ? (
@@ -119,16 +119,16 @@ export function NoteSharePanel({ node, onLeave }: { node: NotePage; onLeave: () 
   );
 }
 
-// -------- link de convite (dono) --------
+// --- invite link (owner) ---
 function NoteInviteLinkBlock({ node }: { node: NotePage }) {
   const { t } = useTranslation();
   const link = useNoteInviteLink(node.id);
   const createInvite = useCreateNoteInvite(node.id);
   const revokeInvite = useRevokeNoteInvite(node.id);
-  // Compartilhar um nó leva a SUBÁRVORE dele junto — então a dica só muda quando há subárvore.
-  // Isto lia `node.kind === "folder"` até 2026-08-15: como `kind` é coluna legada (nada nasce
-  // 'folder' desde que a pasta morreu), duas páginas idênticas — uma antiga, uma nova, as duas com
-  // filhas — mostravam textos diferentes. O acidente histórico decidia a copy.
+  // Sharing a node takes its SUBTREE along, so the hint only changes when there is a subtree. This used to read
+  // `node.kind === "folder"` until 2026-08-15: since `kind` is a legacy column (nothing has been created as
+  // 'folder' since the folder died), two identical pages (one old, one new, both with children) showed different
+  // texts. Historical accident decided the copy.
   const pages = useNotePages();
   const temDentro = (pages.data ?? []).some((p) => (p.parent_id ?? null) === node.id);
   const [copied, setCopied] = useState(false);
@@ -153,7 +153,7 @@ function NoteInviteLinkBlock({ node }: { node: NotePage }) {
   return (
     <div className="eut-share-block">
       <h3 className="eut-share-heading">{t("share.linkTitle")}</h3>
-      {/* quem tem página dentro compartilha tudo que está dentro; quem não tem, só ela */}
+      {/* one with pages inside shares everything inside; one without, only itself */}
       <p className="eut-share-note">{temDentro ? t("noteShare.linkHintInside") : t("noteShare.linkHintPage")}</p>
 
       {link.isLoading ? (

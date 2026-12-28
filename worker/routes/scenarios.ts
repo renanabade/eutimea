@@ -1,7 +1,7 @@
-// worker/routes/scenarios.ts — ROTINAS TROCÁVEIS (perfis de rotina). Escopo user_id em todo query.
-// "Rotina 1" é IMPLÍCITA (scenario_id NULL / active NULL) e nunca tem linha aqui — a lista devolve só
-// as rotinas EXTRAS que a pessoa criou. Trocar a ativa é uma lente; nada de fonte se move (o cliente
-// filtra, igual ao `hidden`). Apagar uma rotina devolve as fontes exclusivas dela pra Rotina 1 (NULL).
+// worker/routes/scenarios.ts: SWAPPABLE ROUTINES (routine profiles). user_id scope on every query. "Routine 1" is
+// IMPLICIT (scenario_id NULL / active NULL) and never has a row here: the list returns only the EXTRA routines the
+// person created. Switching the active one is a lens; nothing about sources moves (the client filters, like
+// `hidden`). Deleting a routine returns its exclusive sources to Routine 1 (NULL).
 
 import { Hono } from "hono";
 import { zValidator } from "../lib/validator";
@@ -38,17 +38,17 @@ const safeParse = (s: string): Record<string, unknown> => {
     return {};
   }
 };
-// Grava planner materializado na conta REAL (POST / clonando 'duplicate') — sem palpite
-// de UTC: um chute errado materializaria prazos no dia errado, silenciosamente, dentro de dado
-// que a pessoa passa a possuir. O cliente (src/lib/scenarios.ts useCreateScenario) sempre manda
-// `today`; ausência aqui é 422 explícito ("today_required"), nunca um chute virando dado real.
+// Writes a materialized planner to the REAL account (POST / cloning 'duplicate'), with no UTC guess: a wrong guess
+// would materialize deadlines on the wrong day, silently, inside data the person then owns. The client
+// (src/lib/scenarios.ts useCreateScenario) always sends `today`; absence here is an explicit 422
+// ("today_required"), never a guess turned into real data.
 const todayOf = (c: { req: { valid: (k: "json") => { today?: string } } }): string | null => {
   const t = c.req.valid("json").today;
   return t && /^\d{4}-\d{2}-\d{2}$/.test(t) ? t : null;
 };
 
-// 0023: as colunas da cifra viajam junto (todo SELECT aqui é `SELECT *`) porque o clone precisa
-// DECIFRAR na origem antes de recifrar no destino — ver cloneStmts.
+// 0023: the encryption columns travel along (every SELECT here is `SELECT *`) because the clone needs to DECRYPT at
+// the origin before re-encrypting at the destination, see cloneStmts.
 interface SrcRow {
   id: string;
   user_id: string;
@@ -61,8 +61,8 @@ interface SrcRow {
   scenario_id: string | null;
   title_enc: string | null;
   enc: number;
-  // 0025: seções de Tarefas por ID — viajam junto (SELECT * sempre) pro clone decifrar o rótulo na
-  // ORIGEM (ver cloneStmts).
+  // 0025: Tasks sections by ID travel along (always SELECT *) so the clone can decrypt the label at the ORIGIN (see
+  // cloneStmts).
   sections_conv: number;
   sections_enc: number;
   sections_label_json: string | null;
@@ -92,14 +92,16 @@ interface CatLink {
 
 export const scenarioRoutes = new Hono<AppBindings>();
 
-/** Clona um conjunto de fontes (+ itens + vínculos de Área) pra conta do usuário, carimbando a
- *  rotina toScenario. Pula tipos GLOBAIS (calendar/note — sao globais, não pertencem a uma rotina)
- *  e materializa datas de planner (dayOffset→data).
+/**
+ * Clones a set of sources (+ items + Area links) into the user's account, stamping the toScenario routine. Skips
+ * GLOBAL types (calendar/note are global, they do not belong to a routine) and materializes planner dates
+ * (dayOffset→date).
  *
- *  Áreas: `categories` NÃO tem scenario_id — Área é global à conta e atravessa as rotinas, então
- *  os vínculos são recriados apontando pra MESMA Área. Sem isto a fonte
- *  duplicada nascia solta na raiz e a rotina nova saía desorganizada — a promessa do recurso é
- *  justamente "a mesma rotina, outra lente". */
+ *  Areas: `categories` does NOT have scenario_id. An Area is global to the account and spans routines, so the links
+ *  are recreated pointing to the SAME Area. Without this the duplicated source was born loose at the root and the
+ *  new routine came out disorganized, while the promise of the feature is precisely "the same routine, another
+ *  lens".
+ */
 async function cloneStmts(
   db: D1Database,
   env: Env,
@@ -113,17 +115,16 @@ async function cloneStmts(
   const stmts: D1PreparedStatement[] = [];
   const srcMap = new Map<string, string>();
   const nextPos = srcs.length;
-  // Reserva todos os IDs antes de serializar qualquer config. Um quadro pode apontar para uma
-  // fonte que aparece depois dele em `srcs`; montar o mapa dentro do loop tornava o resultado
-  // dependente de `position` e deixava o valor antigo em section_source_links.
+  // Reserves all IDs before serializing any config. A board may point to a source that appears after it in `srcs`;
+  // building the map inside the loop made the result depend on `position` and left the old value in
+  // section_source_links.
   const cloneableSources = srcs.filter((source) => !GLOBAL_SCENARIO_TYPES.includes(source.type as never));
   for (const source of cloneableSources) srcMap.set(source.id, crypto.randomUUID());
-  // 0023 · clonar com cifra: NUNCA copiar `title_enc` pro id novo. O AAD do payload amarra o
-  // ciphertext a `<rowId>:<campo>:1`, então o mesmo blob numa linha de id diferente é indecifrável.
-  // E copiar `title` cru também não serve: na linha cifrada ele está VAZIO (o texto mora no _enc).
-  // O caminho certo é decifrar na ORIGEM (DEK do dono de lá — `s.user_id`/`it.user_id`) e recifrar
-  // no DESTINO (DEK de `toUserId`, id novo). `for...of` porque
-  // isso é assíncrono — o `forEach` de antes não sabia esperar.
+  // 0023: cloning with encryption: NEVER copy `title_enc` to the new id. The payload AAD binds the ciphertext to
+  // `<rowId>:<field>:1`, so the same blob in a row with a different id is undecryptable. Copying raw `title` does
+  // not work either: in an encrypted row it is EMPTY (the text lives in _enc). The right way is to decrypt at the
+  // ORIGIN (the owner's DEK there: `s.user_id`/`it.user_id`) and re-encrypt at the DESTINATION (DEK of `toUserId`,
+  // new id). `for...of` because this is asynchronous: the earlier `forEach` did not know how to wait.
   for (const s of cloneableSources) {
     const newId = srcMap.get(s.id)!;
     const sourceConfig =
@@ -140,12 +141,11 @@ async function cloneStmts(
         return d;
       });
     }
-    // 0025 · Tarefas: o ID da seção não pode atravessar pra uma linha nova (chave de junção de uma
-    // fonte que ainda não existia) — decifra o rótulo na ORIGEM (ou usa o próprio nome, se a fonte
-    // de lá ainda é legada) e gera IDs NOVOS pro destino. A fonte clonada nasce SEMPRE convertida
-    // (sections_conv=1) — nunca perpetua o formato legado numa linha nova, mesmo mode='duplicate'
-    // clonando algo que a própria conta nunca converteu. `sectionIdMap` (nome/id-antigo → id-novo)
-    // também corrige `payload.section` dos itens logo abaixo.
+    // 0025: Tasks: the section ID cannot cross to a new row (join key of a source that did not exist yet). Decrypts
+    // the label at the ORIGIN (or uses the name itself, if the source there is still legacy) and generates NEW IDs
+    // for the destination. The cloned source is ALWAYS born converted (sections_conv=1): never perpetuates the
+    // legacy format in a new row, even with mode='duplicate' cloning something the account itself never converted.
+    // `sectionIdMap` (name/old id → new id) also fixes `payload.section` of the items right below.
     let sectionIdMap: Map<string, string> | null = null;
     let sectionsEnc: { json: string | null; enc: string | null; encFlag: number } | null = null;
     if (Array.isArray(config.sections)) {
@@ -155,14 +155,14 @@ async function cloneStmts(
       const newIds: string[] = [];
       const newLabels: Record<string, string> = {};
       for (const oldId of oldIds) {
-        const label = oldLabels ? (oldLabels[oldId] ?? oldId) : oldId; // legado: id-antigo === o próprio rótulo
+        const label = oldLabels ? (oldLabels[oldId] ?? oldId) : oldId; // legacy: old id === the label itself
         const freshId = newSectionId();
         sectionIdMap.set(oldId, freshId);
         newIds.push(freshId);
         newLabels[freshId] = label;
       }
       config.sections = newIds;
-      // Mesma conta (`duplicate`): alvo externo continua válido.
+      // Same account (`duplicate`): an external target stays valid.
       remapClonedSectionLinks(config, sectionIdMap, srcMap, s.user_id === toUserId);
       sectionsEnc = await encryptSectionLabels(db, env, "sources", toUserId, newId, newLabels);
     }
@@ -210,7 +210,7 @@ async function cloneStmts(
         payload.date = addDays(today, payload.dayOffset);
         delete payload.dayOffset;
       }
-      // 0025: payload.section aponta pra uma seção — remapeia pro id NOVO da fonte clonada.
+      // 0025: payload.section points to a section: remap to the NEW id of the cloned source.
       if (sectionIdMap && typeof payload.section === "string" && sectionIdMap.has(payload.section)) {
         payload.section = sectionIdMap.get(payload.section);
       }
@@ -237,10 +237,10 @@ async function cloneStmts(
       );
     }
   }
-  // vínculos fonte↔Área — só os das fontes que de fato foram clonadas (globais ficaram de fora).
+  // source↔Area links: only those of the sources actually cloned (global ones were left out).
   for (const l of links) {
     const newSrc = srcMap.get(l.source_id);
-    // mesma conta: a Área é a mesma linha, aponta direto pro id original.
+    // same account: the Area is the same row, point straight to the original id.
     const newCat = l.category_id;
     if (newSrc && newCat) {
       stmts.push(
@@ -262,9 +262,9 @@ async function fetchWithItems(db: D1Database, userId: string, scenarioFilter: st
   const srcs = srcRes.results;
   const itemsBySrc = new Map<string, ItRow[]>();
   if (srcs.length) {
-    // Subquery contra AS MESMAS fontes (mesmo user_id + scenario) em vez de um placeholder por id:
-    // com LIMITS.sources = 200 uma lista de ids estouraria o teto de ~100 parâmetros do D1 (→ 500).
-    // A subquery é equivalente (o `srcs` acima já é esse conjunto) e não liga nenhum id — sem teto.
+    // Subquery against THE SAME sources (same user_id + scenario) instead of one placeholder per id: with
+    // LIMITS.sources = 200 a list of ids would exceed D1's ~100 parameter cap (→ 500). The subquery is equivalent
+    // (the `srcs` above is already this set) and binds no id: no cap.
     const itRes = await db
       .prepare(
         `SELECT * FROM source_items
@@ -280,7 +280,7 @@ async function fetchWithItems(db: D1Database, userId: string, scenarioFilter: st
       itemsBySrc.set(it.source_id, l);
     }
   }
-  // vínculos com Área das MESMAS fontes — mesma subquery, pelo mesmo motivo (teto de params do D1).
+  // Area links of the SAME sources: same subquery, for the same reason (D1 parameter cap).
   const linkRes = srcs.length
     ? await db
         .prepare(
@@ -293,7 +293,7 @@ async function fetchWithItems(db: D1Database, userId: string, scenarioFilter: st
   return { srcs, itemsBySrc, links: linkRes?.results ?? [] };
 }
 
-// GET / — as rotinas EXTRAS do usuário (a Rotina 1 base é implícita, não listada aqui).
+// GET /: the user's EXTRA routines (the base Routine 1 is implicit, not listed here).
 scenarioRoutes.get("/", async (c) => {
   const userId = c.var.userId;
   const rows = await c.env.DB.prepare(
@@ -301,7 +301,7 @@ scenarioRoutes.get("/", async (c) => {
   )
     .bind(userId)
     .all<{ id: string; user_id: string; name: string; name_enc: string | null; enc: number; position: number }>();
-  // 0023: nome é Classe C — decifra por linha (mesmo adaptador title/title_enc de categories.ts).
+  // 0023: the name is Class C: decrypted per row (same title/title_enc adapter as categories.ts).
   const scenarios = await Promise.all(
     rows.results.map(async (r) => ({
       id: r.id,
@@ -319,7 +319,7 @@ scenarioRoutes.get("/", async (c) => {
   return c.json({ scenarios });
 });
 
-// POST / — cria uma rotina (blank | duplicate) e a torna ATIVA.
+// POST /: creates a routine (blank | duplicate) and makes it ACTIVE.
 scenarioRoutes.post("/", zValidator("json", createScenarioSchema), async (c) => {
   const userId = c.var.userId;
   const { name, mode } = c.req.valid("json");
@@ -334,7 +334,7 @@ scenarioRoutes.post("/", zValidator("json", createScenarioSchema), async (c) => 
   if ((agg?.n ?? 0) >= LIMITS.scenarios) return c.json({ error: "limit_reached", limit: "scenarios" }, 422);
 
   const scenId = crypto.randomUUID();
-  // 0023: nome da rotina é Classe C — nasce cifrado se a cifra está ligada.
+  // 0023: the routine name is Class C: born encrypted if encryption is on.
   const nameEnc = await encryptName(c.env.DB, c.env, "scenarios", userId, scenId, name.trim());
   const stmts: D1PreparedStatement[] = [
     c.env.DB.prepare(
@@ -343,8 +343,8 @@ scenarioRoutes.post("/", zValidator("json", createScenarioSchema), async (c) => 
   ];
 
   if (mode === "duplicate") {
-    // clona a rotina ATIVA atual (as fontes que a pessoa vê agora), com as Áreas em que elas moram.
-    // Os vínculos apontam pras MESMAS Áreas (que são globais à conta).
+    // clones the current ACTIVE routine (the sources the person sees now), with the Areas they live in. The links
+    // point to the SAME Areas (which are global to the account).
     const u = await c.env.DB.prepare("SELECT active_scenario_id FROM users WHERE id = ?1")
       .bind(userId)
       .first<{ active_scenario_id: string | null }>();
@@ -352,19 +352,19 @@ scenarioRoutes.post("/", zValidator("json", createScenarioSchema), async (c) => 
     const { stmts: cloneS } = await cloneStmts(c.env.DB, c.env, srcs, itemsBySrc, userId, scenId, today, links);
     stmts.push(...cloneS);
   }
-  // 'blank' não clona nada — a rotina nasce vazia (o Hoje frio = "montar a de viagem")
+  // 'blank' clones nothing: the routine is born empty (the cold Today = "build the travel one")
 
   stmts.push(c.env.DB.prepare("UPDATE users SET active_scenario_id = ?1 WHERE id = ?2").bind(scenId, userId));
   await c.env.DB.batch(stmts);
   return c.json({ scenario: { id: scenId, user_id: userId, name: name.trim(), position: agg?.pos ?? 0 } }, 201);
 });
 
-// PATCH /:id — renomear.
+// PATCH /:id: rename.
 scenarioRoutes.patch("/:id", zValidator("json", renameScenarioSchema), async (c) => {
   const userId = c.var.userId;
   const id = c.req.param("id");
   const { name } = c.req.valid("json");
-  // 0023: renomear troca o nome inteiro — re-cifra os 3 campos juntos (mesmo pacto de categories.ts).
+  // 0023: renaming replaces the whole name: re-encrypts the 3 fields together (same pact as categories.ts).
   const nameEnc = await encryptName(c.env.DB, c.env, "scenarios", userId, id, name.trim());
   const r = await c.env.DB.prepare(
     "UPDATE scenarios SET name = ?1, name_enc = ?2, enc = ?3 WHERE id = ?4 AND user_id = ?5",
@@ -375,8 +375,8 @@ scenarioRoutes.patch("/:id", zValidator("json", renameScenarioSchema), async (c)
   return c.json({ id, name: name.trim() });
 });
 
-// DELETE /:id — apaga a rotina. As fontes EXCLUSIVAS dela VOLTAM pra Rotina 1 (scenario_id = NULL),
-// nada some (regra dura de deploy-safety). Se era a ativa, volta pra Rotina 1.
+// DELETE /:id: deletes the routine. Its EXCLUSIVE sources GO BACK to Routine 1 (scenario_id = NULL), nothing
+// disappears (hard deploy-safety rule). If it was the active one, goes back to Routine 1.
 scenarioRoutes.delete("/:id", async (c) => {
   const userId = c.var.userId;
   const id = c.req.param("id");
@@ -395,7 +395,7 @@ scenarioRoutes.delete("/:id", async (c) => {
   return c.json({ deleted: true });
 });
 
-// PATCH /active — troca a rotina ATIVA (null = Rotina 1). Valida que a rotina é do usuário.
+// PATCH /active: switches the ACTIVE routine (null = Routine 1). Validates that the routine belongs to the user.
 scenarioRoutes.patch("/active/set", zValidator("json", setActiveScenarioSchema), async (c) => {
   const userId = c.var.userId;
   const { scenario_id } = c.req.valid("json");

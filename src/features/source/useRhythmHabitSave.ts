@@ -1,5 +1,5 @@
-// Grava um hábito no Ritmo semanal, criando o Ritmo se a conta ainda não tem um. Usado pela tela
-// do Ritmo e pelo primeiro hábito no Hoje: o mesmo caminho de escrita nos dois lugares.
+// Saves a habit to the Weekly Rhythm, creating the Rhythm if the account does not have one yet. Used by the Rhythm
+// screen and by the first habit in Today: the same write path in both places.
 import { useTranslation } from "react-i18next";
 import { useAddItem, useCreateSource, useSources } from "@/lib/sources";
 import { useActiveScenario } from "@/lib/scenarios";

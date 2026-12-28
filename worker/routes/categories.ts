@@ -1,5 +1,4 @@
-// worker/routes/categories.ts — CRUD de life-areas (categories).
-// Escopo user_id em todo query (CONTRACTS §9).
+// worker/routes/categories.ts: CRUD of life areas (categories). user_id scope on every query (CONTRACTS §9).
 
 import { Hono } from "hono";
 import { zValidator } from "../lib/validator";
@@ -20,14 +19,16 @@ export interface CategoryRow {
   color: string | null;
   position: number;
   hidden: number;
-  // 0023 (docs/ENCRYPTION.md): nome é Classe C — mesmo formato de campo simples de sources.title.
+  // 0023 (docs/ENCRYPTION.md): the name is Class C: same simple field shape as sources.title.
   name_enc: string | null;
   enc: number;
 }
 
-/** decryptName/encryptName vêm de sourceCrypto.ts, que fala `title`/`title_enc` (o nome genérico
- *  de lá reaproveitado por sources/categories/scenarios) — aqui o campo real é `name`/`name_enc`,
- *  então adaptamos o formato do objeto na entrada e na saída, sem duplicar a lógica de cifra. */
+/**
+ * decryptName/encryptName come from sourceCrypto.ts, which speaks `title`/`title_enc` (the generic name there,
+ * reused by sources/categories/scenarios). Here the real field is `name`/`name_enc`, so we adapt the object shape
+ * on the way in and out, without duplicating the encryption logic.
+ */
 export async function toCategory(db: D1Database, env: Env, r: CategoryRow): Promise<Category> {
   const name = await decryptName(db, env, "categories", {
     id: r.id,
@@ -48,9 +49,11 @@ export async function toCategory(db: D1Database, env: Env, r: CategoryRow): Prom
   };
 }
 
-/** Pendurar uma pasta dentro de OUTRA pasta pede um pai que exista e seja do usuário —
- * senão a subárvore some do GET (que filtra por user_id) e vira lixo inalcançável.
- * Mesmo espírito do isValidParent do Caderno (writing.ts). */
+/**
+ * Hanging a folder inside ANOTHER folder requires a parent that exists and belongs to the user; otherwise the
+ * subtree vanishes from GET (which filters by user_id) and becomes unreachable junk. Same spirit as the Notebook's
+ * isValidParent (writing.ts).
+ */
 export async function isValidCategoryParent(db: D1Database, parentId: string, userId: string): Promise<boolean> {
   const row = await db
     .prepare("SELECT 1 FROM categories WHERE id = ?1 AND user_id = ?2")
@@ -59,11 +62,13 @@ export async function isValidCategoryParent(db: D1Database, parentId: string, us
   return row !== null;
 }
 
-/** Mover uma pasta para si mesma ou para uma descendente criaria ciclo (a subárvore se
- * desconecta da raiz — o cliente aninha por parent_id a partir de NULL). Subimos os ANCESTRAIS
- * do novo pai; se a pasta movida aparece no caminho, é ciclo. UNION (não UNION ALL) deduplica e
- * garante término mesmo se o dado já tiver um ciclo. O passo recursivo filtra user_id
- * (CONTRACTS §9). Espelha o wouldCycle do Caderno. */
+/**
+ * Moving a folder into itself or into a descendant would create a cycle (the subtree detaches from the root: the
+ * client nests by parent_id starting from NULL). We walk up the ANCESTORS of the new parent; if the moved folder
+ * shows up on the way, it is a cycle. UNION (not UNION ALL) deduplicates and guarantees termination even if the
+ * data already has a cycle. The recursive step filters by user_id (CONTRACTS §9). Mirrors the Notebook's
+ * wouldCycle.
+ */
 export async function wouldCategoryCycle(
   db: D1Database,
   nodeId: string,
@@ -119,7 +124,7 @@ export async function prepareCategoryDelete(
   return statements;
 }
 
-// GET / — lista categorias do usuário (incluindo ocultas para o hub de edição)
+// GET /: lists the user's categories (including hidden ones for the editing hub)
 categoryRoutes.get("/", async (c) => {
   const userId = c.var.userId;
   const res = await c.env.DB.prepare("SELECT * FROM categories WHERE user_id = ?1 ORDER BY position, created_at")
@@ -130,7 +135,7 @@ categoryRoutes.get("/", async (c) => {
   return c.json({ categories });
 });
 
-// POST / — cria categoria
+// POST /: creates a category
 categoryRoutes.post("/", zValidator("json", createCategorySchema), async (c) => {
   const userId = c.var.userId;
   const { name, parent_id, icon, color } = c.req.valid("json");
@@ -147,8 +152,8 @@ categoryRoutes.post("/", zValidator("json", createCategorySchema), async (c) => 
     .first<{ pos: number }>();
 
   const id = crypto.randomUUID();
-  // 0023 · cifra obrigatória e sem cerimônia: o nome já nasce cifrado (regime 'server') se a
-  // cifra está ligada — mesmo pacto de POST /sources.
+  // 0023: mandatory encryption with no ceremony: the name is born already encrypted ('server' regime) if encryption
+  // is on, same pact as POST /sources.
   const nameEnc = await encryptName(c.env.DB, c.env, "categories", userId, id, name);
   await c.env.DB.prepare(
     `INSERT INTO categories (id, user_id, parent_id, name, icon, color, position, name_enc, enc)
@@ -171,7 +176,7 @@ categoryRoutes.post("/", zValidator("json", createCategorySchema), async (c) => 
   return c.json({ category: await toCategory(c.env.DB, c.env, row!) }, 201);
 });
 
-// PATCH /:id — atualiza categoria (estreito: só os campos enviados)
+// PATCH /:id: updates a category (narrow: only the fields sent)
 categoryRoutes.patch("/:id", zValidator("json", updateCategorySchema), async (c) => {
   const userId = c.var.userId;
   const catId = c.req.param("id");
@@ -182,9 +187,9 @@ categoryRoutes.patch("/:id", zValidator("json", updateCategorySchema), async (c)
     .first();
   if (!owns) return c.json({ error: "not_found" }, 404);
 
-  // Mover pra dentro de outra pasta (parent_id não-nulo): pai válido + anti-ciclo (mesmo guarda do
-  // Caderno). parent_id = null volta a pasta pra raiz — sempre ok. Sem estes guardas, uma subárvore
-  // pendurada em si mesma some do GET e vira lixo inalcançável.
+  // Moving into another folder (non-null parent_id): valid parent + anti-cycle (same guard as the Notebook).
+  // parent_id = null returns the folder to the root: always ok. Without these guards, a subtree hung on itself
+  // vanishes from GET and becomes unreachable junk.
   if (body.parent_id != null) {
     if (body.parent_id === catId || !(await isValidCategoryParent(c.env.DB, body.parent_id, userId))) {
       return c.json({ error: "invalid_parent" }, 422);
@@ -199,8 +204,8 @@ categoryRoutes.patch("/:id", zValidator("json", updateCategorySchema), async (c)
   let n = 1;
 
   if (body.name !== undefined) {
-    // 0023: nome troca inteiro (nunca "parcial") — sempre re-cifra os 3 campos juntos, nunca
-    // deixa `enc` mentir sobre o que está de fato na coluna `name` (mesmo pacto de PATCH /sources/:id).
+    // 0023: the name is replaced whole (never "partial"): always re-encrypts the 3 fields together, never lets
+    // `enc` lie about what is actually in the `name` column (same pact as PATCH /sources/:id).
     const nameEnc = await encryptName(c.env.DB, c.env, "categories", userId, catId, body.name);
     sets.push(`name = ?${n}`);
     vals.push(nameEnc.title);
@@ -246,7 +251,7 @@ categoryRoutes.patch("/:id", zValidator("json", updateCategorySchema), async (c)
   return c.json({ category: await toCategory(c.env.DB, c.env, row!) });
 });
 
-// DELETE /:id — apaga categoria (cascade em source_categories)
+// DELETE /:id: deletes a category (cascades in source_categories)
 categoryRoutes.delete("/:id", async (c) => {
   const userId = c.var.userId;
   const catId = c.req.param("id");
@@ -256,10 +261,10 @@ categoryRoutes.delete("/:id", async (c) => {
     .first();
   if (!owns) return c.json({ error: "not_found" }, 404);
 
-  // 0017 · cascade CALMO do vínculo por Área: apagar a área SOLTA os vínculos, nunca destrói o
-  // conteúdo. No Caderno é automático (note_pages.category_id ON DELETE SET NULL). Nas Tarefas o
-  // vínculo mora em sources.config.section_links (JSON, sem FK) → soltamos à mão aqui: a SEÇÃO fica,
-  // só perde a etiqueta. Escopo user_id em toda query (§9); só as MINHAS Tarefas.
+  // 0017: CALM cascade of the Area link: deleting the area RELEASES the links, never destroys content. In the
+  // Notebook it is automatic (note_pages.category_id ON DELETE SET NULL). In Tasks the link lives in
+  // sources.config.section_links (JSON, no FK) → we release it by hand here: the SECTION stays, it only loses the
+  // label. user_id scope on every query (§9); only MY Tasks.
   await c.env.DB.batch(await prepareCategoryDelete(c.env.DB, userId, catId));
 
   return c.json({ deleted: true });

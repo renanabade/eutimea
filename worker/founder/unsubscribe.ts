@@ -1,5 +1,5 @@
-// worker/founder/unsubscribe.ts — link de descadastro assinado (sem e-mail na URL).
-// t = HMAC-SHA256(MARKETING_UNSUB_SECRET, user_id) em hexadecimal.
+// worker/founder/unsubscribe.ts: signed unsubscribe link (no email in the URL). t =
+// HMAC-SHA256(MARKETING_UNSUB_SECRET, user_id) in hexadecimal.
 
 import { safeEqualStrings } from "../lib/safeEqual";
 

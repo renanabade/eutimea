@@ -1,4 +1,4 @@
-/* A folha abre de dentro do Assistente (z-index 60): só esta folha sobe acima dele. */
+/* The sheet opens from inside the Assistant (z-index 60): only this sheet rises above it. */
 :global(.eut-sheet-backdrop):has(> .sheet) {
   z-index: 70;
 }

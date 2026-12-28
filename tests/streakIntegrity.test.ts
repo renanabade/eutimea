@@ -1,6 +1,6 @@
-// A sequência não se deixa inflar: dia futuro ou de antes da conta não é marcado (R2-04), marcar e
-// desmarcar não rende XP (R2-05), editar ou pausar uma prática hoje não reescreve o passado
-// (R2-06) e congelamento comprado com XP não some quando o teto cai (A-06).
+// The streak cannot be inflated: a future day or one before the account is not checked (R2-04), checking and
+// unchecking yields no XP (R2-05), editing or pausing a practice today does not rewrite the past (R2-06), and a
+// freeze bought with XP does not disappear when the cap drops (A-06).
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { makeHarness, type Harness, type TestUser } from "./helpers/worker";
@@ -56,9 +56,9 @@ const count = async (sql: string, ...binds: unknown[]) =>
     .bind(...binds)
     .first<{ n: number }>())!.n;
 
-describe("R2-04 · dias que não podem ser marcados", () => {
-  it("recusa amanhã e dia de antes da conta, sem XP, crédito nem histórico", async () => {
-    const user = await h.createUser("Pessoa sintética", { timeZone: TZ }); // conta criada hoje
+describe("R2-04 · days that cannot be checked", () => {
+  it("refuses tomorrow and a day before the account, with no XP, credit or history", async () => {
+    const user = await h.createUser("Pessoa sintética", { timeZone: TZ }); // account created today
     const { sourceId, itemId } = await rhythm(user);
     const before = await streak(user);
 
@@ -74,18 +74,18 @@ describe("R2-04 · dias que não podem ser marcados", () => {
     expect(after).toMatchObject({ today_credited: false, today_counts: {}, week_xp: before.week_xp });
     expect(after.level.xp).toBe(before.level.xp);
 
-    // Hoje continua aceito.
+    // Today is still accepted.
     expect((await toggle(user, dayKey(sourceId, today(), itemId), true)).status).toBe(200);
   });
 
-  it("dia passado da semana pode ser marcado, mas não vira crédito nem XP de hoje", async () => {
+  it("a past day of the week can be checked, but does not become today's credit or XP", async () => {
     const user = await h.createUser("Pessoa sintética", { timeZone: TZ });
     await h.db.prepare("UPDATE users SET created_at = '2020-01-01 00:00:00' WHERE id = ?1").bind(user.id).run();
     const { sourceId, itemId } = await rhythm(user);
     expect((await toggle(user, dayKey(sourceId, shift(today(), -3), itemId), true)).status).toBe(200);
     expect(await count("SELECT COUNT(*) AS n FROM streak_marks WHERE user_id = ?1", user.id)).toBe(0);
     expect(await streak(user)).toMatchObject({ today_credited: false, today_counts: {} });
-    // Ontem (marca offline que chega hoje) continua creditando ontem.
+    // Yesterday (offline check arriving today) still credits yesterday.
     expect((await toggle(user, dayKey(sourceId, shift(today(), -1), itemId), true)).status).toBe(200);
     expect(
       (await h.db.prepare("SELECT local_date FROM streak_marks WHERE user_id = ?1").bind(user.id).all()).results,
@@ -93,8 +93,8 @@ describe("R2-04 · dias que não podem ser marcados", () => {
   });
 });
 
-describe("R2-05 · marcar e desmarcar não rende XP", () => {
-  it("a marca grava o dia completo e as missões na hora; desmarcar desfaz tudo, inclusive no placar dos amigos", async () => {
+describe("R2-05 · checking and unchecking yields no XP", () => {
+  it("the check records the complete day and the missions at once; unchecking undoes everything, including on the friends' scoreboard", async () => {
     const user = await h.createUser("Pessoa sintética", { timeZone: TZ });
     const friend = await h.createUser("Amiga sintética", { timeZone: TZ });
     const token = (await h.request(user.token, "POST", "/api/friends/invite")).json.token as string;
@@ -116,10 +116,10 @@ describe("R2-05 · marcar e desmarcar não rende XP", () => {
     const friendSees = async () =>
       ((await h.request(friend.token, "GET", "/api/friends/list")).json.friends as { week_xp: number }[])[0]!.week_xp;
 
-    // Só a marca, sem abrir o Ritmo nem a sequência antes.
+    // Only the check, without opening the Rhythm or the streak first.
     expect((await toggle(user, key, true)).status).toBe(200);
     expect(await recognized()).toBe(1);
-    expect(await missionsDone()).toBeGreaterThanOrEqual(2); // 30 XP e uma prática do Ritmo
+    expect(await missionsDone()).toBeGreaterThanOrEqual(2); // 30 XP and one Rhythm practice
     const marked = await streak(user);
     expect(marked.week_xp).toBeGreaterThanOrEqual(10 + 20 + 20);
     expect(await friendSees()).toBe(marked.week_xp);
@@ -132,13 +132,13 @@ describe("R2-05 · marcar e desmarcar não rende XP", () => {
     expect(unmarked.level.xp).toBe(0);
     expect(unmarked.missions.every((mission: { done: boolean }) => !mission.done)).toBe(true);
     expect(await friendSees()).toBe(0);
-    // A tela do Ritmo depois não traz o dia de volta.
+    // The Rhythm screen afterwards does not bring the day back.
     await h.request(user.token, "GET", `/api/completion/rhythm-streak?source_id=${sourceId}`);
     expect(await recognized()).toBe(0);
     expect((await streak(user)).week_xp).toBe(0);
   });
 
-  it("o cartão da semana completado hoje volta atrás se hoje deixa de ter 2 missões", async () => {
+  it("the weekly card completed today is rolled back if today no longer has 2 missions", async () => {
     const user = await h.createUser("Pessoa sintética", { timeZone: TZ });
     const { sourceId, itemId } = await rhythm(user);
     const t = today();
@@ -149,13 +149,13 @@ describe("R2-05 · marcar e desmarcar não rende XP", () => {
     })();
     const key = dayKey(sourceId, t, itemId);
     expect((await toggle(user, key, true)).status).toBe(200);
-    // O cartão que a marca de hoje fechou (os outros quatro dias, em qualquer dia da semana, são
-    // simulados pela linha gravada hoje).
+    // The card that today's check closed (the other four days, on any weekday, are simulated by the row written
+    // today).
     await h.db
       .prepare("INSERT INTO weekly_cards(user_id,week_start,completed_on) VALUES (?1,?2,?3)")
       .bind(user.id, monday, t)
       .run();
-    // Cartão de semana anterior não é tocado.
+    // A card from a previous week is not touched.
     await h.db
       .prepare("INSERT INTO weekly_cards(user_id,week_start,completed_on) VALUES (?1,?2,?3)")
       .bind(user.id, shift(monday, -7), shift(monday, -2))
@@ -168,8 +168,8 @@ describe("R2-05 · marcar e desmarcar não rende XP", () => {
   });
 });
 
-describe("R2-06 · o passado não se reescreve", () => {
-  /** Prática criada há 10 dias com os dias dados; créditos nos dias -3 e -2; ontem sem marca. */
+describe("R2-06 · the past is not rewritten", () => {
+  /** Practice created 10 days ago with the days given; credits on days -3 and -2; yesterday without a check. */
   async function history(payload: Record<string, unknown>) {
     const user = await h.createUser("Pessoa sintética", { timeZone: TZ });
     const { sourceId, itemId } = await rhythm(user, payload);
@@ -201,11 +201,11 @@ describe("R2-06 · o passado não se reescreve", () => {
   const stateOf = (body: { week: { date: string; state: string }[] }, day: string) =>
     body.week.find((entry) => entry.date === day)?.state;
 
-  it("(a) falhou ontem e hoje tirou o dia de ontem da prática: ontem continua contando contra", async () => {
+  it("(a) missed yesterday and today removed yesterday's day from the practice: yesterday still counts against", async () => {
     const { user, itemId } = await history({});
     const first = await streak(user);
     expect(stateOf(first, yesterday())).toBe("frozen");
-    // Outra conta, mesma história, edita ANTES de qualquer leitura: o passado também não muda.
+    // Another account, same history, edits BEFORE any read: the past does not change either.
     const other = await history({});
     const allButYesterday = [0, 1, 2, 3, 4, 5, 6].filter((d) => d !== dow(yesterday()));
     await h.db
@@ -222,7 +222,7 @@ describe("R2-06 · o passado não se reescreve", () => {
     expect(stateOf(await streak(user), yesterday())).toBe("frozen");
   });
 
-  it("(b) ontem era descanso e hoje a prática ganhou esse dia: ontem não vira dia perdido", async () => {
+  it("(b) yesterday was rest and today the practice gained that day: yesterday does not become a lost day", async () => {
     const allButYesterday = [0, 1, 2, 3, 4, 5, 6].filter((d) => d !== dow(yesterday()));
     const { user, itemId } = await history({ dow: allButYesterday });
     await h.db
@@ -235,14 +235,14 @@ describe("R2-06 · o passado não se reescreve", () => {
     expect(body.freezes.available).toBe(2);
   });
 
-  it("(c) pausou todas as práticas hoje: os dias pausados são descanso e ontem fica como era", async () => {
+  it("(c) paused all practices today: the paused days are rest and yesterday stays as it was", async () => {
     const { user, itemId } = await history({});
     const before = await streak(user);
     expect(stateOf(before, yesterday())).toBe("frozen");
     await h.db.prepare("UPDATE source_items SET hidden = 1 WHERE id = ?1").bind(itemId).run();
     const paused = await streak(user);
     expect(stateOf(paused, yesterday())).toBe("frozen");
-    // Três dias depois, sem marcar nada: os dias em pausa não gastam congelamento nem quebram.
+    // Three days later, with nothing checked: paused days neither spend freezes nor break.
     const later = await readAccountStreak(h.db, user.id, new Date(Date.now() + 3 * 86_400_000));
     const pausedDays = [0, 1, 2].map((n) => shift(today(), n));
     for (const day of pausedDays) expect(later.week.find((entry) => entry.date === day)?.state, day).toBe("rest");
@@ -250,13 +250,13 @@ describe("R2-06 · o passado não se reescreve", () => {
     expect(later.current).toBe(paused.current);
   });
 
-  it("conta sem nenhuma prática do Ritmo continua com todo dia programado", () => {
+  it("an account without any Rhythm practice still has every day scheduled", () => {
     expect(programmedOn([])("2026-11-04")).toBe(true);
   });
 });
 
-describe("A-06 · congelamento comprado com XP", () => {
-  it("não some quando o teto cai de 5 para 2, e os ganhos são gastos antes dos comprados", () => {
+describe("A-06 · freeze bought with XP", () => {
+  it("does not disappear when the cap drops from 5 to 2, and the earned ones are spent before the bought ones", () => {
     const t = "2026-11-20";
     const bought = ["2026-11-10", "2026-11-11", "2026-11-12"];
     const credited = new Set(Array.from({ length: 10 }, (_, i) => shift("2026-11-10", i)));
@@ -276,8 +276,8 @@ describe("A-06 · congelamento comprado com XP", () => {
       freezeCap: 2,
       boughtFreezes: bought,
     });
-    expect(premium.freezesAvailable).toBe(6); // 2 iniciais + 1 ganho no 7º dia + 3 comprados
-    expect(free.freezesAvailable).toBe(5); // o teto grátis corta só os ganhos: 2 + 3 comprados
+    expect(premium.freezesAvailable).toBe(6); // 2 initial + 1 earned on the 7th day + 3 bought
+    expect(free.freezesAvailable).toBe(5); // the free cap cuts only the earned ones: 2 + 3 bought
     const missed = new Set([...credited].filter((day) => day !== "2026-11-18"));
     const spent = computeAccountStreak({
       credited: missed,

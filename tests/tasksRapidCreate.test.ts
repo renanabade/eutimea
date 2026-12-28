@@ -13,8 +13,8 @@ async function turn() {
   await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
-describe("criação rápida de tarefas", () => {
-  it("guarda as cinco enquanto a primeira gravação ainda não voltou", async () => {
+describe("rapid task creation", () => {
+  it("holds all five while the first write has not returned yet", async () => {
     const titles = ["a", "b", "c", "d", "e"];
     const gates = new Map(titles.map((title) => [title, held()]));
     const started: string[] = [];
@@ -42,7 +42,7 @@ describe("criação rápida de tarefas", () => {
     expect(queue.getSnapshot().failed).toBeNull();
   });
 
-  it("para na que falhou, conserva a ordem e o retry segue dali", async () => {
+  it("stops at the one that failed, keeps the order and retry resumes from there", async () => {
     const titles = ["a", "b", "c", "d", "e"];
     const gates = new Map(titles.map((title) => [title, held()]));
     let failC = true;

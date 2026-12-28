@@ -1,13 +1,13 @@
-/* writing.css — "Caderno": navegação por pasta + editor com autosave. Tokens do app
-   (px só em borda/raio/hairline; tipografia e layout em rem/var). */
+/* writing.css: "Caderno": folder navigation + editor with autosave. App tokens (px only in
+   border/radius/hairline; typography and layout in rem/var). */
 
 .eut-writing {
-  width: 100%; /* sem isto, num pai flex-column a moldura encolhe pro conteúdo (~bug da moldura minúscula) */
+  width: 100%; /* without this, in a flex-column parent the frame shrinks to its content (~tiny frame bug) */
   max-width: 62.5rem;
   margin: 0 auto;
   padding: clamp(1rem, 2.2vw, 1.75rem) clamp(1.25rem, 4vw, 3rem) 5rem;
 }
-/* a superfície de escrita fica numa medida confortável de leitura, mesmo no container largo */
+/* the writing surface stays at a comfortable reading measure, even in the wide container */
 .wr-editor {
   max-width: 47.5rem;
   margin: 0 auto;
@@ -116,7 +116,7 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--space-2); /* ≥8px entre segmentos — vizinhos são alvos de toque */
+  gap: var(--space-2); /* ≥8px between segments: neighbors are touch targets */
   margin-bottom: var(--space-2);
   min-height: var(--touch-min);
 }
@@ -128,10 +128,10 @@
   font-size: var(--fs-caption);
   color: var(--text-muted);
   padding: var(--space-2) var(--space-1);
-  min-height: var(--touch-min); /* o alvo é o PRÓPRIO segmento, não só a linha */
+  min-height: var(--touch-min); /* the target is the segment ITSELF, not just the row */
   border-radius: var(--radius-action);
-  /* título longo (dado do usuário) não explode o breadcrumb em 390px: corta com ellipsis
-     e o flex-wrap acima quebra em linhas limpas quando nem assim cabe */
+  /* a long title (user data) does not blow up the breadcrumb at 390px: it cuts with ellipsis and the flex-wrap
+     above breaks into clean lines when it still does not fit */
   max-width: min(14rem, 48vw);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -140,8 +140,8 @@
 .wr-crumb:hover {
   color: var(--accent-ink);
 }
-/* o "current" é span, não alvo: display pro ellipsis valer, sem o piso de 44px
-   (inline-block não centraria o texto numa caixa alta — o flex do seg alinha) */
+/* the "current" is a span, not a target: display for the ellipsis to apply, without the 44px floor (inline-block
+   would not center the text in a tall box: the seg's flex aligns it) */
 .wr-crumb.current {
   cursor: default;
   color: var(--text);
@@ -163,10 +163,9 @@
   font-size: var(--fs-caption);
 }
 
-/* "Mover para…" — um CAMPO com no máximo 5 destinos, nunca a árvore inteira.
-   A versão anterior despejava a hierarquia achatada aqui dentro e ganhava barra de rolagem
-   PRÓPRIA, dentro de um popover que fecha a qualquer clique fora: encostar na barra desfazia
-   tudo. Cinco linhas cabem sem rolar, e o resto é o campo que filtra. */
+/* "Move to…": a FIELD with at most 5 destinations, never the whole tree. The previous version dumped the
+   flattened hierarchy in here and got its OWN scrollbar, inside a popover that closes on any outside click:
+   touching the bar undid everything. Five rows fit without scrolling, and the rest is the filtering field. */
 .wr-move {
   display: flex;
   flex-direction: column;
@@ -218,7 +217,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* onde essa página mora — desempata duas "Sem título" sem virar caminho completo */
+/* where that page lives: breaks ties between two "Sem título" without becoming a full path */
 .wr-move-opt-under {
   flex: none;
   margin-left: auto;
@@ -242,14 +241,14 @@
   font-size: var(--fs-caption);
 }
 
-/* (o vazio seco .wr-empty e o link de rodapé .wr-areas-link morreram: o vazio agora é o
-   SourceEmpty canônico e o voltar mora no topo — substituir, não acumular) */
+/* (the bare empty .wr-empty and the footer link .wr-areas-link died: the empty state is now the canonical
+   SourceEmpty and back lives at the top: replace, do not accumulate) */
 
-/* ("Compartilhado comigo" mudou de lugar: mora na coluna da árvore, junto com o resto da
-   navegação. Repetir a lista no painel dobraria a mesma informação em duas colunas — as
-   regras dela agora são .wr-tree-shared, no fim deste arquivo.) */
+/* ("Compartilhado comigo" moved: it lives in the tree column, with the rest of the navigation. Repeating the
+   list in the panel would duplicate the same information in two columns: its rules are now .wr-tree-shared, at
+   the end of this file.) */
 
-/* -------- editor (superfície de escrita, reusa o espírito do note) -------- */
+/* --- editor (writing surface, reuses the spirit of the note) --- */
 .wr-editor {
   display: flex;
   flex-direction: column;
@@ -258,14 +257,14 @@
 .wr-editor-bar {
   display: flex;
   align-items: center;
-  flex-wrap: wrap; /* em 390px, a confirmação de apagar (2 toques) quebra linha em vez de estourar */
+  flex-wrap: wrap; /* at 390px, the delete confirmation (2 taps) wraps instead of overflowing */
   gap: var(--space-2) var(--space-3);
   margin-bottom: var(--space-3);
   cursor: default;
 }
-/* Regras de Tela §2: o voltar do editor diz o DESTINO ("← <pasta>", dado do usuário) com seta —
-   pílula com moldura, nunca botão genérico. Nome longo corta em ellipsis (390px; o `title`
-   completo garante que a informação não se perde — regra 10). */
+/* Screen Rules §2: the editor's back says the DESTINATION ("← <folder>", user data) with an arrow: a framed
+   pill, never a generic button. A long name cuts with ellipsis (390px; the full `title` guarantees the
+   information is not lost: rule 10). */
 .wr-back {
   display: inline-flex;
   align-items: center;
@@ -294,7 +293,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* o caminho ocupa o meio da faixa; o status e o ⋯ ficam encostados à direita */
+/* the path takes the middle of the strip; status and ⋯ sit against the right */
 .wr-editor-bar .wr-crumbs {
   flex: 1;
   min-width: 0;
@@ -311,7 +310,7 @@
   gap: var(--space-2);
   flex: none;
 }
-/* falha de save é informação, não drama: cor de atenção, mesma voz baixa do status */
+/* a save failure is information, not drama: warning color, same low voice as the status */
 .wr-status.error {
   color: var(--urgent);
 }
@@ -325,16 +324,16 @@
   }
 }
 
-/* O título MANDA na página. Ele tinha o mesmo peso de um subtítulo qualquer, e a tela abria sem
-   hierarquia nenhuma: título, texto e barra no mesmo tom. Aqui ele é o monumento da página (é o
-   que o Notion e o Apple Notes fazem) e o corpo entra depois, mais quieto. */
+/* The title RULES the page. It had the same weight as any subtitle, and the screen opened with no hierarchy:
+   title, text and bar in the same tone. Here it is the page's monument (which is what Notion and Apple Notes do)
+   and the body comes after, quieter. */
 .wr-title-input {
   display: block;
   width: 100%;
   min-height: 1.15em;
   background: none;
   border: none;
-  /* Literata, não Cinzel (capitular): mostra a caixa do que se digita */
+  /* Literata, not Cinzel (capitals only): shows the case of what is typed */
   font-family: var(--font-display);
   font-size: clamp(1.75rem, 3.4vw, 2.375rem);
   font-weight: var(--fw-heading);
@@ -355,7 +354,7 @@
   opacity: 1;
 }
 
-/* contador de caracteres — discreto por padrão, alarma perto do teto (nada some em silêncio) */
+/* character counter: discreet by default, alarms near the ceiling (nothing disappears silently) */
 .wr-count {
   align-self: flex-end;
   font-size: var(--fs-caption);
@@ -367,7 +366,7 @@
   color: var(--urgent);
   font-weight: 600;
 }
-/* aviso proeminente antes de bater o teto de caracteres */
+/* prominent warning before hitting the character ceiling */
 .wr-limit-warn {
   margin-top: 0.5rem;
   padding: 0.625rem 0.875rem;
@@ -379,21 +378,20 @@
   line-height: 1.5;
 }
 
-/* -------- toolbar mínima do modo edição (insere sintaxe no cursor) -------- */
-/* -------- a bolha de formatação (aparece na seleção, some com ela) --------
-   Substituiu a fileira de seis botões que ficava parada em cima do texto: numa tela de escrever,
-   uma página em branco com barra de ferramentas parece formulário, não papel. Aqui a formatação
-   só existe quando há texto marcado — como no Notion, no Apple Notes, no Bear, no Medium. Quem
-   quer criar bloco sem seleção digita o atalho ("# ", "- ", "[] ", "> ") e ele vira na hora. */
-/* QUEM POSICIONA É O FLOATING-UI (Fase 1), não esta folha: o BubbleMenu do Tiptap escreve
-   `position`, `left` e `top` inline, já com o `shift` que mantém a bolha DENTRO da tela.
-   Aqui morava `transform: translate(-50%, calc(-100% - 0.5rem))` — a centragem manual da Fase 0,
-   quando éramos nós que calculávamos a posição. Com o motor novo isso virou um deslocamento
-   PARASITA: arrastava a bolha meia largura pra esquerda DEPOIS do clamp, e num celular de 390px
-   ela nascia em x = -133 — os botões de negrito e itálico simplesmente fora da tela, sem jeito de
-   tocar. O teste antigo só perguntava "a bolha apareceu?" e passava. Nada de transform de layout
-   aqui: só opacidade e um empurrãozinho vertical na entrada. */
-/* fundo/borda/sombra/blur vêm do retrofit Floating (app-surfaces-v2.css :where(), Fase 4). */
+/* --- minimal edit mode toolbar (inserts syntax at the cursor) --- */
+/* --- the formatting bubble (appears on selection, disappears with it) ---
+     Replaced the row of six buttons that stayed parked over the text: on a writing screen, a blank page with a
+     toolbar looks like a form, not paper. Here formatting only exists when there is selected text, as in Notion,
+     Apple Notes, Bear, Medium. Whoever wants to create a block without selection types the shortcut ("# ", "- ",
+     "[] ", "> ") and it turns immediately. */
+/* FLOATING-UI DOES THE POSITIONING (Phase 1), not this sheet: Tiptap's BubbleMenu writes `position`, `left` and
+   `top` inline, already with the `shift` that keeps the bubble INSIDE the screen. Here lived `transform:
+   translate(-50%, calc(-100% - 0.5rem))`: the manual centering of Phase 0, when we computed the position. With
+   the new engine it became a PARASITIC offset: it dragged the bubble half a width to the left AFTER the clamp,
+   and on a 390px phone it was born at x = -133: the bold and italic buttons simply off screen, with no way to
+   tap. The old test only asked "did the bubble appear?" and passed. No layout transform here: only opacity and a
+   small vertical nudge on entry. */
+/* background/border/shadow/blur come from the Floating retrofit (app-surfaces-v2.css :where(), Phase 4). */
 .wr-bubble {
   position: absolute;
   z-index: 30;
@@ -443,7 +441,7 @@
   color: var(--text-bright);
   background: var(--bg-2);
 }
-/* estado LIGADO: mostra o que já vale na seleção — sem isso não dá pra saber se o negrito está no ar */
+/* ON state: shows what already applies to the selection: without it there is no knowing whether bold is active */
 .wr-bubble-btn[aria-pressed="true"] {
   color: var(--accent-ink);
   background: color-mix(in srgb, var(--accent) 14%, transparent);
@@ -461,7 +459,7 @@
 .wr-bb-h {
   font-weight: 600;
 }
-/* no toque o alvo cresce, e a seleção do sistema já usa a metade de cima da tela */
+/* on touch the target grows, and the system selection already uses the top half of the screen */
 @media (hover: none) {
   .wr-bubble-btn {
     min-width: var(--touch-min);
@@ -469,11 +467,11 @@
   }
 }
 
-/* -------- a superfície de escrita: UMA só, formatação ao vivo (contentEditable) --------
-   Herda a mesma tipografia do modo leitura de antes — quem escreve vê exatamente o que fica. */
-/* min-width:0 nos dois: item de flex sem isso recusa encolher além do conteúdo mais largo (o
-   default é min-width:auto) — um comando comprido dentro de um <pre> (que já tem overflow-x:auto
-   próprio) empurrava a PÁGINA inteira pro lado no celular em vez de rolar só o bloco de código. */
+/* --- the writing surface: ONE only, live formatting (contentEditable) ---
+     Inherits the same typography as the former read mode: the writer sees exactly what stays. */
+/* min-width:0 on both: a flex item without it refuses to shrink below its widest content (the default is
+   min-width:auto): a long command inside a <pre> (which already has its own overflow-x:auto) pushed the whole
+   PAGE sideways on phones instead of scrolling only the code block. */
 .wr-doc-wrap {
   position: relative;
   flex: 1;
@@ -481,8 +479,8 @@
   min-width: 0;
 }
 
-/* O menu só existe depois de '/' numa linha vazia. Ele não reserva altura nem cria uma barra:
-   é uma escolha no ponto onde a pessoa já está escrevendo. */
+/* The menu only exists after '/' on an empty line. It does not reserve height or create a bar: it is a choice at
+   the point where the person is already writing. */
 .wr-slash-menu {
   position: fixed;
   z-index: 60;
@@ -538,7 +536,7 @@
   font-size: var(--fs-caption);
 }
 
-/* Referência de página: bloco compacto, clicável e sem o "cartaz" de subpáginas no fim. */
+/* Page reference: compact, clickable block, without the "poster" of subpages at the end. */
 .wr-doc .wr-page-ref {
   display: flex;
   align-items: center;
@@ -589,11 +587,10 @@
 .wr-doc-static {
   cursor: default;
 }
-/* placeholder de verdade — FASE 1: a extensão Placeholder do Tiptap marca o bloco vazio com
-   `data-placeholder` (e as classes `is-empty`/`is-editor-empty`); quem desenha é este ::before,
-   convenção documentada do próprio Tiptap. `float:left` + `height:0` é o truque de sempre pra um
-   pseudo-elemento não empurrar a ALTURA do bloco (senão a primeira linha ficaria mais alta que as
-   demais só por existir um placeholder atrás dela). */
+/* real placeholder: PHASE 1: Tiptap's Placeholder extension marks the empty block with `data-placeholder` (and
+   the `is-empty`/`is-editor-empty` classes); this ::before is what draws it, a convention documented by Tiptap
+   itself. `float:left` + `height:0` is the usual trick so a pseudo-element does not push the HEIGHT of the block
+   (otherwise the first line would be taller than the others just because a placeholder exists behind it). */
 .wr-doc p.is-empty::before {
   content: attr(data-placeholder);
   float: left;
@@ -610,9 +607,9 @@
 .wr-doc h1,
 .wr-doc h2,
 .wr-doc h3 {
-  /* ETAPA 3.1/3.3: título dentro do texto é DADO DO USUÁRIO, não rótulo do app — Cinzel é
-     capitular (sem minúsculas de verdade) e escondia a caixa do que a pessoa escreveu (o mesmo
-     bug já corrigido no título da página). Literata mantém a voz de prosa da casa. */
+  /* STEP 3.1/3.3: a heading inside the text is USER DATA, not an app label: Cinzel is capitals only (no real
+     lowercase) and hid the case of what the person wrote (the same bug already fixed in the page title).
+     Literata keeps the house's prose voice. */
   font-family: var(--font-reading);
   font-weight: 600;
   line-height: 1.3;
@@ -632,9 +629,8 @@
 .wr-doc h3 {
   font-size: var(--fs-read);
 }
-/* O marcador precisa ser dito: o preflight do Tailwind zera `list-style` de ul/ol, então a lista
-   saía como um parágrafo indentado — sem bolinha, sem número. Quem escreve uma lista tem que ver
-   uma lista. */
+/* The marker must be declared: Tailwind's preflight zeroes `list-style` of ul/ol, so the list came out as an
+   indented paragraph: no bullet, no number. Whoever writes a list has to see a list. */
 .wr-doc ul,
 .wr-doc ol {
   padding-left: var(--space-5);
@@ -685,18 +681,18 @@
   margin: var(--space-5) 0;
 }
 
-/* Tarefa dentro do texto editável — FASE 1: o Tiptap (TaskList/TaskItem) renderiza estrutura
-   própria (<li data-type="taskItem"><label><input type="checkbox">…</label><div>…</div></li>),
-   diferente do `li[data-task]` que a Fase 0 desenhava à mão. O círculo continua o mesmo desenho
-   (mesmos tokens --check/--check-stroke), só que agora é um <input type="checkbox"> REAL — melhor
-   pra acessibilidade e tamanho de alvo de toque do que o ::before de antes, que dependia de medir
-   28px a partir da borda no JS pra saber se o clique foi na caixa ou no texto. */
-/* ARMADILHA MEDIDA: o spec da extensão declara `data-type="taskItem"` no `renderHTML` estático,
-   mas a NodeView de verdade (a que o editor realmente usa — `addNodeView()`) constrói o <li> na
-   mão e NUNCA seta esse atributo, só `data-checked`. Mirar `li[data-type="taskItem"]` combinaria
-   com o HTML gerado por `generateHTML()` (fora do editor) e com NADA na tela real — provado com
-   `npm run qa:caderno` antes de existir aqui. O `ul[data-type="taskList"]` (esse sim real) já
-   escopa certo: todo <li> filho dele É uma tarefa. */
+/* Task inside editable text: PHASE 1: Tiptap (TaskList/TaskItem) renders its own structure (<li
+   data-type="taskItem"><label><input type="checkbox">…</label><div>…</div></li>), different from the
+   `li[data-task]` Phase 0 drew by hand. The circle keeps the same design (same --check/--check-stroke tokens),
+   only now it is a REAL <input type="checkbox">: better for accessibility and touch target size than the old
+   ::before, which depended on measuring 28px from the edge in JS to know whether the click was on the box or the
+   text. */
+/* MEASURED TRAP: the extension spec declares `data-type="taskItem"` in the static `renderHTML`, but the real
+   NodeView (the one the editor actually uses, `addNodeView()`) builds the <li> by hand and NEVER sets that
+   attribute, only `data-checked`. Targeting `li[data-type="taskItem"]` would match the HTML generated by
+   `generateHTML()` (outside the editor) and NOTHING on the real screen: proven with `npm run qa:caderno` before
+   it existed here. `ul[data-type="taskList"]` (that one is real) already scopes correctly: every child <li> of
+   it IS a task. */
 .wr-doc ul[data-type="taskList"] {
   list-style: none;
   padding-left: 0;
@@ -714,12 +710,11 @@
   padding-top: 0.3em;
   cursor: pointer;
 }
-/* ALVO DE TOQUE. O círculo tem 18px por desenho, mas 18px é menos da metade do mínimo do app
-   (--touch-min: 44px) — e MENOR que a faixa de 28px que o editor anterior usava, então seria
-   regressão no celular. Este ::after estende só a ÁREA CLICÁVEL, sem tocar no tamanho do
-   círculo: ancorado pela direita no respiro até o texto e crescendo pra esquerda, onde só existe
-   a margem vazia da página. Nunca passa POR CIMA do texto — senão tocar na primeira palavra
-   marcaria a tarefa em vez de pôr o cursor ali. */
+/* TOUCH TARGET. The circle is 18px by design, but 18px is less than half the app minimum (--touch-min: 44px) and
+   SMALLER than the 28px band the previous editor used, so it would be a regression on phones. This ::after
+   extends only the CLICKABLE AREA, without touching the circle's size: anchored on the right at the gap before
+   the text and growing leftwards, where there is only the empty page margin. It never goes OVER the text,
+   otherwise tapping the first word would check the task instead of placing the cursor there. */
 .wr-doc ul[data-type="taskList"] li > label::after {
   content: "";
   position: absolute;
@@ -761,12 +756,11 @@
   text-decoration: line-through;
 }
 
-/* .wr-task-box / .wr-task-done seguem vivos: renderMarkdownLite (markdown.tsx) é usado FORA do
-   Caderno também (Assistente) e desenha o checkbox de tarefa com estas classes soltas,
-   sem depender de um wrapper .wr-read (esse morreu com o modo leitura dedicado — o Caderno lê e
-   escreve na MESMA superfície Tiptap, ver .wr-doc). Tarefa: o quadradinho é botão PRÓPRIO (nunca
-   envolve o texto — senão aninha interativo quando o item tem link). Recuo negativo pra caixa não
-   empurrar a medida do texto. */
+/* .wr-task-box / .wr-task-done are still alive: renderMarkdownLite (markdown.tsx) is used OUTSIDE the Notebook
+   too (Assistant) and draws the task checkbox with these loose classes, without depending on a .wr-read wrapper
+   (that died with the dedicated read mode: the Notebook reads and writes on the SAME Tiptap surface, see
+   .wr-doc). Task: the little box is its OWN button (never wraps the text, otherwise it nests interactives when
+   the item has a link). Negative indent so the box does not push the text measure. */
 .wr-task-box {
   flex: none;
   width: var(--check, 20px);
@@ -796,7 +790,7 @@
   color: var(--text-muted);
   text-decoration: line-through;
 }
-/* alvo de toque cheio no dedo, sem inchar o desenho no desktop */
+/* full touch target on the finger, without bloating the design on desktop */
 @media (hover: none) {
   .wr-task-box {
     width: var(--touch-min);
@@ -806,10 +800,10 @@
   }
 }
 
-/* -------- busca no caderno --------
-   Até aqui o Caderno não tinha busca nenhuma: com teto de 500 nós, escrever era fácil e
-   reencontrar era impossível. Campo visível (nada de atalho escondido), procura no caderno
-   INTEIRO — não só na pasta aberta, que é o que a pessoa espera de uma busca. */
+/* --- notebook search ---
+     Until now the Notebook had no search: with a ceiling of 500 nodes, writing was easy and finding again was
+     impossible. A visible field (no hidden shortcut), searching the WHOLE notebook, not just the open folder,
+     which is what a person expects from a search. */
 .wr-search-input {
   flex: 1;
   min-width: 0;
@@ -830,31 +824,31 @@
   border-color: var(--accent);
 }
 .wr-search-none {
-  /* ETAPA 3.4: itálico nunca em empty-state */
+  /* STAGE 3.4: never italic in an empty state */
   color: var(--text-muted);
   font-family: var(--font-reading);
   padding: var(--space-4) 0;
 }
 
-/* ==========================================================================
-   ÁRVORE FIXA — a coluna que não sai da tela
-   ==========================================================================
-   O Caderno era navegação em PILHA: entrar numa pasta trocava a tela inteira, e ir de uma
-   página a outra em pasta diferente custava subir e descer. A coluna de IRMÃS que existia
-   aqui antes resolvia meio problema (via as vizinhas, não a estrutura). Agora a hierarquia
-   inteira fica visível e qualquer nó está a um clique.
-
-   No celular a coluna vira GAVETA: largura de tela não comporta árvore ao lado de texto, e
-   espremer as duas deixaria as duas ruins. */
+/* ==========
+     FIXED TREE: the column that never leaves the screen
+     ==========
+     The Notebook was STACK navigation: entering a folder replaced the whole screen, and going from one page to
+     another in a different folder cost going up and down. The SIBLINGS column that existed here before solved
+     half the problem (it showed neighbors, not the structure). Now the whole hierarchy is visible and any node
+     is one click away.
+   
+     On phones the column becomes a DRAWER: screen width cannot fit a tree beside text, and squeezing both would
+     make both bad. */
 
 .wr-shell {
   display: block;
   position: relative;
 }
 
-/* --- a coluna ---
-   No celular ela é a PRÓPRIA TELA (a página aberta não está montada junto), então nada de
-   position:fixed, véu ou transform: é conteúdo em fluxo, largura cheia. */
+/* --- the column ---
+     On phones it is the SCREEN ITSELF (the open page is not mounted alongside), so no position:fixed, veil or
+     transform: it is in-flow content, full width. */
 .wr-tree-col {
   display: flex;
   flex-direction: column;
@@ -881,7 +875,7 @@
   padding: 0 var(--space-2) var(--space-4);
 }
 
-/* --- cabeça da coluna: só o nome do lugar. A criação fica na primeira linha da árvore. */
+/* --- column header: just the name of the place. Creation lives in the first row of the tree. */
 .wr-tree-roothead {
   display: flex;
   align-items: center;
@@ -939,7 +933,7 @@
   font-size: 1.125rem;
   line-height: 1;
 }
-/* "Nova página" e "Nova pasta" lado a lado. */
+/* "Nova página" and "Nova pasta" side by side. */
 .wr-tree-new {
   display: flex;
   gap: var(--space-1);
@@ -1075,7 +1069,7 @@
   background: var(--bg-3);
 }
 
-/* --- linhas da árvore --- */
+/* --- tree rows --- */
 .wr-tree-list {
   list-style: none;
   margin: 0;
@@ -1091,10 +1085,9 @@
   align-items: center;
   gap: 2px;
   border-radius: var(--radius-input);
-  /* A indentação é o único sinal de profundidade: sem ela a árvore vira lista. Ela é PADDING da
-     linha inteira (não margem), pra que o realce e o hover varram a coluna toda e o degrau apareça
-     só no conteúdo — a mesma escada do Notion. 1.125rem ≈ a largura do caret: a filha começa
-     exatamente embaixo do ícone da mãe. */
+  /* Indentation is the only sign of depth: without it the tree becomes a list. It is PADDING of the whole row
+     (not margin), so that highlight and hover sweep the whole column and the step appears only in the content:
+     the same staircase as Notion. 1.125rem ≈ the caret width: the child starts exactly under the parent's icon. */
   padding-inline-start: calc(var(--depth, 0) * 1.125rem);
 }
 .wr-tree-row:hover {
@@ -1139,7 +1132,7 @@
   cursor: pointer;
   border-radius: 4px;
 }
-/* o chevron gira em vez de trocar de glifo: o movimento é o que diz "isto abre" */
+/* the chevron rotates instead of switching glyphs: the movement is what says "this opens" */
 .wr-tree-caret svg {
   transition: transform var(--dur-fast, 140ms) var(--ease-soft, ease);
 }
@@ -1150,14 +1143,14 @@
   color: var(--text);
   background: var(--bg-3);
 }
-/* linha sem filha: o espaço do caret continua reservado, senão os nomes desalinham */
+/* row without children: the caret space stays reserved, otherwise names misalign */
 .wr-tree-caret-gap {
   flex: none;
   width: var(--touch-min);
 }
 
-/* o MESMO ícone pra pasta e página: a diferença que importa é ter filha, e quem diz isso é o
-   caret. Um ícone diferente pra cada tipo era distinção sem consequência, e minúscula demais. */
+/* the SAME icon for folder and page: the difference that matters is having children, and the caret says that. A
+   different icon per type was an inconsequential distinction, and far too tiny. */
 .wr-tree-icon {
   flex: none;
   display: flex;
@@ -1191,12 +1184,11 @@
 .wr-tree-name[draggable="true"]:active {
   cursor: grabbing;
 }
-/* Bug 1.3 / Regra 10: nome de item nunca corta no meio da palavra. Índice de navegação pode
-   truncar, mas em DUAS linhas com reticências — nunca uma linha só cortando cru. O texto
-   completo mora no `title` do botão (WritingPage.tsx). */
+/* Bug 1.3 / Rule 10: an item name never cuts mid-word. A navigation index may truncate, but on TWO lines with
+   ellipsis, never a single line cutting raw. The full text lives in the button's `title` (WritingPage.tsx). */
 .wr-tree-label {
-  /* ocupa a sobra do botão: com largura de conteúdo, a caixa arredondava pra baixo (58px pra um
-     texto de 58,4px) e um nome curto como "Viagem" virava "Via…" com espaço sobrando. */
+  /* takes the button's leftover space: with content width, the box rounded down (58px for a 58.4px text) and a
+     short name like "Viagem" became "Via…" with space to spare. */
   flex: 1;
   min-width: 0;
   display: -webkit-box;
@@ -1206,11 +1198,10 @@
   word-break: break-word;
 }
 
-/* A página aberta fica marcada: sem isso a coluna não diz onde você está.
-   O realce é a LINHA INTEIRA arredondada — antes era `inset 2px 0 0 accent`, uma barrinha colada
-   na margem esquerda da coluna, longe do nome quando a linha estava indentada: lida como um traço
-   solto na tela, não como "esta é a página aberta". O que marca agora é o fundo + o ícone na cor
-   da fonte. */
+/* The open page stays marked: without this the column does not say where you are. The highlight is the WHOLE
+   row, rounded: before it was `inset 2px 0 0 accent`, a little bar stuck to the column's left margin, far from
+   the name when the row was indented: it read as a loose stroke on screen, not as "this is the open page". What
+   marks it now is the background + the icon in the source color. */
 .wr-tree-name[aria-current="page"] {
   color: var(--text-bright);
   font-weight: 600;
@@ -1219,7 +1210,7 @@
   background: color-mix(in srgb, var(--accent) 13%, transparent);
 }
 
-/* Criar uma subpágina e abrir suas ações ficam visíveis em todos os dispositivos. */
+/* Creating a subpage and opening its actions stay visible on all devices. */
 .wr-tree-add,
 .wr-tree-row .eut-omenu-btn {
   flex: none;
@@ -1238,17 +1229,17 @@
   background: var(--bg-3);
 }
 
-/* aviso de falha ao mover: mora no topo da coluna, onde a pessoa está olhando */
+/* move failure warning: lives at the top of the column, where the person is looking */
 .wr-tree-col .wr-move-error {
   padding: 0 var(--space-3) var(--space-2);
 }
 
-/* painel do editor sem nada aberto (só existe no desktop, onde a árvore está do lado) */
+/* editor panel with nothing open (only exists on desktop, where the tree is beside it) */
 .wr-pane-idle {
   padding: var(--space-3) 0;
 }
 
-/* ponto na cor da Área vinculada (N17) — mesma régua da casa, discreta */
+/* dot in the linked Area's color (N17): same ruler as the house, discreet */
 .wr-tree-area {
   width: 6px;
   height: 6px;
@@ -1256,9 +1247,9 @@
   flex: none;
 }
 
-/* marca de "esta página é dividida com alguém" (só nas MINHAS, quando têm convidados).
-   Contorno fino na cor apagada: informação de contexto, nunca selo. Some no hover da linha pra
-   não brigar por espaço com o "+" e o "⋯", que aparecem ali. */
+/* "this page is shared with someone" mark (only on MINE, when they have invitees). Thin outline in the muted
+   color: context information, never a badge. Disappears on row hover so it does not compete for space with the
+   "+" and "⋯" that appear there. */
 .wr-tree-shared-mark {
   flex: none;
   display: inline-flex;
@@ -1275,10 +1266,10 @@
   opacity: 1;
 }
 
-/* (o botão-fantasma tracejado ".wr-tree-new" morreu: criar virou o "+" da cabeça da coluna —
-   substituir, não acumular) */
+/* (the dashed ghost button ".wr-tree-new" died: creating became the "+" in the column header: replace, do not
+   accumulate) */
 
-/* --- galhos de outra conta: seção própria, fora da minha árvore --- */
+/* --- another account's branches: own section, outside my tree --- */
 .wr-tree-shared {
   margin-top: var(--space-4);
   padding-top: var(--space-3);
@@ -1291,10 +1282,10 @@
   font-size: var(--fs-caption);
   color: var(--text-muted);
 }
-/* (".wr-tree-row-flat" morreu: a seção compartilhada usa a MESMA árvore da minha, com caret e
-   filhas à vista — botão chapado escondia tudo que existia dentro do galho.) */
+/* (".wr-tree-row-flat" died: the shared section uses the SAME tree as mine, with caret and visible children: a
+   flat button hid everything that existed inside the branch.) */
 
-/* --- resultado de busca dentro da coluna --- */
+/* --- search result inside the column --- */
 .wr-tree-hits {
   display: flex;
   flex-direction: column;
@@ -1318,7 +1309,7 @@
   font-family: var(--font-reading);
   font-size: var(--fs-body);
   color: var(--text);
-  /* Bug 1.3 / Regra 10: índice de navegação trunca em duas linhas, nunca cru numa linha só */
+  /* Bug 1.3 / Rule 10: a navigation index truncates on two lines, never raw on a single line */
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -1337,13 +1328,13 @@
   border-radius: 2px;
 }
 
-/* --- celular: a árvore É a tela ---
-   A coluna nasceu como gaveta de 19rem, e por isso trazia padding próprio, tipografia de item de
-   menu e alvos de 1.9rem. Como tela de 390px isso lê torto: o recuo dobra com o da página, o nome
-   do Caderno vira mais um item no meio do nada e a linha fica fina demais pro dedo. Aqui ela vira
-   o que é — o índice do Caderno em largura cheia, com o Notion no celular como régua. */
+/* --- phone: the tree IS the screen ---
+     The column was born as a 19rem drawer, and so it brought its own padding, menu item typography and 1.9rem
+     targets. As a 390px screen that reads crooked: the indent doubles with the page's, the Notebook name becomes
+     one more item in the middle of nowhere and the row is too thin for the finger. Here it becomes what it is:
+     the Notebook index at full width, with Notion on phones as the yardstick. */
 @media (max-width: 61.99rem) {
-  /* o recuo horizontal já vem do .eut-writing; repeti-lo empurrava tudo pra dentro sem motivo */
+  /* the horizontal indent already comes from .eut-writing; repeating it pushed everything inward for no reason */
   .wr-tree-head,
   .wr-tree-search,
   .wr-tree-col .wr-move-error {
@@ -1352,8 +1343,8 @@
   .wr-tree-head {
     padding-top: 0;
   }
-  /* a raiz deixa de ser um item e passa a ser o TÍTULO da tela (é onde você está) — ETAPA 3.3:
-     título de página é Literata, não a Cinzel Decorative do wordmark */
+  /* the root stops being an item and becomes the screen TITLE (it is where you are): STEP 3.3: page title is
+     Literata, not the wordmark's Cinzel Decorative */
   .wr-tree-roothead {
     margin-bottom: var(--space-2);
   }
@@ -1366,9 +1357,9 @@
     min-height: var(--touch-min);
     padding-inline: 0;
   }
-  /* linha de dedo: 44px de alvo em toda a largura, como qualquer lista de celular. O "+" e o "⋯"
-     nasceram com 26px porque na coluna estreita do desktop eles são ícones de hover; no toque eles
-     são o ÚNICO jeito de criar dentro e de mover/apagar, então valem o piso inteiro. */
+  /* finger row: 44px target across the full width, like any phone list. The "+" and "⋯" were born at 26px
+     because in the narrow desktop column they are hover icons; on touch they are the ONLY way to create inside
+     and to move/delete, so they deserve the full floor. */
   .wr-tree-name,
   .wr-tree-caret,
   .wr-tree-add,
@@ -1386,10 +1377,10 @@
   .wr-tree-scroll {
     overflow: visible;
     padding-inline: 0;
-  } /* o recuo já vem da página */
+  } /* the indent already comes from the page */
 }
 
-/* --- desktop: a coluna e o texto dividem a tela (no celular são duas telas) --- */
+/* --- desktop: column and text share the screen (on phones they are two screens) --- */
 @media (min-width: 62rem) {
   .wr-shell {
     display: grid;
@@ -1397,15 +1388,15 @@
     gap: clamp(1.5rem, 3vw, 2.5rem);
     max-width: 82rem;
     align-items: start;
-    /* a tela ocupa a altura que sobra da janela (o .eut-main é flex-column): é isso que faz a
-       régua da coluna descer até o pé em vez de parar na última linha da árvore */
+    /* the screen takes the height left in the window (.eut-main is flex-column): that is what makes the column
+       rule run down to the foot instead of stopping at the last tree row */
     flex: 1;
     padding-bottom: var(--space-5);
   }
-  /* A CASCA desenha a régua e acompanha a altura do conteúdo da tela (o grid estica as duas
-     colunas). Antes ela era também o bloco sticky, medido pelo próprio conteúdo: a borda direita
-     terminava na última linha da árvore e deixava um traço vertical curto boiando no meio da tela
-     — sem começo nem fim, parecendo defeito de render. Era o "bug da barra vertical". */
+  /* The SHELL draws the rule and follows the screen content height (the grid stretches both columns). Before, it
+     was also the sticky block, measured by its own content: the right border ended at the last tree row and left
+     a short vertical stroke floating mid-screen, with no start or end, looking like a render defect. It was the
+     "vertical bar bug". */
   .wr-tree-col {
     position: static;
     inset: auto;
@@ -1418,20 +1409,20 @@
     z-index: auto;
     overflow: visible;
   }
-  /* O MIOLO é quem gruda na rolagem e rola por dentro. */
+  /* The CORE is what sticks on scroll and scrolls inside. */
   .wr-tree-inner {
     position: sticky;
     top: var(--space-4);
     max-height: calc(100vh - var(--space-6));
   }
-  /* O "← Caderno" some AQUI: a coluna da árvore está do lado, sempre, mostrando onde você está e
-     levando a qualquer lugar num clique. Com ela na tela, o botão de voltar é uma pílula com
-     moldura no alto de uma página em branco — exatamente o peso que uma tela de escrever não pode
-     ter. No celular ele fica: lá a árvore é a tela anterior da pilha e o "←" é como se volta. */
+  /* The "← Caderno" disappears HERE: the tree column is beside it, always, showing where you are and taking you
+     anywhere in one click. With it on screen, the back button is a framed pill at the top of a blank page,
+     exactly the weight a writing screen cannot have. On phones it stays: there the tree is the previous screen
+     in the stack and "←" is how you go back. */
   .wr-pane .wr-back {
     display: none;
   }
-  /* piso de altura da tela: com o painel da direita vazio, a régua não pode virar um toco */
+  /* screen height floor: with the right panel empty, the rule must not become a stump */
   .wr-pane {
     min-width: 0;
     min-height: 70vh;
@@ -1447,7 +1438,7 @@
   }
 }
 
-/* Imagem privada do Caderno (CONTRACTS §20): ocupa a largura da coluna, sem estourar no celular. */
+/* Private Notebook image (CONTRACTS §20): takes the column width, without overflowing on phones. */
 .wr-image {
   display: block;
   max-width: 100%;

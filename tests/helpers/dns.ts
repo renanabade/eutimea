@@ -1,5 +1,5 @@
-// Respostas de DNS-over-HTTPS para os testes que buscam link de calendário: nenhum teste sai para
-// a rede. Nomes com "privado" resolvem para um endereço interno; o resto, para um público.
+// DNS-over-HTTPS responses for the tests that fetch calendar links: no test goes out to the network. Names
+// containing "privado" resolve to an internal address; the rest, to a public one.
 export const DOH_PREFIX = "https://cloudflare-dns.com/dns-query";
 
 export function dohResponse(url: string): Response {

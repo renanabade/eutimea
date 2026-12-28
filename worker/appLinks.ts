@@ -1,13 +1,13 @@
-// worker/appLinks.ts — Universal Links (iOS) e App Links (Android) só para convites (#87).
-// Servidos pelo Worker, como o security.txt: pasta com ponto em public/ faz a camada de assets
-// responder 500. Verificação de e-mail e reset seguem por código, sem link para o app.
+// worker/appLinks.ts: Universal Links (iOS) and App Links (Android) for invitations only (#87). Served by the
+// Worker, like security.txt: a dot folder in public/ makes the assets layer respond 500. Email verification and
+// reset still go by code, with no link to the app.
 import type { Env } from "./env";
 
 const IOS_BUNDLE_ID = "com.eutimea.app";
 const ANDROID_PACKAGE = "com.eutimea";
 const INVITE_PATHS = ["/invite/*", "/friend/*"];
 
-/** apple-app-site-association. O Team ID vem do segredo que o Sign in with Apple já usa. */
+/** apple-app-site-association. The Team ID comes from the secret Sign in with Apple already uses. */
 export function appleAppSiteAssociation(env: Pick<Env, "APPLE_TEAM_ID">) {
   const team = env.APPLE_TEAM_ID?.trim();
   if (!team || !/^[A-Z0-9]{10}$/.test(team)) return null;
@@ -15,7 +15,7 @@ export function appleAppSiteAssociation(env: Pick<Env, "APPLE_TEAM_ID">) {
   return {
     applinks: {
       apps: [],
-      // appIDs/components (iOS 13+) e appID/paths (formato anterior) descrevem o mesmo convite.
+      // appIDs/components (iOS 13+) and appID/paths (previous format) describe the same invitation.
       details: [
         { appIDs: [appID], components: INVITE_PATHS.map((path) => ({ "/": path })), appID, paths: INVITE_PATHS },
       ],
@@ -23,9 +23,11 @@ export function appleAppSiteAssociation(env: Pick<Env, "APPLE_TEAM_ID">) {
   };
 }
 
-/** assetlinks.json com os SHA-256 do certificado de assinatura do Play (App signing). Sem os
- *  valores (o manager preenche ANDROID_APP_SIGNING_SHA256), responde 404 em vez de publicar um
- *  marcador: o Android trata o link como não verificado e o convite abre no navegador. */
+/**
+ * assetlinks.json with the SHA-256 of the Play signing certificate (App signing). Without the values (the manager
+ * fills in ANDROID_APP_SIGNING_SHA256), responds 404 instead of publishing a placeholder: Android treats the link
+ * as unverified and the invitation opens in the browser.
+ */
 export function androidAssetLinks(env: Pick<Env, "ANDROID_APP_SIGNING_SHA256">) {
   const fingerprints = (env.ANDROID_APP_SIGNING_SHA256 ?? "")
     .split(",")

@@ -1,9 +1,9 @@
-// worker/founder/wave.ts — destinatários e envio das ondas de e-mail do Lote Fundador.
+// worker/founder/wave.ts: recipients and sending of the Founder Batch email waves.
 //
-// Uma mensagem por conta, só e-mail confirmado. Fora: conta demo, interna (flag ou domínio da
-// equipe), quem se descadastrou (qualquer e-mail da conta) e quem já tem vitalício. O envio
-// reserva a linha em founder_email_sends ANTES de mandar: nunca sai duplicado; 'failed' pode ser
-// tentado de novo; reserva sem resultado (o Worker caiu no meio) não é reenviada sozinha.
+// One message per account, confirmed email only. Excluded: demo account, internal account (flag or team domain),
+// anyone who unsubscribed (any email of the account) and anyone who already has lifetime. The send reserves the row
+// in founder_email_sends BEFORE sending: never sends twice; 'failed' can be retried; a reservation without a result
+// (the Worker crashed midway) is not resent on its own.
 
 import type { Env } from "../env";
 import { internalDomains, isInternalEmail } from "../lib/internalAccounts";
@@ -131,7 +131,7 @@ async function deliver(
   });
 }
 
-/** Modo test: as versões PT e EN só para o endereço do autor. */
+/** Test mode: the PT and EN versions only to the author's address. */
 export async function sendWaveTest(
   env: Env,
   wave: FounderWave,
@@ -148,7 +148,7 @@ export async function sendWaveTest(
   return { sent, failed };
 }
 
-/** Situação de cada destinatário nesta onda: sem linha (nunca tentado), failed, ou já reservado/enviado. */
+/** Status of each recipient in this wave: no row (never attempted), failed, or already reserved/sent. */
 async function waveRows(db: D1Database, wave: FounderWave): Promise<Map<string, string>> {
   const rows = await db
     .prepare("SELECT user_id, status FROM founder_email_sends WHERE wave = ?1")

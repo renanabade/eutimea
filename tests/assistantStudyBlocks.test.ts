@@ -8,7 +8,7 @@ afterEach(async () => {
   h = undefined;
 });
 
-it("encaixa três blocos com pausa sem atravessar ocupação ou sobrepor blocos", () => {
+it("fits three blocks with a break without crossing busy time or overlapping blocks", () => {
   const result = scheduleStudyBlocks(
     [
       {
@@ -37,7 +37,7 @@ it("encaixa três blocos com pausa sem atravessar ocupação ou sobrepor blocos"
   });
 });
 
-it("permite explorar outra distribuição sem impor uma regra de fadiga", () => {
+it("allows exploring another distribution without imposing a fatigue rule", () => {
   const days = [
     {
       date: "2026-09-22",
@@ -56,7 +56,7 @@ it("permite explorar outra distribuição sem impor uma regra de fadiga", () => 
   expect(scheduleStudyBlocks(days, blocks, 10, "14:00")[0]?.blocks[0]?.start).toBe("14:00");
 });
 
-it("calcula a duração e cada fase Pomodoro sem arredondar horários", () => {
+it("computes the duration and each Pomodoro phase without rounding times", () => {
   expect(pomodoroPhases("07:00", 3, 25, 5)).toEqual([
     { kind: "focus", start: "07:00", end: "07:25" },
     { kind: "break", start: "07:25", end: "07:30" },
@@ -66,7 +66,7 @@ it("calcula a duração e cada fase Pomodoro sem arredondar horários", () => {
   ]);
 });
 
-it("oferece ao chat três blocos concretos com pausa na disponibilidade da conta", async () => {
+it("offers the chat three concrete blocks with a break within the account's availability", async () => {
   let toolResult: unknown;
   h = await makeHarness({
     AI: {
@@ -145,7 +145,7 @@ it("oferece ao chat três blocos concretos com pausa na disponibilidade da conta
   });
 });
 
-it("lê o plano de Estudos inteiro, incluindo disciplinas, aulas e itens fora do Hoje", async () => {
+it("reads the whole Studies plan, including subjects, classes and items outside Today", async () => {
   let toolResult: unknown;
   h = await makeHarness({
     AI: {
@@ -216,7 +216,7 @@ it("lê o plano de Estudos inteiro, incluindo disciplinas, aulas e itens fora do
   });
 });
 
-it("não revela um plano de Estudos de outra conta", async () => {
+it("does not reveal another account's Studies plan", async () => {
   let toolResult: unknown;
   h = await makeHarness({
     AI: {
@@ -266,7 +266,7 @@ it("não revela um plano de Estudos de outra conta", async () => {
   expect(toolResult).toMatchObject({ ok: false, error: "not_found" });
 });
 
-it("devolve ao modelo blocos Pomodoro com duração e pausas verificáveis", async () => {
+it("returns to the model Pomodoro blocks with verifiable duration and breaks", async () => {
   let toolResult: unknown;
   h = await makeHarness({
     AI: {

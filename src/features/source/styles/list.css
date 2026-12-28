@@ -1,4 +1,4 @@
-/* list: estilos com dono explícito; hooks de tema preservados. */
+/* list: styles with an explicit owner; theme hooks preserved. */
 
 :where(.page):where(:global([data-source-type="list"])) :global(.src-list) {
   display: flex;
@@ -102,7 +102,7 @@
     flex: 1;
   }
 }
-/* Do celular comum para cima, editar e apagar cabem ao lado do nome: sem uma linha a mais por item. */
+/* From a common phone width up, edit and delete fit next to the name: without one more line per item. */
 @media (min-width: 22.5rem) and (max-width: 40rem) {
   :where(.page):where(:global([data-source-type="list"])) :global(.src-list .src-item) {
     align-items: center;

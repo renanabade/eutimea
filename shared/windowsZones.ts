@@ -1,9 +1,9 @@
-// shared/windowsZones.ts — nomes de fuso do Windows (Outlook, Exchange) para IANA.
+// shared/windowsZones.ts: Windows time zone names (Outlook, Exchange) to IANA.
 //
-// O Outlook publica TZID como "E. South America Standard Time" em vez de "America/Sao_Paulo".
-// Sem a tradução, o leitor de .ics não acha o fuso e trata a hora como local de quem importa:
-// o evento chega certo só para quem mora no mesmo fuso. A tabela segue o mapeamento primário do
-// CLDR (windowsZones.xml, território "001") para os fusos mais usados.
+// Outlook publishes TZID as "E. South America Standard Time" instead of "America/Sao_Paulo". Without the
+// translation, the .ics reader does not find the zone and treats the time as local to whoever imports: the event
+// arrives right only for those who live in the same zone. The table follows the primary CLDR mapping
+// (windowsZones.xml, territory "001") for the most used zones.
 
 const WINDOWS_TO_IANA: Record<string, string> = {
   "Dateline Standard Time": "Etc/GMT+12",
@@ -89,7 +89,7 @@ const WINDOWS_TO_IANA: Record<string, string> = {
   "Tonga Standard Time": "Pacific/Tongatapu",
 };
 
-/** TZID de um .ics como nome IANA: aceita IANA, nome do Windows e o prefixo "/mozilla.org/…/". */
+/** TZID of an .ics as an IANA name: accepts IANA, the Windows name and the "/mozilla.org/…/" prefix. */
 export function ianaTimeZone(tzid: string): string {
   const clean = tzid
     .trim()

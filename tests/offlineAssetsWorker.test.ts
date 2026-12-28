@@ -111,7 +111,7 @@ function loadWorker({ onLine = true, fetchImpl, cached = {} }: HarnessOptions = 
 }
 
 describe("offlineAssetsWorker", () => {
-  it("não intercepta subrecursos (JS/JSON/fontes) quando online, evitando travar rajadas de boot", async () => {
+  it("does not intercept subresources (JS/JSON/fonts) when online, avoiding stalls during boot bursts", async () => {
     const w = loadWorker({
       onLine: true,
       cached: {
@@ -126,7 +126,7 @@ describe("offlineAssetsWorker", () => {
     expect((await w.dispatchFetch("/fonts/sans.woff2")).intercepted).toBe(false);
   });
 
-  it("navegação online usa rede primeiro e retorna a resposta atual", async () => {
+  it("online navigation uses network first and returns the current response", async () => {
     const w = loadWorker({
       onLine: true,
       cached: { "/assets/offline-shell-test": new Response("cached-shell", { status: 200 }) },
@@ -138,7 +138,7 @@ describe("offlineAssetsWorker", () => {
     expect(await r.response!.text()).toBe("fresh-html");
   });
 
-  it("offline serve o shell em /rhythm e /statistics e entrega subrecursos do cache", async () => {
+  it("offline serves the shell at /rhythm and /statistics and delivers subresources from the cache", async () => {
     const w = loadWorker({
       onLine: false,
       cached: {
@@ -163,7 +163,7 @@ describe("offlineAssetsWorker", () => {
     expect(await chunk.response!.text()).toBe("export const x=1;");
   });
 
-  it("em falha de rede durante navegação online (lie-fi), cai no shell e serve subrecursos do cache", async () => {
+  it("on a network failure during online navigation (lie-fi), falls back to the shell and serves subresources from the cache", async () => {
     const w = loadWorker({
       onLine: true,
       cached: {
@@ -184,7 +184,7 @@ describe("offlineAssetsWorker", () => {
     expect(await json.response!.text()).toBe('{"pt":true}');
   });
 
-  it("nunca intercepta /api/* nem ?eut-fresh= mesmo offline", async () => {
+  it("never intercepts /api/* or ?eut-fresh=, even offline", async () => {
     const w = loadWorker({
       onLine: false,
       cached: { "/assets/common-abc.json": new Response("{}", { status: 200 }) },

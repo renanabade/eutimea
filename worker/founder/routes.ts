@@ -1,8 +1,8 @@
-// worker/founder/routes.ts — Lote Fundador 2027 (worker/founder).
+// worker/founder/routes.ts: Founder Batch 2027 (worker/founder).
 //
-//   founderPageRoutes   /fundador, /founder (HTML do Worker) e o POST do formulário Pix
-//   founderPublicRoutes /api/public/founder (banner) e /api/public/unsubscribe
-//   founderAdminRoutes  /api/admin/founder/wave (segredo de operador)
+//   founderPageRoutes /fundador, /founder (Worker HTML) and the Pix form POST
+//   founderPublicRoutes /api/public/founder (banner) and /api/public/unsubscribe
+//   founderAdminRoutes /api/admin/founder/wave (operator secret)
 
 import { Hono, type Context } from "hono";
 import { z } from "zod";
@@ -62,7 +62,7 @@ async function currentState(env: Env) {
   return founderState(env.FOUNDER_BATCH_ACTIVE, Date.now(), await founderSold(env.DB));
 }
 
-// --- Páginas ---------------------------------------------------------------------------------
+// --- Pages ---
 
 export const founderPageRoutes = new Hono<AppBindings>();
 
@@ -97,9 +97,11 @@ async function renderOffer(
 for (const path of ["/fundador", "/fundador/"]) founderPageRoutes.get(path, (c) => renderOffer(c, "pt"));
 for (const path of ["/founder", "/founder/"]) founderPageRoutes.get(path, (c) => renderOffer(c, "en"));
 
-/** Texto livre do formulário vira UMA linha: controle (inclui \t, \r, \n), separadores de linha e
- *  parágrafo (U+2028/U+2029, U+0085) e marcas bidi viram espaço. Sem isso, quem preenche o
- *  formulário poderia montar dentro do alerta um bloco falso de "SQL de ativação". */
+/**
+ * Free text from the form becomes ONE line: control characters (including \t, \r, \n), line and paragraph
+ * separators (U+2028/U+2029, U+0085) and bidi marks become spaces. Without this, whoever fills in the form could
+ * build a fake "activation SQL" block inside the alert.
+ */
 export function singleLine(value: string): string {
   return value
     .replace(/[\p{Cc}\u2028\u2029\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/gu, " ")
@@ -140,7 +142,7 @@ async function handlePix(c: Context<AppBindings>) {
     const form = await c.req.parseBody();
     raw = { account_email: form.account_email, payer_info: form.payer_info, website: form.website };
   } catch {
-    /* corpo ilegível cai na validação abaixo */
+    /* an unreadable body falls into the validation below */
   }
   const parsed = pixForm.safeParse({
     account_email: typeof raw.account_email === "string" ? raw.account_email : "",
@@ -159,7 +161,7 @@ async function handlePix(c: Context<AppBindings>) {
       400,
     );
   }
-  // Honeypot preenchido: robô. Mesma tela de sucesso, nada gravado.
+  // Honeypot filled: a bot. Same success screen, nothing stored.
   if (parsed.data.website) return html(c, pixConfirmationPage(supportEmail(env)));
 
   const db = env.DB;
@@ -176,7 +178,7 @@ async function handlePix(c: Context<AppBindings>) {
     .bind(email)
     .first<{ n: number }>();
   const userId = await findAccountByEmail(db, email);
-  // Grava primeiro: a falha do alerta não pode perder o pedido.
+  // Store first: a failed alert must not lose the order.
   await db
     .prepare("INSERT INTO founder_pix_requests (id, account_email, payer_info, user_id) VALUES (?1, ?2, ?3, ?4)")
     .bind(crypto.randomUUID(), email, payer, userId)
@@ -186,8 +188,8 @@ async function handlePix(c: Context<AppBindings>) {
   const alertTo = env.MOD_EMAIL?.trim();
   if (shouldAlert && alertTo) {
     const sql = userId ? activationSqlForUser(userId) : null;
-    // O que a pessoa digitou fica num bloco marcado e em uma linha só (singleLine); o SQL vem
-    // depois, montado aqui com o user_id lido do banco.
+    // What the person typed goes in a marked block and on a single line (singleLine); the SQL comes after, built
+    // here with the user_id read from the database.
     const text = [
       "Novo pedido de ativação por Pix (Lote Fundador 2027).",
       "",
@@ -211,7 +213,7 @@ async function handlePix(c: Context<AppBindings>) {
 founderPageRoutes.post("/fundador", handlePix);
 founderPageRoutes.post("/fundador/", handlePix);
 
-// --- API pública -----------------------------------------------------------------------------
+// --- Public API ---
 
 export const founderPublicRoutes = new Hono<AppBindings>();
 
@@ -234,8 +236,8 @@ founderPublicRoutes.get("/unsubscribe", async (c) => {
   return html(c, unsubscribeAskPage(lang, action));
 });
 
-// POST: o botão da página e o "one-click" do provedor de e-mail (RFC 8058, sem Origin). Fora do
-// csrf() de propósito: quem autentica é o token assinado.
+// POST: the page button and the email provider's "one-click" (RFC 8058, no Origin). Deliberately outside csrf():
+// the signed token is what authenticates.
 founderPublicRoutes.post("/unsubscribe", async (c) => {
   const lang = unsubLang(c.req.query("l"));
   const userId = c.req.query("u") ?? "";
@@ -295,7 +297,7 @@ founderAdminRoutes.post("/wave", async (c) => {
     });
   }
 
-  // Sem segredo de descadastro nenhum e-mail sai: todo envio precisa do link.
+  // With no unsubscribe secret no email goes out: every send needs the link.
   if (!c.env.MARKETING_UNSUB_SECRET) return c.json({ error: "unsubscribe_secret_missing" }, 409);
 
   if (mode === "test") {

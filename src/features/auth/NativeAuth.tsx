@@ -48,9 +48,9 @@ export function NativeLoginPage({ initialView = "login" }: { initialView?: "logi
     window.addEventListener("eut:native-auth-error", fail);
     return () => window.removeEventListener("eut:native-auth-error", fail);
   }, []);
-  // Criar conta, entrar com e-mail e senha, confirmar o e-mail e desbloquear a conta acontecem
-  // aqui mesmo, pela API com o cookie do app, como o Google e a Apple (folha do sistema). Nenhum
-  // botão abre o navegador; /native-auth fica no Worker só para os apps 1.0.x.
+  // Creating an account, signing in with email and password, confirming the email and unlocking the account happen
+  // right here, through the API with the app's cookie, like Google and Apple (system sheet). No button opens the
+  // browser; /native-auth stays in the Worker only for the 1.0.x apps.
   if (view === "forgot") {
     return (
       <main className={styles.page}>
@@ -141,7 +141,7 @@ function NativePasswordLogin({ disabled, onCode }: { disabled: boolean; onCode: 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const busy = disabled || loginMutation.isPending;
-  // captcha_* só vem de um servidor antigo: nunca manda para o navegador, só pede um tempo.
+  // captcha_* only comes from an old server: never send to the browser, just ask to wait a while.
   const captcha =
     isAuthError(loginMutation.error, "captcha_required") || isAuthError(loginMutation.error, "captcha_failed");
   const submit = (e: React.FormEvent) => {
@@ -189,8 +189,10 @@ function NativePasswordLogin({ disabled, onCode }: { disabled: boolean; onCode: 
   );
 }
 
-/** Cadastro por e-mail e senha no próprio app, sem Turnstile (o servidor limita por IP) e sem
- *  navegador. O código de confirmação chega por e-mail e é digitado aqui. */
+/**
+ * Email and password sign-up inside the app, without Turnstile (the server limits by IP) and without a browser. The
+ * confirmation code arrives by email and is typed here.
+ */
 function NativeRegister({ disabled, onCode }: { disabled: boolean; onCode: (pending: PendingCode) => void }) {
   const { t, i18n } = useTranslation();
   const register = useRegister();

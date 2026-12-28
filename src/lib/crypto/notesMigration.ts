@@ -1,10 +1,10 @@
-// src/lib/crypto/notesMigration.ts — a migração do Caderno pro cifrado (CHECKLIST_CIFRA §B3):
-// a ÚNICA parte desta rodada onde dado se perde se for feita errado. Ordem estrita, retomável, a
-// verificação roda ANTES de qualquer limpeza, e uma falha aborta sem apagar nada.
+// src/lib/crypto/notesMigration.ts: the Notebook's migration to encryption (CHECKLIST_CIFRA §B3): the ONLY part of
+// this round where data is lost if done wrong. Strict order, resumable, verification runs BEFORE any cleanup, and a
+// failure aborts without erasing anything.
 //
-// Módulo PURO com I/O INJETADO (zero React/TanStack aqui): os testes (tests/notesMigration.test.ts)
-// batem direto no worker real com a cripto real, sem DOM nem mocks de rede — o adaptador de
-// produção (que chama /api/writing de verdade) mora em src/lib/writing.ts.
+// PURE module with INJECTED I/O (zero React/TanStack here): the tests (tests/notesMigration.test.ts) hit the real
+// worker directly with real crypto, without DOM or network mocks: the production adapter (which actually calls
+// /api/writing) lives in src/lib/writing.ts.
 
 import { decryptField, encryptField } from "./envelope";
 import { EutCryptoError } from "./bytes";
@@ -19,25 +19,32 @@ export interface MigratablePage {
   enc: boolean;
 }
 
-/** O que o commit manda por página: o hash do CLARO que esta aba cifrou (não o ciphertext em
- *  si — o worker recalcula o hash do claro que está gravado agora e compara). */
+/**
+ * What the commit sends per page: the hash of the PLAINTEXT this tab encrypted (not the ciphertext itself: the
+ * worker recomputes the hash of the plaintext stored now and compares).
+ */
 export interface CommitPage {
   id: string;
   plain_sha256: string;
 }
 
 export interface MigrationIO {
-  /** A árvore do usuário, fresca do servidor — SÓ os nós que ele pode cifrar (implementação
-   *  filtra fora galho compartilhado: dono nunca perde acesso ao que dividiu, membro não tem a
-   *  chave de ninguém — mesmo pacto do /enc/commit no worker). */
+  /**
+   * The user's tree, fresh from the server: ONLY the nodes they can encrypt (the implementation filters out shared
+   * branches: the owner never loses access to what they shared, a member has nobody's key: same pact as /enc/commit
+   * in the worker).
+   */
   listPages(): Promise<MigratablePage[]>;
-  /** PATCH title_enc/body_enc de UMA página — NUNCA mexe em title/body claros (ficam intactos
-   *  até o commit). */
+  /**
+   * PATCH title_enc/body_enc of ONE page: NEVER touches plaintext title/body (they stay intact until the commit).
+   */
   writeCipher(id: string, title_enc: string, body_enc: string): Promise<void>;
-  /** POST /writing/enc/commit — a chamada que apaga o claro, mas só linha por linha, sob CAS
-   *  (falha #10 do CHECKLIST_CIFRA): manda o hash do claro que foi cifrado; o worker só limpa
-   *  quem ainda bater. `skipped_changed` volta com quem NÃO bateu — mudou embaixo entre cifrar e
-   *  comitar (outro dispositivo salvou por cima em claro) — e continua claro+cifrado, íntegra. */
+  /**
+   * POST /writing/enc/commit: the call that erases the plaintext, but only row by row, under CAS (failure #10 of
+   * CHECKLIST_CIFRA): sends the hash of the plaintext that was encrypted; the worker only clears those that still
+   * match. `skipped_changed` returns those that did NOT match: changed underneath between encrypting and committing
+   * (another device saved over it in plaintext), and they remain plaintext+encrypted, intact.
+   */
   commit(pages: CommitPage[]): Promise<{ committed: number; skipped_changed: string[] }>;
 }
 
@@ -46,8 +53,10 @@ export type MigrationProgress =
   | { phase: "verifying"; done: number; total: number }
   | { phase: "committing" };
 
-/** Erro NOMEADO: qual página falhou a verificação. Quem chama aborta (não comita nada) — a conta
- *  fica com claro+cifrado convivendo (estado recuperável, o leitor usa o claro via `enc=0`). */
+/**
+ * NAMED error: which page failed verification. The caller aborts (commits nothing): the account stays with
+ * plaintext+encrypted coexisting (a recoverable state, the reader uses the plaintext via `enc=0`).
+ */
 export class MigrationVerifyError extends Error {
   constructor(
     public pageId: string,
@@ -58,28 +67,29 @@ export class MigrationVerifyError extends Error {
   }
 }
 
-/** Roda (ou RETOMA) a migração do Caderno. Passos, na ordem exata do CHECKLIST_CIFRA §B3:
+/**
+ * Runs (or RESUMES) the Notebook migration. Steps, in the exact order of CHECKLIST_CIFRA §B3:
  *
- *  1) CIFRAR — cada página ainda sem ciphertext grava title_enc/body_enc; title/body claros
- *     ficam INTACTOS (rede de segurança: se a aba fechar aqui, quem não migrou nada ainda
- *     continua lendo o claro, e a próxima chamada desta função RETOMA sem repetir trabalho —
- *     só processa `!enc && title_enc === null`). `opts.forceReencrypt` estende esse conjunto: são
- *     ids que JÁ têm ciphertext, mas de um claro que ficou pra trás (voltaram em `pending` do
- *     retorno de uma passada anterior, falha #10) — recifrar do zero com o claro ATUAL é a única
- *     saída, porque comparar o ciphertext velho contra o claro novo pareceria corrupção (passo 2).
+ *  1) ENCRYPT: each page still without ciphertext saves title_enc/body_enc; plaintext title/body stay INTACT
+ *     (safety net: if the tab closes here, whoever has not migrated anything yet keeps reading the plaintext, and
+ *     the next call of this function RESUMES without repeating work: it only processes `!enc && title_enc ===
+ *     null`). `opts.forceReencrypt` extends this set: they are ids that ALREADY have ciphertext, but of a plaintext
+ *     that fell behind (they came back in `pending` from the return of a previous pass, failure #10): re-encrypting
+ *     from scratch with the CURRENT plaintext is the only way out, because comparing the old ciphertext against the
+ *     new plaintext would look like corruption (step 2).
  *
- *  2) VERIFICAR — re-busca TUDO do servidor (não confia na memória local: prova que o que está
- *     GRAVADO abre, não só o que foi computado agora) e decifra título+corpo de cada linha com
- *     ciphertext ainda não comitada, comparando com o texto original ANTES de cifrar. Cobre
- *     também linhas de uma sessão ANTERIOR que já tinham ciphertext mas nunca foram comitadas —
- *     é exatamente o caso de retomada. UMA falha (nome ou motivo) aborta a função INTEIRA sem
- *     chamar commit — zero linha é limpa.
+ *  2) VERIFY: re-fetches EVERYTHING from the server (does not trust local memory: it proves that what is STORED
+ *     opens, not only what was computed now) and decrypts title+body of each row with uncommitted ciphertext,
+ *     comparing with the original text BEFORE encrypting. Also covers rows from a PREVIOUS session that already had
+ *     ciphertext but were never committed: exactly the resumption case. ONE failure (name or reason) aborts the
+ *     WHOLE function without calling commit: no row is cleared.
  *
- *  3) COMITAR — só com 100% verificado: UMA chamada ao servidor, com o hash do claro que cada
- *     página tinha quando foi cifrada, pra apagar o claro sob CAS (falha #10 — ver CommitPage).
- *     Página que voltou em `skipped_changed` NÃO conta como migrada: `pending` no retorno diz
- *     exatamente quais — passe esse mesmo array de volta em `opts.forceReencrypt` na próxima
- *     chamada pra reprocessá-las (do passo 1) com o conteúdo novo, sem tocar nas que já fecharam. */
+ *  3) COMMIT: only with 100% verified: ONE call to the server, with the hash of the plaintext each page had when
+ *     encrypted, to erase the plaintext under CAS (failure #10: see CommitPage). A page that came back in
+ *     `skipped_changed` does NOT count as migrated: `pending` in the return says exactly which: pass that same
+ *     array back in `opts.forceReencrypt` in the next call to reprocess them (from step 1) with the new content,
+ *     without touching those already closed.
+ */
 export async function migrateNotesEncryption(
   io: MigrationIO,
   key: CryptoKey,
@@ -105,9 +115,9 @@ export async function migrateNotesEncryption(
   for (let i = 0; i < toVerify.length; i++) {
     const p = toVerify[i]!;
     const original = originals.get(p.id);
-    // Página que só existia numa sessão ANTERIOR (não veio no `pages` desta chamada porque foi
-    // cifrada numa tentativa passada) — sem original pra comparar, decifrar sem lançar já PROVA a
-    // chave certa; segue sem comparação de igualdade.
+    // A page that only existed in a PREVIOUS session (did not come in this call's `pages` because it was encrypted
+    // in a past attempt): no original to compare, decrypting without throwing already PROVES the right key;
+    // proceeds without equality comparison.
     let title: string;
     let body: string;
     try {
@@ -119,8 +129,8 @@ export async function migrateNotesEncryption(
     if (original && (title !== original.title || body !== original.body)) {
       throw new MigrationVerifyError(p.id, "texto decifrado não bate com o original");
     }
-    // O hash vai do MESMO texto que acabou de decifrar (= o que está cifrado) — é contra isso que
-    // o worker compara o que estiver gravado no instante do commit (CAS, falha #10).
+    // The hash is of the SAME text that was just decrypted (= what is encrypted): that is what the worker compares
+    // against whatever is stored at the instant of commit (CAS, failure #10).
     toCommit.push({ id: p.id, plain_sha256: await plainPairHash(title, body) });
     onProgress?.({ phase: "verifying", done: i + 1, total: toVerify.length });
   }

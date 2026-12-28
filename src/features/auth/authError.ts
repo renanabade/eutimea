@@ -1,6 +1,6 @@
-// src/features/auth/authError.ts — mapeia erro da API pra chave i18n conhecida.
-// Só códigos da lista viram mensagem própria; qualquer outra coisa (statusText, zod
-// message solta) cai no genérico — nunca chave crua nem texto de servidor na tela.
+// src/features/auth/authError.ts: maps an API error to a known i18n key. Only codes in the list become their own
+// message; anything else (statusText, stray zod message) falls to the generic one: never a raw key or server text
+// on screen.
 
 import type { TFunction } from "i18next";
 import { ApiError } from "@/lib/api";
@@ -32,7 +32,7 @@ export function authErrorText(t: TFunction, error: Error): string {
   return t("auth.err.generic");
 }
 
-/** true quando o erro é o código dado (pra ramificar UI, ex.: invalid_token → pedir outro link). */
+/** true when the error is the given code (to branch the UI, e.g. invalid_token → request another link). */
 export function isAuthError(error: Error | null | undefined, code: string): boolean {
   return error instanceof ApiError && error.message === code;
 }

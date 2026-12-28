@@ -1,9 +1,8 @@
-/* assistant.css — o Assistente de Rotina como CAMADA sobre o app.
-   Desktop/tablet: janela flutuante ancorada no canto inferior direito (o app segue visível atrás).
-   Mobile (≤600px): tela cheia própria, respeitando safe-area e teclado.
-   A conversa (AssistantPanel) é a mesma nos dois; só a moldura muda. */
+/* assistant.css: the Routine Assistant as a LAYER over the app. Desktop/tablet: floating window anchored in the
+   bottom right corner (the app stays visible behind). Mobile (≤600px): its own full screen, respecting safe area
+   and keyboard. The conversation (AssistantPanel) is the same in both; only the frame changes. */
 
-/* ============================ CAMADA / MOLDURA ============================ */
+/* --- LAYER / FRAME --- */
 .ast-overlay {
   position: fixed;
   inset: 0;
@@ -12,7 +11,7 @@
   justify-content: flex-end;
   align-items: flex-end;
   padding: clamp(1rem, 4vh, 2.75rem) clamp(1rem, 4vw, 2.75rem);
-  pointer-events: none; /* o vão ao redor da janela não captura clique — só o scrim e a janela */
+  pointer-events: none; /* the space around the window does not capture clicks: only the scrim and the window */
 }
 
 .ast-scrim {
@@ -61,8 +60,8 @@
   }
 }
 
-/* cabeçalho enxuto: só a identidade e o fechar. O foco é a conversa.
-   ETAPA 6: padding vira --pad-card-head — era um valor 4-lados só desta janela. */
+/* lean header: only the identity and the close button. The focus is the conversation. Padding becomes
+   --pad-card-head (it was a 4-side value specific to this window). */
 .ast-head {
   flex: none;
   display: flex;
@@ -103,7 +102,7 @@
     animation: none;
   }
 }
-/* ETAPA 3.1/3.2: "Assistente" no cabeçalho é nome de painel, não wordmark — sans, caixa-baixa. */
+/* "Assistant" in the header is a panel name, not a wordmark: sans, lowercase. */
 .ast-head-id > span:last-child {
   font-family: var(--font-body);
   font-size: var(--fs-label);
@@ -139,15 +138,15 @@
   display: flex;
   flex-direction: column;
 }
-/* ETAPA 6: padding vira --pad-card — era 1.25rem inventado só aqui. */
+/* padding becomes --pad-card: it was 1.25rem invented only here. */
 .ast-body > section {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   padding: var(--pad-card);
 }
-/* portões (onboarding / conhecer o plano): conteúdo curto — centraliza na janela em vez de
-   empilhar no topo com um vão grande embaixo. */
+/* gates (onboarding / get to know the plan): short content, centered in the window instead of stacked at the top
+   with a big gap below. */
 .ast-body > .assistant-onboarding,
 .ast-body > .assistant-upgrade,
 .ast-body > .assistant-verify,
@@ -165,7 +164,7 @@
   }
 }
 
-/* ---------------------------- MOBILE: tela cheia ---------------------------- */
+/* ---------------------------- MOBILE: full screen ---------------------------- */
 @media (max-width: 600px) {
   .ast-overlay {
     padding: 0;
@@ -205,12 +204,12 @@
 @media (min-width: 601px) {
   :root.ast-open {
     overflow: auto;
-  } /* no desktop a janela é pequena — deixa rolar o app atrás */
+  } /* on desktop the window is small: let the app behind scroll */
 }
 
 /* ============================== A CONVERSA =============================== */
-/* ETAPA 6: mesma --pad-card do resto do corpo do painel — era 1.1rem/0.4rem, um respiro só
-   deste bloco (o Assistente é onde os espaçamentos irregulares mais apareciam, brief). */
+/* same --pad-card as the rest of the panel body: it was 1.1rem/0.4rem, a spacing unique to this block (the
+   Assistant is where irregular spacing showed most). */
 .assistant-chat {
   flex: 1;
   min-height: 0;
@@ -227,9 +226,9 @@
   font-size: var(--fs-label);
 }
 
-/* rework 2026-09-01: a saudação vira voz editorial (Literata leve, como o herói do Hoje) e as
-   sugestões trocam o botão com borda por linhas hairline com seta — a mesma gramática do
-   protótipo novo (e da "Livre hoje"/"Comece por"), menos chrome, mais leitura. */
+/* rework 2026-09-01: the greeting becomes an editorial voice (light Literata, like the Today hero) and
+   suggestions swap the bordered button for hairline rows with an arrow: the same grammar as the new prototype
+   (and "Free today"/"Start with"), less chrome, more reading. */
 .assistant-welcome {
   margin: 0.25rem 0 auto;
   display: flex;
@@ -246,7 +245,7 @@
   letter-spacing: -0.01em;
   color: var(--text-bright);
 }
-/* ETAPA 3.1/3.2: rótulo da lista de sugestões volta a sans/caixa-baixa (era Cinzel versalete). */
+/* the suggestions list label goes back to sans/lowercase (it was Cinzel small caps). */
 .assistant-starters-label {
   font-family: var(--font-body);
   font-size: var(--fs-caption);
@@ -254,9 +253,9 @@
   padding-bottom: 0.375rem;
   border-bottom: 1px solid var(--divider);
 }
-/* ETAPA 6: o ritmo vertical de --pad-card-list (topo curto 8px / fecho 16px) — sem repetir o
-   horizontal, que já vem de --pad-card no .assistant-chat (a lista mora DENTRO do corpo do
-   card, não é um card à parte; duplicar a margem lateral desalinharia com a saudação acima). */
+/* the vertical rhythm of --pad-card-list (short top 8px / close 16px), without repeating the horizontal, which
+   already comes from --pad-card on .assistant-chat (the list lives INSIDE the card body, it is not a separate
+   card; duplicating the side margin would misalign with the greeting above). */
 .assistant-starters {
   display: flex;
   flex-direction: column;
@@ -280,7 +279,7 @@
   cursor: pointer;
   transition: color var(--dur-fast) var(--ease-soft);
 }
-/* sem divisória na última linha da lista quando nada vem depois dela (ETAPA 6). */
+/* no divider on the last list row when nothing comes after it. */
 .assistant-starters button:last-child {
   border-bottom: none;
 }
@@ -313,7 +312,7 @@
 .assistant-turn {
   max-width: 92%;
 }
-/* ETAPA 3.2: "você"/"assistente" volta a caixa-baixa — não é eyebrow de página. */
+/* "you"/"assistant" goes back to lowercase: it is not a page eyebrow. */
 .assistant-turn span {
   display: block;
   margin-bottom: 0.24rem;
@@ -353,7 +352,7 @@
 .assistant-message > :last-child {
   margin-bottom: 0;
 }
-/* ETAPA 3.1: título dentro de uma resposta é conteúdo lido, não wordmark — Literata, não Cinzel. */
+/* a title inside a reply is content being read, not a wordmark: Literata, not Cinzel. */
 .assistant-message h1,
 .assistant-message h2,
 .assistant-message h3 {
@@ -395,7 +394,7 @@
   font-size: var(--fs-caption);
 }
 
-/* O Assistente está gerando: símbolo com pulso e segundos decorridos. */
+/* The Assistant is generating: pulsing symbol and elapsed seconds. */
 .ast-activity {
   display: inline-flex;
   align-items: center;
@@ -430,16 +429,16 @@
   border-radius: var(--radius-input);
   font: inherit;
   line-height: 1.5;
-  field-sizing: content; /* cresce com o texto onde suportado; o max-height segura */
+  field-sizing: content; /* grows with the text where supported; max-height holds it */
 }
 .assistant-compose {
   position: relative;
 }
-/* Discreto e fora do caminho: só aparece perto do teto, e nunca empurra o campo nem o botão. */
+/* Discreet and out of the way: only appears near the ceiling, and never pushes the field or the button. */
 .assistant-compose-count {
   position: absolute;
   right: 0.85rem;
-  top: -1.4rem; /* flutua ACIMA do compositor: não cobre o texto nem empurra o campo ao aparecer */
+  top: -1.4rem; /* floats ABOVE the composer: does not cover the text or push the field when it appears */
   padding: 0.1rem 0.45rem;
   border-radius: 999px;
   color: var(--text-muted);
@@ -456,9 +455,9 @@
   color: var(--text-muted);
 }
 
-/* um único slot de controle: envia OU interrompe. Sempre um círculo compacto, nunca um botão largo. */
-/* ETAPA 7 (quieto, na forma redonda do controle único): --bg-1 + --divider em repouso; vira
-   "cheio" (accent) só quando há o que enviar — ver .ast-control--send abaixo. */
+/* a single control slot: sends OR interrupts. Always a compact circle, never a wide button. */
+/* "Quiet" (in the round shape of the single control): --bg-1 + --divider at rest; becomes "filled" (accent) only
+   when there is something to send, see .ast-control--send below. */
 .ast-control {
   flex: none;
   display: inline-flex;
@@ -508,19 +507,19 @@
   color: var(--text-muted);
 }
 
-/* ==================== PORTÕES: conhecer / onboarding ==================== */
-/* Confirmar o e-mail e esperar o pagamento são portões pela mesma razão dos outros dois: a
-   pessoa está parada diante de algo que ainda não abriu. Mesma voz, mesmo centro — o que muda é
-   só o caminho de saída que cada um oferece. */
+/* ==================== GATES: get to know / onboarding ==================== */
+/* Confirming the email and waiting for payment are gates for the same reason as the other two: the person is
+   standing before something not yet open. Same voice, same center: what changes is only the way out each one
+   offers. */
 .assistant-onboarding,
 .assistant-upgrade,
 .assistant-verify,
 .assistant-checkout-wait {
   color: var(--text);
 }
-/* rework 2026-09-01: em Cinzel o título do portão saía em CAIXA ALTA inteira ("SEU EUTIMEA,
-   AGORA CONVERSÁVEL.") — a única frase gritada do app, e logo na porta de uma cobrança. Voz
-   editorial do Hoje, em caixa natural. */
+/* rework 2026-09-01: in Cinzel the gate title came out entirely in UPPERCASE ("SEU EUTIMEA, AGORA
+   CONVERSÁVEL."), the only shouted sentence in the app, and right at the door of a charge. The Today editorial
+   voice, in natural case. */
 .assistant-onboarding h2,
 .assistant-upgrade h2,
 .assistant-verify h2,
@@ -553,7 +552,7 @@
   font-size: var(--fs-caption);
   line-height: 1.45;
 }
-/* o anel respira enquanto a confirmação não chega — mesma marca do "trabalhando" do chat */
+/* the ring breathes while confirmation has not arrived: same mark as the chat's "working" */
 .assistant-checkout-wait > .ast-activity {
   margin: 0 0 0.5rem;
 }

@@ -1,14 +1,13 @@
-// src/features/areas/ScenarioCreate.tsx — CRIAR uma rotina nova (nome + de onde ela parte).
+// src/features/areas/ScenarioCreate.tsx: CREATE a new routine (name + where it starts from).
 //
-// Mora em Ajustes, e não no topo de Áreas, desde 2026-09-08. Lá o "+ Nova rotina" ficava permanente
-// acima do próprio título da página, junto de um rótulo "Rotina" e de uma pastilha "Rotina 1" que
-// não levava a lugar nenhum — para a maioria das contas, que tem uma rotina só, era um conceito
-// inteiro pedindo atenção antes de existir motivo. Era a última criação visível
-// no uso comum desta tela.
+// It has lived in Settings, not at the top of Areas, since 2026-09-08. There the "+ New routine" stayed permanently
+// above the page's own title, next to a "Routine" label and a "Routine 1" pill that led nowhere: for most accounts,
+// which have a single routine, it was a whole concept asking for attention before there was a reason. It was the
+// last creation visible in this screen's common use.
 //
-// A divisão que ficou: TROCAR de rotina é uso comum e continua em Áreas (só quando há mais de uma);
-// RENOMEAR e APAGAR seguem no "⋯" da rotina ativa, onde a gestão do objeto sempre morou; CRIAR é
-// raro e mora aqui. Nenhuma chave de i18n nova — as seis línguas já diziam tudo isto.
+// The resulting split: SWITCHING routine is common use and stays in Areas (only when there is more than one);
+// RENAME and DELETE stay in the active routine's "⋯", where object management always lived; CREATE is rare and
+// lives here. No new i18n key: the six languages already said all of this.
 
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -46,8 +45,8 @@ export function ScenarioCreate() {
   }
 
   return (
-    // in-flow de propósito (um campo é gesto, não tarefa) — mas nasce NA DOBRA: se a página
-    // estiver rolada, o form fora de vista + autoFocus seria digitar no escuro
+    // in-flow on purpose (one field is a gesture, not a task), but born AT THE FOLD: if the page is scrolled, an
+    // off-screen form + autoFocus would mean typing in the dark
     <div className={styles.page}>
       <div className="eut-scen-form" ref={(el) => el?.scrollIntoView({ block: "nearest" })}>
         <input

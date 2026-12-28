@@ -1,11 +1,11 @@
-// src/components/ConfirmDelete.tsx — confirmação inline em DOIS TOQUES para destruição (CONTRIBUTING.md:
-// `confirm()` nativo é proibido; toda deleção pede confirmação inline, no padrão da lixeira de
-// Tarefas). Um ✕ que, ao ser tocado, vira "Apagar / Cancelar" ali mesmo. Auto-desarma sozinho e
-// ao clicar fora — nunca fica "armado" esperando um clique perdido.
+// src/components/ConfirmDelete.tsx: inline TWO-TAP confirmation for destruction (CONTRIBUTING.md: native
+// `confirm()` is forbidden; every deletion asks for inline confirmation, following the Tasks trash pattern). A ✕
+// that, when tapped, turns into "Delete / Cancel" right there. It disarms itself and on outside clicks: it never
+// stays "armed" waiting for a stray click.
 //
-// O wrapper é `display:contents` por padrão (some da árvore de layout): o ✕ herda a classe/posição
-// do site (`triggerClassName`), então linhas com hover-reveal e alvos ≥44px seguem valendo. Sites
-// com posicionamento próprio (ex.: ✕ absoluto de um card) passam `wrapClassName` e reancoram no CSS.
+// The wrapper is `display:contents` by default (it vanishes from the layout tree): the ✕ inherits the site's
+// class/position (`triggerClassName`), so rows with hover-reveal and targets ≥44px still work. Sites with their own
+// positioning (e.g. a card's absolute ✕) pass `wrapClassName` and re-anchor in CSS.
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -24,37 +24,38 @@ export function ConfirmDelete({
   tone = "danger",
 }: {
   onConfirm: () => void;
-  /** Segunda saída, quando "apagar" tem MAIS DE UM destino honesto para o que estava dentro
-   *  (ex.: excluir a seção soltando as tarefas, ou levando-as junto). Sem isto o app decide
-   *  sozinho pela pessoa — e foi assim que nasceu o pedido de "um pop-up perguntando". */
+  /**
+   * Second way out, for when "delete" has MORE THAN ONE honest destination for what was inside (e.g. delete the
+   * section releasing its tasks, or taking them along). Without this the app decides on its own for the person,
+   * which is how the request for "a pop-up asking" was born.
+   */
   altLabel?: string;
   onAlt?: () => void;
-  /** aria-label/title do gatilho ✕ (o que a ação apaga) */
+  /** aria-label/title of the ✕ trigger (what the action deletes) */
   label: string;
-  /** pergunta curta ao armar (default: common.deleteConfirm) */
+  /** short question shown when armed (default: common.deleteConfirm) */
   question?: string;
-  /** rótulo do botão que confirma o perigo (default: common.delete) */
+  /** label of the button that confirms the danger (default: common.delete) */
   confirmLabel?: string;
-  /** classe do ✕ — herda posição/hover/alvo-de-toque do site */
+  /** class of the ✕: inherits position/hover/touch target from the site */
   triggerClassName?: string;
-  /** TEXTO do gatilho no lugar do ✕ (ex.: "Apagar conta…" — gatilho calmo, não ícone punitivo) */
+  /** trigger TEXT in place of the ✕ (e.g. "Delete account…": a calm trigger, not a punitive icon) */
   triggerLabel?: string;
-  /** classe do wrapper — só onde o ✕ tinha posicionamento próprio (ex.: absoluto) */
+  /** wrapper class: only where the ✕ had its own positioning (e.g. absolute) */
   wrapClassName?: string;
-  /** "neutral" p/ ações significativas mas NÃO destrutivas (adotar rotina, deslogar) — sem vermelho */
+  /** "neutral" for significant but NOT destructive actions (adopt a routine, sign out): no red */
   tone?: "danger" | "neutral";
 }) {
   const { t } = useTranslation();
   const [armed, setArmed] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
 
-  // Auto-desarma só por TEMPO (5s) — nunca fica "armado" pra sempre esperando um clique perdido.
-  // Não existe mais um listener de "clicar fora" aqui: ele competia com o clique em Apagar/Cancelar
-  // (mousedown OU click num document-listener corre numa janela onde às vezes o React ainda não
-  // tinha processado o clique do próprio botão, e o outside-click desarmava primeiro — o clique em
-  // "Apagar" engolido, sem apagar nada). Quando ConfirmDelete mora dentro de um ObjectMenu, o
-  // outside-click DA CASCA (fechar o painel inteiro) já cobre "cliquei fora" — clicar fora fecha
-  // tudo, incluindo este componente armado junto.
+  // Auto-disarms by TIME only (5s): never stays "armed" forever waiting for a stray click. There is no "click
+  // outside" listener here anymore: it competed with the click on Delete/Cancel (mousedown OR click on a document
+  // listener runs in a window where React sometimes had not yet processed the button's own click, and the outside
+  // click disarmed first: the click on "Delete" was swallowed, deleting nothing). When ConfirmDelete lives inside
+  // an ObjectMenu, the SHELL's outside click (closing the whole panel) already covers "I clicked outside": clicking
+  // outside closes everything, including this armed component.
   useEffect(() => {
     if (!armed) return;
     const timer = window.setTimeout(() => setArmed(false), 5000);

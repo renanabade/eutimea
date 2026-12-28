@@ -4,8 +4,8 @@ import { makeHarness, type Harness, type TestUser } from "./helpers/worker";
 import { sourceKey } from "../shared/keys";
 import { occurrenceKey, weekOccurrenceKey } from "../shared/occurrence";
 
-// O id de um completion.set é a própria chave. Um id diferente gravava a conclusão e depois
-// quebrava ao ler a versão (500 com efeito aplicado); agora é recusado antes de qualquer escrita.
+// The id of a completion.set is the key itself. A different id saved the completion and then broke when reading the
+// version (500 with the effect applied); now it is refused before any write.
 let h: Harness, user: TestUser;
 beforeAll(async () => {
   h = await makeHarness();
@@ -18,7 +18,7 @@ afterAll(async () => {
 it.each([
   ["rhythm", "X-Rhythm-Account", { title: "Ritmo" }],
   ["cycle", "X-Cycle-Account", { title: "Casa", config: { cycle_weeks: 4 } }],
-])("%s recusa completion.set cujo id não é a chave, sem gravar", async (type, header, extra) => {
+])("%s refuses a completion.set whose id is not the key, without saving", async (type, header, extra) => {
   const headers = { [header]: user.id };
   const source = (await h.request(user.token, "POST", "/api/sources", { type, category_ids: [], ...extra })).json
     .source;

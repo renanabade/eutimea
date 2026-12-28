@@ -1,12 +1,11 @@
-// src/features/cycle/CycleView.tsx — fonte `cycle`: rotina que cicla em N semanas (padrão 4).
+// src/features/cycle/CycleView.tsx: `cycle` source: a routine that cycles over N weeks (default 4).
 //
-// H3 — a Casa deixou de ser PLANILHA. Antes: N semanas empilhadas × 7 dias, cada dia repetindo
-// suas tarefas como tags (uma "Cozinha · Diária" aparecia 28×). Agora, espelhando a MATRIZ do
-// Ritmo (Bloco H2): UMA semana por vez, uma LINHA por tarefa × 7 dias — o recorrente é desenhado
-// uma vez só (diária = 1 linha com 7 células, não 7 tags). A semana atual é o lar (destaque); um
-// navegador anda pelas semanas do ciclo. Passado e hoje são retro-marcáveis (o fluxo do não-feito);
-// o futuro é prévia inerte (não se pré-risca uma faxina que ainda não aconteceu). A marca é por
-// data (source_key do motor) → espelho perfeito do Hoje e persistência por dia.
+// H3: Home stopped being a SPREADSHEET. Before: N weeks stacked × 7 days, each day repeating its tasks as tags (a
+// "Cozinha · Diária" appeared 28×). Now, mirroring the Rhythm MATRIX (Block H2): ONE week at a time, one ROW per
+// task × 7 days: the recurring one is drawn only once (daily = 1 row with 7 cells, not 7 tags). The current week is
+// home (highlighted); a navigator walks through the cycle weeks. Past and today can be checked retroactively (the
+// not-done flow); the future is an inert preview (a cleaning that has not happened yet is not crossed out in
+// advance). The check is by date (engine source_key) → perfect mirror of Today and per-day persistence.
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
@@ -23,11 +22,11 @@ import { PenGlyph } from "@/components/PenGlyph";
 import "./cycle.css";
 
 const FREQS = ["diaria", "semanal", "quinzenal", "mensal"] as const;
-const DOWS = [1, 2, 3, 4, 5, 6, 0]; // segunda → domingo
+const DOWS = [1, 2, 3, 4, 5, 6, 0]; // Monday → Sunday
 
-// #15: sabores da Rotina — o MESMO motor cycle, re-tematizado. Casa é o default sugerido, não o
-// único (pesquisa: BasicBeauty/Tody/skincare provam "um motor, vários sabores"). Cada pílula
-// nomeia + colore a fonte; NÃO semeia itens (a rotina de um estranho vazaria pro Hoje — Bloco D).
+// #15: Routine flavors: the SAME cycle engine, re-themed. Home is the suggested default, not the
+// only one (research: BasicBeauty/Tody/skincare prove "one engine, several flavors"). Each pill names + colors the
+// source; it does NOT seed items (a stranger's routine would leak into Today, Block D).
 const CYCLE_FLAVORS = [
   { id: "casa", color: "var(--cat-2)" },
   { id: "autocuidado", color: "var(--cat-4)" },
@@ -35,9 +34,10 @@ const CYCLE_FLAVORS = [
   { id: "pets", color: "var(--cat-3)" },
 ] as const;
 
-/** Atalho de tematização no vazio: um clique nomeia + colore + marca o sabor (config.flavor).
- *  Vive só no empty-state (fonte recém-criada como "Rotina"); depois some, e renomear/recolorir
- *  segue no Editar. */
+/**
+ * Theming shortcut in the empty state: one click names + colors + marks the flavor (config.flavor). Lives only in
+ * the empty state (source freshly created as "Rotina"); then disappears, and renaming/recoloring remains in Edit.
+ */
 function CycleFlavors({ source }: { source: SourceWithItems }) {
   const { t } = useTranslation();
   const updateSource = useUpdateSource();
@@ -70,10 +70,9 @@ function CycleFlavors({ source }: { source: SourceWithItems }) {
   );
 }
 const WEEK_MIN = 1;
-// seletor de N semanas do ciclo (auditoria T13/#27: antes travado em 4, depois em 6).
-// 6 matava ciclos domésticos mais longos — filtro de ar, cuidados sazonais, rodízios do casal.
-// 13 semanas (~1 trimestre) cobre esse desenho; intervalos automáticos seguem sua própria linha
-// do tempo e não mudam só porque o ciclo ficou maior.
+// selector of N weeks of the cycle (T13/#27: previously locked at 4, then at 6). 6 killed longer household cycles:
+// air filter, seasonal care, a couple's rotations. 13 weeks (~1 quarter) covers that design; automatic intervals
+// follow their own timeline and do not change just because the cycle grew.
 const WEEK_MAX = 13;
 
 const freqOf = (it?: SourceItem) => {
@@ -100,14 +99,14 @@ const freqForRepeat = (repeat: RepeatMode, allDays: boolean): string => {
 const cadenceKeyOf = (it: SourceItem, weeks: number): string =>
   cycleWeeksOf(it.payload.cycle, weeks).length > 0 ? "especifica" : freqOf(it);
 
-/** Dias de uma tarefa. Lista = os dias; escalar = legado; vazio = todo dia (regra de `hitsDow`). */
+/** Days of a task. List = the days; scalar = legacy; empty = every day (rule of `hitsDow`). */
 const dowsOf = (it: SourceItem): number[] => {
   const d = it.payload.dow;
   if (d == null || d === "") return [];
   return (Array.isArray(d) ? d : [d]).map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n <= 6);
 };
 
-/** Ordena por dia mais cedo da semana (seg→dom). "Todo dia" vem primeiro. */
+/** Sorts by earliest day of the week (Mon→Sun). "Every day" comes first. */
 const dowRank = (it: SourceItem): number => {
   const ds = dowsOf(it);
   if (ds.length === 0) return -1;
@@ -116,7 +115,7 @@ const dowRank = (it: SourceItem): number => {
 
 type TFn = (k: string, o?: Record<string, unknown>) => string;
 
-/** "Seg·Qua·Sex" — ou "todo dia" quando nenhum dia foi aceso. */
+/** "Seg·Qua·Sex", or "todo dia" when no day was lit. */
 const daysLabel = (t: TFn, it: SourceItem): string => {
   if (freqOf(it) === "diaria") return t("cycle.everyDay");
   const ds = dowsOf(it);
@@ -127,9 +126,9 @@ const daysLabel = (t: TFn, it: SourceItem): string => {
 };
 
 /**
- * Chips de dia — a MESMA linguagem do Ritmo (`src-wl-day-chip` em SourcePage), e agora a mesma
- * capacidade: acender vários. Era um `<select>` de UM dia, e foi por isso que o Ryan levou as
- * tarefas de casa pro Ritmo. Nenhum aceso = todo dia.
+ * Day chips: the SAME language as the Rhythm (`src-wl-day-chip` in SourcePage), and now the same capability:
+ * lighting several. It was a `<select>` of ONE day, which is why household tasks got moved into the Rhythm. None
+ * lit = every day.
  */
 function DayChips({
   days,
@@ -257,7 +256,7 @@ function RepeatControls({
   );
 }
 
-/** Rótulo relativo da semana à de hoje: passada / esta / próxima / N atrás / em N. */
+/** Label of the week relative to today's: past / this / next / N ago / in N. */
 function weekRel(t: TFn, diff: number): string {
   if (diff === 0) return t("cycle.relThis");
   if (diff === -1) return t("cycle.relLast");
@@ -270,7 +269,7 @@ export function CycleView({ source }: { source: SourceWithItems }) {
   const { t, i18n } = useTranslation();
   const { data: doneKeys } = useDoneKeys("");
   const toggle = useToggleCompletion("");
-  // FC1: fonte compartilhada mostra QUEM marcou — ✓ é meu; inicial no círculo é do outro membro
+  // FC1: a shared source shows WHO checked: ✓ is mine; initial in the circle is another member's
   const markAuthor = useMarkAuthor(source, "");
 
   const weeks = Math.max(1, Number(source.config.cycle_weeks ?? 4));
@@ -279,12 +278,12 @@ export function CycleView({ source }: { source: SourceWithItems }) {
   const today = useToday();
   const baseMon = mondayOf(today);
 
-  // Navegação do ciclo: 0 = ESTA semana (o lar). Passado (retro-marcável) até um ciclo atrás;
-  // futuro (prévia) até fechar o ciclo à frente — além disso a semana se repete (é um ciclo).
+  // Cycle navigation: 0 = THIS week (home). Past (checkable retroactively) up to one cycle back; future (preview)
+  // until the cycle ahead closes; beyond that the week repeats (it is a cycle).
   const [weekOffset, setWeekOffset] = useState(0);
-  // linha-fantasma "+ tarefa" (uso comum) — abre o form de adicionar
+  // ghost row "+ task" (common use): opens the add form
   const [adding, setAdding] = useState(false);
-  // fase 2 do fim do Editar (2026-07-25): o gerenciador (N semanas + lista) é DISCLOSURE quieta
+  // phase 2 of the end of Edit (2026-07-25): the manager (N weeks + list) is a quiet DISCLOSURE
   const [manage, setManage] = useState(false);
   const minOffset = -weeks;
   const maxOffset = weeks - 1;
@@ -294,7 +293,7 @@ export function CycleView({ source }: { source: SourceWithItems }) {
   const wSun = addDays(wMon, 6);
   const cyc = cycleOfDate(wMon, epoch, weeks);
 
-  // A semana em foco, montada pelo MOTOR: cada dia com suas linhas (source_key pronta).
+  // The focused week, assembled by the ENGINE: each day with its rows (source_key ready).
   const days = useMemo(
     () =>
       DOWS.map((_, dd) => {
@@ -304,8 +303,8 @@ export function CycleView({ source }: { source: SourceWithItems }) {
     [wMon, source],
   );
 
-  // UMA linha por tarefa que CAI nesta semana (posição = ordem do motor). As que não caem aqui
-  // (ex.: a mensal fora da semana 1) COLAPSAM — nada de linha vazia nem repetição (T13).
+  // ONE row per task that FALLS in this week (position = engine order). Those that do not fall here (e.g. the
+  // monthly one outside week 1) COLLAPSE: no empty row or repetition (T13).
   const rows = useMemo(
     () =>
       source.items
@@ -317,14 +316,14 @@ export function CycleView({ source }: { source: SourceWithItems }) {
 
   const hasAny = source.items.some((i) => !i.hidden);
 
-  // Vazia (nasce assim, Bloco D): a rotina de um apê específico saiu. Empty-state que ENSINA e
-  // monta o ciclo ali mesmo (o CTA abre o gerenciador). DEPOIS de todos os hooks (ordem estável).
+  // Empty (born so, Block D): the routine of a specific apartment was removed. Empty state that TEACHES and builds
+  // the cycle right there (the CTA opens the manager). AFTER all hooks (stable order).
   if (!hasAny && !manage) {
     return (
       <div className="cyc">
         <SourceEmpty title={t("cycle.emptyTitle")} ctaLabel={t("cycle.emptyCta")} onCta={() => setManage(true)} />
-        {/* #15: a Rotina é UM motor; "começar como" tematiza (Casa é só o default sugerido). Um
-            clique nomeia + colore a fonte — depois é só montar o ciclo. Sem semear nada. */}
+        {/* #15: the Routine is ONE engine; "start as" themes it (Home is only the suggested default). One click
+           names + colors the source, then you just build the cycle. Seeds nothing. */}
         <CycleFlavors source={source} />
       </div>
     );
@@ -332,7 +331,7 @@ export function CycleView({ source }: { source: SourceWithItems }) {
 
   const isCurrent = offset === 0;
 
-  // Agrupa as tarefas da semana por CADÊNCIA (ordem fixa) → bandas coloridas na matriz.
+  // Groups the week's tasks by CADENCE (fixed order) → colored bands in the matrix.
   const FREQ_ORDER = ["diaria", "semanal", "quinzenal", "mensal", "especifica"] as const;
   const bands = FREQ_ORDER.map((f) => ({
     freq: f as string,
@@ -374,7 +373,7 @@ export function CycleView({ source }: { source: SourceWithItems }) {
         </p>
       )}
 
-      {/* cabeçalho editorial + navegador de GEMAS do ciclo (semana atual = lar) */}
+      {/* editorial header + cycle GEM navigator (current week = home) */}
       <div className="cyc2-head">
         <div className="cyc2-title">
           <h2 className="cyc2-h1" role="heading" aria-level={2}>
@@ -428,9 +427,9 @@ export function CycleView({ source }: { source: SourceWithItems }) {
         </nav>
       </div>
 
-      {/* MATRIZ · direção "Matriz" (Fase B): bandas por CADÊNCIA (régua no tom), 1 linha por tarefa ×
-          7 dias, o sinal é um CÍRCULO na cor da frequência — feito(preenche+✓) / por-fazer(aro,
-          passado+hoje marcável) / prévia(ponto, futuro inerte). Hoje = coluna destacada. */}
+      {/* MATRIX, "Matriz" direction (Phase B): bands by CADENCE (rule in the tone), 1 row per task × 7 days, the
+         signal is a CIRCLE in the frequency color: done (filled+✓) / to do (ring, past+today checkable) /
+         preview (dot, inert future). Today = highlighted column. */}
       {rows.length > 0 ? (
         <section className="cyc2-card" aria-label={t("cycle.matrixLabel")}>
           <p className="cyc2-scroll-hint">{t("cycle.scrollDays")}</p>
@@ -442,11 +441,11 @@ export function CycleView({ source }: { source: SourceWithItems }) {
                   const isToday = sameDay(date, today);
                   const wkend = dow === 0 || dow === 6;
                   const wd = t(`calendar.weekdayShort.${dow}`);
-                  // rótulo mínimo (mobile, célula de 34px): charAt(0) sozinho era ambíguo (S T Q Q S S D).
-                  // A célula é bem mais estreita que o precedente já testado (.cyc-day-chip precisou
-                  // de ~44px pra caber "DOM" na mesma fonte/tamanho — este cyc2-dh tem só 34px), então
-                  // 3 letras não cabem nem reduzindo o corpo; 1ª+3ª letra distingue os 7 dias sem
-                  // precisar de chave i18n nova. Nome completo vai no title (fica no aria também).
+                  // minimal label (mobile, 34px cell): charAt(0) alone was ambiguous (S T Q Q S S D). The cell is
+                  // much narrower than the tested precedent (.cyc-day-chip needed ~44px to fit "DOM" in the same
+                  // font/size; this cyc2-dh has only 34px), so 3 letters do not fit even with a smaller font;
+                  // 1st+3rd letter distinguishes the 7 days without needing a new i18n key. The full name goes in
+                  // title (it is in aria too).
                   const wdMin = `${wd.charAt(0)}${wd.charAt(2) || wd.charAt(1) || ""}`;
                   const wdFull = new Intl.DateTimeFormat(i18n.language, { weekday: "long" }).format(date);
                   return (
@@ -536,17 +535,15 @@ export function CycleView({ source }: { source: SourceWithItems }) {
   );
 }
 
-// ---------------------------------------------------------------------------
-// Gerenciador de tarefas do ciclo (só em modo edição) + seletor de N semanas
-// ---------------------------------------------------------------------------
+// Cycle task manager (edit mode only) + selector of N weeks
 function CycleManager({ source, weeks }: { source: SourceWithItems; weeks: number }) {
   const { t } = useTranslation();
   const deleteItem = useDeleteItem(source.id);
   const updateItem = useUpdateItem(source.id);
   const updateSource = useUpdateSource();
 
-  // Ao entrar em edição (o gerenciador só monta aqui), traz-se pra vista e foca o campo —
-  // o modo edição vira VISÍVEL na hora (auditoria #11 "clicar Editar não mudava nada").
+  // On entering edit mode (the manager only mounts here), it scrolls into view and focuses the field: edit mode
+  // becomes VISIBLE at once (#11 "clicking Editar changed nothing").
   const rootRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -571,7 +568,7 @@ function CycleManager({ source, weeks }: { source: SourceWithItems; weeks: numbe
     [source.items],
   );
 
-  // Sufixo só quando semanas foram escolhidas à mão. Aceita o número legado e a lista nova.
+  // Suffix only when weeks were picked by hand. Accepts the legacy number and the new list.
   const explicitWeek = (c: unknown) => {
     const selected = cycleWeeksOf(c, weeks);
     return selected.length === 0 ? "" : ` · ${t("cycle.onWeeks", { weeks: selected.join(" · ") })}`;
@@ -581,7 +578,7 @@ function CycleManager({ source, weeks }: { source: SourceWithItems; weeks: numbe
     <div className="cyc-manage" ref={rootRef}>
       <h3 className="cyc-manage-title">{t("cycle.manage")}</h3>
 
-      {/* Seletor de N semanas do ciclo (1–6) — antes travado em 4 (auditoria T13/#27). */}
+      {/* Selector of N weeks of the cycle (1–6), previously locked at 4 (T13/#27). */}
       <div className="cyc-weeks-sel">
         <span className="cyc-weeks-lbl" id={`cyc-weeks-${source.id}`}>
           {t("cycle.weekCount")}
@@ -629,7 +626,7 @@ function CycleManager({ source, weeks }: { source: SourceWithItems; weeks: numbe
   );
 }
 
-/** A criação usa os mesmos campos no gerenciador e na ação principal acima da semana. */
+/** Creation uses the same fields in the manager and in the primary action above the week. */
 function CycleAddForm({
   source,
   weeks,
@@ -644,8 +641,8 @@ function CycleAddForm({
   const { t } = useTranslation();
   const addItem = useAddItem(source.id);
   const [label, setLabel] = useState("");
-  // Dias: começam VAZIOS (teste 20-usuários: a Segunda pré-marcada passava batida e a tarefa
-  // nascia "Seg·Sáb" sem a pessoa perceber). Vazio agora significa explicitamente "todo dia".
+  // Days: start EMPTY (20-user test: the pre-checked Monday went unnoticed and the task was born "Seg·Sáb" without
+  // the person noticing). Empty now explicitly means "every day".
   const [days, setDays] = useState<Set<number>>(() => new Set());
   const [repeat, setRepeat] = useState<RepeatMode>("weekly");
   const [selectedWeeks, setSelectedWeeks] = useState<Set<number>>(() => new Set());
@@ -722,8 +719,8 @@ function CycleAddForm({
   );
 }
 
-// Uma tarefa do ciclo, editável inline (T5): renomeia + muda dia/frequência/semana REUSANDO os
-// mesmos campos do form de adicionar — nunca "apagar e refazer". O backend já aceita (PATCH payload).
+// A cycle task, editable inline (T5): renames + changes day/frequency/week REUSING the same fields as the add form,
+// never "delete and redo". The backend already accepts it (PATCH payload).
 function CycleItemRow({
   item,
   weeks,
@@ -836,7 +833,7 @@ function CycleItemRow({
         {item.title}
       </button>
       <span className="cyc-mi-meta">
-        {/* "Diária" não tem dia fixo (aparece nos 7) — não mostrar um weekday enganoso. */}
+        {/* "Diária" has no fixed day (appears on all 7): do not show a misleading weekday. */}
         {`${daysLabel(t, item)} · ${t(`cycle.freq.${cadenceKeyOf(item, weeks)}`)}`}
         {explicitWeek(item.payload.cycle)}
       </span>

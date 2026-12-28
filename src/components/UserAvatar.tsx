@@ -1,4 +1,4 @@
-// src/components/UserAvatar.tsx — avatar circular da conta: ícone predefinido ou inicial do nome.
+// src/components/UserAvatar.tsx: the account's circular avatar: predefined icon or the name's initial.
 import type { CSSProperties } from "react";
 import { getAvatar } from "@shared/avatars";
 import styles from "./userAvatar.module.css";

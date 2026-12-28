@@ -40,7 +40,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Sequência: the account streak in one glance, a flame and the day count. The whole widget changes
+ * Streak: the account streak in one glance, a flame and the day count. The whole widget changes
  * mood with the day (see [StreakMood]), so the home screen itself is the nudge.
  */
 class StreakWidget : GlanceAppWidget() {

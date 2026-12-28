@@ -4,9 +4,8 @@ export interface ReplicaRefresh {
 }
 
 /**
- * Puxa a réplica depois de uma escrita confirmada, sem segurar quem chamou.
- * Uma sincronia que já estava no ar pode ter lido antes desta escrita. Essa termina,
- * e uma segunda puxa o que acabou de ser gravado.
+ * Pulls the replica after a confirmed write, without holding up the caller. A sync already in flight may have read
+ * before this write. That one finishes, and a second one pulls what was just saved.
  */
 export function scheduleReplicaRefresh(replica: ReplicaRefresh | null | undefined): void {
   if (!replica) return;
@@ -17,6 +16,6 @@ export function scheduleReplicaRefresh(replica: ReplicaRefresh | null | undefine
       .then(() => (wasSyncing ? replica.synchronize() : undefined))
       .catch(() => {});
   } catch {
-    // A puxada que falha na hora não pode desfazer a escrita que já foi confirmada.
+    // A pull that fails right away must not undo the write that was already confirmed.
   }
 }

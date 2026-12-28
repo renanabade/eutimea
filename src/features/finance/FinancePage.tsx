@@ -1,4 +1,5 @@
-// Coordena livro, mês e editores. O mês sai de shared/finance/month: recorrentes, faturas e gastos.
+// Coordinates book, month and editors. The month comes from shared/finance/month: recurring charges, statements and
+// expenses.
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/lib/auth";
 import { useUIStore } from "@/lib/store";
@@ -49,11 +50,11 @@ export function FinancePage() {
   const [mes, setMes] = useState(() => hoje.slice(0, 7));
 
   const overview = useFinanceOverview(livroId, mes);
-  // O período da fatura pode começar até dois meses antes do vencimento.
+  // The statement period may start up to two months before the due date.
   const anterior = useFinanceOverview(livroId, shiftMonth(mes, -1));
   const retrasado = useFinanceOverview(livroId, shiftMonth(mes, -2));
   const bloqueado = !state.ready && state.error === "premium_required";
-  // Prévia gratuita (shared/premium/limits.ts): a réplica só tem o mês corrente. Sair dele é o limite.
+  // Free preview (shared/premium/limits.ts): the replica only has the current month. Leaving it is the limit.
   const mesPrevia = state.scope?.startsWith("month:") ? state.scope.slice(6) : null;
   const [noLimite, setNoLimite] = useState(false);
   const irParaMes = (alvo: string) => {
@@ -64,21 +65,21 @@ export function FinancePage() {
     setNoLimite(false);
     setMes(alvo);
   };
-  // A réplica virou prévia com outro mês aberto (plano encerrado, virada do mês): volta ao da prévia.
+  // The replica became a preview with another month open (plan ended, month rollover): goes back to the preview's.
   useEffect(() => {
     if (mesPrevia && mes !== mesPrevia) setMes(mesPrevia);
   }, [mesPrevia, mes]);
   const [recovery, setRecovery] = useState<"review" | "export" | null>(null);
 
-  // O livro guardado pode ter sido apagado noutra aba/aparelho: o servidor devolve 404 e a tela
-  // volta pro padrão sozinha, em vez de ficar num erro que só o F5 resolve.
+  // The stored book may have been deleted in another tab/device: the server returns 404 and the screen goes back to
+  // the default by itself, instead of staying in an error only F5 fixes.
   useEffect(() => {
     if (overview.error instanceof FinanceLocalError && overview.error.code === "not_found" && livroId) {
       setLivroId(null);
       try {
         localStorage.removeItem(bookKey);
       } catch {
-        /* modo privado */
+        /* private mode */
       }
     }
   }, [overview.error, livroId, bookKey]);
@@ -113,7 +114,7 @@ export function FinancePage() {
   const [dialogo, setDialogo] = useState<Dialogo>(null);
   const [orcando, setOrcando] = useState(false);
   const orcamentoLivro = useBookBudgets(dados?.book.id);
-  // Salvar algo de outro mês não pode parecer que sumiu: avisa onde ficou, com atalho para lá.
+  // Saving something from another month must not look like it vanished: says where it went, with a shortcut there.
   const [salvoEm, setSalvoEm] = useState<string | null>(null);
   useEffect(() => {
     if (!salvoEm) return;
@@ -169,7 +170,7 @@ export function FinancePage() {
   const arquivados = contas.filter(
     (a) => a.kind === "card" && a.archived && !visao.statements.some((f) => f.card.id === a.id),
   );
-  // Compras no cartão aparecem aqui pela data; o valor delas conta pela fatura em que caem.
+  // Card purchases appear here by date; their value counts in the statement they fall in.
   const gastosDoMes = transacoes
     .filter(
       (tx) =>
@@ -185,7 +186,7 @@ export function FinancePage() {
       if (id) localStorage.setItem(bookKey, id);
       else localStorage.removeItem(bookKey);
     } catch {
-      /* modo privado */
+      /* private mode */
     }
   };
   const marcarCobranca = (linha: RecurringLine) => {
@@ -406,7 +407,7 @@ export function FinancePage() {
                 <strong>{t("finance.spend.title")}</strong>
                 <span>{t("finance.spend.hintMonth")}</span>
               </div>
-              {/* Orçamento: as categorias com limite vêm primeiro, com quanto falta ou quanto passou. */}
+              {/* Budget: categories with a limit come first, with how much is left or over. */}
               {orcamento.map((linha) => (
                 <div className={styles.budgetRow} key={`b-${linha.category}`}>
                   <span className={styles.barLabel}>{t(`finance.cat.${linha.category}`)}</span>

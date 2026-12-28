@@ -1,16 +1,17 @@
-// src/features/writing/search.ts — busca dentro do Caderno (client-side, sem endpoint novo).
+// src/features/writing/search.ts: search inside the Notebook (client-side, no new endpoint).
 //
-// Por que existe: até aqui o Caderno não tinha busca NENHUMA. Com o teto de 500 nós por conta,
-// isso transforma o lugar num cemitério — escrever é fácil, reencontrar é impossível. Toda a
-// árvore já vem carregada em memória (GET /writing devolve os corpos), então dá pra achar sem
-// pedir nada ao servidor.
+// Why it exists: until now the Notebook had NO search at all. With the ceiling of 500 nodes per account, that turns
+// the place into a graveyard: writing is easy, finding again is impossible. The whole tree already comes loaded in
+// memory (GET /writing returns the bodies), so it can be found without asking the server anything.
 //
-// Puro de propósito: o vitest roda em node, sem DOM. O componente só desenha o que sai daqui.
+// Pure on purpose: vitest runs in node, without DOM. The component only draws what comes out of here.
 
 import { foldForSearch, foldSimple } from "@shared/text";
 
-/** Página já dobrada, pronta pra comparar. Montada UMA vez por resposta do servidor — nunca por
- *  tecla digitada, senão dobrar 500 corpos a cada caractere trava o campo. */
+/**
+ * Page already folded, ready to compare. Built ONCE per server response, never per keystroke, otherwise folding 500
+ * bodies on each character freezes the field.
+ */
 export interface Indexed {
   id: string;
   kind: "folder" | "page";
@@ -18,24 +19,26 @@ export interface Indexed {
   body: string;
   foldedTitle: string;
   foldedBody: string;
-  /** índice-dobrado → índice-original do corpo, pra o trecho sair com acento e caixa certos */
+  /** folded index → original body index, so the excerpt comes out with the right accents and case */
   bodyMap: number[];
 }
 
 export interface Hit {
   id: string;
-  /** trecho do corpo com o termo no meio; vazio quando o casamento foi só no título */
+  /** body excerpt with the term in the middle; empty when the match was only in the title */
   snippet: string;
-  /** posição do termo DENTRO de `snippet` (pra destacar sem re-procurar) */
+  /** position of the term INSIDE `snippet` (to highlight without searching again) */
   at: number;
   len: number;
   inTitle: boolean;
 }
 
-/** Teto por página: corpo vai até 100k, e dobrar tudo de 500 páginas custaria caro em memória sem
- *  ganho real — quem escreveu 30 mil caracteres numa página encontra pelo começo dela. */
+/**
+ * Ceiling per page: the body goes up to 100k, and folding all of 500 pages would be expensive in memory with no
+ * real gain: whoever wrote 30 thousand characters on a page finds it by its beginning.
+ */
 const SCAN_MAX = 30_000;
-const AROUND = 44; // caracteres de contexto de cada lado do termo
+const AROUND = 44; // context characters on each side of the term
 
 export function buildIndex(pages: { id: string; kind: "folder" | "page"; title: string; body: string }[]): Indexed[] {
   return pages.map((p) => {
@@ -60,7 +63,7 @@ export function searchPages(index: Indexed[], query: string, limit = 40): Hit[] 
 
   for (const item of index) {
     const inTitle = item.foldedTitle.includes(q);
-    // indexOf, não regex: o termo é digitado pela pessoa e viraria padrão inválido (ou ReDoS)
+    // indexOf, not regex: the term is typed by the person and would become an invalid pattern (or ReDoS)
     const at = item.foldedBody.indexOf(q);
 
     if (!inTitle && at === -1) continue;
@@ -68,8 +71,8 @@ export function searchPages(index: Indexed[], query: string, limit = 40): Hit[] 
     if (at === -1) {
       out.push({ id: item.id, snippet: "", at: 0, len: 0, inTitle });
     } else {
-      // volta pro texto ORIGINAL pela ponte de offsets — sem ela o trecho sai deslocado
-      // exatamente nas palavras acentuadas, que em português são quase todas
+      // goes back to the ORIGINAL text through the offset bridge: without it the excerpt comes out shifted exactly
+      // on accented words, which in Portuguese are almost all of them
       const start = item.bodyMap[at] ?? 0;
       const endFolded = Math.min(at + q.length, item.bodyMap.length) - 1;
       const end = (item.bodyMap[endFolded] ?? start) + 1;
@@ -89,6 +92,6 @@ export function searchPages(index: Indexed[], query: string, limit = 40): Hit[] 
     if (out.length >= limit) break;
   }
 
-  // quem casou no título primeiro: é o que a pessoa costuma estar procurando
+  // title matches first: it is usually what the person is looking for
   return out.sort((a, b) => Number(b.inTitle) - Number(a.inTitle));
 }

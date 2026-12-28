@@ -1,7 +1,7 @@
-// Contas do dia no Hoje: o que vence hoje ou já venceu no mês, com "Paguei" ali mesmo.
-// "Paguei" abre o valor usual, editável (conta variável); Enter confirma. O que foi pago hoje
-// fica na lista como "Paga ✓", com Desfazer, até o fim do dia.
-// Carregado sob demanda e só para quem tem o Financeiro; some quando não há nada a pagar.
+// Bills of the day on Today: what is due today or already overdue in the month, with "Paguei" right there. "Paguei"
+// opens the usual value, editable (variable bill); Enter confirms. What was paid today stays in the list as "Paga
+// ✓", with Desfazer, until the end of the day. Loaded on demand and only for those who have Finance; disappears
+// when there is nothing to pay.
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "@tanstack/react-router";
@@ -20,7 +20,7 @@ interface Item {
   name: string;
   amount_cents: number;
   late: boolean;
-  /** Pago hoje: continua na lista, com Desfazer. */
+  /** Paid today: stays in the list, with Desfazer. */
   paidToday: boolean;
   pay: (amount_cents: number) => void;
   undo: () => void;
@@ -32,7 +32,7 @@ export function FinanceTodayPanel() {
   const { state } = useFinanceConnection();
   const hoje = isoDay(useToday());
   const mes = hoje.slice(0, 7);
-  // Mesmo livro que a tela do Financeiro deixou aberto.
+  // Same book the Finance screen left open.
   const livro = (() => {
     try {
       return localStorage.getItem(`eut.finance.book:${user?.id}`);

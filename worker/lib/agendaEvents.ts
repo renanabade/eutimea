@@ -6,7 +6,7 @@ import type { Env } from "../env";
 import { getOrCreateDek, encryptField, decryptField } from "./contentCrypto";
 import { sourceAccess } from "./access";
 
-/** Eventos de calendários assinados (#75) têm teto próprio e não contam nos eventos da conta. */
+/** Events from subscribed calendars (#75) have their own cap and do not count toward the account's events. */
 export const OWN_EVENTS = "source_id NOT IN (SELECT source_id FROM calendar_subscriptions)";
 
 /** Delete the series and its exceptions, retaining the Google link as a deletion tombstone. */
@@ -89,7 +89,7 @@ export async function prepareAgendaEventUpdate(
   | { ok: true; statements: D1PreparedStatement[]; dek: CryptoKey | null }
   | { ok: false; error: "not_found" | "invalid_assignee" | "invalid_task_source" | "read_only" }
 > {
-  // resolve a fonte do evento → acesso (dono OU membro) → escopa a escrita pelo DONO
+  // resolve the event's source → access (owner OR member) → scope the write to the OWNER
   const evRow = await env.DB.prepare("SELECT source_id, user_id, event_kind FROM agenda_events WHERE id = ?1")
     .bind(eventId)
     .first<{ source_id: string; user_id: string; event_kind: string }>();
@@ -119,10 +119,10 @@ export async function prepareAgendaEventUpdate(
           }
         : rawBody;
 
-  // A mesma DEK do dono cifra a alteração e decifra a resposta do adaptador HTTP.
+  // The owner's same DEK encrypts the change and decrypts the HTTP adapter's response.
   const dek = await getOrCreateDek(env.DB, env, ownerId);
 
-  // Milissegundos: uma edição feita no mesmo segundo do sync ainda precisa ser percebida como nova.
+  // Milliseconds: an edit made in the same second as the sync still needs to be seen as new.
   const sets: string[] = ["updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')"];
   const vals: unknown[] = [];
   let n = 1;
@@ -212,7 +212,7 @@ export async function prepareAgendaEventUpdate(
     vals.push(birthday ? body.birth_year : null);
     n++;
   }
-  // tirar o lembrete é mandar null: a coluna volta a NULL e o cron para de enxergar o evento.
+  // removing the reminder means sending null: the column goes back to NULL and the cron stops seeing the event.
   if (body.remind_days !== undefined) {
     sets.push(`remind_days = ?${n}`);
     vals.push(parseRemindDays(body.remind_days));
@@ -266,18 +266,20 @@ export interface EventRow {
   tone: string | null;
   recurrence_json: string | null;
   payload_json: string;
-  // 0030: antecedência do lembrete por e-mail, em dias. NULL = sem lembrete (o normal).
+  // 0030: email reminder lead time, in days. NULL = no reminder (the normal case).
   remind_days: number | null;
-  // 0022 (docs/ENCRYPTION.md): título é Classe C. Sem `enc_mode` — a Agenda nunca teve caminho
-  // e2e, então `enc=1` aqui SEMPRE significa "o Worker cifrou" (ver comentário da migration).
+  // 0022 (docs/ENCRYPTION.md): the title is Class C. No `enc_mode`: Calendar never had an e2e path, so `enc=1` here
+  // ALWAYS means "the Worker encrypted it" (see the migration comment).
   title_enc: string | null;
   enc: number;
   updated_at: string;
 }
-/** Monta o AgendaEvent do fio a partir da linha crua. Título é Classe C (0022): com `enc=1` e
- *  uma DEK disponível, decifra aqui e devolve em claro — o cliente não sabe (nem precisa saber)
- *  que o título passou por cifra. `dek` já vem resolvido por quem chama (a DEK é do DONO da
- *  fonte, nunca de quem está pedindo — essencial pro compartilhamento, CONTRACTS §9). */
+/**
+ * Builds the wire AgendaEvent from the raw row. The title is Class C (0022): with `enc=1` and a DEK available,
+ * decrypts here and returns plaintext: the client does not know (nor needs to) that the title went through
+ * encryption. `dek` is already resolved by the caller (the DEK belongs to the source OWNER, never to the requester:
+ * essential for sharing, CONTRACTS §9).
+ */
 export async function toEvent(
   dek: CryptoKey | null,
   r: EventRow,
@@ -286,10 +288,10 @@ export async function toEvent(
   let title = r.title;
   let location = r.location;
   if (r.enc === 1 && r.title_enc && dek) {
-    // 0024 · falha fechada: `dek` nulo AQUI com enc=1 não acontece mais. Linha cifrada implica que
-    // a conta tem DEK em content_keys, e nesse caso getOrCreateDek LANÇA quando a KEK sumiu (vira
-    // 503 encrypted_content_unavailable no worker/index.ts) em vez de devolver null. O `&& dek` fica
-    // como cinto de segurança de tipo — nunca como caminho que devolveria título vazio em silêncio.
+    // 0024 · fail closed: a null `dek` HERE with enc=1 no longer happens. An encrypted row implies the account has
+    // a DEK in content_keys, and in that case getOrCreateDek THROWS when the KEK is gone (becomes 503
+    // encrypted_content_unavailable in worker/index.ts) instead of returning null. The `&& dek` stays as a type
+    // safety belt, never as a path that would silently return an empty title.
     title = await decryptField(r.title_enc, dek, "agenda_events", r.id, "title");
   }
   if (r.enc === 1 && r.location_enc && dek) {
@@ -317,9 +319,9 @@ export async function toEvent(
   };
 }
 
-// Devolve null quando a conta não declarou fuso: sem fuso declarado não há instante a inferir,
-// e o evento fica como tempo de parede (CONTRACTS §7). Nunca assumir UTC aqui — isso movia a
-// hora do compromisso assim que a pessoa declarasse o fuso em Ajustes.
+// Returns null when the account has not declared a time zone: without one there is no instant to infer, and the
+// event stays as wall-clock time (CONTRACTS §7). Never assume UTC here: that would move the appointment's time as
+// soon as the person declared their time zone in Settings.
 export async function accountTimeZone(db: D1Database, userId: string): Promise<string | null> {
   const row = await db
     .prepare("SELECT time_zone FROM users WHERE id = ?1")
@@ -357,7 +359,8 @@ export async function prepareAgendaEventCreate(
   const birthday = event_kind === "birthday";
   const storedRecurrence = birthday ? { freq: "yearly" as const } : recurrence;
 
-  // dono OU membro da fonte calendar cria eventos; o evento grava user_id do DONO (a fonte é a casa)
+  // owner OR member of the calendar source creates events; the event stores the OWNER's user_id (the source is the
+  // home)
   const access = await sourceAccess(env.DB, source_id, actorId);
   if (!access || access.type !== "calendar") return { ok: false, error: "not_found" };
   if (access.subscribed) return { ok: false, error: "read_only" };
@@ -369,7 +372,7 @@ export async function prepareAgendaEventCreate(
     return { ok: false, error: "invalid_task_source" };
   }
 
-  // Limite por DONO da fonte (os eventos são dele) — mesmo padrão de sources.ts.
+  // Limit per source OWNER (the events are theirs): same pattern as sources.ts.
   const evCount = await env.DB.prepare(`SELECT COUNT(*) AS n FROM agenda_events WHERE user_id = ?1 AND ${OWN_EVENTS}`)
     .bind(ownerId)
     .first<{ n: number }>();
@@ -377,9 +380,9 @@ export async function prepareAgendaEventCreate(
 
   const id = requestedId ?? crypto.randomUUID();
 
-  // 0022 · cifra obrigatória e sem cerimônia: se a cifra está ligada, o evento já nasce cifrado
-  // (regime 'server') — nunca guarda um instante de texto claro no banco. A DEK é do DONO da
-  // fonte (ownerId), nunca de quem pede — essencial pro compartilhamento (CONTRACTS §9).
+  // 0022 · mandatory, no-ceremony encryption: if encryption is on, the event is born encrypted ('server' regime)
+  // and a plaintext instant is never stored in the database. The DEK belongs to the source OWNER (ownerId), never
+  // to the requester: essential for sharing (CONTRACTS §9).
   const dek = await getOrCreateDek(env.DB, env, ownerId);
   let storeTitle = title;
   let storeLocation = location?.trim() || null;

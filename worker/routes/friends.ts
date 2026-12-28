@@ -1,8 +1,8 @@
-// worker/routes/friends.ts — AMIGOS (ARCHITECTURE.md §13). Só por convite: cada conta tem um link
-// próprio e persistente (procurado pelo hash; trocado só quando a pessoa pede um novo). Quem abre
-// e aceita vira amigo de quem convidou. O amigo vê o nome de exibição, o número da sequência, o
-// nível, o XP da semana e se a pessoa já contou o dia; nunca nome de item ou texto. Qualquer um dos dois desfaz.
-// A identidade vem sempre da sessão; nenhuma rota aceita user_id do cliente. GET não escreve.
+// worker/routes/friends.ts: FRIENDS (ARCHITECTURE.md §13). Invite only: each account has its own persistent link
+// (looked up by hash; only replaced when the person asks for a new one). Whoever opens and accepts becomes a friend
+// of the inviter. The friend sees the display name, the streak number, the level, the week's XP and whether the
+// person has already counted the day; never an item name or text. Either one can undo it. Identity always comes
+// from the session; no route accepts user_id from the client. GET does not write.
 
 import { Hono } from "hono";
 import { z } from "zod";
@@ -16,7 +16,7 @@ import type { AppBindings } from "../env";
 
 export const friendRoutes = new Hono<AppBindings>();
 
-/** Limite de amigos por conta: folgado para quem usa, curto para quem tenta raspar. */
+/** Friend limit per account: roomy for those who use it, tight for those who try to scrape. */
 export const FRIENDS_LIMIT = 100;
 
 async function sha256(value: string): Promise<string> {
@@ -34,8 +34,10 @@ function newToken(): string {
 
 const tokenSchema = z.object({ token: z.string().min(16).max(64) }).strict();
 
-/** GET /friend-preview/:token — PÚBLICA (sem sessão, com limite de taxa): quem convidou, para a
- *  tela de convite. Token desconhecido → 404 sem revelar nada. */
+/**
+ * GET /friend-preview/:token: PUBLIC (no session, rate limited): who invited, for the invite screen. Unknown token
+ * → 404 revealing nothing.
+ */
 export const friendPreviewRoutes = new Hono<AppBindings>();
 friendPreviewRoutes.get("/:token", async (c) => {
   const row = await c.env.DB.prepare(
@@ -47,15 +49,17 @@ friendPreviewRoutes.get("/:token", async (c) => {
   return c.json({ name: row.display_name, avatar: row.avatar ?? null });
 });
 
-/** POST /friends/invite — devolve o link da própria conta, sempre o mesmo: convites já enviados
- *  continuam valendo. Só `{ rotate: true }` troca o link, e aí o anterior para de valer. */
+/**
+ * POST /friends/invite: returns the account's own link, always the same: invites already sent stay valid. Only `{
+ * rotate: true }` replaces the link, and then the previous one stops working.
+ */
 friendRoutes.post("/invite", async (c) => {
   const me = c.var.userId;
   let body: unknown = null;
   try {
     body = await c.req.json();
   } catch {
-    /* corpo vazio: sem troca */
+    /* empty body: no replacement */
   }
   const rotate = !!body && typeof body === "object" && (body as { rotate?: unknown }).rotate === true;
   const current = () =>
@@ -69,8 +73,8 @@ friendRoutes.post("/invite", async (c) => {
     const row = await current();
     const kept = await valid(row);
     if (kept) return c.json({ token: kept });
-    // Conta sem link, ou linha de antes do link guardado: cria um só se ainda não houver token
-    // guardado (dois toques ao mesmo tempo terminam com o mesmo link).
+    // Account without a link, or a row from before the stored link: creates one only if there is still no stored
+    // token (two taps at once end up with the same link).
     const token = newToken();
     await c.env.DB.prepare(
       `INSERT INTO friend_invites(user_id, token_hash, token) VALUES (?1, ?2, ?3)
@@ -92,7 +96,7 @@ friendRoutes.post("/invite", async (c) => {
   return c.json({ token });
 });
 
-/** POST /friends/accept — aceita o convite de outra conta. Idempotente. */
+/** POST /friends/accept: accepts another account's invite. Idempotent. */
 friendRoutes.post("/accept", zValidator("json", tokenSchema), async (c) => {
   const me = c.var.userId;
   const inviter = await c.env.DB.prepare(
@@ -119,8 +123,10 @@ friendRoutes.post("/accept", zValidator("json", tokenSchema), async (c) => {
   return c.json({ ok: true, name: inviter.display_name });
 });
 
-/** GET /friends/list — os amigos da conta da sessão, com o que cada um deixa ver, a sequência
- *  juntos e os cutucões de hoje. */
+/**
+ * GET /friends/list: the friends of the session account, with what each one lets you see, the streak together and
+ * today's nudges.
+ */
 friendRoutes.get("/list", async (c) => {
   const me = c.var.userId;
   const [rowsResult, meResult] = await c.env.DB.batch<unknown>([
@@ -160,9 +166,9 @@ friendRoutes.get("/list", async (c) => {
       .bind(myToday, me)
       .all<{ from_user: string; to_user: string }>(),
   ]);
-  // Desafio da semana em dupla: dias desta semana (segunda a hoje, no meu fuso) em que os dois contaram.
+  // Pair challenge of the week: days this week (Monday to today, in my time zone) on which both counted.
   const myWeek = weekDaysUntil(myToday);
-  // XP da semana de cada amigo, pelas marcas reais da semana dele (não depende de ele abrir o app).
+  // Each friend's XP for the week, from their real completions that week (does not depend on them opening the app).
   const weekXp = await weekXpByUser(
     c.env.DB,
     visible.map((row) => ({ id: row.friend_id, today: localDay(now, row.time_zone) })),
@@ -195,8 +201,8 @@ friendRoutes.get("/list", async (c) => {
     const today = localDay(now, row.time_zone);
     const cutoff = fromIso(today);
     cutoff.setDate(cutoff.getDate() - 2);
-    // O retrato é da última vez que o amigo abriu o app: se ele não conta há mais de dois dias
-    // (folga para um congelamento), a sequência já não vale.
+    // The snapshot is from the last time the friend opened the app: if they have not counted for more than two days
+    // (slack for one freeze), the streak no longer holds.
     const fresh = !!row.last_credit_on && row.last_credit_on >= isoDate(cutoff);
     return {
       ...base,
@@ -210,8 +216,8 @@ friendRoutes.get("/list", async (c) => {
       i_nudged: iNudged.has(row.friend_id),
     };
   });
-  // Leitura pura: o desafio é gravado quando uma marca entra (recordDuoWeeks, em setCompletion).
-  // Aqui ele aparece completo pelo que os dias mostram ou pela linha já gravada nesta semana.
+  // Pure read: the challenge is written when a completion comes in (recordDuoWeeks, in setCompletion). Here it
+  // shows as complete from what the days show or from the row already written this week.
   const best = friends.reduce((top, friend) => Math.max(top, friend.week_together ?? 0), 0);
   const complete =
     duoComplete(best) ||
@@ -226,7 +232,7 @@ friendRoutes.get("/list", async (c) => {
   });
 });
 
-/** POST /friends/:id/nudge — um cutucão por dia para um amigo que ainda não contou o dia. */
+/** POST /friends/:id/nudge: one nudge per day to a friend who has not counted the day yet. */
 friendRoutes.post("/:id/nudge", async (c) => {
   const me = c.var.userId;
   const [friendResult, meResult] = await c.env.DB.batch<unknown>([
@@ -256,19 +262,19 @@ friendRoutes.post("/:id/nudge", async (c) => {
     new Date(),
     (meResult!.results[0] as { time_zone: string | null } | undefined)?.time_zone ?? null,
   );
-  // O cutucão saiu da interface em 2026-12-27. Apps antigos ainda o enviam: fica registrado, sem aviso.
+  // The nudge left the interface on 2026-12-27. Old apps still send it: it is recorded, with no notification.
   await c.env.DB.prepare("INSERT OR IGNORE INTO friend_nudges(from_user, to_user, local_date) VALUES (?1, ?2, ?3)")
     .bind(me, friend.id, myToday)
     .run();
   return c.json({ ok: true });
 });
 
-/** DELETE /friends/:id — desfaz a amizade; qualquer um dos dois pode. */
+/** DELETE /friends/:id: ends the friendship; either one can. */
 friendRoutes.delete("/:id", async (c) => {
   const me = c.var.userId;
   const id = c.req.param("id");
-  // Os convites de compartilhamento ainda sem resposta entre os dois acabam junto, no mesmo lote. O
-  // que já foi aceito continua: o dono remove a pessoa ou ela sai.
+  // Sharing invitations still unanswered between the two end along with it, in the same batch. What was already
+  // accepted continues: the owner removes the person or they leave.
   const [, removed] = await c.env.DB.batch([
     c.env.DB.prepare(
       `DELETE FROM share_requests WHERE EXISTS (

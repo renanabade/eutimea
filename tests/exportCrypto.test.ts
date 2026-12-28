@@ -1,11 +1,11 @@
-// tests/exportCrypto.test.ts — GET /auth/export decifra Classe C antes de sair do banco
-// (docs/ENCRYPTION.md, worker/lib/exportCrypto.ts). A promessa "seus dados saem em JSON
-// legível" (landing + /privacy) não pode quebrar quando a cifra liga.
-//   • note_pages e agenda_events cifrados (regime 'server') exportam título/corpo LEGÍVEIS.
-//   • agenda_exceptions: o título de "só este dia" volta MESCLADO no payload_json, como sempre
-//     esteve pro usuário (o Worker some com o title_enc; a pessoa não vê rastro de cifra).
-//   • linha regime 'e2e' (note_pages): ciphertext sai como está + `e2e_encrypted: true` explícito.
-//   • sem CONTENT_KEK: export continua idêntico a antes (nada cifrado, nada a decifrar).
+// tests/exportCrypto.test.ts: GET /auth/export decrypts Class C before it leaves the database (docs/ENCRYPTION.md,
+// worker/lib/exportCrypto.ts). The promise "your data comes out as readable JSON" (landing + /privacy) must not
+// break when encryption turns on.
+// • encrypted note_pages and agenda_events ('server' regime) export READABLE title/body.
+// • agenda_exceptions: the "only this day" title comes back MERGED into payload_json, as it has always been for the
+//   user (the Worker drops title_enc; the person sees no trace of encryption).
+// • 'e2e' regime row (note_pages): ciphertext goes out as is + an explicit `e2e_encrypted: true`.
+// • without CONTENT_KEK: export stays identical to before (nothing encrypted, nothing to decrypt).
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { randomBytes } from "node:crypto";
@@ -13,7 +13,7 @@ import { makeHarness, type Harness } from "./helpers/worker";
 
 const KEK = randomBytes(32).toString("base64");
 
-describe("GET /auth/export · decifra Classe C (CONTENT_KEK presente)", () => {
+describe("GET /auth/export · decrypts Class C (CONTENT_KEK present)", () => {
   let h: Harness;
   beforeAll(async () => {
     h = await makeHarness({ CONTENT_KEK: KEK });
@@ -22,7 +22,7 @@ describe("GET /auth/export · decifra Classe C (CONTENT_KEK presente)", () => {
     await h.dispose();
   });
 
-  it("note_pages cifrada exporta título/corpo legíveis", async () => {
+  it("encrypted note_pages exports readable title/body", async () => {
     const user = await h.createUser("Ana");
     const created = await h.request(user.token, "POST", "/api/writing", {
       kind: "page",
@@ -42,7 +42,7 @@ describe("GET /auth/export · decifra Classe C (CONTENT_KEK presente)", () => {
     expect(note.body_enc).toBeNull();
   });
 
-  it("agenda_events cifrado exporta título legível", async () => {
+  it("encrypted agenda_events exports a readable title", async () => {
     const user = await h.createUser("Beto");
     const src = await h.request(user.token, "POST", "/api/sources", {
       type: "calendar",
@@ -65,7 +65,7 @@ describe("GET /auth/export · decifra Classe C (CONTENT_KEK presente)", () => {
     expect(event.title_enc).toBeNull();
   });
 
-  it("agenda_exceptions cifrada exporta título MESCLADO de volta no payload_json", async () => {
+  it("encrypted agenda_exceptions exports the title MERGED back into payload_json", async () => {
     const user = await h.createUser("Carla");
     const src = await h.request(user.token, "POST", "/api/sources", {
       type: "calendar",
@@ -96,12 +96,12 @@ describe("GET /auth/export · decifra Classe C (CONTENT_KEK presente)", () => {
     expect(exception.title_enc).toBeNull();
   });
 
-  it("linha e2e (note_pages) exporta o ciphertext como está, com marca explícita e2e_encrypted", async () => {
+  it("an e2e row (note_pages) exports the ciphertext as is, with an explicit e2e_encrypted mark", async () => {
     const user = await h.createUser("Dora");
     const created = await h.request(user.token, "POST", "/api/writing", { kind: "page", title: "T", body: "B" });
     const id = created.json.page.id as string;
-    // simula uma página migrada pelo caminho E2E antigo (0019/0021): title_enc/body_enc são
-    // ciphertext opaco que o Worker NUNCA teve a chave de abrir.
+    // simulates a page migrated by the old E2E path (0019/0021): title_enc/body_enc are opaque ciphertext that the
+    // Worker NEVER had the key to open.
     await h.db
       .prepare(
         "UPDATE note_pages SET title = '', body = '', title_enc = 'eutc1.aaaa.bbbb', body_enc = 'eutc1.cccc.dddd', enc = 1, enc_mode = 'e2e' WHERE id = ?1",
@@ -117,7 +117,7 @@ describe("GET /auth/export · decifra Classe C (CONTENT_KEK presente)", () => {
   });
 });
 
-describe("GET /auth/export · sem CONTENT_KEK (comportamento de sempre)", () => {
+describe("GET /auth/export · without CONTENT_KEK (the usual behavior)", () => {
   let h: Harness;
   beforeAll(async () => {
     h = await makeHarness();
@@ -126,7 +126,7 @@ describe("GET /auth/export · sem CONTENT_KEK (comportamento de sempre)", () => 
     await h.dispose();
   });
 
-  it("nada cifrado, export idêntico a antes", async () => {
+  it("nothing encrypted, export identical to before", async () => {
     const user = await h.createUser("SemKek");
     await h.request(user.token, "POST", "/api/writing", { kind: "page", title: "Claro", body: "sem cifra" });
     const src = await h.request(user.token, "POST", "/api/sources", {

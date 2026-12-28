@@ -1,9 +1,9 @@
-// src/features/today/TodayPage.tsx — ESPELHO do dia (CONTRACTS §1), tela-herói (DESIGN_HOOKS).
-// Promoção do hoje² (2026-07-02, decisão do autor): saudação pela hora + brincadeira do dia,
-// PAINEL ÚNICO sem rótulos de seção ("nada no Today é secundário") — o ritmo abre (molduras
-// dos momentos, sem quick-add: estruturar é na página dele), Agenda e Tarefas logo em seguida,
-// demais fontes na sequência. Cards com altura do próprio conteúdo.
-// Today é SÓ espelho: sem portais de navegação além do "abrir" de cada fonte (CRITERIOS §4).
+// src/features/today/TodayPage.tsx: MIRROR of the day (CONTRACTS §1), hero screen (DESIGN_HOOKS). Promotion of
+// today² (2026-07-02, product decision): greeting by time of day + joke of the day, a SINGLE PANEL with no section
+// labels ("nothing on Today is secondary"). The rhythm opens (frames for the parts of the day, no quick-add:
+// structuring happens on its own page), Calendar and Tasks right after, other sources in sequence. Cards take the
+// height of their own content. Today is ONLY a mirror: no navigation portals beyond each source's "open" (CRITERIOS
+// §4).
 
 import { displaySourceTitle } from "@/lib/sourceTitle";
 import { NativeExtrasHint } from "./NativeExtrasHint";
@@ -70,7 +70,7 @@ import { useTodayPaintTiming } from "@/lib/bootTiming";
 import { rhythmSyncNotice } from "./rhythmSyncNotice";
 import styles from "./today.module.css";
 
-/** Momento do dia por hora: madrugada/manha/tarde/noite → chave i18n today.moment.* */
+/** Part of the day by hour: madrugada/manha/tarde/noite → i18n key today.moment.* */
 function getMomentKey(h: number): string {
   if (h < 6) return "madrugada";
   if (h < 12) return "manha";
@@ -81,10 +81,14 @@ function getMomentKey(h: number): string {
 const isScratch = (source: SourceWithItems) =>
   source.type === "list" && source.config.daily_scratch === true && !source.archived_at;
 
-/** Avulsas do dia: a lista nasce no primeiro item digitado, nunca sozinha, com identidade fixa por
- *  conta. Depois disso ela vive no Hoje como card e cada item vale só para o dia em que entrou. */
-/** Ficou para trás: recolhida, sem vermelho e sem contar dias. É também a revisão do dia: tocar
- *  marca como feito; numa tarefa, "Hoje" traz para o dia e "Para depois" tira do Hoje. */
+/**
+ * Daily one-offs: the list is created on the first item typed, never on its own, with a fixed identity per account.
+ * After that it lives on Today as a card and each item only counts for the day it was added.
+ */
+/**
+ * Left behind: collapsed, no red and no counting days. It is also the daily review: tapping checks it off; on a
+ * task, "Today" brings it into the day and "For later" removes it from Today.
+ */
 function BehindSection({
   lines,
   sources,
@@ -238,10 +242,10 @@ export function TodayPage() {
     return <p className={`${styles.page} eut-today-msg`}>{t("common.loading")}</p>;
   }
 
-  // Ciclo, Leitura e Treino saíram na reforma (shared/retiredTools.ts).
+  // Cycle, Reading and Workout left in the redesign (shared/retiredTools.ts).
   const ENGINE_SEAT = new Set(["list", "tasks", "rhythm", "timetable", "planner"]);
   const cards = (sources.data ?? [])
-    // As avulsas são do dia, não da rotina: aparecem em qualquer rotina ativa.
+    // One-offs belong to the day, not to the routine: they show under any active routine.
     .filter((s) => !s.hidden && !s.hide_today && ENGINE_SEAT.has(s.type) && (inScenario(s) || isScratch(s)))
     .map((s) => ({ source: s, lines: getItemsForDate(s, s.items, today) }))
     .sort((a, b) => a.source.position - b.source.position);
@@ -252,7 +256,7 @@ export function TodayPage() {
   const shoppingSources = (sources.data ?? [])
     .filter((s) => s.type === "shopping" && !s.hidden && !s.hide_today && inScenario(s))
     .sort((a, b) => a.position - b.position);
-  // Nota e Agora também ocupam a grade, mesmo quando são os únicos cartões ligados no Hoje.
+  // Note and NOW also take up the grid, even when they are the only cards turned on in Today.
   const extraSources = (sources.data ?? []).filter(
     (s) =>
       (s.type === "note" || s.type === "picker") &&
@@ -262,7 +266,7 @@ export function TodayPage() {
       s.shared_role !== "member" &&
       (s.type === "note" || inScenario(s)),
   );
-  // Ocultados: o que a pessoa tirou do Hoje, recolhido no fim, de onde volta com um toque.
+  // Hidden: what the person removed from Today, collapsed at the end, from where it comes back with one tap.
   const TODAY_TYPES = new Set([...ENGINE_SEAT, "shopping", "calendar"]);
   const hiddenFromToday = (sources.data ?? [])
     .filter((s) => s.hide_today && !s.hidden && !s.archived_at && TODAY_TYPES.has(s.type) && inScenario(s))
@@ -273,21 +277,21 @@ export function TodayPage() {
   }
 
   const rhythm = cards.find((c) => c.source.type === "rhythm");
-  // Ficou para trás: a tarefa vencida sai do card de Tarefas e entra na seção própria, uma vez só.
+  // Left behind: an overdue task leaves the Tasks card and goes into its own section, only once.
   const behindAll = cards.flatMap((c) => behindCandidates(c.source, c.source.items, today));
   const behindIds = new Set(behindAll.map((line) => line.source_id + "|" + line.item_id));
   const taskCards = cards
     .filter((c) => c.source.type === "tasks")
     .map((c) => ({ ...c, lines: c.lines.filter((line) => !behindIds.has(c.source.id + "|" + line.item_id)) }));
   const primaryTasksId = primaryTaskSource(sources.data, activeScenario)?.id ?? null;
-  // Avulsas do dia ficam fora da grade, logo acima de "Para hoje": são o rascunho do dia.
+  // Daily one-offs stay outside the grid, right above "For today": they are the day's scratchpad.
   const scratchCard = cards.find((c) => isScratch(c.source));
   const others = cards.filter((c) => c !== rhythm && c !== scratchCard && c.source.type !== "tasks");
 
   const isDone = (key: string) => doneKeys?.has(key) ?? false;
   const onToggle = (key: string, next: boolean) => toggle.mutate({ source_key: key, done: next });
   const behind = behindAll.filter((line) => !isDone(line.source_key)).sort((a, b) => a.date.localeCompare(b.date));
-  // Espera as marcas chegarem: sem elas, o que já foi entregue piscaria na lista.
+  // Wait for the checks to arrive: without them, what was already done would flash in the list.
   const coming =
     doneKeys === undefined
       ? []
@@ -296,7 +300,7 @@ export function TodayPage() {
           .filter((line) => !isDone(line.source_key))
           .sort((a, b) => a.date.localeCompare(b.date));
   const rhythmNotice = rhythmSyncNotice(rhythmConnection);
-  // Prioridades: escolhidas entre o que o Hoje já mostra (Ritmo, tarefas, listas e o que ficou para trás).
+  // Priorities: picked from what Today already shows (Rhythm, tasks, lists and what was left behind).
   const priorityCandidates: PriorityCandidate[] = [];
   const seenKeys = new Set<string>();
   const addCandidates = (source: SourceWithItems, lines: { source_key: string; title: string }[]) => {
@@ -366,7 +370,7 @@ export function TodayPage() {
           },
         ]
       : []),
-    // Quadro com mais de uma aba com algo para hoje: um cartão por aba, com o nome dela.
+    // Board with more than one tab that has something for today: one card per tab, with the tab's name.
     ...taskCards.flatMap(({ source, lines }) => {
       const sections = taskSectionsToday(source, lines);
       const split = sections.length > 1 && sections.every((section) => section.label);
@@ -412,8 +416,8 @@ export function TodayPage() {
   ];
   const orderedMasonry = arrangeTodayEntries(masonryEntries, pinnedIds, manualOrder);
   const reorderCard = (sourceId: string, targetId: string) => {
-    // Um card fixado continua no topo. O arraste reorganiza dentro do mesmo grupo; para atravessar
-    // o limite basta fixar ou desafixar no próprio card.
+    // A pinned card stays on top. Dragging reorders within the same group; to cross the boundary, just pin or unpin
+    // on the card itself.
     if (isPinned(sourceId) !== isPinned(targetId)) return;
     reorder(
       orderedMasonry.map((entry) => entry.id),
@@ -510,14 +514,13 @@ export function TodayPage() {
           </p>
         ) : null}
 
-        {/* O CAMINHO SOBREVIVE À PRIMEIRA VISITA (2026-09-08). Abrir o Calendário ou as Tarefas UMA
-            vez cria a fonte singleton daquela tela, e isso bastava para o Hoje deixar de ser o de
-            primeiro acesso: "Seu Hoje ainda está em branco" virava "Livre hoje · Calendário · sem
-            compromissos", levando junto os dois gestos que ensinam o produto. A conta continuava
-            sem nada dentro — quem só clicou nas abas para ver o que eram perdia o caminho para
-            sempre. Mesma correção que a porta do Ritmo ganhou em 2026-09-03, pelo mesmo motivo.
-            A condição é "não há NADA dentro": nenhuma pasta e nenhuma fonte com item. Quem já
-            criou qualquer coisa não vê convite nenhum. */}
+        {/* THE PATH SURVIVES THE FIRST VISIT (2026-09-08). Opening Calendar or Tasks ONCE creates that screen's
+           singleton source, and that was enough for Today to stop being the first-access one: "Your Today is
+           still blank" turned into "Free today · Calendar · no events", taking away the two gestures that teach
+           the product. The account still had nothing in it, so whoever only clicked through the tabs to see what
+           they were lost the path forever. Same fix the Rhythm entry got on 2026-09-03, for the same reason. The
+           condition is "there is NOTHING inside": no folder and no source with an item. Whoever has already
+           created anything sees no invitation. */}
         {aindaSemNada && <StartPath />}
         {!aindaSemNada && !rhythm && <RhythmDoor />}
 
@@ -545,14 +548,14 @@ export function TodayPage() {
           </section>
         ) : null}
 
-        {/* Só leitura: vem depois do que há para marcar hoje. */}
+        {/* Read-only: comes after what there is to check today. */}
         <ComingDays lines={coming} sources={sources.data ?? []} today={today} />
 
-        {/* Social e convites vêm depois do que há para marcar hoje (Ritmo e Para hoje). */}
+        {/* Social and invitations come after what there is to check today (Rhythm and For today). */}
         <div className="eut-today-after">
           <ShareRequests />
           <FriendsToday />
-          {/* Um convite por vez: o do amigo espera resposta, os do app esperam. */}
+          {/* One invitation at a time: the friend's awaits a response, the app's wait. */}
           {!hasShareRequest && <NativeExtrasHint />}
           {!hasShareRequest && <MilestoneOffer />}
         </div>

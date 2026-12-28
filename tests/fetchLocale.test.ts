@@ -1,5 +1,5 @@
-// Catálogo de idioma: uma primeira tentativa presa (service worker ou rede) não segura a abertura
-// por 15 s nem derruba para o inglês; a nova tentativa vai direto à rede e o idioma pedido chega.
+// Language catalog: a stuck first attempt (service worker or network) does not hold the opening for 15 s or fall
+// back to English; the new attempt goes straight to the network and the requested language arrives.
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { FRESH_PARAM, LOCALE_ATTEMPT_TIMEOUTS_MS, fetchLocaleJson } from "../src/i18n/fetchLocale";
 
@@ -16,7 +16,7 @@ const hanging = (_url: string, init?: RequestInit) =>
     init?.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")));
   });
 
-it("primeira tentativa travada: recupera na segunda, direto à rede, bem antes de 15 s", async () => {
+it("stuck first attempt: recovers on the second, straight to the network, well before 15 s", async () => {
   const calls: { url: string; init?: RequestInit }[] = [];
   const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
     calls.push({ url, init });
@@ -38,7 +38,7 @@ it("primeira tentativa travada: recupera na segunda, direto à rede, bem antes d
   expect(calls[1]!.init?.cache).toBe("reload");
 });
 
-it("erro passageiro (503) tenta de novo na hora, sem esperar prazo", async () => {
+it("a transient error (503) retries right away, without waiting for a timeout", async () => {
   const fetcher = vi
     .fn()
     .mockResolvedValueOnce(new Response("", { status: 503 }))
@@ -47,7 +47,7 @@ it("erro passageiro (503) tenta de novo na hora, sem esperar prazo", async () =>
   expect(fetcher).toHaveBeenCalledTimes(2);
 });
 
-it("só desiste depois das duas tentativas, e dentro de poucos segundos", async () => {
+it("only gives up after both attempts, and within a few seconds", async () => {
   const fetcher = vi.fn(hanging);
   const result = fetchLocaleJson("/assets/common-abc.json", fetcher);
   const settled = expect(result).rejects.toThrow("timed out");

@@ -1,5 +1,5 @@
-// Operações de domínio do Financeiro usadas igualmente pela tela (fila local + sync) e pela
-// Assistente (Worker). Calculam o que gravar; quem grava continua sendo a operação de cada recurso.
+// Finance domain operations used alike by the screen (local queue + sync) and by the Assistant
+// (Worker). They compute what to write; writing is still done by each resource's operation.
 
 import type {
   Account,
@@ -15,7 +15,7 @@ import { installmentAmounts, installmentEnd, togglePaidCharge, withStatement } f
 
 export const MAX_INSTALLMENTS = 48;
 
-/** Conta usada para gastos e entradas fora do cartão: a primeira conta ativa que não é cartão. */
+/** Account used for off-card expenses and income: the first active account that is not a card. */
 export function cashAccountId(
   accounts: Pick<Account, "id" | "kind" | "archived" | "book_id">[],
   bookId: string,
@@ -23,8 +23,8 @@ export function cashAccountId(
   return accounts.find((a) => a.book_id === bookId && a.kind !== "card" && !a.archived)?.id ?? null;
 }
 
-// Nome gravado da conta implícita. Fica gravado como dado (no idioma de quem criou), por isso mora
-// aqui e não no i18n: a tela e a Assistente precisam criar exatamente a mesma conta.
+// Stored name of the implicit account. It is stored as data (in the creator's language), so it lives
+// here and not in i18n: the screen and the Assistant must create exactly the same account.
 const CASH_ACCOUNT_NAME: Record<string, string> = {
   pt: "Pix, débito e dinheiro",
   en: "Debit, transfer and cash",
@@ -38,7 +38,7 @@ export function cashAccountName(locale: string | null | undefined): string {
   return CASH_ACCOUNT_NAME[(locale ?? "pt").slice(0, 2).toLowerCase()] ?? CASH_ACCOUNT_NAME.pt!;
 }
 
-/** Criação da conta implícita de gastos fora do cartão. */
+/** Creation of the implicit off-card expense account. */
 export function cashAccountCreate(bookId: string, locale: string | null | undefined): CreateAccount {
   return { book_id: bookId, kind: "cash", name: cashAccountName(locale), color: "2" };
 }
@@ -47,15 +47,15 @@ export interface ExpenseInput {
   book_id: string;
   amount_cents: number;
   occurred_on: string;
-  /** Cartão usado; null = Pix, débito ou dinheiro. */
+  /** Card used; null = Pix, debit or cash. */
   card_id: string | null;
-  /** Parcelas no cartão (1 = à vista). amount_cents é sempre o total da compra. */
+  /** Card installments (1 = in full). amount_cents is always the total of the purchase. */
   installments?: number;
   party?: string | null;
   category?: FinanceCategory | null;
   note?: string | null;
   currency: string;
-  /** Nome da compra parcelada quando a pessoa não descreveu (traduzido por quem chama). */
+  /** Name of the installment purchase when the person did not describe it (translated by the caller). */
   fallbackName: string;
 }
 
@@ -63,8 +63,10 @@ export type ExpensePlan =
   | { kind: "installments"; subscription: CreateSubscription }
   | { kind: "transaction"; transaction: Omit<CreateTransaction, "account_id"> & { account_id: string | null } };
 
-/** Gasto: à vista vira lançamento (sem cartão, na conta implícita); parcelado no cartão vira uma
- *  cobrança mensal no cartão que termina sozinha na última parcela. */
+/**
+ * Expense: paid in full becomes an entry (without card, in the implicit account); in card installments it becomes a
+ *  monthly charge on the card that ends by itself at the last installment.
+ */
 export function planExpense(input: ExpenseInput): ExpensePlan {
   const parcelas = Math.max(1, Math.min(MAX_INSTALLMENTS, Math.trunc(input.installments ?? 1)));
   if (input.card_id && parcelas > 1) {
@@ -105,7 +107,7 @@ export function planExpense(input: ExpenseInput): ExpensePlan {
   };
 }
 
-/** Marcar (ou desmarcar) a cobrança como paga no mês, com o valor do mês quando difere. */
+/** Check (or uncheck) the charge as paid in the month, with the month's amount when it differs. */
 export function chargePaidPatch(
   sub: Subscription,
   month: string,
@@ -117,7 +119,7 @@ export function chargePaidPatch(
   return { paid_charges: togglePaidCharge(sub, month, on, today, paid, amount) };
 }
 
-/** Valor informado e/ou pagamento da fatura do mês. Preserva os outros meses. */
+/** Entered amount and/or payment of the month's statement. Preserves the other months. */
 export function statementPatch(
   card: Pick<Account, "statements">,
   month: string,

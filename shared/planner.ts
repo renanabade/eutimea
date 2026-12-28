@@ -1,30 +1,31 @@
-// shared/planner.ts — o motor de AGENDAMENTO do Estudos (planner): a partir de UMA escolha de cadastro,
-// gera as DATAS concretas de uma vez (mata o "cadastrar tudo na mão"). Puro e testável; o cliente só
-// materializa cada data num item do planner. Sem tabela/coluna nova — cada data vira um item com payload.date.
+// shared/planner.ts: the SCHEDULING engine of Studies (planner): from ONE registration choice,
+// it generates the concrete DATES at once (ends "registering everything by hand"). Pure and testable; the client
+// only materializes each date into a planner item. No new table or column: each date becomes an item with
+// payload.date.
 //
-// REVISÃO ESPAÇADA: a partir do dia estudado, os intervalos consagrados D+1/D+3/D+7/D+14/D+30 (ciência da
-// memória — SuperMemo/Leitner). O dia 0 é o estudo; os 5 seguintes são as revisões. Opt-in, editável, sem cobrança.
+// SPACED REVIEW: from the study day, the established intervals D+1/D+3/D+7/D+14/D+30 (memory
+// science: SuperMemo/Leitner). Day 0 is the study; the next 5 are the reviews. Opt-in, editable, no nagging.
 
 import { isoDate } from "./occurrence";
 import type { SourceItem } from "./types";
 
 export type RepeatMode = "once" | "weekly" | "everyN" | "spaced";
 
-/** offsets em dias: 0 = o estudo de hoje; 1,3,7,14,30 = as 5 revisões. */
+/** offsets in days: 0 = today's study; 1,3,7,14,30 = the 5 reviews. */
 export const SPACED_OFFSETS = [0, 1, 3, 7, 14, 30] as const;
 
-const HORIZON_DAYS = 8 * 7; // recorrência gera até ~8 semanas à frente (bounded, não explode)
+const HORIZON_DAYS = 8 * 7; // recurrence generates up to ~8 weeks ahead (bounded, does not explode)
 const MAX_ITEMS = 40;
 
 export interface RepeatInput {
   endDate?: string;
   reviewOffsets?: number[];
   mode: RepeatMode;
-  weekdays?: number[]; // 0=dom … 6=sáb (usado no weekly)
-  everyN?: number; // usado no everyN
+  weekdays?: number[]; // 0=Sun … 6=Sat (used in weekly)
+  everyN?: number; // used in everyN
 }
 
-/** ISO + n dias, no meio-dia (evita borda de DST). Puro. */
+/** ISO + n days, at noon (avoids the DST edge). Pure. */
 export function addDays(iso: string, n: number): string {
   const [y, m, d] = iso.split("-").map(Number);
   const dt = new Date(y!, m! - 1, d!, 12, 0, 0, 0);
@@ -38,11 +39,11 @@ function weekdayOf(iso: string): number {
 }
 
 /**
- * As datas ISO de um cadastro, a partir de `startIso`. SEMPRE ao menos [startIso].
- * - once   → [start]
- * - spaced → start + as 5 revisões (D+1…D+30)
- * - everyN → start, start+n, … (até ~8 semanas / MAX_ITEMS)
- * - weekly → os dias-da-semana escolhidos, de start em diante (até ~8 semanas / MAX_ITEMS)
+ * The ISO dates of a registration, starting at `startIso`. ALWAYS at least [startIso].
+ * - once → [start]
+ * - spaced → start + the 5 reviews (D+1…D+30)
+ * - everyN → start, start+n, … (up to ~8 weeks / MAX_ITEMS)
+ * - weekly → the chosen weekdays, from start onwards (up to ~8 weeks / MAX_ITEMS)
  */
 export function planDates(startIso: string, cfg: RepeatInput): string[] {
   const end = cfg.endDate && /^\d{4}-\d{2}-\d{2}$/.test(cfg.endDate) ? cfg.endDate : undefined;
@@ -80,13 +81,13 @@ export function planDates(startIso: string, cfg: RepeatInput): string[] {
 }
 
 /**
- * Corta as revisões que caem DEPOIS da prova. Revisar matéria que já foi cobrada não é estudo,
- * é lembrete de algo que passou — e uma série D+1…D+30 marcada 20 dias antes da prova enche o
- * Hoje de itens inúteis justamente na semana seguinte, quando a pessoa já virou a página.
+ * Cuts the reviews that fall AFTER the exam. Reviewing material that was already tested is not study,
+ * it is a reminder of something that passed, and a D+1…D+30 series booked 20 days before the exam fills
+ * Today with useless items precisely the following week, when the person has moved on.
  *
- * A primeira data (o estudo em si) NUNCA é cortada: se a prova é amanhã, estudar hoje continua
- * fazendo todo sentido — o que não faz é a revisão de daqui a 30 dias.
- * Sem prova conhecida (`examIso` nulo), devolve a série inteira.
+ * The first date (the study itself) is NEVER cut: if the exam is tomorrow, studying today still makes
+ * complete sense; what does not is the review 30 days from now.
+ * With no known exam (`examIso` null), returns the whole series.
  */
 export function trimToExam(dates: string[], examIso: string | null): string[] {
   if (!examIso || dates.length <= 1) return dates;
@@ -94,7 +95,7 @@ export function trimToExam(dates: string[], examIso: string | null): string[] {
   return kept.length ? kept : [dates[0]!];
 }
 
-/** Prova mais próxima JÁ cadastrada desta matéria, a partir de `startIso` (ou null). */
+/** Nearest ALREADY registered exam of this subject, from `startIso` (or null). */
 export function nextExamOf(items: Pick<SourceItem, "payload">[], discipline: string, startIso: string): string | null {
   const text = (value: unknown) => (typeof value === "string" ? value : "");
   return (
@@ -108,8 +109,8 @@ export function nextExamOf(items: Pick<SourceItem, "payload">[], discipline: str
 }
 
 /**
- * As datas que um cadastro do Estudos GRAVA. O contador do botão ("Criar N atividades") e a
- * gravação usam esta mesma função, com o mesmo limite e o mesmo corte pela prova da matéria.
+ * The dates a Studies registration WRITES. The button counter ("Create N activities") and the
+ * write use this same function, with the same limit and the same cut at the subject's exam.
  */
 export function studySeriesDates(
   startIso: string,
@@ -120,16 +121,16 @@ export function studySeriesDates(
   return trimToExam(planDates(startIso, cfg), nextExamOf(items, discipline, startIso));
 }
 
-/** Rótulo curto de uma revisão espaçada ("d+3"). i = índice em SPACED_OFFSETS. */
+/** Short label of a spaced review ("d+3"). i = index into SPACED_OFFSETS. */
 export function spacedLabel(i: number): string {
   const o = SPACED_OFFSETS[i];
   return o == null || o === 0 ? "" : `d+${o}`;
 }
 
 /**
- * A revisão espaçada embutida no item (payload.rev), ou null se o item não for uma revisão.
- * `i` é o índice em SPACED_OFFSETS (1…5 → d+1…d+30); `of` é o total de revisões da série.
- * Fonte única p/ a página do Estudos E o card do Hoje lerem a mesma coisa.
+ * The spaced review embedded in the item (payload.rev), or null if the item is not a review.
+ * `i` is the index into SPACED_OFFSETS (1…5 → d+1…d+30); `of` is the total reviews in the series.
+ * Single source so the Studies page AND the Today card read the same thing.
  */
 export function revOf(item: SourceItem): { i: number; of: number } | null {
   const r = (item.payload as { rev?: unknown }).rev;

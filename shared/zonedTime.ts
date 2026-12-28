@@ -1,5 +1,5 @@
-// Conversão explícita entre hora de parede e instante. Só é usada quando um evento carrega
-// `time_zone`; evento legado sem fuso continua flutuante (CONTRACTS §7).
+// Explicit conversion between wall-clock time and instant. Only used when an event carries `time_zone`; a legacy
+// event without a time zone stays floating (CONTRACTS §7).
 
 function partsAt(instant: Date, timeZone: string) {
   const parts = new Intl.DateTimeFormat("en-CA", {

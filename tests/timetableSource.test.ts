@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { makeHarness, type Harness } from "./helpers/worker";
 
-describe("fonte Grade · API, D1 e acesso", () => {
+describe("Timetable source · API, D1 and access", () => {
   let h: Harness;
   beforeAll(async () => {
     h = await makeHarness({ CONTENT_KEK: randomBytes(32).toString("base64") });
@@ -11,7 +11,7 @@ describe("fonte Grade · API, D1 e acesso", () => {
     await h.dispose();
   });
 
-  it("persiste estrutura no config, cifra texto pessoal e remonta a mesma grade na leitura", async () => {
+  it("persists structure in config, encrypts personal text and rebuilds the same timetable on read", async () => {
     const owner = await h.createUser("Grade livre");
     const created = await h.request(owner.token, "POST", "/api/sources", {
       type: "timetable",
@@ -55,7 +55,7 @@ describe("fonte Grade · API, D1 e acesso", () => {
     expect(broad).toMatchObject({ status: 422, json: { error: "narrow_mutation_required" } });
   });
 
-  it("persiste uma grade de 14 dias e mantém os dias separados", async () => {
+  it("persists a 14-day timetable and keeps the days separate", async () => {
     const owner = await h.createUser("Grade quinzenal");
     const created = await h.request(owner.token, "POST", "/api/sources", {
       type: "timetable",
@@ -85,7 +85,7 @@ describe("fonte Grade · API, D1 e acesso", () => {
     expect(added.json.config).toMatchObject({ timetable_cycle_days: 14, timetable_cycle_anchor: "2026-08-24" });
     expect(added.json.config.timetable[0]).toMatchObject({ cycle_day: 13, weekday: 0 });
   });
-  it("usa a mesma mutação na Rotina, preserva sua config e não permite escrita do membro", async () => {
+  it("uses the same mutation in Routine, preserves its config and does not let a member write", async () => {
     const owner = await h.createUser("Rotina com grade");
     const member = await h.createUser("Convidada");
     const created = await h.request(owner.token, "POST", "/api/sources", {
@@ -102,8 +102,8 @@ describe("fonte Grade · API, D1 e acesso", () => {
     expect(changed.status).toBe(200);
     expect(changed.json.config).toMatchObject({ mode: "weekly", keep: "estrutura" });
 
-    // Um cliente da Rotina pode salvar outra configuração com uma cópia velha da grade.
-    // A rota larga preserva a versão atual do D1; só timetable-config escreve horários.
+    // A Routine client may save another configuration with an old copy of the timetable. The broad route preserves
+    // the current D1 version; only timetable-config writes times.
     const cyclePatch = await h.request(owner.token, "PATCH", `/api/sources/${sourceId}`, {
       config: { mode: "weekly", keep: "ajustada", timetable: [] },
     });

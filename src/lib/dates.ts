@@ -1,5 +1,5 @@
-// src/lib/dates.ts — utilidades de data LOCAIS (sem horário/fuso), compartilhadas pelas views
-// que montam grades por dia/semana (ciclo, planner). Datas ISO aqui são 'YYYY-MM-DD' locais.
+// src/lib/dates.ts: LOCAL date utilities (no time/zone), shared by the views that build day/week grids (cycle,
+// planner). ISO dates here are local 'YYYY-MM-DD'.
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -9,7 +9,7 @@ export const addDays = (d: Date, n: number) => {
   x.setDate(x.getDate() + n);
   return x;
 };
-/** Segunda-feira da semana de `d` (semana começa na segunda). */
+/** Monday of the week of `d` (the week starts on Monday). */
 export const mondayOf = (d: Date) => addDays(atMidnight(d), -((d.getDay() + 6) % 7));
 export const sameDay = (a: Date, b: Date) =>
   a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();

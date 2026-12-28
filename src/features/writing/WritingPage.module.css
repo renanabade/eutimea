@@ -1,4 +1,4 @@
-/* A navegação apoia a escrita; toda a revisão fica dentro da raiz do Caderno. */
+/* Navigation supports writing; all review stays inside the Notebook root. */
 .page:global(.eut-writing) {
   padding-inline: clamp(1rem, 2.5vw, 2rem);
 }
@@ -111,7 +111,7 @@
   }
 }
 
-/* Com mouse, os controles compactos liberam espaço para nomes sem depender de hover. */
+/* With a mouse, the compact controls free up space for names without depending on hover. */
 @media (min-width: 62rem) and (pointer: fine) {
   .page :global(.wr-tree-caret),
   .page :global(.wr-tree-caret-gap) {
@@ -141,9 +141,9 @@
   }
 }
 
-/* ═══ Caderno no padrão do Hoje (2026-10-08): o nome grande fica solto como o título das outras
-   telas; só a lista de páginas (e as fixadas) vira cartão translúcido, do tamanho do conteúdo. A
-   busca vira um campo arredondado. Vem por último. ═══ */
+/* --- Notebook in the Today style (2026-10-08): the large name stands free like the title on the other screens;
+   only the page list (and pinned ones) becomes a translucent card, sized to its content. Search becomes a
+   rounded field. Comes last. --- */
 .page :global(.wr-tree-root) {
   font-size: clamp(2rem, 1.4vw + 1.5rem, 2.75rem);
   letter-spacing: -0.03em;

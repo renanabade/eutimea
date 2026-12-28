@@ -1,6 +1,6 @@
 import { initializeNativeApp, NATIVE_AUTH_EVENT, isNativeApp, failNativeAuth, isInvitePath } from "@/lib/native";
 import { acceptNativeSession, ME_KEY, hasSessionHint, prepareRememberedUser } from "@/lib/auth";
-// src/main.tsx — bootstrap do SPA: tokens → i18n → Query → Router.
+// src/main.tsx: SPA bootstrap: tokens → i18n → Query → Router.
 
 import { StrictMode, useLayoutEffect, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -11,7 +11,7 @@ import "@/theme/tokens.css";
 import "@/theme/layout.css";
 import "@/theme/materials.css";
 import "@/theme/typography.css";
-// régua de botões: controle comum de Ajustes, Assistente e diálogo do Google (ver buttons.css)
+// button rule: common control of Settings, Assistant and the Google dialog (see buttons.css)
 import "@/theme/buttons.css";
 import i18n, { i18nReady } from "@/i18n";
 import { AuthGate } from "@/app/AuthGate";
@@ -28,18 +28,17 @@ import type { User } from "@shared/types";
 // Shared V2 contracts only. Feature composition is loaded by the feature that owns it.
 import "@/theme/app-surfaces-v2.css";
 import "@/theme/community-themes.css";
-// Depois do v2 de propósito: a camada de CARÁTER de tema só redeclara superfície e voz
-// por [data-theme] (0,2,0), então já venceria a cascata em qualquer ordem — mas ficar
-// depois deixa o arquivo legível como "o último a falar sobre o tema".
+// After v2 on purpose: the theme CHARACTER layer only redeclares surface and voice by [data-theme] (0,2,0), so it
+// would already win the cascade in any order, but staying after leaves the file readable as "the last to speak
+// about the theme".
 import "@/theme/themeCharacter.css";
-// Exceção deliberada à regra acima (Fase 6): assistant-v2.css é uma camada de OVERRIDE fina que só
-// redeclara o que muda (cor/espaçamento/material) — depende de assistant.css já ter definido a
-// base (posição, layout, keyframes). AssistantOverlay/AssistantPanel também importam assistant.css
-// por conta própria, mas aquele import vive no chunk assíncrono do router (atrás do
-// OnboardingGate) — em produção o <link> dele injeta DEPOIS deste bundle eager, invertendo a
-// ordem pretendida e fazendo o CSS antigo vencer a cascata pra toda classe repetida (.ast-window,
-// .assistant-chat, etc.). Importar aqui, eager, ANTES do v2, garante a ordem certa sempre — os
-// imports nos componentes viram no-op inofensivo (mesmo módulo, o ES dedupa).
+// Deliberate exception to the rule above (Phase 6): assistant-v2.css is a thin OVERRIDE layer that only redeclares
+// what changes (color/spacing/material); it depends on assistant.css having defined the base (position, layout,
+// keyframes). AssistantOverlay/AssistantPanel also import assistant.css on their own, but that import lives in the
+// router's async chunk (behind OnboardingGate): in production its <link> is injected AFTER this eager bundle,
+// inverting the intended order and making the old CSS win the cascade for every repeated class (.ast-window,
+// .assistant-chat, etc.). Importing here, eagerly, BEFORE v2, guarantees the right order always; the imports in the
+// components become a harmless no-op (same module, ES dedupes).
 import "@/features/assistant/assistant.css";
 import "@/features/assistant/assistant-v2.css";
 
@@ -97,12 +96,12 @@ window.addEventListener(NATIVE_AUTH_EVENT, () => {
     })
     .catch(failNativeAuth);
 });
-// Pedaço de código que não baixou (deploy novo, rede): recarrega uma vez, nunca em ciclo.
+// A code chunk that failed to download (new deploy, network): reload once, never in a loop.
 installPreloadErrorRecovery();
-// Quem já entrou neste aparelho abre o app pela réplica local, sem esperar o /me nem o chunk.
-// Só um aquecimento: se falhar, o lazyWithRetry do AuthGate cuida de tentar de novo.
+// Whoever already signed in on this device opens the app from the local replica, without waiting for /me or the
+// chunk. Just a warm-up: if it fails, AuthGate's lazyWithRetry takes care of retrying.
 if (hasSessionHint()) void import("@/app/OnboardingGate").catch(() => undefined);
-// A conta lembrada também traz as últimas respostas do servidor, cifradas no aparelho.
+// The remembered account also brings the last server responses, encrypted on the device.
 const hadSession = hasSessionHint();
 const restoreCache = prepareRememberedUser().then((user) =>
   Promise.race([

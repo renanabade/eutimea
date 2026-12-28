@@ -1,6 +1,6 @@
-// PenGlyph — a caneta do Caderno, na mesma família de traço do SourceIcon (1.6, ponta redonda).
-// Mora aqui porque o vínculo de Caderno aparece em dois lugares: no card da grade da área
-// (vínculo antigo, por área) e no botão dentro da FONTE (0020). Um desenho só, dois usos.
+// PenGlyph: the Notebook pen, in the same stroke family as SourceIcon (1.6, round caps). It lives here because the
+// Notebook link appears in two places: on the area grid card (old per-area link) and in the button inside the
+// SOURCE (0020). One drawing, two uses.
 
 export function PenGlyph({ size = 23 }: { size?: number }) {
   return (

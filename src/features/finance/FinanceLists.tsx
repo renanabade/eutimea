@@ -11,7 +11,7 @@ import { COR_CATEGORIA, CENTAVOS, formatarDia, rotuloDia, rotuloMesCurto } from 
 import { formatMoney } from "@/lib/money";
 import styles from "./finance.module.css";
 
-/** Botão de pagamento do mês. Pago continua tocável para desfazer um toque errado. */
+/** Month payment button. Paid stays tappable to undo a wrong tap. */
 function BotaoPagar({ pago, rotulo, onClick }: { pago: boolean; rotulo: string; onClick: () => void }) {
   const { t } = useTranslation();
   return (
@@ -69,7 +69,7 @@ export function ListaCartoes({
   return (
     <div className={styles.assets}>
       {faturas.map((f) => {
-        // Nada lançado nem informado: pedir o valor em vez de afirmar uma fatura zerada.
+        // Nothing recorded or entered: ask for the value instead of claiming a zeroed statement.
         const semValor = f.amount_cents === 0 && f.informed_cents === null && !f.paid_on;
         const detalhe = [
           f.due_on ? t("finance.statement.due", { date: formatarDia(f.due_on, i18n.language) }) : null,
@@ -174,7 +174,7 @@ function LinhaCobranca({
   const s = linha.sub;
   const cartao = linha.card_id ? contas.find((a) => a.id === linha.card_id) : undefined;
   const valor = formatMoney(linha.amount_cents / CENTAVOS, i18n.language, s.currency || moeda);
-  // Cobrança no cartão depois do fechamento entra na fatura seguinte; a linha diz qual.
+  // A charge on the card after closing goes into the next statement; the row says which.
   const faturaDe = cartao && linha.on ? statementMonthFor(cartao, linha.on) : null;
   const periodo = linha.installment
     ? t("finance.installment", { index: linha.installment.index, total: linha.installment.total })
@@ -366,7 +366,7 @@ export function ListaGastos({
                 {[
                   rotuloDia(tx.occurred_on, hoje, i18n.language, t),
                   cartao ? t("finance.onCard", { card: cartao.name }) : null,
-                  // A compra conta na fatura em que cai, que pode ser a do mês seguinte.
+                  // The purchase counts in the statement it falls in, which may be next month's.
                   cartao && fatura && fatura !== mes
                     ? t("finance.charge.onStatement", { month: rotuloMesCurto(fatura, i18n.language) })
                     : null,

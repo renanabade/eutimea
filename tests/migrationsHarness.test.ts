@@ -1,18 +1,18 @@
-// tests/migrationsHarness.test.ts — o caminho RÁPIDO do harness não pode divergir da cadeia real.
+// tests/migrationsHarness.test.ts: the harness's FAST path cannot diverge from the real chain.
 //
-// O harness de teste aplicava as 54 migrations com um `batch()` por arquivo, do jeito que o
-// wrangler roda. Medido: 5,1s por harness, em 94 arquivos de teste — o item mais caro do repo, e
-// causa direta de "qualquer besteirinha demora". O custo não era executar o SQL: era uma ida e
-// volta por statement através da API do `batch()`. Trocado por um `exec()` só, custa ~0,25s.
+// The test harness applied the 54 migrations with one `batch()` per file, the way wrangler runs. Measured: 5.1s per
+// harness, across 94 test files, the most expensive item in the repo and a direct cause of the slowness of even
+// trivial changes. The cost was not executing the SQL: it was one round trip per statement through the `batch()`
+// API. Replaced by a single `exec()`, it costs ~0.25s.
 //
-// O preço do `exec()` é exigir um statement por linha. Achatar com `replace(/\s+/g, " ")` parecia
-// inofensivo e NÃO é: apaga quebra de linha dentro de string. Foi medido — a nota demo do Scott
-// perdia os parágrafos do corpo, e o banco ficava diferente sem ninguém notar, porque nenhum teste
-// olhava para o conteúdo semeado. Este arquivo passou a olhar.
+// The price of `exec()` is requiring one statement per line. Flattening with `replace(/\s+/g, " ")` seemed harmless
+// and is NOT: it erases line breaks inside strings. It was measured: Scott's demo note lost the body paragraphs,
+// and the database ended up different without anyone noticing, because no test looked at the seeded content. This
+// file now does.
 //
-// A sentinela roda os dois caminhos em bancos separados e compara o retrato completo: objetos do
-// schema e TODAS as linhas semeadas pelas migrations. Se alguém "otimizar" o achatamento de novo,
-// ou se uma migration nova trouxer um literal que o achatamento estrague, isto fica vermelho.
+// The sentinel runs both paths on separate databases and compares the full picture: schema objects and ALL rows
+// seeded by the migrations. If someone "optimizes" the flattening again, or if a new migration brings a literal
+// that the flattening spoils, this goes red.
 
 import { describe, expect, it } from "vitest";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
@@ -33,8 +33,10 @@ async function bancoVazio() {
   return mf.getD1Database("DB");
 }
 
-/** Schema + tudo que as migrations semearam. `datetime('now')` é normalizado: os dois bancos são
- *  criados em instantes diferentes, e o segundo seria sempre "mais novo" que o primeiro. */
+/**
+ * Schema + everything the migrations seeded. `datetime('now')` is normalized: the two databases are created at
+ * different instants, and the second would always be "newer" than the first.
+ */
 async function retrato(db: any) {
   const objetos = await db
     .prepare("SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name, tbl_name")
@@ -52,8 +54,8 @@ async function retrato(db: any) {
       Object.fromEntries(Object.entries(linha).map(([k, v]) => [k, semData(v)])),
     );
   }
-  // o texto guardado em sqlite_master.sql carrega a indentação original; o caminho rápido achata.
-  // O que precisa ser idêntico é a ESTRUTURA, não o recuo — então normaliza-se só o espaçamento.
+  // the text stored in sqlite_master.sql carries the original indentation; the fast path flattens. What must be
+  // identical is the STRUCTURE, not the indentation, so only the spacing is normalized.
   const estrutura = (objetos.results as any[]).map((o) => ({
     ...o,
     sql: o.sql ? String(o.sql).replace(/\s+/g, " ").trim() : o.sql,
@@ -61,8 +63,8 @@ async function retrato(db: any) {
   return { estrutura, linhas };
 }
 
-describe("harness de migrations · o atalho não pode mentir", () => {
-  it("o caminho rápido produz o MESMO banco que a cadeia real do wrangler", async () => {
+describe("migrations harness · the shortcut cannot lie", () => {
+  it("the fast path produces the SAME database as wrangler's real chain", async () => {
     const lento = await bancoVazio();
     await applyMigrationsChain(lento);
 
@@ -79,7 +81,7 @@ describe("harness de migrations · o atalho não pode mentir", () => {
     }
   }, 180_000);
 
-  it("o intervalo parcial (`through`) também confere nos dois caminhos", async () => {
+  it("the partial range (`through`) also matches on both paths", async () => {
     const lento = await bancoVazio();
     await applyMigrationsChain(lento, { through: 30 });
     const rapido = await bancoVazio();
@@ -89,20 +91,20 @@ describe("harness de migrations · o atalho não pode mentir", () => {
     const b = await retrato(rapido);
     expect(b.estrutura).toEqual(a.estrutura);
     expect(b.linhas).toEqual(a.linhas);
-    // e o recorte é real: aplicar só até a 30 deixa o banco menor que o completo
+    // and the cut is real: applying only up to 30 leaves the database smaller than the full one
     const completo = await bancoVazio();
     await applyMigrations(completo);
     expect((await retrato(completo)).estrutura.length).toBeGreaterThan(a.estrutura.length);
   }, 180_000);
 
-  it("achatar preserva quebra de linha DENTRO de literal — recusando achatar", () => {
-    // este é o defeito concreto que a otimização ingênua causou: o corpo da nota demo
+  it("flattening preserves line breaks INSIDE literals by refusing to flatten", () => {
+    // this is the concrete defect the naive optimization caused: the body of the demo note
     expect(flattenStatement("INSERT INTO t (b) VALUES ('linha um\n\nlinha dois');")).toBeNull();
-    // fora do literal, quebra e indentação viram um espaço só
+    // outside the literal, breaks and indentation become a single space
     expect(flattenStatement("CREATE TABLE t (\n  a TEXT,\n  b INT\n);")).toBe("CREATE TABLE t ( a TEXT, b INT );");
-    // aspas escapadas por duplicação não confundem o scanner
+    // quotes escaped by doubling do not confuse the scanner
     expect(flattenStatement("INSERT INTO t (b)\nVALUES ('d''água');")).toBe("INSERT INTO t (b) VALUES ('d''água');");
-    // identificador entre colchetes é literal também
+    // an identifier in brackets is a literal too
     expect(flattenStatement("SELECT [uma\ncoluna] FROM t;")).toBeNull();
   });
 });

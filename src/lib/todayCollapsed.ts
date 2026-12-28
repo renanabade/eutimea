@@ -1,25 +1,23 @@
-// src/lib/todayCollapsed.ts — quais cards do Hoje a pessoa RECOLHEU.
+// src/lib/todayCollapsed.ts: which Today cards the person COLLAPSED.
 //
-// Pedido de usuário (2026-08-05): "seria bom ter um dropdown opcional em HOJE nos cards, pra caso
-// o usuário queira, só clicar pra ocultar um card concluído e liberar espaço, mas opcional, não
-// automático". O "não automático" é a parte que manda:
+// User request (2026-08-05): an optional dropdown on the TODAY cards, so whoever wants can click to hide a
+// completed card and free space, but optional, not automatic. The "not automatic" is the part that rules:
 //
-//   • recolher é SEMPRE um gesto de quem usa. Nada some sozinho por estar feito — card que
-//     evapora ao completar transforma "terminei" em recompensa
-//     e tira da vista o que a pessoa ainda quer ver;
-//   • o card recolhido continua ali, com o nome à vista e o gesto de reabrir do lado. Recolher
-//     libera espaço; não esconde nem apaga;
-//   • a oferta só aparece quando TUDO naquele card está feito. Recolher um card com coisa aberta
-//     seria esconder o que ainda espera por você.
+// • collapsing is ALWAYS the user's gesture. Nothing vanishes on its own for being done: a card that evaporates on
+//   completion turns "I finished" into a reward and removes from view what the person still wants to see;
+// • the collapsed card is still there, with its name in view and the reopen gesture beside it. Collapsing frees
+//   space; it does not hide or delete;
+// • the offer only appears when EVERYTHING in that card is done. Collapsing a card with something open would hide
+//   what still awaits you.
 //
-// Preferência de interface por conta, no localStorage (`eut:today_collapsed:<uid>`) — mesma
-// máquina dos pins (./accountIdSet.ts), mesmo pacto de chave.
+// Per-account interface preference, in localStorage (`eut:today_collapsed:<uid>`): same machinery as the pins
+// (./accountIdSet.ts), same key pact.
 
 import { createAccountIdSet } from "./accountIdSet";
 
 const store = createAccountIdSet("today_collapsed");
 
-/** Cards recolhidos da conta atual (Set reativo) + o gesto de recolher/reabrir. */
+/** Collapsed cards of the current account (reactive Set) + the collapse/reopen gesture. */
 export function useTodayCollapsed() {
   const { pinnedIds, has, toggle } = store.useSet();
   return { collapsedIds: pinnedIds, isCollapsed: has, toggle };

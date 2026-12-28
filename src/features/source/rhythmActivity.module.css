@@ -216,7 +216,7 @@
   }
 }
 
-/* Primeiro hábito: dias e horário recolhidos numa linha que diz o que está valendo. */
+/* First habit: days and time collapsed into a row that says what applies. */
 .when > summary {
   min-height: var(--touch-min);
   display: flex;

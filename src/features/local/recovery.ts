@@ -73,7 +73,7 @@ export async function buildReplicaRecoveryReview<C, D, W>(
         .apply(options.documents, selected.change, selected.at)
         .find((document) => options.keyOfDocument(document) === key) ?? null;
   } catch {
-    /* A intenção original continua na fila cifrada quando já não pode ser projetada. */
+    /* The original intent stays in the encrypted queue when it can no longer be projected. */
   }
   const digest = await crypto.subtle.digest(
     "SHA-256",
@@ -169,7 +169,7 @@ export function createReplicaRecoveryActions<C, D extends { version: number }, W
   authenticate: () => Promise<string>;
   pullAll: () => Promise<void>;
   lock: <T>(fn: () => Promise<T>) => Promise<T>;
-  /** Trava do sync entre abas: puxar e decidir não podem cruzar com um sync de outra aba. */
+  /** Sync lock across tabs: pulling and deciding must not cross with a sync from another tab. */
   syncLock?: <T>(fn: () => Promise<T>) => Promise<T>;
   readQueue: () => Promise<Array<{ row: R; entry: ReplicaPending<C, D, W> }>>;
   readDocuments: () => Promise<D[]>;

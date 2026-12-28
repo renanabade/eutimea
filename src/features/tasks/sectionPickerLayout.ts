@@ -1,9 +1,8 @@
 /**
- * Decide se a navegação por seções ainda cabe na mesma linha.
+ * Decides whether section navigation still fits on the same line.
  *
- * Não existe um número de seções "demais": quatro nomes curtos podem caber e duas
- * seções longas podem não caber. A decisão vem da largura renderizada dos chips e do
- * espaço que sobra depois das ações vizinhas da barra.
+ * There is no number of sections that is "too many": four short names may fit and two long sections may not. The
+ * decision comes from the rendered width of the chips and the space left after the neighboring actions in the bar.
  */
 export function shouldUseSectionPicker({
   narrow,

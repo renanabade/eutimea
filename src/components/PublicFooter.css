@@ -1,4 +1,4 @@
-/* PublicFooter.css — rodapé das telas públicas (landing/welcome/legais). Calmo, centrado. */
+/* PublicFooter.css: footer of the public screens (landing/welcome/legal). Calm, centered. */
 
 .eut-pubfoot {
   display: flex;
@@ -8,8 +8,8 @@
   text-align: center;
   padding: var(--space-6) var(--space-5) var(--space-7);
 }
-/* o seletor de idioma agora é o <LangSelect/> compacto (nome nativo) — ver .eut-langselect em
-   tokens.css. As pílulas pt/en/es antigas saíram (substituir, não acumular). */
+/* the language selector is now the compact <LangSelect/> (native name); see .eut-langselect in tokens.css. The
+   old pt/en/es pills were removed (replace, do not accumulate). */
 
 .eut-pubfoot-links {
   display: flex;
@@ -22,7 +22,7 @@
   font-size: var(--fs-caption);
   color: var(--text-muted);
   text-decoration: none;
-  min-height: var(--touch-min); /* alvo de toque >=44px (CRITERIOS §3) */
+  min-height: var(--touch-min); /* touch target >=44px */
   min-width: var(--touch-min);
   display: inline-flex;
   align-items: center;
@@ -36,13 +36,13 @@
   font-family: var(--font-brand);
   font-weight: 400;
   letter-spacing: -0.01em;
-  font-variation-settings: "opsz" 144; /* wordmark: corte de título da Fraunces (identidade) */
+  font-variation-settings: "opsz" 144; /* wordmark: Fraunces title cut (identity) */
   font-size: 1.1rem;
   color: var(--text-muted);
   opacity: 0.7;
 }
 
-/* Instagram — glifo 18px alinhado aos links, mesmo cinza, alvo de toque ok */
+/* Instagram: 18px glyph aligned with the links, same gray, adequate touch target */
 .eut-pubfoot-ig {
   display: inline-flex;
   align-items: center;
@@ -56,7 +56,7 @@
   height: 18px;
 }
 
-/* Seletor de idioma: uma linha por idioma, sem estouro a 320px. */
+/* Language selector: one line per language, no overflow at 320px. */
 .eut-langselect .eut-dropdown-opt,
 .eut-langselect .eut-dropdown-label {
   white-space: nowrap;

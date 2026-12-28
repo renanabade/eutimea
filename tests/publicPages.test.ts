@@ -23,7 +23,7 @@ const get = async (path: string) => {
 };
 
 describe("/support", () => {
-  it("responde sem login, com título próprio e sem noindex", async () => {
+  it("responds without login, with its own title and without noindex", async () => {
     const { res, body } = await get("/support");
     expect(res.status).toBe(200);
     expect(res.headers.get("x-robots-tag")).toBeNull();
@@ -33,12 +33,12 @@ describe("/support", () => {
   });
 });
 
-describe("landing por idioma", () => {
+describe("landing page by language", () => {
   it.each([
     ["/en", "en", "en_US"],
     ["/es", "es", "es_ES"],
     ["/pt", "pt", "pt_BR"],
-  ])("%s abre sem login, indexável, no idioma e com os alternates", async (path, lang, ogLocale) => {
+  ])("%s opens without login, indexable, in the language and with the alternates", async (path, lang, ogLocale) => {
     const { res, body } = await get(path);
     expect(res.status).toBe(200);
     expect(res.headers.get("x-robots-tag")).toBeNull();
@@ -48,12 +48,12 @@ describe("landing por idioma", () => {
     expect(body).toContain('hreflang="x-default" href="https://eutimea.com/"');
   });
 
-  it("as outras páginas não se declaram tradução da home", async () => {
+  it("the other pages do not declare themselves a translation of the home page", async () => {
     for (const path of ["/support", "/settings"]) expect((await get(path)).body).not.toContain("hreflang=");
   });
 });
 
-describe("reteste do lote 1 (#89)", () => {
+describe("retest of batch 1 (#89)", () => {
   it.each([
     ["/termos", "/terms"],
     ["/suporte", "/support"],
@@ -61,7 +61,7 @@ describe("reteste do lote 1 (#89)", () => {
     ["/financeiro", "/finance"],
     ["/hoje", "/"],
     ["/ajustes", "/settings"],
-  ])("%s redireciona com 301 para %s", async (from, to) => {
+  ])("%s redirects with 301 to %s", async (from, to) => {
     const { res } = await get(from);
     expect(res.status).toBe(301);
     expect(new URL(res.headers.get("location")!, "https://eutimea.com").pathname).toBe(to);
@@ -70,7 +70,7 @@ describe("reteste do lote 1 (#89)", () => {
   it.each([
     ["/login", "Entrar — eutimea"],
     ["/signup", "Criar conta — eutimea"],
-  ])("%s tem título e canonical próprios, fora do índice", async (path, title) => {
+  ])("%s has its own title and canonical, out of the index", async (path, title) => {
     const { res, body } = await get(path);
     expect(res.status).toBe(200);
     expect(body).toContain(`<title>${title}</title>`);
@@ -78,7 +78,7 @@ describe("reteste do lote 1 (#89)", () => {
     expect(res.headers.get("x-robots-tag")).toBe("noindex");
   });
 
-  it("o documento HTML leva Cross-Origin-Resource-Policy", async () => {
+  it("the HTML document carries Cross-Origin-Resource-Policy", async () => {
     for (const path of ["/", "/support", "/settings"]) {
       expect((await get(path)).res.headers.get("cross-origin-resource-policy")).toBe("same-origin");
     }

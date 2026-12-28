@@ -1,27 +1,26 @@
-// src/features/writing/Editor.tsx — a superfície de escrita.
+// src/features/writing/Editor.tsx: the writing surface.
 //
-// NÃO existe "modo edição" e "modo leitura". Nenhum editor decente tem isso — Word, Docs, Notion,
-// Bear, Craft: em todos você clica no texto e escreve, e a formatação aparece ali, formatada.
+// There is NO "edit mode" and "read mode". No decent editor has that (Word, Docs, Notion, Bear, Craft): in all of
+// them you click on the text and write, and the formatting appears right there, formatted.
 //
-// FASE 1 (2026-08-18): trocou de contentEditable+execCommand pro Tiptap/ProseMirror. A Fase 0
-// consertou quatro classes de bug (título que não formatava, citação que só adicionava, Ctrl+Z
-// errado, texto colado grudando) e todas vinham do MESMO lugar: com execCommand, o NAVEGADOR
-// decide que estrutura o DOM vai ter (um `<div>` em vez de `<p>` ao sair de um título; um `<p>`
-// aninhado dentro de outro `<p>` ao colar; um `<li>` sem o atributo que a gente esperava), e a
-// gente corria atrás corrigindo caso a caso. No Tiptap é o SCHEMA (tiptapSchema.ts) que decide o
-// que é estrutura válida — o resto simplesmente não entra. Enter numa lista, Tab pra indentar,
-// clique no quadradinho da tarefa, Ctrl+B/Ctrl+I, "# "/"- "/"> " no início da linha: tudo isso já
-// vem de graça das extensões (StarterKit + TaskList/TaskItem), sem uma linha nossa — o código que
-// sobra aqui é só o que É produto (o paste que interpreta markdown de propósito, a bolha).
+// PHASE 1 (2026-08-18): switched from contentEditable+execCommand to Tiptap/ProseMirror. Phase 0 fixed four classes
+// of bugs (title that would not format, quote that only added, wrong Ctrl+Z, pasted text sticking together) and
+// they all came from the SAME place: with execCommand, the BROWSER decides what structure the DOM will have (a
+// `<div>` instead of `<p>` when leaving a heading; a `<p>` nested inside another `<p>` when pasting; a `<li>`
+// without the attribute we expected), and we were chasing fixes case by case. With Tiptap the SCHEMA
+// (tiptapSchema.ts) decides what is valid structure, and anything else simply does not get in. Enter in a list, Tab
+// to indent, clicking the task checkbox, Ctrl+B/Ctrl+I, "# "/"- "/"> " at the start of a line: all of that comes
+// free from the extensions (StarterKit + TaskList/TaskItem), without a line of ours. The code left here is only
+// what IS product (the paste that interprets markdown on purpose, the bubble).
 //
-// O `body` continua markdown: a ponte é markdown → Block[] (richtext.ts, já existia) → doc do
-// Tiptap (tiptapBridge.ts) e de volta. NENHUM dialeto novo — blocksToMd/mdToBlocks continuam
-// sendo a única verdade de como o texto vira string. Cifra, compartilhamento e busca não mudam.
+// The `body` is still markdown: the bridge is markdown → Block[] (richtext.ts, already existed) → Tiptap doc
+// (tiptapBridge.ts) and back. NO new dialect: blocksToMd/mdToBlocks remain the single truth of how text becomes a
+// string. Encryption, sharing and search do not change.
 //
-// SEM BARRA DE FERRAMENTAS PARADA (2026-08-15, mantido). A formatação aparece de duas maneiras,
-// as duas só quando alguém precisa dela:
-//   1. SELECIONOU texto → uma bolha aparece grudada na seleção e some quando ela some.
-//   2. DIGITOU o atalho no começo da linha → "# ", "- ", "[] ", "> " e "1. " viram o bloco na hora.
+// NO PERMANENT TOOLBAR (2026-08-15, kept). Formatting shows up in two ways, both only when someone needs it:
+//   1. SELECTED text → a bubble appears stuck to the selection and disappears when it does.
+//   2. TYPED the shortcut at the start of a line → "# ", "- ", "[] ", "> " and "1. " turn into the block
+//      immediately.
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -53,29 +52,31 @@ export function Editor({
   readOnly?: boolean;
   ariaLabel: string;
   editorRef?: { current: HTMLElement | null };
-  /** Cria uma filha da página que contém este editor. A inserção do bloco continua aqui porque
-   * só o ProseMirror sabe a posição exata do cursor. */
+  /**
+   * Creates a child of the page that contains this editor. The block insertion stays here because only ProseMirror
+   * knows the exact cursor position.
+   */
   onCreatePage?: () => Promise<{ id: string }>;
   onOpenPage?: (id: string) => void;
-  /** A referência gravada tem só id; o rótulo vem da árvore atual e acompanha renomeações. */
+  /** The saved reference holds only the id; the label comes from the current tree and follows renames. */
   pageTitles?: Record<string, string>;
-  /** Sobe uma imagem privada para a página e devolve o id que vai no corpo (CONTRACTS §20). */
+  /** Uploads a private image to the page and returns the id that goes in the body (CONTRACTS §20). */
   onUploadImage?: (file: File) => Promise<{ id: string }>;
 }) {
   const { t } = useTranslation();
-  // O markdown que ESTE editor gerou por último. Enquanto a pessoa digita, o pai devolve o mesmo
-  // texto de volta como prop; sem esta guarda, a gente remontaria o documento a cada tecla e o
-  // cursor pularia pro começo — o mesmo bug clássico de "componente controlado" que existia com
-  // contentEditable, só que aqui quem sofreria era `setContent`.
+  // The markdown THIS editor last generated. While the person types, the parent returns the same text back as a
+  // prop; without this guard we would rebuild the document on every keystroke and the cursor would jump to the
+  // start: the same classic "controlled component" bug that existed with contentEditable, except here `setContent`
+  // would be the victim.
   const mine = useRef(markdown);
-  // Ligado pelo Ctrl/Cmd+Shift+V no keydown, lido e desligado pelo handlePaste logo em seguida —
-  // os dois eventos do MESMO gesto de colar, então não precisa sobreviver além disso.
+  // Set by Ctrl/Cmd+Shift+V on keydown, read and cleared by handlePaste right after: both events belong to the SAME
+  // paste gesture, so it does not need to survive beyond that.
   const plainPasteRef = useRef(false);
-  // O editor é criado UMA vez (deps `[]` no useEditor abaixo) — recriá-lo a cada mudança de prop
-  // jogaria fora cursor, seleção e histórico de undo a cada tecla do título. Mas duas props MUDAM
-  // em vida: `ariaLabel` acompanha o título que a pessoa está digitando, e `placeholder` muda ao
-  // trocar o idioma. Sem estes refs elas congelariam no valor da montagem (regressão: antes eram
-  // props de React comuns, atualizavam sozinhas). Lidos por closure, sempre no valor atual.
+  // The editor is created ONCE (deps `[]` in the useEditor below): recreating it on every prop change would throw
+  // away cursor, selection and undo history on every title keystroke. But two props DO change during its life:
+  // `ariaLabel` follows the title the person is typing, and `placeholder` changes when the language is switched.
+  // Without these refs they would freeze at the mount value (regression: they used to be ordinary React props that
+  // updated by themselves). Read through closure, always the current value.
   const ariaLabelRef = useRef(ariaLabel);
   ariaLabelRef.current = ariaLabel;
   const placeholderRef = useRef(placeholder);
@@ -110,10 +111,10 @@ export function Editor({
     {
       extensions: [
         ...TIPTAP_EXTENSIONS,
-        // `showOnlyCurrent` (padrão da extensão): mostra só no bloco onde o CURSOR está, se ele
-        // estiver vazio — não em todo <p> vazio do documento. "Escreva aqui" repetido em três
-        // linhas em branco seria ruído, não ajuda. Função, não string: assim o texto acompanha uma
-        // troca de idioma sem precisar recriar o editor (ver placeholderRef).
+        // `showOnlyCurrent` (the extension's default): shows only in the block where the CURSOR is, if it is empty,
+        // not in every empty <p> of the document. "Write here" repeated on three blank lines would be noise, not
+        // help. A function, not a string: that way the text follows a language switch without recreating the editor
+        // (see placeholderRef).
         Placeholder.configure({ placeholder: () => placeholderRef.current, showOnlyWhenEditable: true }),
       ],
       content: blocksToTiptapDoc(mdToBlocks(markdown)),
@@ -126,12 +127,11 @@ export function Editor({
           "aria-label": ariaLabel,
           spellcheck: "true",
         },
-        // Ctrl/Cmd+Shift+V — "colar sem formatação" (o mesmo atalho do Docs/Sheets). NÃO consome o
-        // evento (`return false`): deixa o navegador colar do jeito normal dele, e o `handlePaste`
-        // abaixo (que já intercepta TODO paste) decide com esta flag se interpreta "**"/"#"/"-"
-        // como marcação ou trata como texto cru. Interceptar aqui e ler
-        // `navigator.clipboard.readText()` pediria permissão de clipboard à parte — deixar o evento
-        // nativo seguir evita isso.
+        // Ctrl/Cmd+Shift+V: "paste without formatting" (the same shortcut as Docs/Sheets). Does NOT consume the
+        // event (`return false`): it lets the browser paste its normal way, and the `handlePaste` below (which
+        // already intercepts EVERY paste) uses this flag to decide whether to interpret "**"/"#"/"-" as markup or
+        // treat it as raw text. Intercepting here and reading `navigator.clipboard.readText()` would require a
+        // separate clipboard permission; letting the native event proceed avoids that.
         handleKeyDown: (_view, event) => {
           const mod = event.metaKey || event.ctrlKey;
           if (mod && event.shiftKey && event.key.toLowerCase() === "v") plainPasteRef.current = true;
@@ -147,15 +147,15 @@ export function Editor({
           }
           return false;
         },
-        // Colagem comum prioriza o HTML ESTRUTURAL do clipboard: é assim que Notion/Docs dizem que
-        // algo é título ou lista. O conversor aceita só o schema do Caderno e descarta fonte, cor,
-        // scripts e atributos do aplicativo de origem. Sem HTML, o texto passa pelo parser markdown.
-        // Ctrl/Cmd+Shift+V continua literal. Bloco único de parágrafo vira só nós inline para poder
-        // continuar a linha atual; múltiplos blocos pousam como irmãos.
+        // A regular paste prioritizes the clipboard's STRUCTURAL HTML: that is how Notion/Docs say something is a
+        // heading or a list. The converter accepts only the Notebook schema and discards font, color, scripts and
+        // attributes of the source app. Without HTML, the text goes through the markdown parser. Ctrl/Cmd+Shift+V
+        // remains literal. A single paragraph block becomes only inline nodes so it can continue the current line;
+        // multiple blocks land as siblings.
         handlePaste: (view, event) => {
-          // A flag zera AQUI, antes de qualquer saída: o Ctrl+Shift+V a liga no keydown, e se o
-          // colar não trouxer texto (clipboard vazio, só imagem) uma saída antecipada a deixaria
-          // ligada — o PRÓXIMO Ctrl+V comum, minutos depois, viria sem formatação sem motivo.
+          // The flag is cleared HERE, before any exit: Ctrl+Shift+V sets it on keydown, and if the paste brings no
+          // text (empty clipboard, image only) an early return would leave it set: the NEXT ordinary Ctrl+V,
+          // minutes later, would come without formatting for no reason.
           const plain = plainPasteRef.current;
           plainPasteRef.current = false;
 
@@ -172,7 +172,7 @@ export function Editor({
           const nodes = doc.content ?? [];
           const soUmParagrafo = nodes.length === 1 && nodes[0]!.type === "paragraph";
           const jsonParaInserir = soUmParagrafo ? (nodes[0]!.content ?? []) : nodes;
-          if (!jsonParaInserir.length) return true; // colou branco: não faz nada, mas o evento foi tratado
+          if (!jsonParaInserir.length) return true; // pasted blank: does nothing, but the event was handled
 
           const fragment = Fragment.fromJSON(view.state.schema, jsonParaInserir);
           const tr = view.state.tr.replaceSelection(new Slice(fragment, 0, 0));
@@ -181,9 +181,9 @@ export function Editor({
         },
       },
       onUpdate: ({ editor: ed }) => {
-        // O `handleTextInput` do ProseMirror não é disparado por todos os teclados móveis e métodos
-        // de composição. Detectar a linha logo depois da transação cobre teclado físico, virtual e
-        // automação do navegador. O `/` fica visível como no Notion e o comando escolhido o substitui.
+        // ProseMirror's `handleTextInput` is not fired by all mobile keyboards and composition methods. Detecting
+        // the line right after the transaction covers physical keyboard, virtual keyboard and browser automation.
+        // The `/` stays visible as in Notion and the chosen command replaces it.
         const selection = ed.state.selection;
         const parent = selection.$from.parent;
         if (parent.type.name === "paragraph" && parent.textContent === "/" && selection.$from.parentOffset === 1) {
@@ -193,11 +193,11 @@ export function Editor({
           closeSlashMenuRef.current?.();
         }
         const md = blocksToMd(tiptapDocToBlocks(ed.getJSON()));
-        // Nem toda transação do ProseMirror é uma edição do TEXTO — extensão que ajusta a estrutura
-        // (o `trailingNode`, já desligado; uma futura) dispara `onUpdate` sem mudar uma letra. Avisar
-        // o pai mesmo assim agendaria um salvamento, e o `updated_at` subiria: a página apareceria em
-        // "as mexidas por último" sem ninguém ter escrito nada. Se o markdown é o mesmo, não houve
-        // edição — e o guarda vale pro futuro, não só pro caso já corrigido.
+        // Not every ProseMirror transaction is a TEXT edit: an extension that adjusts structure (the
+        // `trailingNode`, already disabled; a future one) fires `onUpdate` without changing a letter. Notifying the
+        // parent anyway would schedule a save and `updated_at` would go up: the page would appear under "recently
+        // edited" without anyone having written anything. If the markdown is the same, there was no edit, and the
+        // guard applies to the future too, not just the case already fixed.
         if (md === mine.current) return;
         mine.current = md;
         onChange(md);
@@ -205,35 +205,35 @@ export function Editor({
       // eslint-disable-next-line react-hooks/exhaustive-deps
     },
     [],
-  ); // extensões e handlers são fixos por instância; markdown/readOnly entram via os effects abaixo
+  ); // extensions and handlers are fixed per instance; markdown/readOnly come in via the effects below
 
-  // (re)monta o documento só quando o markdown vem DE FORA (trocou de página, chegou do
-  // servidor) — mesma guarda de antes, agora comparando contra `mine.current`.
+  // (re)mounts the document only when the markdown comes FROM OUTSIDE (switched page, arrived from the server):
+  // same guard as before, now comparing against `mine.current`.
   useEffect(() => {
     if (!editor || markdown === mine.current) return;
     mine.current = markdown;
     editor.commands.setContent(blocksToTiptapDoc(mdToBlocks(markdown)), { emitUpdate: false });
   }, [markdown, editor]);
 
-  // O segundo argumento (`emitUpdate`) é `true` por padrão no Tiptap — e este efeito roda na
-  // MONTAGEM. Sem o `false`, abrir uma página disparava um `onUpdate` sem ninguém ter digitado:
-  // o autosave gravava, o `updated_at` subia e a página pulava pro topo dos recentes por ter
-  // sido só LIDA. Trocar quem pode editar não muda o documento; nunca deve contar como edição.
+  // The second argument (`emitUpdate`) is `true` by default in Tiptap, and this effect runs on MOUNT. Without the
+  // `false`, opening a page fired an `onUpdate` with nobody having typed: autosave wrote, `updated_at` went up and
+  // the page jumped to the top of recents just for having been READ. Changing who can edit does not change the
+  // document; it must never count as an edit.
   useEffect(() => {
     editor?.setEditable(!readOnly, false);
   }, [readOnly, editor]);
 
-  // O nome acessível da superfície é o TÍTULO da página, e ele muda enquanto a pessoa digita.
-  // Escrito direto no nó (e não via `setOptions`) porque é um atributo de DOM, não estado do
-  // documento: assim não custa uma transação do ProseMirror a cada tecla do título.
+  // The surface's accessible name is the page TITLE, and it changes while the person types. Written directly on the
+  // node (not via `setOptions`) because it is a DOM attribute, not document state: that way it does not cost a
+  // ProseMirror transaction on every title keystroke.
   useEffect(() => {
     editor?.view.dom.setAttribute("aria-label", ariaLabel);
   }, [ariaLabel, editor]);
 
-  // O node salvo não leva o título, só o id. Atualizar este pedaço de DOM é apresentação local,
-  // sem transação e sem autosave: trocar o nome de uma filha já atualiza o bloco da mãe aberta.
-  // Também a cada atualização: um bloco recriado (desfazer, colar, inserir) nasce com o rótulo
-  // fixo do schema e precisa do título e do idioma de novo.
+  // The saved node does not carry the title, only the id. Updating this piece of DOM is local presentation, with no
+  // transaction and no autosave: renaming a child already updates the block in the open parent. Also on every
+  // update: a recreated block (undo, paste, insert) is born with the schema's fixed label and needs the title and
+  // language again.
   useEffect(() => {
     if (!editor) return;
     const label = () =>
@@ -254,8 +254,8 @@ export function Editor({
     if (slashMenu) menuRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
   }, [slashMenu]);
 
-  // O título usa Enter como atalho para entrar no corpo. Expor o nó real mantém o foco no editor
-  // ProseMirror, sem depender de seletor global ou de uma segunda superfície editável.
+  // The title uses Enter as a shortcut to move into the body. Exposing the real node keeps focus in the ProseMirror
+  // editor, without depending on a global selector or a second editable surface.
   useEffect(() => {
     if (!editorRef) return;
     editorRef.current = editor?.view.dom ?? null;
@@ -264,9 +264,9 @@ export function Editor({
     };
   }, [editor, editorRef]);
 
-  // Estado das marcas na posição do cursor — pra bolha mostrar o que já está ligado. Só isto (e
-  // não a leitura de estado a cada render) é o que faz a bolha reagir: `useEditorState` assina as
-  // transações do editor e só re-renderiza quando o resultado do seletor muda de verdade.
+  // State of the marks at the cursor position, so the bubble shows what is already on. Only this (and not reading
+  // state on every render) is what makes the bubble react: `useEditorState` subscribes to the editor's transactions
+  // and only re-renders when the selector result really changes.
   const marks = useEditorState({
     editor,
     selector: ({ editor: ed }) =>
@@ -285,7 +285,7 @@ export function Editor({
 
   if (!editor || !marks) return null;
 
-  // Imagem: reduz no aparelho, sobe para a página e entra no lugar do '/' como um bloco só com o id.
+  // Image: shrinks on the device, uploads to the page and takes the place of the '/' as a block with only the id.
   const insertImage = async (file: File) => {
     if (!editor || !slashMenu || !onUploadImage) return;
     const range = { from: slashMenu.from, to: slashMenu.to };
@@ -322,15 +322,15 @@ export function Editor({
     try {
       const page = await createPageRef.current();
       setSlashMenu(null);
-      // O bloco ocupa a linha que recebeu '/', e o parágrafo seguinte devolve um lugar natural
-      // para continuar escrevendo. A página nasce na árvore e na mãe no mesmo gesto.
+      // The block takes the line that received '/', and the following paragraph gives back a natural place to keep
+      // writing. The page is created in the tree and in the parent in the same gesture.
       editor
         .chain()
         .focus()
         .insertContentAt(range, [{ type: "pageReference", attrs: { pageId: page.id } }, { type: "paragraph" }])
         .run();
     } catch {
-      // O comando e o menu permanecem no lugar: a pessoa pode tentar novamente sem perder o ponto.
+      // The command and the menu stay in place: the person can try again without losing their spot.
       setSlashError(t("writing.notSaved"));
     } finally {
       setSlashCreating(false);
@@ -346,8 +346,8 @@ export function Editor({
     command();
   };
 
-  // Glifos, não palavras: a bolha fica do tamanho de uma frase e não de um formulário. B/I/H são
-  // convenção universal (Notion, Medium, Craft, Docs); lista, tarefa e citação viram traço.
+  // Glyphs, not words: the bubble is the size of a sentence, not of a form. B/I/H are a universal convention
+  // (Notion, Medium, Craft, Docs); list, task and quote become strokes.
   const TOOLS = [
     {
       id: "bold",
@@ -419,13 +419,13 @@ export function Editor({
       }}
     >
       {!readOnly && (
-        // O BubbleMenu decide sozinho quando aparecer (seleção não-colapsada dentro do editor) e
-        // onde — é o mesmo comportamento de antes, só que a posição e o show/hide são resolvidos
-        // pela extensão em vez de um listener de `selectionchange` escrito à mão.
-        // `shift` com folga: sem o `padding`, numa seleção no começo da linha de um celular a
-        // bolha para EXATAMENTE em x=0, colada na borda de vidro da tela. Cabe, mas não respira —
-        // e a régua desta tela é "bater o olho, confortável". 8px é o mesmo respiro das bordas do
-        // resto do app.
+        // BubbleMenu decides by itself when to appear (non-collapsed selection inside the editor) and where: it is
+        // the same behavior as before, only the position and show/hide are resolved by the extension instead of a
+        // hand-written `selectionchange` listener.
+        // `shift` with slack: without the `padding`, in a selection at the start of a line on a phone the bubble
+        // stops EXACTLY at x=0, stuck to the glass edge of the screen. It fits, but does not breathe, and the bar
+        // for this screen is "comfortable at a glance". 8px is the same breathing room as the edges of the rest of
+        // the app.
         <BubbleMenu
           editor={editor}
           className="wr-bubble"
@@ -552,7 +552,7 @@ export function Editor({
   );
 }
 
-/* Glifos da bolha — um traço, currentColor, mesma família do resto do app (SourceIcon/PageGlyph). */
+/* Bubble glyphs: one stroke, currentColor, same family as the rest of the app (SourceIcon/PageGlyph). */
 const svg = {
   width: 15,
   height: 15,
@@ -594,9 +594,11 @@ function IconQuote() {
   );
 }
 
-/** Ctrl/Cmd+Shift+V: texto colado vira nós literais, sem passar por `mdToBlocks` — "**"/"#"/"-"
- *  ficam sinais de pontuação, não marcação. Linha em branco separa parágrafo; quebra simples
- *  dentro de um vira hardBreak — mesma convenção do `plainTextFrag` que existia do lado DOM. */
+/**
+ * Ctrl/Cmd+Shift+V: pasted text becomes literal nodes, without going through `mdToBlocks`: "**"/"#"/"-" stay
+ * punctuation, not markup. A blank line separates paragraphs; a single break inside one becomes hardBreak: the same
+ * convention as the `plainTextFrag` that existed on the DOM side.
+ */
 function plainTextTiptapDoc(text: string): JSONContent {
   const paras = text.split(/\n{2,}/);
   const content: JSONContent[] = paras.map((para) => {

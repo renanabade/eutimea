@@ -1,9 +1,11 @@
-// tests/supportTickets.test.ts — CONTRATO da central de suporte:
-//   1. Usuário autenticado cria, lista, lê e responde chamados próprios (escopo estrito por user_id).
-//   2. Outra conta leva 404 ao ler ou responder chamado alheio (§9).
-//   3. Mod lê a fila, responde (inclusive com cópia por e-mail opcional) e encerra; chamado fechado recusa resposta (409).
-//   4. Formulário público (/api/public/support/tickets) grava sem sessão e respeita Turnstile quando configurado.
-//   5. Apagar conta remove chamados e mensagens dela do banco.
+// tests/supportTickets.test.ts: CONTRACT of the support center:
+//   1. An authenticated user creates, lists, reads and replies to their own tickets (strict scope by user_id).
+//   2. Another account gets 404 when reading or replying to someone else's ticket (§9).
+//   3. A mod reads the queue, replies (including with an optional email copy) and closes; a closed ticket refuses
+//      replies (409).
+//   4. The public form (/api/public/support/tickets) saves without a session and respects Turnstile when
+//      configured.
+//   5. Deleting an account removes its tickets and messages from the database.
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { makeHarness, type Harness } from "./helpers/worker";
@@ -29,8 +31,8 @@ async function makeModUser() {
   return mod;
 }
 
-describe("central de suporte (chamados)", () => {
-  it("cria, lista, isola entre contas e permite diálogo até encerramento", async () => {
+describe("support center (tickets)", () => {
+  it("creates, lists, isolates between accounts and allows dialogue until closing", async () => {
     const ana = await h.createUser("Ana Suporte");
     const bia = await h.createUser("Bia Outra");
     const mod = await makeModUser();
@@ -47,7 +49,7 @@ describe("central de suporte (chamados)", () => {
     expect(created.status).toBe("open");
     expect(created.subject).toBe("Calendário não atualiza");
 
-    // Lista da Ana mostra o chamado; da Bia fica vazia; Bia leva 404 no detalhe/resposta.
+    // Ana's list shows the ticket; Bia's is empty; Bia gets 404 on detail/reply.
     const anaList = await h.request(ana.token, "GET", "/api/support/tickets");
     expect(anaList.status).toBe(200);
     expect(anaList.json.tickets).toHaveLength(1);
@@ -64,10 +66,10 @@ describe("central de suporte (chamados)", () => {
       ).status,
     ).toBe(404);
 
-    // Usuário comum leva 404 nas rotas do /mod.
+    // A regular user gets 404 on the /mod routes.
     expect((await h.request(ana.token, "GET", "/api/mod/tickets")).status).toBe(404);
 
-    // Mod vê fila, contagem, detalhe e responde (mudando status para waiting_user).
+    // The mod sees queue, count and detail and replies (changing status to waiting_user).
     const modList = await h.request(mod.token, "GET", "/api/mod/tickets");
     expect(modList.status).toBe(200);
     expect(modList.json.counts.open).toBeGreaterThanOrEqual(1);
@@ -81,7 +83,7 @@ describe("central de suporte (chamados)", () => {
     expect(modReply.status).toBe(201);
     expect(modReply.json.status).toBe("waiting_user");
 
-    // Ana responde e o chamado volta automaticamente para open.
+    // Ana replies and the ticket automatically goes back to open.
     const userReply = await h.request(ana.token, "POST", `/api/support/tickets/${created.id}/messages`, {
       body: "Sim, agora apareceu certinho por aqui!",
     });
@@ -97,7 +99,7 @@ describe("central de suporte (chamados)", () => {
       "user",
     ]);
 
-    // Mod encerra chamado; resposta posterior da usuária é bloqueada com 409.
+    // The mod closes the ticket; a later reply from the user is blocked with 409.
     const closeRes = await h.request(mod.token, "PATCH", `/api/mod/tickets/${created.id}/status`, {
       status: "closed",
     });
@@ -112,7 +114,7 @@ describe("central de suporte (chamados)", () => {
     expect(blockedReply.json.error).toBe("ticket_closed");
   });
 
-  it("formulário público valida entrada, exige captcha se configurado e grava chamado sem conta", async () => {
+  it("the public form validates input, requires captcha if configured and saves a ticket without an account", async () => {
     const bad = await h.request(null, "POST", "/api/public/support/tickets", {
       email: "invalido",
       category: "account",
@@ -159,7 +161,7 @@ describe("central de suporte (chamados)", () => {
     });
   });
 
-  it("apagar conta remove chamados e mensagens dela do D1", async () => {
+  it("deleting an account removes its tickets and messages from D1", async () => {
     const res = await h.request(null, "POST", "/api/auth/register", {
       email: "apagar-suporte@example.test",
       password: "corrente-azul-9",

@@ -1,4 +1,4 @@
-/* invite.css — extras da tela /invite/:token (reusa o gate e o card de login.css). */
+/* invite.css: extras of the /invite/:token screen (reuses the gate and card of login.css). */
 
 .eut-invite-card {
   text-align: center;
@@ -18,8 +18,8 @@
   text-align: center;
 }
 
-/* nome da fonte convidada — dado do usuário, nome de item de conteúdo (ETAPA 3.1/3.3: Literata,
-   nunca Cinzel — o wordmark é a única exceção). */
+/* name of the invited source: user data, content item name (STAGE 3.1/3.3: Literata, never Cinzel; the wordmark
+   is the only exception). */
 .eut-invite-source {
   font-family: var(--font-reading);
   font-size: var(--fs-subtitle);

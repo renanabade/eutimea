@@ -1,7 +1,7 @@
-// src/features/today/FriendsSection.tsx — os amigos, no Progresso (ARCHITECTURE §13). Uma lista sem
-// placar: cada amigo mostra só o que ele deixa ver (sequência, dias juntos e se o dia já contou).
-// Convidar usa a folha de compartilhar do aparelho quando existe; senão copia o link.
-// Remover pede confirmação na própria linha, nunca confirm() do navegador.
+// src/features/today/FriendsSection.tsx: friends, in Progress (ARCHITECTURE §13). A list without a scoreboard: each
+// friend shows only what they let you see (streak, days together and whether the day has counted). Inviting uses
+// the device's share sheet when it exists; otherwise copies the link. Removing asks for confirmation on the row
+// itself, never the browser confirm().
 
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -44,7 +44,7 @@ function FriendActions({ friend, name }: { friend: Friend; name: string }) {
   );
 }
 
-/** Gerar um link novo invalida o anterior: a confirmação diz isso antes, na própria tela. */
+/** Generating a new link invalidates the previous one: the confirmation says so first, on screen. */
 function NewInviteLink({ onConfirm, pending }: { onConfirm: () => void; pending: boolean }) {
   const { t } = useTranslation();
   const [confirming, setConfirming] = useState(false);

@@ -1,17 +1,17 @@
-// shared/legal.ts — o esboço de /privacy e /terms: seções, datas e o e-mail de suporte.
+// shared/legal.ts: the outline of /privacy and /terms: sections, dates and the support email.
 //
-// A página React (src/features/legal/LegalPage.tsx) e o pré-render do Worker (texto em pt no HTML
-// cru, para o revisor do Play e para quem lê sem JavaScript) montam a partir daqui, então as duas
-// nunca divergem. O texto em si vem das chaves `privacy.*` / `terms.*` dos common.json.
+// The React page (src/features/legal/LegalPage.tsx) and the Worker pre-render (pt text in the raw
+// HTML, for the Play reviewer and for those reading without JavaScript) build from here, so the two
+// never diverge. The text itself comes from the `privacy.*` / `terms.*` keys of the common.json files.
 
-/** O único e-mail de suporte do produto: site, páginas legais, /support e security.txt. */
+/** The product's only support email: site, legal pages, /support and security.txt. */
 export const SUPPORT_EMAIL = "support@eutimea.com";
 
-/** Datas efetivas. ATUALIZAR quando um texto legal mudar. */
+/** Effective dates. UPDATE when a legal text changes. */
 export const PRIVACY_EFFECTIVE_DATE = "2026-12-28";
 export const TERMS_EFFECTIVE_DATE = "2026-11-10";
 
-/** Uma seção: prefixo com `.title` + `.text`, ou uma lista (`.title` + `.1`…`.n`). */
+/** A section: prefix with `.title` + `.text`, or a list (`.title` + `.1`…`.n`). */
 export type LegalSection = { key: string; list?: number };
 
 export const PRIVACY_SECTIONS: readonly LegalSection[] = [
@@ -49,7 +49,7 @@ export const TERMS_SECTIONS: readonly LegalSection[] = [
   { key: "terms.changes" },
 ];
 
-/** Data efetiva como Date local (meio-dia, para não virar o dia anterior em fuso negativo). */
+/** Effective date as a local Date (noon, so it does not become the previous day in a negative time zone). */
 export function effectiveDate(iso: string): Date {
   const [y, m, d] = iso.split("-").map(Number) as [number, number, number];
   return new Date(y, m - 1, d, 12);

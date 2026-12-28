@@ -1,23 +1,24 @@
 #!/usr/bin/env node
-// scripts/backup-sealed.mjs — backup do D1 que se cifra sem senha e só abre com a chave privada.
+// scripts/backup-sealed.mjs: a D1 backup that encrypts itself without a passphrase and opens only with the private
+// key.
 //
-// POR QUE ASSIMÉTRICO
-// O backup antigo (backup-d1.mjs) cifra com uma senha, e a senha precisa estar onde o backup roda.
-// Aqui quem roda (o CI, todo dia) só conhece a chave PÚBLICA: consegue selar, nunca abrir. A
-// privada fica no gerenciador de senhas e em papel, como a chave de resgate da KEK. Vazar o
-// token do CI, o artifact ou o bucket não entrega o conteúdo.
+// WHY ASYMMETRIC
+// The old backup (backup-d1.mjs) encrypts with a passphrase, and the passphrase has to be wherever the backup runs.
+// Here whoever runs it (CI, daily) knows only the PUBLIC key: it can seal, never open. The
+// private one stays in the password manager and on paper, like the KEK rescue key. Leaking the
+// CI token, the artifact or the bucket does not expose the content.
 //
-// FORMATO (eutb1)
-//   linha 1: "eutb1"
-//   linha 2: JSON { fp, wrapped_key, iv, sha256, bytes, created_at }
-//   resto:   AES-256-GCM(gzip(dump.sql)) com a tag de 16 bytes no fim
-// A chave AES é aleatória por backup e vai embrulhada por RSA-OAEP-3072/SHA-256. O cabeçalho
-// inteiro entra como AAD: trocar a impressão, a data ou o hash invalida a decifra.
+// FORMAT (eutb1)
+//   line 1: "eutb1"
+//   line 2: JSON { fp, wrapped_key, iv, sha256, bytes, created_at }
+//   rest: AES-256-GCM(gzip(dump.sql)) with the 16-byte tag at the end
+// The AES key is random per backup and is wrapped with RSA-OAEP-3072/SHA-256. The whole header
+// goes in as AAD: changing the fingerprint, the date or the hash invalidates decryption.
 //
-// USO
-//   node scripts/backup-sealed.mjs export <pasta>      # CI: exporta, verifica, sela (BACKUP_PUBLIC_KEY)
-//   node scripts/backup-sealed.mjs open <arquivo.eutb> <saida.sql>   # você: BACKUP_PRIVATE_KEY_FILE
-// O export só lê a produção (`d1 export`). O open não toca em rede nenhuma.
+// USAGE
+//   node scripts/backup-sealed.mjs export <folder> # CI: exports, verifies, seals (BACKUP_PUBLIC_KEY)
+//   node scripts/backup-sealed.mjs open <file.eutb> <out.sql> # you: BACKUP_PRIVATE_KEY_FILE
+// Export only reads production (`d1 export`). Open touches no network at all.
 
 import {
   createCipheriv,
@@ -45,12 +46,12 @@ const publicKey = (spkiB64) =>
   createPublicKey({ key: Buffer.from(spkiB64.trim(), "base64"), format: "der", type: "spki" });
 const privateKey = (pkcs8B64) =>
   createPrivateKey({ key: Buffer.from(pkcs8B64.trim(), "base64"), format: "der", type: "pkcs8" });
-/** Impressão da chave pública: SHA-256 do SPKI, 16 hex. Confere par sem expor a privada. */
+/** Public key fingerprint: SHA-256 of the SPKI, 16 hex. Checks the pair without exposing the private key. */
 export function fingerprint(spkiB64) {
   return createHash("sha256").update(Buffer.from(spkiB64.trim(), "base64")).digest("hex").slice(0, 16);
 }
 
-/** Sela o SQL do dump para a chave pública. Devolve o arquivo inteiro. */
+/** Seals the dump SQL to the public key. Returns the whole file. */
 export function sealBackup(sql, spkiB64, createdAt = new Date().toISOString()) {
   const plain = Buffer.from(sql, "utf8");
   const key = randomBytes(32),
@@ -72,12 +73,12 @@ export function sealBackup(sql, spkiB64, createdAt = new Date().toISOString()) {
   return Buffer.concat([Buffer.from(`${MAGIC}\n${header}\n`, "utf8"), body]);
 }
 
-/** Abre um arquivo selado com a chave privada e confere tamanho e hash. Devolve o SQL. */
+/** Opens a sealed file with the private key and checks size and hash. Returns the SQL. */
 export function openBackup(file, pkcs8B64) {
   const first = file.indexOf(0x0a),
     second = file.indexOf(0x0a, first + 1);
   if (first < 0 || second < 0 || file.subarray(0, first).toString("utf8") !== MAGIC)
-    throw new Error("não é um backup eutb1");
+    throw new Error("not an eutb1 backup");
   const headerText = file.subarray(first + 1, second).toString("utf8");
   const header = JSON.parse(headerText);
   const key = privateDecrypt(
@@ -90,12 +91,12 @@ export function openBackup(file, pkcs8B64) {
   decipher.setAuthTag(body.subarray(body.length - 16));
   const plain = gunzipSync(Buffer.concat([decipher.update(body.subarray(0, body.length - 16)), decipher.final()]));
   if (plain.length !== header.bytes || createHash("sha256").update(plain).digest("hex") !== header.sha256) {
-    throw new Error("conteúdo não confere com o cabeçalho");
+    throw new Error("content does not match the header");
   }
   return { sql: plain.toString("utf8"), header };
 }
 
-/** Restaura o SQL num SQLite descartável e devolve as contagens por tabela (falha se corrompido). */
+/** Restores the SQL into a disposable SQLite and returns the per-table counts (fails if corrupted). */
 export function verifySql(sql) {
   const db = new DatabaseSync(":memory:");
   try {
@@ -106,7 +107,7 @@ export function verifySql(sql) {
       db.exec("PRAGMA foreign_keys=ON");
     }
     if (db.prepare("PRAGMA foreign_keys").get().foreign_keys !== 1) {
-      throw new Error("a importação deixou foreign_keys desligado");
+      throw new Error("the import left foreign_keys turned off");
     }
     if (db.prepare("PRAGMA foreign_key_check").get()) throw new Error("foreign_key_check falhou");
     const integrity = db.prepare("PRAGMA integrity_check").get();
@@ -135,10 +136,10 @@ function dumpProduction(dump) {
 }
 
 export function exportBackup(outDir, spki, exportDump = dumpProduction) {
-  if (!spki?.trim()) throw new Error("BACKUP_PUBLIC_KEY ausente (SPKI base64 da chave pública do backup)");
+  if (!spki?.trim()) throw new Error("BACKUP_PUBLIC_KEY is missing (base64 SPKI of the backup public key)");
   const recipient = publicKey(spki);
   if (recipient.asymmetricKeyType !== "rsa" || recipient.asymmetricKeyDetails.modulusLength < 3072) {
-    throw new Error("BACKUP_PUBLIC_KEY deve ser uma chave RSA de pelo menos 3072 bits");
+    throw new Error("BACKUP_PUBLIC_KEY must be an RSA key of at least 3072 bits");
   }
   const temp = mkdtempSync(join(tmpdir(), "eutimea-backup-"));
   try {
@@ -146,7 +147,7 @@ export function exportBackup(outDir, spki, exportDump = dumpProduction) {
     exportDump(dump);
     const sql = readFileSync(dump, "utf8");
     const counts = verifySql(sql);
-    if (Object.keys(counts).length === 0) throw new Error("export do D1 sem tabelas");
+    if (Object.keys(counts).length === 0) throw new Error("D1 export has no tables");
     const createdAt = new Date().toISOString(),
       stamp = createdAt.replace(/[:.]/g, "-");
     const sealed = sealBackup(sql, spki, createdAt);
@@ -168,9 +169,9 @@ export function exportBackup(outDir, spki, exportDump = dumpProduction) {
         2,
       ),
     );
-    console.log(`✓ ${name}: ${Object.keys(counts).length} tabelas verificadas, selado para ${fingerprint(spki)}`);
+    console.log(`✓ ${name}: ${Object.keys(counts).length} tables checked, sealed for ${fingerprint(spki)}`);
   } finally {
-    // O dump em claro some em qualquer saída.
+    // The plaintext dump is removed on every exit path.
     rmSync(temp, { recursive: true, force: true });
   }
 }
@@ -189,19 +190,19 @@ function verifyArtifact(original, retrieved) {
       return expected.length > 0 && expected.equals(readFileSync(join(retrieved, file)));
     })
   ) {
-    throw new Error("A cópia recuperada do GitHub não confere.");
+    throw new Error("The copy recovered from GitHub does not match.");
   }
   return id;
 }
 
 function openToFile(input, output) {
   const keyFile = process.env.BACKUP_PRIVATE_KEY_FILE;
-  if (!keyFile) throw new Error("BACKUP_PRIVATE_KEY_FILE ausente (arquivo com a chave privada PKCS8 base64)");
+  if (!keyFile) throw new Error("BACKUP_PRIVATE_KEY_FILE is missing (file with the base64 PKCS8 private key)");
   const { sql, header } = openBackup(readFileSync(input), readFileSync(keyFile, "utf8"));
   const counts = verifySql(sql);
   writeFileSync(output, sql, { mode: 0o600, flag: "wx" });
-  console.log(`✓ aberto (${header.created_at}): ${Object.keys(counts).length} tabelas íntegras → ${output}`);
-  console.log("  Este arquivo tem dados reais em claro. Apague quando terminar.");
+  console.log(`✓ opened (${header.created_at}): ${Object.keys(counts).length} tables intact → ${output}`);
+  console.log("  This file holds real data in plaintext. Delete it when you are done.");
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
@@ -214,7 +215,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
       console.log(`Backup selado verificado no GitHub (artefato ${id}).`);
     } else
       throw new Error(
-        "uso: backup-sealed.mjs export <pasta> | open <arquivo.eutb> <saida.sql> | verify-artifact <original> <recuperado>",
+        "usage: backup-sealed.mjs export <folder> | open <file.eutb> <output.sql> | verify-artifact <original> <recovered>",
       );
   } catch (error) {
     console.error(`✗ ${error instanceof Error ? error.message : error}`);

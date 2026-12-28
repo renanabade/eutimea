@@ -1,17 +1,16 @@
-// worker/lib/backfill.ts — backfillUser: converte pra cifrado TODA a Classe C ainda em claro
-// (enc=0) de UMA conta (docs/ENCRYPTION.md, item D da revisão de segurança pré-produção).
+// worker/lib/backfill.ts: backfillUser encrypts ALL Class C data of ONE account that is still plaintext (enc=0)
+// (docs/ENCRYPTION.md, pre-production security review).
 //
-// Função PURA (só recebe db/env/userId, sem depender de Hono/Context) — testável como unidade
-// (tests/backfillUser.test.ts) e reusável por DOIS chamadores sem duplicar a lógica:
-//   • worker/routes/encBackfill.ts — POST /api/enc/backfill, escopado à conta logada.
-//   • worker/workflows/cryptoBackfill.ts — o Workflow que itera TODAS as contas (disparável só
-//     pelo CLI, `wrangler workflows trigger`, sem rota HTTP administrativa).
+// PURE function (receives only db/env/userId, no dependency on Hono/Context): testable as a unit
+// (tests/backfillUser.test.ts) and reusable by TWO callers without duplicating the logic:
+//   • worker/routes/encBackfill.ts: POST /api/enc/backfill, scoped to the logged-in account.
+//   • worker/workflows/cryptoBackfill.ts: the Workflow that iterates over ALL accounts (triggered only from the
+//     CLI, `wrangler workflows trigger`, with no admin HTTP route).
 //
-// Mesmo padrão de sempre em cada tabela: lote fixo, guarda `WHERE enc = 0` no UPDATE (sem corrida
-// — o Worker é o ÚNICO escritor de conteúdo; uma linha tocada por outra requisição nesse meio-tempo
-// já está enc=1 e o UPDATE simplesmente não a encontra), escopado por user_id (CONTRACTS §9),
-// RETOMÁVEL (quem chama repete até `remaining` chegar a 0 — cada chamada é idempotente e um lote
-// pequeno o bastante pra caber no teto de 30s do D1 / CPU do Worker).
+// The same pattern for every table: fixed batch, `WHERE enc = 0` guard on the UPDATE (no race: the Worker is the
+// ONLY writer of content; a row touched by another request in the meantime is already enc=1 and the UPDATE simply
+// does not find it), scoped by user_id (CONTRACTS §9), RESUMABLE (the caller repeats until `remaining` reaches 0:
+// each call is idempotent and a batch small enough to fit within D1's 30s limit / the Worker CPU limit).
 
 import type { Env } from "../env";
 import { getOrCreateDek, encryptField } from "./contentCrypto";
@@ -40,11 +39,12 @@ export interface BackfillResult {
   by_table: { converted: Record<string, number>; remaining: Record<string, number> };
 }
 
-/** Converte um LOTE (por tabela) do dado legado de `userId`. Devolve `{ disabled: true }` sem
- *  tocar o banco quando a cifra está desligada pra esta instância (sem CONTENT_KEK) — mesmo
- *  contrato de sempre das rotas de backfill (422 "encryption_disabled" pro caller HTTP). Se a
- *  cifra é OBRIGATÓRIA (`active`) e a KEK sumiu, `getOrCreateDek` lança
- *  `ContentCryptoUnavailableError` (propaga pro chamador — nunca finge que converteu). */
+/**
+ * Converts one BATCH (per table) of `userId`'s legacy data. Returns `{ disabled: true }` without touching the
+ * database when encryption is off for this instance (no CONTENT_KEK): the same contract as the backfill routes (422
+ * "encryption_disabled" for the HTTP caller). If encryption is MANDATORY (`active`) and the KEK is gone,
+ * `getOrCreateDek` throws `ContentCryptoUnavailableError` (propagates to the caller: never pretend it converted).
+ */
 export async function backfillUser(
   db: D1Database,
   env: Env,
@@ -93,7 +93,7 @@ export async function backfillUser(
       )?.n ?? 0;
   }
 
-  // --- note_pages (title + body) --------------------------------------------------------
+  // --- note_pages (title + body) ---
   {
     const batch = await db
       .prepare("SELECT id, title, body FROM note_pages WHERE user_id = ?1 AND enc = 0 LIMIT ?2")
@@ -122,7 +122,7 @@ export async function backfillUser(
       )?.n ?? 0;
   }
 
-  // --- agenda_events (title) --------------------------------------------------------------
+  // --- agenda_events (title) ---
   {
     const batch = await db
       .prepare("SELECT id, title, location FROM agenda_events WHERE user_id = ?1 AND enc = 0 LIMIT ?2")
@@ -154,7 +154,7 @@ export async function backfillUser(
       )?.n ?? 0;
   }
 
-  // --- agenda_exceptions (título "só este dia", dentro do payload_json) -------------------
+  // --- agenda_exceptions ("this day only" title, inside payload_json) ---
   {
     const batch = await db
       .prepare(
@@ -176,7 +176,7 @@ export async function backfillUser(
         restPayload = rest;
         if (location === null || location === "") restPayload.location = null;
       }
-      // marca enc=1 mesmo sem título pra mover (anomalia rara) — o lote sempre AVANÇA.
+      // marks enc=1 even with no title to move (rare anomaly): the batch always ADVANCES.
       const res = await db
         .prepare(
           `UPDATE agenda_exceptions SET payload_json = ?1, title_enc = ?2, location_enc = ?3, enc = 1
@@ -196,7 +196,7 @@ export async function backfillUser(
       )?.n ?? 0;
   }
 
-  // --- sources (title) ---------------------------------------------------------------------
+  // --- sources (title) ---
   {
     const batch = await db
       .prepare("SELECT id, title FROM sources WHERE user_id = ?1 AND enc = 0 LIMIT ?2")
@@ -221,7 +221,7 @@ export async function backfillUser(
       )?.n ?? 0;
   }
 
-  // --- source_items (title + o TEXTO do payload) --------------------------------------------
+  // --- source_items (title + the TEXT of the payload) ---
   {
     const batch = await db
       .prepare("SELECT id, title, payload_json FROM source_items WHERE user_id = ?1 AND enc = 0 LIMIT ?2")
@@ -249,19 +249,17 @@ export async function backfillUser(
       )?.n ?? 0;
   }
 
-  // --- tasks_sections (migrations/0025): sections[]/section_links por NOME → por ID ----------
-  // Fonte legada (sections_conv=0): `config.sections` são os PRÓPRIOS rótulos, `section_links` é
-  // chaveado por rótulo, e `payload.section` de cada item guarda o rótulo direto — a última
-  // pendência documentada em 0023 (worker/lib/sourceCrypto.ts). Diferente das outras tabelas desta
-  // função (guarda `WHERE enc = 0`), a guarda aqui é `WHERE sections_conv = 0`: são DUAS colunas
-  // (e dois relógios) independentes na mesma linha — o título pode já estar cifrado enquanto as
-  // seções ainda não foram convertidas, ou vice-versa.
+  // --- tasks_sections (migrations/0025): sections[]/section_links from NAME → to ID ---
+  // Legacy source (sections_conv=0): `config.sections` are the labels THEMSELVES, `section_links` is keyed by
+  // label, and each item's `payload.section` stores the label directly: the last pending item documented in 0023
+  // (worker/lib/sourceCrypto.ts). Unlike the other tables in this function (`WHERE enc = 0` guard), the guard here
+  // is `WHERE sections_conv = 0`: these are TWO independent columns (and two clocks) on the same row, so the title
+  // may already be encrypted while the sections are not yet converted, or vice versa.
   //
-  // Fonte + TODOS os itens dela viram na MESMA TRANSAÇÃO (`db.batch`): se a fonte convertesse e
-  // metade dos itens ficasse pra trás (ou vice-versa), o quadro de Tarefas da pessoa perderia o
-  // vínculo item↔seção pela metade — exatamente o que a régua desta rodada proíbe. Reescrever
-  // `payload.section` não precisa de DEK nem decifra nada: `section` sempre foi estrutural (fica
-  // em claro mesmo quando título/nota do item estão cifrados, ver ITEM_TEXT_KEYS).
+  // The source + ALL its items convert in the SAME TRANSACTION (`db.batch`): if the source converted and half the
+  // items were left behind (or vice versa), the person's Tasks board would half lose the item↔section link, which
+  // is not acceptable. Rewriting `payload.section` needs no DEK and decrypts nothing: `section` has always been
+  // structural (it stays plaintext even when the item title/note are encrypted, see ITEM_TEXT_KEYS).
   {
     const batch = await db
       .prepare(
@@ -275,8 +273,8 @@ export async function backfillUser(
       const names = Array.isArray(config.sections)
         ? (config.sections as unknown[]).filter((x): x is string => typeof x === "string")
         : [];
-      // fonte sem seção nenhuma ainda (comum: Tarefas recém-criada) — marca convertida sem mais
-      // trabalho, pra este lote nunca mais reexaminá-la (idempotente, sempre AVANÇA).
+      // source with no section yet (common: a newly created Tasks): mark it converted with no further work, so this
+      // batch never re-examines it (idempotent, always ADVANCES).
       if (names.length === 0) {
         const res = await db
           .prepare("UPDATE sources SET sections_conv = 1 WHERE id = ?1 AND user_id = ?2 AND sections_conv = 0")
@@ -292,10 +290,9 @@ export async function backfillUser(
       const labels: Record<string, string> = {};
       for (const [name, id] of nameToId) labels[id] = name;
 
-      // section_links (vínculo por Área) e section_source_links (vínculo por Fonte, 0020) são
-      // mapas IRMÃOS chaveados pelo MESMO nome — as duas remapeiam junto, senão o vínculo continua
-      // apontando pro nome antigo depois que `sections` já virou id (mesma régua de
-      // encryptSectionsForWrite).
+      // section_links (link by Area) and section_source_links (link by Source, 0020) are SIBLING maps keyed by the
+      // SAME name: both are remapped together, otherwise the link keeps pointing to the old name after `sections`
+      // has become ids (same rule as encryptSectionsForWrite).
       const nextConfig: Record<string, unknown> = { ...config, sections: ids };
       for (const linkKey of ["section_links", "section_source_links"] as const) {
         const raw = config[linkKey];
@@ -303,7 +300,7 @@ export async function backfillUser(
         const idLinks: Record<string, unknown> = {};
         for (const [name, value] of Object.entries(raw as Record<string, unknown>)) {
           const id = nameToId.get(name);
-          idLinks[id ?? name] = value; // chave órfã (não é mais seção nenhuma): mantém como está
+          idLinks[id ?? name] = value; // orphan key (no longer any section): keep as is
         }
         nextConfig[linkKey] = idLinks;
       }
@@ -336,7 +333,7 @@ export async function backfillUser(
           );
         }
       }
-      await db.batch(stmts); // ATÔMICO: a fonte + todos os itens dela, juntos ou nada
+      await db.batch(stmts); // ATOMIC: the source + all its items, together or nothing
       n++;
     }
     converted.tasks_sections = n;
@@ -349,9 +346,9 @@ export async function backfillUser(
       )?.n ?? 0;
   }
 
-  // --- planner config (disciplinas, sala/professor e nomes personalizados) -------------------
-  // A estrutura da grade continua em config_json. Só as strings escritas pela pessoa migram para
-  // o mapa cifrado; a guarda própria deixa este relógio independente da cifra do título/seções.
+  // --- planner config (subjects, room/teacher and custom names) ---
+  // The timetable structure stays in config_json. Only the strings written by the person move to the encrypted map;
+  // its own guard keeps this clock independent from the title/section encryption.
   {
     const batch = await db
       .prepare(
@@ -398,7 +395,7 @@ export async function backfillUser(
       )?.n ?? 0;
   }
 
-  // --- categories (name) ---------------------------------------------------------------------
+  // --- categories (name) ---
   {
     const batch = await db
       .prepare("SELECT id, name FROM categories WHERE user_id = ?1 AND enc = 0 LIMIT ?2")
@@ -423,7 +420,7 @@ export async function backfillUser(
       )?.n ?? 0;
   }
 
-  // --- scenarios (name) -----------------------------------------------------------------------
+  // --- scenarios (name) ---
   {
     const batch = await db
       .prepare("SELECT id, name FROM scenarios WHERE user_id = ?1 AND enc = 0 LIMIT ?2")

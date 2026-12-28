@@ -1,6 +1,6 @@
-/* SourceEmpty.css — empty-state padrão das fontes (Bloco D · T4). Vive no componente pra que os
-   estilos carreguem em QUALQUER tela que o use (fonte, aba de Tarefas…), não só nas que importam
-   source.css. Título acolhedor + linha do que a tela faz + CTA primário que cria. */
+/* SourceEmpty.css: default empty state of sources. It lives in the component so the styles load on ANY screen
+   that uses it (source, Tasks tab…), not only those importing source.css. Welcoming title + a line of what the
+   screen does + primary CTA that creates. */
 
 .eut-src-empty {
   display: flex;
@@ -12,7 +12,7 @@
   max-width: 34rem;
   margin: 0 auto;
 }
-/* ETAPA 3.1/3.3: era Cinzel (exclusivo do wordmark) — título de página é Literata (voz de leitura). */
+/* It was Cinzel (exclusive to the wordmark): a page title is Literata (reading voice). */
 .eut-src-empty-title {
   margin: 0;
   font-family: var(--font-display);
@@ -21,8 +21,8 @@
   line-height: 1.25;
   color: var(--text-bright);
 }
-/* ETAPA 7 (peso "cheio"): único CTA da tela vazia — fundo --accent sólido, não o glow pastel
-   de antes (que lia como "borda com sombra", não como botão principal). */
+/* "Full" weight: the only CTA of the empty screen, solid --accent background, not the earlier pastel glow (which
+   read as a "border with shadow", not a main button). */
 .eut-src-empty-cta {
   display: inline-flex;
   align-items: center;

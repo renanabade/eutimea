@@ -4,7 +4,7 @@ import type { Env } from "../env";
 import { sourceAccess } from "./access";
 import { encryptField, getOrCreateDek } from "./contentCrypto";
 
-/** Grava uma ocorrência com entrada validada; posse e cifra pertencem ao dono da fonte. */
+/** Writes an occurrence with validated input; ownership and encryption belong to the source owner. */
 export async function upsertAgendaException(
   env: Env,
   actorId: string,
@@ -35,7 +35,7 @@ export async function upsertAgendaException(
       .bind(ownerId, series_id, original_date)
       .first<{ id: string }>();
     if (!existing && (count?.n ?? 0) >= LIMITS.agendaExceptions) return { ok: false, error: "limit_reached" };
-    // A AAD inclui o id persistido: reaplicar no mesmo dia precisa cifrar com esse mesmo id.
+    // The AAD includes the persisted id: reapplying on the same day must encrypt with that same id.
     if (options.id && existing && existing.id !== options.id) return { ok: false, error: "conflict" };
     const id = existing?.id ?? options.id ?? crypto.randomUUID();
     const {
@@ -60,7 +60,7 @@ export async function upsertAgendaException(
         storedPayload = { ...restPayload, title: payloadTitle, location: payloadLocation };
       }
     }
-    // A API distingue remover o local explicitamente de herdar o local da série.
+    // The API distinguishes explicitly removing the location from inheriting the series' location.
     if (payloadLocation === null || payloadLocation === "") storedPayload.location = null;
 
     const statement = env.DB.prepare(

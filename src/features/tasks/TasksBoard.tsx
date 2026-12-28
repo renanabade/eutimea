@@ -3,33 +3,32 @@ import { muteKey } from "@shared/notificationMutes";
 import { isNativeApp } from "@/lib/native";
 import { useFirstAction } from "@/features/onboarding/FirstActionGuide";
 import { useActionDraft } from "@/features/onboarding/useActionDraft";
-// src/features/tasks/TasksBoard.tsx — Tarefas (tipo `tasks`). Coluna estreita à la Things.
+// src/features/tasks/TasksBoard.tsx: Tasks (`tasks` type). Narrow column in the Things style.
 //
-// Auditoria de estrutura (2026-07-29) — três mudanças de fundo, não de pixel:
+// Structural audit (2026-07-29): three fundamental changes, not pixel ones:
 //
-// 1. A tarefa ganhou QUANDO (`payload.date`, opcional). O norte do produto é o Things 3, que se
-//    organiza por tempo; aqui só havia seções e "tom", e o Hoje era obrigado a despejar o quadro
-//    inteiro (com um teto de 6 escondendo o resto). Marcar um dia é o gesto que TIRA do hoje o que
-//    é de semana que vem. Não é prazo: sem data segue sendo o normal, e data que passou não vira
-//    "atrasada" — aparece hoje, com o dia dito em voz baixa.
-// 2. "Ordenar por urgência" MORREU. Ela pegava o `tom` — vocabulário descritivo (tranquilo, leve,
-//    foco, urgente, livre) — e o transformava numa escala de 0 a 4, com "livre" empatando com
-//    "sem tom" no fundo da lista. Isso é ranquear o trabalho da pessoa por um humor: placar
-//    disfarçado, e a coisa que o produto promete não fazer. No lugar entrou uma LENTE que
-//    reagrupa sem hierarquizar (por seção · por data): eixo, não pódio.
-// 3. Reordenação manual DE VERDADE (⋯ da linha → mover ↑/↓). Antes "manual" era só a ordem de
-//    criação congelada — não havia como puxar pro topo o que importa, o gesto central do Things.
-//    Por menu (não só arrastar): funciona no teclado, no leitor de tela e no toque.
+// 1. The task got a WHEN (`payload.date`, optional). The product's north star is Things 3, which is organized by
+//    time; here there were only sections and "tone", and Today was forced to dump the whole board (with a cap of 6
+//    hiding the rest). Marking a day is the gesture that TAKES next week's things out of today. It is not a
+//    deadline: no date is still normal, and a past date does not become "overdue": it shows today, with the day
+//    said quietly.
+// 2. "Sort by urgency" DIED. It took the `tom`, a descriptive vocabulary (tranquilo, leve, foco, urgente, livre),
+//    and turned it into a 0 to 4 scale, with "livre" tying with "no tone" at the bottom of the list. That is
+//    ranking a person's work by a mood: a disguised scoreboard, the thing the product promises not to do. In its
+//    place came a LENS that regroups without ranking (by section · by date): an axis, not a podium.
+// 3. REAL manual reordering (row ⋯ → move ↑/↓). Before, "manual" was just frozen creation order: there was no way
+//    to pull what matters to the top, the central gesture of Things. By menu (not only drag): works with keyboard,
+//    screen reader and touch.
 //
-// Gestão por objeto no "⋯" (o modo Editar está morto no app inteiro). Criar e editar usam o MESMO
-// componente (TaskComposer) em superfícies diferentes: criar é a linha no pé da lista, editar é a
-// folha — ver ./composer.ts. NADA de dado muda de lugar: completion = source_key (CONTRACTS §1–2);
-// estado em payload {section, tone, note, date, state}; seções em source.config.sections[].
+// Per-object management in the "⋯" (Edit mode is dead across the whole app). Create and edit use the SAME component
+// (TaskComposer) on different surfaces: create is the row at the foot of the list, edit is the sheet: see
+// ./composer.ts. NO data moves: completion = source_key (CONTRACTS §1–2); state in payload {section, tone, note,
+// date, state}; sections in source.config.sections[].
 //
-// 0025 (docs/ENCRYPTION.md): seção passa a ser {id,label} — mesmo modelo de shelves/disciplines
-// (Livros/Estudos). `id` é o que trafega em `payload.section` e nas chaves de `section_links`
-// (referência estrutural, nunca texto); `label` é o que a pessoa digitou — o servidor cifra o
-// rótulo, o cliente só enxerga o par já resolvido (não sabe nem precisa saber da cifra).
+// 0025 (docs/ENCRYPTION.md): a section became {id,label}, the same model as shelves/disciplines (Books/Studies).
+// `id` is what travels in `payload.section` and in the `section_links` keys (structural reference, never text);
+// `label` is what the person typed: the server encrypts the label, the client only sees the already resolved pair
+// (it neither knows nor needs to know about the encryption).
 
 import { Select } from "@/components/Select";
 import { LocalDateInput } from "@/components/LocalDateInput";
@@ -103,14 +102,14 @@ import { useAccountTemporal } from "@/lib/useTemporal";
 import tabs from "@/components/tabs.module.css";
 import styles from "./tasks.module.css";
 
-/** Alinhado a `addItemSchema.title` em shared/schemas.ts. */
+/** Aligned with `addItemSchema.title` in shared/schemas.ts. */
 const TASK_TITLE_MAX = 280;
 
-const TONES = ["tranquilo", "leve", "foco", "urgente", "livre"] as const; /* v4 R4c: o tom livre entra */
+const TONES = ["tranquilo", "leve", "foco", "urgente", "livre"] as const; /* v4 R4c: the free tone comes in */
 type Tone = (typeof TONES)[number];
 type TaskCreateJob = { title: string; time: string; input: AddItem };
 type Filter = TaskFilter;
-/** Lente de leitura: por que eixo o quadro se agrupa. Nenhuma delas ordena por importância. */
+/** Reading lens: along which axis the board is grouped. None of them sorts by importance. */
 type Lens = "section" | "when";
 const LENSES: readonly Lens[] = ["section", "when"];
 
@@ -138,11 +137,11 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
   const deleteItem = useDeleteItem(source.id);
   const updateSource = useUpdateSource();
   const members = useMembers(source.id, !!source.shared_role, source.type);
-  // hoje REATIVO (vira sozinho à meia-noite): "hoje/amanhã" da linha nunca envelhece na aba aberta
+  // REACTIVE today (rolls over on its own at midnight): the row's "today/tomorrow" never goes stale in an open tab
   const todayIso = isoDay(useToday());
 
-  // Todo quadro tem uma casa inicial. Em quadros antigos ela é virtual até a próxima escrita de
-  // configuração; tarefas sem seção ou apontando para uma seção removida também caem nela.
+  // Every board has a home section. In old boards it is virtual until the next configuration write; tasks with no
+  // section or pointing to a removed section also fall into it.
   const sections = useMemo(() => {
     const configured: TaskSection[] = Array.isArray(source.config.sections)
       ? (source.config.sections as unknown[]).filter(
@@ -159,10 +158,10 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
   }));
   const assigneeNames = new Map(assigneeOptions.map((option) => [option.value, option.label]));
 
-  // N17: uma seção pode ser VINCULADA a uma Área (life-area). O vínculo mora em
-  // source.config.section_links[<id da seção>] = <category_id> (aditivo, sem coluna; 0025: chave
-  // por ID, antes era por nome). O cabeçalho da seção mostra o ponto na cor da área + o nome dela.
-  // Vínculo órfão (área apagada) resolve pra nada — a seção fica, sem etiqueta ("cascade calmo").
+  // N17: a section can be LINKED to an Area (life area). The link lives in source.config.section_links[<section
+  // id>] = <category_id> (additive, no column; 0025: keyed by ID, it used to be by name). The section header shows
+  // the dot in the area color + its name. An orphan link (deleted area) resolves to nothing: the section stays,
+  // without a label ("calm cascade").
   const sectionLinks = (
     source.config.section_links && typeof source.config.section_links === "object" ? source.config.section_links : {}
   ) as Record<string, string>;
@@ -176,7 +175,7 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
   };
 
   const [filter, setFilter] = useState<Filter>("open");
-  // Ações em lote: modo de seleção nas Abertas; o toque na linha marca, a barra de baixo age.
+  // Bulk actions: selection mode in Open; tapping the row checks, the bottom bar acts.
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   useEffect(() => {
@@ -185,19 +184,19 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
       setSelected(new Set());
     }
   }, [filter]);
-  // A lente persiste POR CONTA (localStorage, mesmo pacto de useLearned): sai e volta, o quadro
-  // abre do jeito que você deixou. Chave nova (`tasks_lens`) — a antiga guardava "urgency", que
-  // deixou de existir; a allowlist descarta o valor velho sozinha, sem migração.
+  // The lens persists PER ACCOUNT (localStorage, same pact as useLearned): leave and come back, the board opens the
+  // way you left it. New key (`tasks_lens`): the old one stored "urgency", which no longer exists; the allowlist
+  // discards the old value by itself, with no migration.
   const [lens, setLens] = usePersistedChoice<Lens>("tasks_lens", "section", LENSES);
-  // N26 (handoff proposta B, 2026-07): seletor de seção HORIZONTAL — filtra a lista por seção.
-  // "" é "Tudo" (nomes de seção nunca são vazios: addSection exige trim()). Persiste POR CONTA;
-  // a allowlist é a lista de seções ATUAL na leitura (protege contra lixo de uma seção já apagada).
+  // N26 (handoff proposal B, 2026-07): HORIZONTAL section selector: filters the list by section. "" is "All"
+  // (section names are never empty: addSection requires trim()). Persists PER ACCOUNT; the allowlist is the CURRENT
+  // section list at read time (protects against junk from an already deleted section).
   const [sectionFilter, setSectionFilter] = usePersistedChoice<string>("tasks_section_filter", "", ["", ...sectionIds]);
-  // CRIAR e EDITAR deixaram de ser o mesmo estado (direção A, 2026-08-17). Criar é uma linha que
-  // se abre no PÉ DA LISTA, com o quadro vivo em cima — nunca uma folha por cima do que você veio
-  // ver. Editar continua na folha: aí a lista já cumpriu o papel dela e o objeto é que está em
-  // discussão. A regra de o-que-fica-aberto vive em ./composer.ts, pura e testada — o estado
-  // impossível que causou o bug de 08-17 deixou de ser expressável (ver o cabeçalho de lá).
+  // CREATE and EDIT stopped being the same state (direction A, 2026-08-17). Creating is a row that opens at the
+  // FOOT OF THE LIST, with the live board above: never a sheet over what you came to see. Editing stays in the
+  // sheet: then the list has done its job and the object is what is under discussion. The what-stays-open rule
+  // lives in ./composer.ts, pure and tested: the impossible state that caused the 08-17 bug can no longer be
+  // expressed (see the header there).
   const [ui, dispatch] = useReducer(composerReducer, undefined, closedState);
   const { composing, composeGroup, editingId, draft, switchTarget } = ui;
   const switchConsumed = useRef(false);
@@ -219,18 +218,18 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
   const [sectionPending, setSectionPending] = useState(false);
   const [sectionError, setSectionError] = useState<string | null>(null);
   const [drawOpen, setDrawOpen] = useState(false);
-  // null é "Tudo" no sorteio. Ele não reaproveita o filtro da lista depois de aberto: a moldura
-  // deixa explícito de onde a escolha vem, em vez de esconder uma regra num estado já existente.
+  // null is "All" in the Picker. It does not reuse the list filter once open: the frame makes explicit where the
+  // choice comes from, instead of hiding a rule in an existing state.
   const [drawScope, setDrawScope] = useState<string | null>(null);
   const [drawnItemId, setDrawnItemId] = useState<string | null>(null);
-  const [confirmEmpty, setConfirmEmpty] = useState(false); // confirmação inline da lixeira (sem confirm() do navegador)
+  const [confirmEmpty, setConfirmEmpty] = useState(false); // inline confirmation for the trash (no browser confirm())
   const [moreOpen, setMoreOpen] = useState(false);
   const editInFlight = useRef(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [editError, setEditError] = useState<string | null>(null);
   const [completionWarningId, setCompletionWarningId] = useState<string | null>(null);
-  // 40rem = o mesmo corte do bloco de celular em tasks.module.css. No resto da tela, não contamos
-  // seções: medimos os chips contra o espaço realmente livre na barra.
+  // 40rem = the same cutoff as the phone block in tasks.module.css. On the rest of the screen, we do not count
+  // sections: we measure the chips against the space actually free in the bar.
   const narrow = useMediaQuery("(max-width: 40rem)");
   const sectionControlsRef = useRef<HTMLDivElement>(null);
   const sectionTabsRef = useRef<HTMLSpanElement>(null);
@@ -240,8 +239,8 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
   const [resizeTick, setResizeTick] = useState(0);
   const sectionSignature = sections.map((section) => `${section.id}:${section.label}`).join("|");
 
-  // Ao trocar as seções, renderiza a fileira uma vez para atualizar a sua largura natural antes
-  // de decidir se ela cabe. Em resize, a largura já medida basta e o picker pode voltar a chips.
+  // When sections change, renders the row once to update its natural width before deciding whether it fits. On
+  // resize, the already measured width is enough and the picker can go back to chips.
   useLayoutEffect(() => {
     sectionTabsWidthRef.current = 0;
     setUseSectionPicker(narrow);
@@ -252,9 +251,9 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
     if (!controls) return;
 
     const update = () => {
-      // No picker, os controles extras ficam menores porque "+ seção" mora dentro do menu. Não
-      // reavaliamos ali, ou a barra alternaria sem parar entre as duas formas. Ao redimensionar a
-      // janela, voltamos a montar a fileira e medimos de novo com todos os controles presentes.
+      // In the picker, the extra controls are smaller because "+ section" lives inside the menu. We do not
+      // re-evaluate there, or the bar would alternate endlessly between the two forms. When the window is resized,
+      // we mount the row again and measure again with all controls present.
       if (!sectionTabsRef.current) return;
       sectionTabsWidthRef.current = sectionTabsRef.current.scrollWidth;
       setUseSectionPicker(
@@ -271,9 +270,9 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
     const observer = new ResizeObserver(update);
     observer.observe(controls);
     if (sectionExtrasRef.current) observer.observe(sectionExtrasRef.current);
-    // Volta para a fileira e MEDE de novo no próximo layout (resizeTick). Sem a nova medida, um
-    // resize que não mudava a largura da barra (o teclado do celular abrindo) deixava os chips
-    // espalhados mesmo quando não cabiam.
+    // Goes back to the row and MEASURES again on the next layout (resizeTick). Without the new measure, a resize
+    // that did not change the bar width (the phone keyboard opening) left the chips spread out even when they did
+    // not fit.
     const recheckAfterViewportResize = () => {
       if (!narrow) {
         setUseSectionPicker(false);
@@ -287,16 +286,16 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
     };
   }, [narrow, sectionSignature, sectionFilter, addingSection, resizeTick]);
 
-  // seção apagada ENQUANTO filtrada nela: volta pra "Tudo". A allowlist do usePersistedChoice só
-  // valida na 1ª leitura (mount) — isto cobre a remoção no meio da mesma sessão.
+  // section deleted WHILE filtered on it: go back to "All". The usePersistedChoice allowlist only validates on the
+  // 1st read (mount): this covers removal within the same session.
   useEffect(() => {
     if (sectionFilter && !sectionIds.includes(sectionFilter)) setSectionFilter("");
   }, [sectionFilter, sectionIds]);
 
   const occurrenceDateOf = (item: SourceItem) => {
     if (!taskRecurrence(item.payload)) return taskDate(item.payload);
-    // Em Feitas, mostra a última ocorrência concluída (senão a série sempre "avança" e a tarefa
-    // feita some da lista / parece reaberta ao editar).
+    // In Done, shows the last completed occurrence (otherwise the series always "advances" and the done task
+    // disappears from the list / looks reopened on edit).
     if (filter === "done") {
       let occurrence = nextTaskOccurrence(item.payload, taskDate(item.payload) || todayIso);
       let lastDone = "";
@@ -307,8 +306,8 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
       return lastDone;
     }
     let occurrence = nextTaskOccurrence(item.payload, todayIso);
-    // Uma ocorrência concluída avança a série; a marca anterior continua no histórico. O limite
-    // é apenas uma defesa contra payload corrompido, nunca uma janela de retenção.
+    // A completed occurrence advances the series; the previous check remains in history. The limit is only a
+    // defense against a corrupted payload, never a retention window.
     for (
       let guard = 0;
       occurrence && doneKeys?.has(taskCompletionKey(source.id, item.id, item.payload, occurrence)) && guard < 10_000;
@@ -331,15 +330,14 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
     [source.items],
   );
 
-  // NÃO existe efeito ligando "quadro vazio" a `editing`. Existia — e era o bug de 2026-08-17: o
-  // quadro vazio renderiza o compositor por conta própria, mas o efeito também punha `editing` em
-  // "new" pra que o Salvar de lá caísse no ramo de criação. Ao gravar a PRIMEIRA tarefa, o efeito
-  // reabria "new" no intervalo entre gravar e o item chegar do servidor; quando o item chegava, o
-  // quadro montava JÁ com a folha de cadastro aberta e vazia por cima ("cadastro e o modal não sai
-  // e não mostra minhas tarefas"). Agora o compositor do vazio grava por `createTask`, direto, e
-  // `editing` é só da folha — quem nunca abriu a folha nunca a vê.
+  // There is NO effect tying "empty board" to `editing`. There was one, and it was the 2026-08-17 bug: the empty
+  // board renders the composer on its own, but the effect also set `editing` to "new" so that its Save would fall
+  // into the create branch. On saving the FIRST task, the effect reopened "new" in the gap between saving and the
+  // item arriving from the server; when the item arrived, the board mounted WITH the entry sheet open and empty
+  // over it (user report: the modal would not close and tasks did not show). Now the empty composer writes through
+  // `createTask`, directly, and `editing` belongs only to the sheet: whoever never opened the sheet never sees it.
 
-  // recorte conforme filtro (Abertas/Feitas/Arquivo/Lixeira)
+  // slice according to the filter (Open/Done/Archive/Trash)
   const visible = useMemo(() => {
     if (filter === "archived") return items.filter((it) => stateOf(it) === "archived");
     if (filter === "trash") return items.filter((it) => stateOf(it) === "trashed");
@@ -350,22 +348,22 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
     });
   }, [items, filter, doneKeys]);
 
-  // N26: filtro de seção — só existe nas visões ativas (a barra vive ao lado do toggle
-  // Abertas/Feitas; Arquivo/Lixeira não têm barra, então não filtram). Aplica ANTES do
-  // agrupamento — seção e data são eixos alternativos, nunca simultâneos.
+  // N26: section filter: only exists in active views (the bar lives next to the Open/Done toggle; Archive/Trash
+  // have no bar, so they do not filter). Applies BEFORE grouping: section and date are alternative axes, never
+  // simultaneous.
   const bySection = useMemo(() => {
     if (!isActiveView || !sectionFilter) return visible;
     return visible.filter((it) => resolvedSectionOf(it) === sectionFilter);
   }, [visible, isActiveView, sectionFilter, sectionIds]);
 
-  // a mesma seção some do rodapé "arquivar feitas": arquivar só o que está diante do olho, nunca
-  // um número maior escondendo tarefas de OUTRA seção que a pessoa nem está vendo agora.
+  // the same section filter disappears from the "archive done" footer: archive only what is in front of you, never
+  // a bigger number hiding tasks from ANOTHER section the person is not even looking at now.
   const doneActiveCount = items.filter(
     (it) => stateOf(it) === "active" && isDone(it.id) && (!sectionFilter || resolvedSectionOf(it) === sectionFilter),
   ).length;
 
   const whenLens = isActiveView && lens === "when";
-  // linhas com o "quando" já lido — a lógica de ordem/grupo mora em ./when.ts (pura, testada)
+  // rows with "when" already read: the order/group logic lives in ./when.ts (pure, tested)
   const whenRows = useMemo(
     () =>
       bySection.map((it) => ({
@@ -377,21 +375,21 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
     [bySection, todayIso, doneKeys],
   );
 
-  // ordem: pela lente. "por seção" = ORDEM MANUAL (position, que o ⋯ da linha muda de verdade);
-  // "por data" = data crescente, sem data por último mantendo a ordem manual entre si.
+  // order: by lens. "by section" = MANUAL ORDER (position, which the row ⋯ really changes); "by date" = ascending
+  // date, undated last keeping manual order among themselves.
   const ordered = useMemo(() => {
     if (!whenLens) return bySection;
     return [...whenRows].sort(compareWhen).map((r) => r.it);
   }, [whenLens, bySection, whenRows]);
 
-  // 0025: payload.section guarda o ID — a LINHA precisa do rótulo pra exibir (o id nunca aparece
-  // na tela). Mapa único, reusado pelo agrupamento por seção logo abaixo.
+  // 0025: payload.section holds the ID: the ROW needs the label to display (the id never appears on screen). Single
+  // map, reused by grouping by section just below.
   const sectionLabelById = useMemo(() => new Map(sections.map((s) => [s.id, s.label] as const)), [sections]);
 
   const hasSections = sections.length > 0;
   const selectedSection = sectionFilter ? (sections.find((section) => section.id === sectionFilter) ?? null) : null;
-  // Quantas tarefas VIVAS a seção segura — o número que a confirmação mostra antes de destruir.
-  // Já na lixeira não conta: levar pra lixeira o que já está lá não é uma escolha.
+  // How many LIVE tasks the section holds: the number the confirmation shows before destroying. Already in the
+  // trash does not count: moving to the trash what is already there is not a choice.
   const sectionCount = selectedSection
     ? items.filter((it) => resolvedSectionOf(it) === selectedSection.id && stateOf(it) !== "trashed").length
     : 0;
@@ -405,13 +403,13 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
   );
   const canDrawScope = pickOpenTaskItem(drawItems, drawScope, isDone, () => 0) !== null;
   const currentDrawnItem = resolveOpenTaskItem(drawItems, drawnItemId, drawScope, isDone);
-  // com uma seção filtrada, todo item já pertence a ela — agrupar por seção viraria 1 grupo só
-  // repetindo o nome que já está selecionado na barra (cabeçalho redundante); mostra lista lisa.
+  // with a section filtered, every item already belongs to it: grouping by section would become a single group
+  // repeating the name already selected in the bar (redundant header); shows a flat list.
   const sectionGrouped = isActiveView && !whenLens && hasSections;
   const groups = useMemo(() => {
     if (whenLens) {
       const gs = groupByWhen(whenRows, todayIso);
-      // um grupo só = cabeçalho repetindo o óbvio (quadro inteiro sem data, p.ex.) → lista lisa
+      // a single group = header repeating the obvious (whole board without dates, e.g.) → flat list
       if (gs.length <= 1) return null;
       return gs.map((g) => ({
         key: `when-${g.key}`,
@@ -428,10 +426,10 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
         if (arr) arr.push(it);
         else buckets.set(key, [it]);
       }
-      // Seção VAZIA aparece em "Abertas" (direção A): quem cria a estrutura antes de escrever
-      // precisa ver a estrutura que criou, senão a seção nova some no instante em que nasce e o
-      // gesto não deixa rastro. Nas outras visões (Feitas/Arquivo/Lixeira) ela não entra — ali o
-      // cabeçalho vazio não diria nada, só empilharia ruído sobre o que a pessoa foi conferir.
+      // EMPTY section appears in "Open" (direction A): whoever creates the structure before writing needs to see
+      // the structure they created, otherwise the new section vanishes the moment it is born and the gesture leaves
+      // no trace. In the other views (Done/Archive/Trash) it is not included: there an empty header would say
+      // nothing, only pile noise over what the person went to check.
       const keepEmpty = filter === "open";
       const visibleGroups = sectionFilter ? [sectionFilter] : sectionIds;
       return visibleGroups
@@ -446,23 +444,23 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
     return null;
   }, [whenLens, whenRows, todayIso, sectionGrouped, ordered, sectionIds, sectionLabelById, filter, t]);
 
-  // lista realmente vazia (pós filtro de seção + agrupamento) — sem isto, filtrar pra uma seção
-  // sem tarefas na visão atual deixava a área em branco (visible.length ainda > 0). Havendo
-  // GRUPO na tela a frase geral não vem: cada seção vazia já diz que está vazia, e as duas juntas
-  // ("Nenhuma tarefa aberta." em cima de "Nada nesta seção ainda.") diziam a mesma coisa duas vezes.
+  // truly empty list (after section filter + grouping): without this, filtering to a section with no tasks in the
+  // current view left the area blank (visible.length still > 0). With a GROUP on screen the general sentence does
+  // not come: each empty section already says it is empty, and the two together ("No open task." above "Nothing in
+  // this section yet.") said the same thing twice.
   const isEmpty = groups ? groups.length === 0 : ordered.length === 0;
-  // primeira chegada de todas (nunca houve tarefa): a frase é outra — "nada aqui ainda" fala do
-  // quadro; "nenhuma tarefa aberta" fala de um recorte, e num quadro zerado soa como filtro.
+  // very first arrival (there never was a task): the sentence is different: "nothing here yet" speaks of the board;
+  // "no open task" speaks of a slice, and on a zeroed board sounds like a filter.
   const neverUsed = items.length === 0;
   const firstCompose = neverUsed && composing && firstAction?.kind === "task" && !firstAction.createdOn;
 
-  // Mover só existe onde a ordem É a manual: na lente por data quem manda é o dia, e um "mover"
-  // que não mexe em nada visível seria um botão mentiroso.
+  // Moving only exists where the order IS the manual one: in the date lens the day rules, and a "move" that changes
+  // nothing visible would be a lying button.
   const canMove = isActiveView && !whenLens;
 
-  // ---- mutações ----
-  // N26: com a lista filtrada numa seção, a tarefa nova já nasce nela — senão nasceria "sem
-  // seção" e sumiria da vista filtrada assim que salva (leitura: "criei e sumiu").
+  // ---- mutations ----
+  // N26: with the list filtered to a section, the new task is born in it: otherwise it would be born "without
+  // section" and vanish from the filtered view as soon as saved (read as: "I created it and it disappeared").
   const applyViewSwitch = (target: SwitchTarget) => {
     if (target.type === "filter") {
       setFilter(target.filter);
@@ -529,10 +527,10 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
     setDrawnItemId(pickOpenTaskItem(drawItems, drawScope, isDone, Math.random, drawnItemId)?.id ?? null);
   };
 
-  // O gatilho do sorteio é UM botão que mora em dois lugares possíveis: no cabeçalho da rota
-  // /tasks (onde REGRAS_DE_TELA §2 manda ação de tela morar) ou, sem cabeçalho próprio, na barra
-  // de controle. Portal em vez de duplicar o JSX: um só botão, um só estado, nenhuma chance de os
-  // dois divergirem. O slot só é procurado DEPOIS da montagem — no primeiro render ele não existe.
+  // The Picker trigger is ONE button that lives in two possible places: in the header of the /tasks route (where
+  // REGRAS_DE_TELA §2 says screen actions live) or, without its own header, in the control bar. A portal instead of
+  // duplicating the JSX: a single button, a single state, no chance of the two diverging. The slot is only looked
+  // up AFTER mount: on the first render it does not exist.
   const [drawSlot, setDrawSlot] = useState<HTMLElement | null>(null);
   useEffect(() => {
     setDrawSlot(document.getElementById("tasks-hdr-draw"));
@@ -550,25 +548,24 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
   );
 
   /**
-   * `keepOpen` decide o que acontece DEPOIS de gravar uma tarefa nova.
+   * `keepOpen` decides what happens AFTER saving a new task.
    *
-   * T4 (GTD, análise 2026-07-18) fez o editor continuar aberto pra despejar várias em série. Só
-   * que terminar UMA tarefa é o caso comum, e a folha ficava aberta cobrando outra: "preferia que
-   * o modal fechasse, quando fecha tá fácil de clicar em nova tarefa de novo" (relato de usuário,
-   * 2026-08-05). Então quem manda é o GESTO: clicar no botão é dizer "terminei" e fecha; Enter,
-   * que é o gesto de quem está digitando, continua abrindo a próxima (seção e data ficam — é o
-   * caso de despejar várias do mesmo dia; título, tom e nota zeram).
+   * T4 (GTD, 2026-07-18 analysis) made the editor stay open to dump several in a row. But finishing ONE task is the
+   * common case, and the sheet stayed open demanding another (user report, 2026-08-05: they preferred the modal to
+   * close, so tapping new task again is easy). So the GESTURE rules: tapping the button says "I'm done" and closes;
+   * Enter, the gesture of someone typing, still opens the next one (section and date stay: it is the case of
+   * dumping several for the same day; title, tone and note reset).
    *
-   * Com a linha no pé da lista isso ficou barato de verdade: a tarefa gravada aparece na lista
-   * logo acima do campo, então "e a próxima" acontece olhando pro que acabou de entrar.
+   * With the row at the foot of the list this became really cheap: the saved task appears in the list right above
+   * the field, so "and the next one" happens while looking at what just went in.
    *
-   * O título entra na fila e o campo zera neste gesto. Esperar a gravação voltar para aceitar
-   * o próximo Enter perdia a tarefa: o campo não desabilitava, o clique era descartado, e o
-   * zerar tardio apagava o que já tinha sido digitado por cima. Fechar o compositor não tira
-   * da fila o que já foi aceito.
+   * The title enters the queue and the field clears in this gesture. Waiting for the write to return before
+   * accepting the next Enter lost the task: the field did not disable, the click was discarded, and the late clear
+   * erased what had already been typed over it. Closing the composer does not remove from the queue what was
+   * already accepted.
    */
-  // Enter repetido (tecla segurada, ou keydown e submit no mesmo toque) chegava duas vezes com o
-  // mesmo rascunho antes do re-render limpar o campo, e virava tarefa duplicada (#63 C2).
+  // Repeated Enter (held key, or keydown and submit on the same touch) arrived twice with the same draft before the
+  // re-render cleared the field, and became a duplicate task (#63 C2).
   const lastCreate = useRef<{ title: string; at: number } | null>(null);
   const createTask = (e: FormEvent, keepOpen = false) => {
     e.preventDefault();
@@ -637,7 +634,7 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
     setBoardToast(null);
   };
 
-  /** Editar tarefa existente (folha). Sempre fecha: não existe "próxima" ao editar. */
+  /** Edit an existing task (sheet). Always closes: there is no "next" when editing. */
   const saveEdit = async (e: FormEvent) => {
     e.preventDefault();
     const title = draft.title.trim();
@@ -649,7 +646,7 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
     editInFlight.current = true;
     setEditError(null);
     {
-      // PATCH substitui o payload INTEIRO no servidor: preserva o que o editor não gerencia.
+      // PATCH replaces the WHOLE payload on the server: preserves what the editor does not manage.
       const editingItem = items.find((i) => i.id === editingId);
       const base = editingItem?.payload ?? {};
       const wasDone = editingItem ? isDone(editingItem.id) : false;
@@ -673,8 +670,8 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
           payload: nextPayload,
           assignee_id: draft.assignee || null,
         });
-        // Em Feitas: se a chave de conclusão muda (virar/desligar série), migra a marca e avisa.
-        // Sem isso a tarefa "reabre" na lista Abertas sem a pessoa pedir.
+        // In Done: if the completion key changes (turning a series on/off), migrates the check and notifies.
+        // Without this the task "reopens" in the Open list without the person asking.
         if (wasDone && previousKey) {
           const wasRecurring = !!taskRecurrence(base);
           const nowRecurring = !!taskRecurrence(nextPayload);
@@ -702,7 +699,7 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
     }
   };
 
-  /** Arrastar para a esquerda: a tarefa vai para amanhã, mantendo a hora que tiver. */
+  /** Swipe left: the task goes to tomorrow, keeping whatever time it has. */
   const postpone = (it: SourceItem) =>
     updateItem.mutate({ itemId: it.id, payload: { ...it.payload, date: shiftIso(todayIso, 1) } });
 
@@ -716,7 +713,7 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
   const markTaskDone = (it: SourceItem) => {
     const key = keyOf(it.id);
     toggle.mutate({ source_key: key, done: true });
-    // Série: a próxima ocorrência não herda subtarefas marcadas (nem no "Concluir mesmo assim").
+    // Series: the next occurrence does not inherit checked subtasks (not even in "Complete anyway").
     if (taskRecurrence(it.payload)) {
       const cleared = resetSubtasks(it.payload);
       if (cleared !== it.payload) updateItem.mutate({ itemId: it.id, payload: cleared });
@@ -742,7 +739,7 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
     updateItem.mutate({ itemId: it.id, payload: updateSubtask(it.payload, id, done) });
   };
 
-  /** Mover uma casa dentro da lista visível: dois PATCH de UMA coluna (CONTRACTS §10). */
+  /** Move one slot within the visible list: two PATCHes of ONE column (CONTRACTS §10). */
   const moveIn = (list: SourceItem[], index: number, dir: -1 | 1) => {
     for (const up of movePositions(
       list.map((i) => ({ id: i.id, position: i.position })),
@@ -794,8 +791,8 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
       setSectionPending(false);
     }
   };
-  // Criar seção de DENTRO do compositor (direção A): cria (se for nova) e já a escolhe no
-  // rascunho. Nome repetido não duplica — reaproveita a que existe e só seleciona.
+  // Create a section from INSIDE the composer (direction A): creates (if new) and already selects it in the draft.
+  // A repeated name does not duplicate: reuses the existing one and only selects it.
   const createSection = async (raw: string): Promise<boolean> => {
     const name = raw.trim();
     if (!name) return false;
@@ -811,10 +808,12 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
     dispatch({ type: "section", section: sec.id });
     return true;
   };
-  /** Excluir a seção tem DOIS destinos honestos pro que estava dentro, e quem escolhe é a pessoa:
-   *  soltar as tarefas (o padrão, que a confirmação sempre prometeu) ou levá-las junto. "Junto"
-   *  aqui é a LIXEIRA, não o fim: a casa já tem lixeira com restaurar, e apagar de vez o que o
-   *  usuário talvez só quisesse arquivar seria a única ação irreversível do quadro. */
+  /**
+   * Deleting a section has TWO honest destinations for what was inside, and the person chooses: release the tasks
+   * (the default, which the confirmation always promised) or take them along. "Along" here is the TRASH, not the
+   * end: the app already has a trash with restore, and deleting for good what the user perhaps only wanted to
+   * archive would be the only irreversible action of the board.
+   */
   const removeSection = (id: string, levarTarefas = false) => {
     if (id === PRINCIPAL_TASK_SECTION_ID) return;
     setDrawnItemId(null);
@@ -829,7 +828,7 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
             : { ...it.payload, section: PRINCIPAL_TASK_SECTION_ID },
         }),
       );
-    // N17: solta também o vínculo com a Área (se houver) — a seção deixou de existir.
+    // N17: also releases the Area link (if any): the section no longer exists.
     const nextLinks = { ...sectionLinks };
     delete nextLinks[id];
     void updateSource.mutateAsync({
@@ -847,10 +846,10 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
       todayIso={todayIso}
       locale={i18n.language}
       displayDate={occurrenceDateOf(it)}
-      // filtrado numa seção: toda linha visível já é daquela seção — a etiqueta na linha
-      // (ou o cabeçalho de grupo, no agrupamento por seção) ficaria repetindo o óbvio.
+      // filtered to a section: every visible row already belongs to it: the label on the row (or the group header,
+      // in grouping by section) would keep repeating the obvious.
       hideSection={sectionGrouped || !!sectionFilter}
-      // 0025: payload.section é o ID — a linha mostra o RÓTULO (nunca o id).
+      // 0025: payload.section is the ID: the row shows the LABEL (never the id).
       sectionLabel={sectionLabelById.get(resolvedSectionOf(it)) ?? ""}
       assigneeName={it.assignee_id ? (assigneeNames.get(it.assignee_id) ?? "") : ""}
       canMove={canMove}
@@ -920,11 +919,10 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
     />
   ) : null;
 
-  // NÃO existe mais um ramo separado pro quadro vazio (direção A, 2026-08-17). O quadro vazio
-  // ERA um formulário de 5 campos: chegar em Tarefas era chegar numa cobrança, sem poder olhar,
-  // sem poder montar as seções antes ("me obrigando a criar tarefa"). Agora é o mesmo quadro de
-  // sempre, com uma frase quieta no lugar da lista e as duas portas de sempre à mão. O caminho
-  // continua mostrado — só deixou de ser obrigatório.
+  // There is NO longer a separate branch for the empty board (direction A, 2026-08-17). The empty board WAS a
+  // 5-field form: arriving at Tasks was arriving at a demand, without being able to look or set up sections first
+  // (user report: forced to create a task). Now it is the same board as always, with a quiet sentence in place of
+  // the list and the two usual doors at hand. The path is still shown: it just stopped being mandatory.
   return (
     <div className={`${styles.page} tasks-board`} data-first-compose={firstCompose ? "1" : undefined}>
       {isActiveView && !firstCompose && (
@@ -944,21 +942,20 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
         <p role="alert">{t("ob3.draftError")}</p>
       )}
       {!composing && createFailure}
-      {/* UMA fileira de controle, não duas (auditoria 2026-08-17): a barra "Abertas·Feitas + ···"
-          ficava CENTRALIZADA (empurrada pelo margin-left:auto do toggle) e a barra de seção logo
-          abaixo ficava ALINHADA À ESQUERDA — nada na forma dizia que eram parentes, lia como
-          acidente. E duas fileiras inteiras de chrome antes da 1ª tarefa é caro numa tela de
-          844px. Aqui vira um único cabeçalho: seção (estrutura, "onde estou") à esquerda,
-          estado + "···" (ajuste de visão) à direita — mesmo eixo esquerda/direita nas duas visões
-          (ativa E arquivo/lixeira), então nunca há o que comparar. */}
+      {/* ONE control row, not two (2026-08-17 audit): the "Open·Done + ···" bar was CENTERED (pushed by the
+         toggle's margin-left:auto) and the section bar right below was LEFT ALIGNED: nothing in the shape said
+         they were related, it read as an accident. And two whole rows of chrome before the 1st task is expensive
+         on an 844px screen. Here it becomes a single header: section (structure, "where I am") on the left,
+         state + "···" (view adjustment) on the right: the same left/right axis in both views (active AND
+         archive/trash), so there is never anything to compare. */}
       <div className="tasks-controlbar">
         <div className="tasks-controlbar-left" ref={sectionControlsRef}>
           {isActiveView ? (
             <>
-              {/* Seletor de seção — filtra a lista (aplica ANTES do agrupamento). A fileira fica
-                  enquanto TODOS os chips cabem. Assim quatro nomes curtos continuam diretos, mas
-                  dois nomes longos não viram uma faixa cortada. No estreito, ou quando a fileira
-                  realmente não cabe, vira menu vertical: um toque abre, um toque escolhe. */}
+              {/* Section selector: filters the list (applies BEFORE grouping). The row stays while ALL chips fit.
+                 So four short names remain direct, but two long names do not become a cut strip. On narrow
+                 screens, or when the row really does not fit, it becomes a vertical menu: one tap opens, one tap
+                 picks. */}
               {hasSections &&
                 (useSectionPicker ? (
                   <SectionPicker
@@ -1010,11 +1007,10 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
                     ))}
                   </span>
                 ))}
-              {/* Botão solto de criar seção: some no celular quando JÁ há seção (o "TUDO ▾" vira o
-                  caminho — o "+ nova seção" mora dentro do menu dele, ver SectionPickerPanel).
-                  Continua aqui no desktop (pílulas, sem aperto de espaço) e no celular enquanto
-                  não existe NENHUMA seção — aí ele é a única coisa na linha e precisa dizer, por
-                  extenso, qual é o caminho. */}
+              {/* Standalone create-section button: disappears on a phone when there is ALREADY a section (the
+                 "ALL ▾" becomes the path: "+ new section" lives inside its menu, see SectionPickerPanel). It
+                 stays here on desktop (pills, no space squeeze) and on a phone while there is NO section: then
+                 it is the only thing on the line and must spell out the path. */}
               <div className="tasks-section-extras" ref={sectionExtrasRef}>
                 {!(useSectionPicker && hasSections) &&
                   (addingSection ? (
@@ -1050,8 +1046,8 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
                     <ObjectMenu ariaLabel={`${t("source.options")} · ${selectedSection.label}`}>
                       {(close) => (
                         <>
-                          {/* A segunda saída só aparece quando há o que levar: seção vazia não
-                            precisa perguntar sobre tarefa nenhuma. */}
+                          {/* The second exit only appears when there is something to take along: an empty section
+                             does not need to ask about any task. */}
                           <ConfirmDelete
                             wrapClassName="eut-omenu-del"
                             label={t("tasks.deleteSection")}
@@ -1094,9 +1090,9 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
         <div className="tasks-controlbar-right">
           {isActiveView && (
             <>
-              {/* Sem slot de cabeçalho (é o caso de /source/$id, que já tem cabeçalho próprio) o
-                  botão fica aqui, como sempre esteve. Com slot (/tasks) ele sobe pro topo, ao lado
-                  de Compartilhar — e devolve à faixa de seções a largura que ocupava. */}
+              {/* Without a header slot (the case of /source/$id, which already has its own header) the button
+                 stays here, as always. With a slot (/tasks) it moves to the top, next to Share, and gives the
+                 section strip back the width it took. */}
               {!drawSlot && !neverUsed && drawTrigger}
               <span className={tabs.tabs} role="tablist" aria-label={t("tasks.viewLabel")}>
                 {(["open", "done"] as Filter[]).map((f) => (
@@ -1181,7 +1177,7 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
         </section>
       )}
 
-      {/* lista */}
+      {/* list */}
       <div className="tasks-rows" data-layout={sectionGrouped && (groups?.length ?? 0) > 1 ? "sections" : "list"}>
         {isEmpty && <p className="tasks-empty">{neverUsed ? t("tasks.nothingYet") : t(`tasks.empty.${filter}`)}</p>}
         {groups
@@ -1206,8 +1202,8 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
                         {linked.name}
                       </span>
                     )}
-                    {/* apagar seção mora no MESMO ⋯ usado pelo resto do app — era um ✕ direto
-                      aqui, a única exceção do quadro. */}
+                    {/* deleting a section lives in the SAME ⋯ used by the rest of the app: it was a direct ✕
+                       here, the only exception on the board. */}
                     {g.deletable && (
                       <ObjectMenu ariaLabel={`${t("source.options")} · ${g.label}`}>
                         {() => (
@@ -1252,7 +1248,8 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
                       groupSection !== (sectionFilter || PRINCIPAL_TASK_SECTION_ID) ||
                       !isActiveView ||
                       firstCompose ? (
-                      // Com uma seção só, o "Adicionar tarefa" do topo já cria nela: a linha repetia a ação.
+                      // With a single section, the top "Add task" already creates in it: the row repeated the
+                      // action.
                       <button
                         type="button"
                         className="tasks-ghost tasks-ghost--task"
@@ -1269,10 +1266,10 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
             })
           : ordered.map((it, i) => renderItem(it, i, ordered))}
 
-        {/* Criar mora AQUI, no pé da lista, e não numa folha por cima dela: a linha-fantasma se
-            abre no lugar (Google Keep), com o quadro inteiro visível acima. Fechada, é uma linha;
-            aberta, é o título mais uma fileira dizendo, com todas as letras, que o resto é
-            OPCIONAL. Só nas visões ativas — no Arquivo/Lixeira não se escreve. */}
+        {/* Creating lives HERE, at the foot of the list, and not in a sheet over it: the ghost row opens in place
+           (Google Keep), with the whole board visible above. Closed, it is one row; open, it is the title plus a
+           row saying, in so many words, that the rest is OPTIONAL. Only in active views: you do not write in
+           Archive/Trash. */}
         {filter === "open" &&
           !sectionGrouped &&
           (composing ? (
@@ -1303,10 +1300,10 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
           ))}
       </div>
 
-      {/* EDITAR continua na folha, e é o único caso que abre folha. O formulário é o MESMO
-          componente do pé da lista (uma superfície, uma gramática): a diferença é só que, editando,
-          os campos que já têm valor nascem abertos — o que você guardou não se esconde atrás de
-          um chip. A folha vem de baixo no toque, do lado no desktop, com a lista viva atrás. */}
+      {/* EDIT stays in the sheet, and is the only case that opens a sheet. The form is the SAME component as at
+         the foot of the list (one surface, one grammar): the only difference is that, when editing, fields that
+         already have a value start open: what you stored does not hide behind a chip. The sheet comes from below
+         on touch, from the side on desktop, with the live list behind. */}
       {editingId !== null && (
         <Sheet label={t("tasks.edit")} onClose={closeAll} className={styles.page}>
           <TaskComposer
@@ -1353,7 +1350,7 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
                       : action.kind === "section"
                         ? { ...it.payload, section: action.section }
                         : { ...it.payload, state: "trashed" };
-              // Série repetida não troca de data em lote: a data é o início da série.
+              // A repeating series does not change date in bulk: the date is the start of the series.
               if ((action.kind === "today" || action.kind === "tomorrow") && taskRecurrence(it.payload)) continue;
               updateItem.mutate({ itemId: it.id, payload });
             }
@@ -1363,7 +1360,7 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
         />
       )}
 
-      {/* rodapé de ações contextual */}
+      {/* contextual action footer */}
       {filter === "done" && doneActiveCount > 0 && (
         <button type="button" className="tasks-foot-btn" onClick={archiveDone}>
           {t("tasks.archiveDone", { count: doneActiveCount })}
@@ -1428,12 +1425,10 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
   );
 }
 
-// ---------------------------------------------------------------------------
-// Seletor de seção do CELULAR — menu vertical no lugar da faixa que rolava pro lado
-// ---------------------------------------------------------------------------
-// Mostra a seção em que você está e abre a lista inteira num toque. Reusa o painel do "···"
-// (.tasks-more-menu), com a mesma trava de foco: sem ela o Tab escapa por trás do painel, que
-// flutua sobre o quadro. Alinhado à ESQUERDA, porque o gatilho vive à esquerda da barra.
+// PHONE section selector: vertical menu in place of the sideways-scrolling strip
+// Shows the section you are in and opens the whole list with one tap. Reuses the "···" panel (.tasks-more-menu),
+// with the same focus trap: without it Tab escapes behind the panel, which floats over the board. LEFT aligned,
+// because the trigger lives on the left of the bar.
 function SectionPicker({
   sections,
   value,
@@ -1451,9 +1446,11 @@ function SectionPicker({
   sections: TaskSection[];
   value: string;
   onChange: (id: string) => void;
-  /** "+ Nova seção" mora AQUI DENTRO no celular (não como botão solto ao lado): com seções já
-      existindo, o "TUDO ▾" já é o caminho pra gerir seção — abrir e criar fica na mesma parada,
-      em vez de duas portas competindo na mesma linha estreita. */
+  /**
+   * "+ New section" lives IN HERE on a phone (not as a standalone button beside it): with sections already
+   * existing, "ALL ▾" is already the path to manage sections: opening and creating stay in the same stop, instead
+   * of two competing doors on the same narrow line.
+   */
   addingSection: boolean;
   sectionName: string;
   sectionPending: boolean;
@@ -1466,9 +1463,9 @@ function SectionPicker({
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  // fechar o painel sempre desarma o "+ nova seção" pendente — o Esc do useModalA11y roda em
-  // captura no document e chega ANTES do onKeyDown do input, então cancelar ali (não aqui) nunca
-  // executaria; centralizar o reset em toda saída do painel cobre esse caminho também.
+  // closing the panel always disarms the pending "+ new section": useModalA11y's Esc runs in capture on document
+  // and arrives BEFORE the input's onKeyDown, so cancelling there (not here) would never execute; centralizing the
+  // reset in every exit of the panel covers that path too.
   const close = () => {
     if (sectionPending) return;
     setOpen(false);
@@ -1579,10 +1576,10 @@ function SectionPickerPanel({
       {linha("", t("tasks.allSections"))}
       {sections.map((s) => linha(s.id, s.label))}
       <span className="tasks-more-sep" role="separator" />
-      {/* "+ nova seção" mora aqui — não como botão solto ao lado do "TUDO ▾" (competia demais
-          numa fileira já apertada em 390px). Quem já vê a lista de seções vê o caminho de criar
-          mais uma; quem ainda não tem NENHUMA seção continua vendo o "+ seção" por extenso fora
-          deste menu (esta lista nem existe nesse caso — ver TasksBoard). */}
+      {/* "+ new section" lives here: not as a standalone button next to "ALL ▾" (it competed too much in an
+         already tight row at 390px). Whoever sees the section list sees the path to create one more; whoever has
+         NO section yet still sees "+ section" spelled out outside this menu (this list does not even exist in
+         that case: see TasksBoard). */}
       {addingSection ? (
         <SectionCreateForm
           value={sectionName}
@@ -1606,13 +1603,11 @@ function SectionPickerPanel({
   );
 }
 
-// ---------------------------------------------------------------------------
-// "···" — menu discreto com o que é raro (lente, arquivo, lixeira)
-// ---------------------------------------------------------------------------
-// Foco preso (a11y): o painel flutua sobre o quadro (position: absolute, tasks.module.css) — sem
-// trava, Tab escapava pra trás dele. `MoreMenuPanel` só monta enquanto `open`, então
-// `useModalA11y` captura o botão "···" como gatilho, prende o Tab dentro do painel e devolve
-// o foco a ele ao fechar (mesmo padrão de AreaShared/EventDialog/Planner FrameMenu).
+// "···": discreet menu with what is rare (lens, archive, trash)
+// Focus trap (a11y): the panel floats over the board (position: absolute, tasks.module.css): without a trap, Tab
+// escaped behind it. `MoreMenuPanel` only mounts while `open`, so `useModalA11y` captures the "···" button as the
+// trigger, keeps Tab inside the panel and returns focus to it on close (same pattern as
+// AreaShared/EventDialog/Planner FrameMenu).
 function MoreMenu({
   open,
   setOpen,
@@ -1701,8 +1696,8 @@ function MoreMenuPanel({
 
   return (
     <div ref={panelRef} className="tasks-more-menu" role="menu" tabIndex={-1}>
-      {/* lente: DOIS eixos de leitura, nenhum deles um ranking (a ordenação por "urgência",
-          que ranqueava pelo tom, saiu daqui — ver o cabeçalho do arquivo) */}
+      {/* lens: TWO reading axes, neither a ranking (the "urgency" sorting, which ranked by tone, left this place:
+         see the file header) */}
       {(LENSES as Lens[]).map((l) => (
         <button
           key={l}
@@ -1753,11 +1748,9 @@ function MoreMenuPanel({
   );
 }
 
-// ---------------------------------------------------------------------------
-// Linha de tarefa
-// ---------------------------------------------------------------------------
+// Task row
 
-/** "hoje" · "amanhã" · a data no formato da conta — o dia dito em voz baixa. Nunca "atrasada há N dias". */
+/** "today" · "tomorrow" · the date in the account's format: the day said quietly. Never "N days overdue". */
 function whenLabel(
   iso: string,
   todayIso: string,
@@ -1771,7 +1764,7 @@ function whenLabel(
   return formatDayMonth(dateFromIso(iso), locale, temporal, dateFromIso(todayIso));
 }
 
-/** "prazo hoje" · "prazo amanhã" · "prazo 06/11" — dito em voz baixa, como a data. */
+/** "due today" · "due tomorrow" · "due 06/11": said quietly, like the date. */
 function deadlineLabel(
   iso: string,
   todayIso: string,
@@ -1823,7 +1816,7 @@ function TaskRow({
   locale: string;
   displayDate: string;
   hideSection?: boolean;
-  /** 0025: rótulo JÁ resolvido (payload.section é um id — a linha nunca mostra o id cru). */
+  /** 0025: label ALREADY resolved (payload.section is an id: the row never shows the raw id). */
   sectionLabel: string;
   assigneeName: string;
   canMove: boolean;
@@ -1834,10 +1827,10 @@ function TaskRow({
   onEdit: () => void;
   todayPinned?: boolean;
   onTodayPin?: () => void;
-  /** "Para depois": sai do Hoje sem perder a data nem a seção. */
+  /** "For later": leaves Today without losing the date or the section. */
   later?: boolean;
   onLater?: () => void;
-  /** Modo de seleção em lote: a caixa e o toque na linha marcam a seleção, não concluem nem editam. */
+  /** Bulk selection mode: the box and the row tap mark the selection, they neither complete nor edit. */
   selecting?: boolean;
   selected?: boolean;
   onSelect?: () => void;
@@ -1846,7 +1839,7 @@ function TaskRow({
   completionWarning: boolean;
   onCompleteWithPending: () => void;
   onToggleSubtask: (id: string, done: boolean) => void;
-  /** Arrastar para a esquerda: passa para amanhã. Ausente quando não se aplica (série, já é amanhã). */
+  /** Swipe left: moves to tomorrow. Absent when not applicable (series, already tomorrow). */
   onPostpone?: () => void;
   t: (k: string, o?: Record<string, unknown>) => string;
 }) {
@@ -1870,7 +1863,7 @@ function TaskRow({
       data-overdue={overdue ? "1" : "0"}
       style={tone ? ({ "--task-tone": `var(--tone-${tone})` } as CSSProperties) : undefined}
     >
-      {/* o tom é cor na linha: vira texto p/ leitor de tela (cor nunca é o único portador, T8) */}
+      {/* the tone is color on the row: it becomes text for screen readers (color is never the only carrier, T8) */}
       {tone && <span className="eut-sr-only">{t(`tasks.tone.${tone}`)}</span>}
 
       {selecting ? (
@@ -1910,8 +1903,8 @@ function TaskRow({
         data-toggle={inactive ? "0" : "1"}
         onClick={selecting ? onSelect : inactive ? undefined : onEdit}
       >
-        {/* Título/corpo abre a edição; a caixa à esquerda é que conclui. Clicar no nome concluía
-            por engano e escondia o gesto de editar. */}
+        {/* Title/body opens editing; the box on the left completes. Clicking the name completed by mistake and
+           hid the edit gesture. */}
         <div className="tasks-row-title" data-untitled={item.title.trim() ? undefined : "1"}>
           {item.title.trim() || t("tasks.untitled")}
         </div>
@@ -1923,7 +1916,7 @@ function TaskRow({
                 {deadlineLabel(deadline, todayIso, locale, temporal, t)}
               </span>
             )}
-            {/* o quando vem primeiro na meta: é o dado que muda a decisão de hoje */}
+            {/* the when comes first in the meta: it is the fact that changes today's decision */}
             {date && (
               <span className="tasks-row-when" data-kind={kind}>
                 {whenLabel(date, todayIso, locale, temporal, t)}
@@ -1990,7 +1983,7 @@ function TaskRow({
               {t("tasks.restore")}
             </button>
           ) : (
-            /* gestão por objeto no "⋯" (a gramática única do app): editar, mover, mandar pra lixeira */
+            /* per-object management in the "⋯" (the app's single grammar): edit, move, send to trash */
             <ObjectMenu ariaLabel={`${t("tasks.rowOptions")} · ${item.title}`}>
               {(close) => (
                 <>
@@ -2033,7 +2026,7 @@ function TaskRow({
                       </button>
                     </>
                   )}
-                  {/* Fixar no Hoje: com alguma fixada, o Hoje mostra só as fixadas e as com data. */}
+                  {/* Pin to Today: with any pinned, Today shows only the pinned and the dated ones. */}
                   {onTodayPin && (
                     <button
                       type="button"
@@ -2060,8 +2053,8 @@ function TaskRow({
                       {later ? t("tasks.laterBack") : t("tasks.later")}
                     </button>
                   )}
-                  {/* a lixeira é reversível (tem "Restaurar"), então o rótulo diz pra onde vai —
-                    apagar de vez só no "Esvaziar lixeira", esse sim com confirmação */}
+                  {/* the trash is reversible (it has "Restore"), so the label says where it goes: deleting for
+                     good only in "Empty trash", which does have confirmation */}
                   <button
                     type="button"
                     className="eut-omenu-item danger"
@@ -2081,8 +2074,8 @@ function TaskRow({
       )}
     </div>
   );
-  // Gestos no toque: direita conclui (ou reabre), esquerda passa para amanhã, segurar edita. A
-  // caixa de marcar e o menu da linha continuam fazendo o mesmo por toque, mouse e teclado.
+  // Touch gestures: right completes (or reopens), left moves to tomorrow, long press edits. The checkbox and the
+  // row menu keep doing the same by touch, mouse and keyboard.
   return inactive || selecting ? (
     row
   ) : (
@@ -2096,19 +2089,17 @@ function TaskRow({
   );
 }
 
-// ---------------------------------------------------------------------------
-// Compositor — a MESMA superfície pra escrever e pra editar
-// ---------------------------------------------------------------------------
-// O formulário antigo abria os cinco campos de uma vez (título, quando, seção, tom, nota) e nada
-// dizia quais eram obrigatórios: chegar em Tarefas era preencher cadastro. Aqui só o TÍTULO nasce
-// aberto. O resto mora atrás de uma fileira de chips sob a palavra OPCIONAL, dita e não
-// subentendida, e cada chip revela o próprio controle logo abaixo quando tocado — o gesto do
-// Google Keep, onde os extras da nota são ícones no pé dela, nunca campos no caminho de escrever.
+// Composer: the SAME surface to write and to edit
+// The old form opened all five fields at once (title, when, section, tone, note) and nothing said which were
+// required: arriving at Tasks was filling in a registration. Here only the TITLE starts open. The rest lives behind
+// a row of chips under the word OPTIONAL, said and not implied, and each chip reveals its own control right below
+// when tapped: the Google Keep gesture, where a note's extras are icons at its foot, never fields in the way of
+// writing.
 //
-// Editando é diferente em UM ponto: o que já tem valor nasce revelado. Esconder atrás de um chip
-// o que a pessoa guardou seria obrigá-la a caçar o próprio dado.
+// Editing differs in ONE point: what already has a value starts revealed. Hiding behind a chip what the person
+// stored would force them to hunt for their own data.
 
-/** Os opcionais que abrem painel. "hoje/amanhã" não entram: são um toque, sem painel. */
+/** The optionals that open a panel. "today/tomorrow" are not included: they are one tap, no panel. */
 type OptKey =
   "date" | "time" | "deadline" | "section" | "tone" | "note" | "assignee" | "priority" | "subtasks" | "recurrence";
 
@@ -2227,22 +2218,22 @@ function TaskComposer({
   t,
   itemId,
 }: {
-  /** Editando uma tarefa existente: libera o "Não notificar" dela. */
+  /** Editing an existing task: enables its "Do not notify". */
   itemId?: string;
   draft: Draft;
   setDraft: (d: Draft) => void;
   sections: TaskSection[];
   todayIso: string;
-  /** `keepOpen` só faz sentido criando: grava e deixa a linha aberta pra próxima (ver createTask). */
+  /** `keepOpen` only makes sense when creating: saves and leaves the row open for the next (see createTask). */
   onSave: (e: FormEvent, keepOpen?: boolean) => void | Promise<void>;
   onCancel: () => void;
   onCreateSection: (name: string) => Promise<boolean>;
-  /** criando (não editando): muda o rótulo do botão e libera o Enter de "e a próxima" */
+  /** creating (not editing): changes the button label and enables the "and the next" Enter */
   isNew: boolean;
   assignees: { value: string; label: string }[];
   pending?: boolean;
   error?: string | null;
-  /** Falha da fila de criação. O título é o que a pessoa escreveu, fora de `t()`. */
+  /** Failure of the creation queue. The title is what the person wrote, outside `t()`. */
   createFailure?: ReactNode;
   discardSwitch?: boolean;
   onKeepEditing?: () => void;
@@ -2261,8 +2252,8 @@ function TaskComposer({
   const otherDay = !!draft.date && draft.date !== todayIso && draft.date !== tomorrowIso;
   const [detailsOpen, setDetailsOpen] = useState(!isNew);
 
-  // Aberto por escolha explícita. O estado inicial vem do rascunho (só no mount): editando, os
-  // painéis que já têm valor já vêm abertos; criando, nasce tudo fechado.
+  // Opened by explicit choice. The initial state comes from the draft (on mount only): when editing, panels that
+  // already have a value come open; when creating, everything starts closed.
   const [opened, setOpened] = useState<Set<OptKey>>(() => {
     const start = new Set<OptKey>();
     if (otherDay) start.add("date");
@@ -2311,16 +2302,16 @@ function TaskComposer({
     }
   };
 
-  // O compositor vive no PÉ de uma lista que pode ser longa: no celular ele nasceria fora da
-  // dobra, e a pessoa tocaria "escrever tarefa" sem ver nada acontecer. Só ao criar — a folha de
-  // edição já se posiciona sozinha.
+  // The composer lives at the FOOT of a list that may be long: on a phone it would be born below the fold, and the
+  // person would tap "write task" without seeing anything happen. Only on creation: the edit sheet positions
+  // itself.
   const boxRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
     if (isNew) boxRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
   }, [isNew]);
-  // Fechar (Esc, Cancelar, salvar) devolve o foco a quem abriu o editor; sem isso ele caía no
-  // <body> e o teclado recomeçava do topo da página (#63 B4).
-  // Lido no render, antes do autoFocus do título levar o foco para dentro do editor.
+  // Closing (Esc, Cancel, save) returns focus to whoever opened the editor; without this it fell on <body> and the
+  // keyboard restarted from the top of the page (#63 B4). Read at render, before the title's autoFocus takes focus
+  // into the editor.
   const [opener] = useState(() => (document.activeElement instanceof HTMLElement ? document.activeElement : null));
   useEffect(() => {
     return () => {
@@ -2332,7 +2323,7 @@ function TaskComposer({
   }, [opener]);
 
   const sectionLabel = sections.find((s) => s.id === draft.section)?.label ?? "";
-  /** chip com valor diz o valor: "seção · Casa" em vez de um "seção" aceso sem dizer qual. */
+  /** chip with a value says the value: "section · Home" instead of a lit "section" without saying which. */
   const withValue = (base: string, value: string) => (value ? `${base} · ${value}` : base);
 
   return (
@@ -2355,8 +2346,8 @@ function TaskComposer({
         placeholder={t("tasks.titlePlaceholder")}
         aria-label={t("tasks.titlePlaceholder")}
         onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-        // Enter = "e a próxima": grava sem fechar, pra quem está despejando uma lista de cabeça.
-        // O botão é que encerra. Ao EDITAR não há próxima, então Enter cai no submit normal.
+        // Enter = "and the next": saves without closing, for someone dumping a list from memory. The button is what
+        // finishes. When EDITING there is no next, so Enter falls into the normal submit.
         onKeyDown={(e) => {
           if (e.key !== "Enter" || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) return;
           if (!isNew) return;
@@ -2365,7 +2356,7 @@ function TaskComposer({
         }}
       />
 
-      {/* A palavra OPCIONAL abre a fileira e vale para todos os detalhes. */}
+      {/* The word OPTIONAL opens the row and applies to all details. */}
       {detailsOpen && (
         <div className="tasks-opts">
           <span className="tasks-opts-label" id="tasks-opt-label">
@@ -2489,8 +2480,8 @@ function TaskComposer({
         </div>
       )}
 
-      {/* Painéis revelados. Cada um só existe enquanto o chip dele está aberto — fechados, não
-          ocupam altura nenhuma, que é o ponto: o compositor em repouso é um campo e uma fileira. */}
+      {/* Revealed panels. Each only exists while its chip is open: closed, they take no height, which is the
+         point: the composer at rest is one field and one row. */}
       {detailsOpen && isOpen("date") && (
         <div className="tasks-opt-panel">
           <LocalDateInput
@@ -2513,7 +2504,7 @@ function TaskComposer({
         </div>
       )}
 
-      {/* Prazo: até quando precisa estar feita. Não mexe no "quando fazer". */}
+      {/* Due date: by when it must be done. Does not touch the "when to do". */}
       {detailsOpen && isOpen("deadline") && (
         <div className="tasks-opt-panel">
           <LocalDateInput
@@ -2530,7 +2521,7 @@ function TaskComposer({
         </div>
       )}
 
-      {/* A hora pertence a um dia: escolher hora sem data põe a tarefa em hoje. */}
+      {/* The time belongs to a day: picking a time without a date puts the task on today. */}
       {detailsOpen && isOpen("time") && (
         <div className="tasks-opt-panel">
           <input
@@ -2547,7 +2538,7 @@ function TaskComposer({
               {t("tasks.timeNone")}
             </button>
           )}
-          {/* Com hora, a tarefa avisa no horário; aqui a pessoa pode silenciar só esta. */}
+          {/* With a time, the task notifies at that time; here the person can silence just this one. */}
           {draft.time && itemId && isNativeApp() && <MuteToggle itemKey={muteKey("task", itemId)} />}
         </div>
       )}
@@ -2566,8 +2557,8 @@ function TaskComposer({
               {s.label}
             </button>
           ))}
-          {/* criar seção SEM sair de onde se escreve: a queixa era ter que escolher entre seções
-              que só existiam se você tivesse saído antes pra criá-las */}
+          {/* create a section WITHOUT leaving where you write: the complaint was having to choose among sections
+             that only existed if you had left first to create them */}
           {addingSection ? (
             <SectionCreateForm
               value={newSection}
@@ -2622,7 +2613,7 @@ function TaskComposer({
                 onClick={() => setDraft({ ...draft, tone: tn })}
               />
             ))}
-            {/* v4 R4c: o nome acompanha a cor — o olho também lê */}
+            {/* v4 R4c: the name goes with the color: the eye also reads */}
             <span className="tasks-tone-name">{draft.tone ? t(`tasks.tone.${draft.tone}`) : t("tasks.tone.none")}</span>
           </div>
         </div>
@@ -2678,7 +2669,7 @@ function TaskComposer({
 
       {detailsOpen && isOpen("note") && (
         <div className="tasks-opt-panel">
-          {/* textarea (não input): Enter quebra linha p/ listar vários itens. O form salva pelo botão. */}
+          {/* textarea (not input): Enter breaks the line to list several items. The form saves through the button. */}
           <textarea
             className="tasks-editor-note"
             rows={2}
@@ -2737,13 +2728,13 @@ function TaskComposer({
           </button>
         </div>
       )}
-      {/* o atalho fica dito, não escondido: quem despeja uma lista inteira não perde o caminho */}
+      {/* the shortcut is stated, not hidden: whoever dumps a whole list does not lose the way */}
       {isNew && <p className="tasks-editor-tip">{t("tasks.enterKeepsOpen")}</p>}
     </form>
   );
 }
 
-/** Detalhes da repetição: a cada N, os dias da semana (semanal) e a data final. Toque e teclado. */
+/** Repetition details: every N, weekdays (weekly) and the end date. Touch and keyboard. */
 function RecurrenceDetails({
   draft,
   setDraft,
@@ -2755,7 +2746,7 @@ function RecurrenceDetails({
 }) {
   const locale = useTranslation().i18n.language;
   const weekday = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" });
-  // 2026-11-01 foi domingo: índice 0 a 6 na ordem segunda → domingo, como a semana do app.
+  // 2026-11-01 was a Sunday: index 0 to 6 in Monday → Sunday order, like the app's week.
   const order = [1, 2, 3, 4, 5, 6, 0];
   const startDow = draft.date ? new Date(`${draft.date}T12:00:00Z`).getUTCDay() : null;
   const days = draft.recurrenceDays.length ? draft.recurrenceDays : startDow === null ? [] : [startDow];
@@ -2820,7 +2811,7 @@ function RecurrenceDetails({
 
 type BulkAction = { kind: "done" | "today" | "tomorrow" | "later" | "trash" } | { kind: "section"; section: string };
 
-/** Barra das ações em lote: fica no pé da tela, com alvo de toque, e some ao cancelar ou agir. */
+/** Bulk action bar: stays at the foot of the screen, with a touch target, and disappears on cancel or action. */
 function BulkBar({
   count,
   sections,

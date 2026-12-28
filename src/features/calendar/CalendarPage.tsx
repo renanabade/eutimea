@@ -1,5 +1,5 @@
-// src/features/calendar/CalendarPage.tsx — rota /calendar. Acha-ou-cria o primeiro calendário e
-// entrega a coleção própria à grade agregadora. Criar sob demanda evita o clique-morto inicial.
+// src/features/calendar/CalendarPage.tsx: /calendar route. Finds or creates the first calendar and hands its own
+// collection to the aggregating grid. Creating on demand avoids the initial dead click.
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -26,13 +26,12 @@ export function CalendarPage() {
   const [shareOpen, setShareOpen] = useState(false);
   const { data: user } = useAuth();
 
-  // A grade só nasce depois que /sources responde, e antes disto a busca da agenda esperava por
-  // ela pra saber quais calendários pedir: uma requisição inteira em fila no caminho crítico
-  // (~420ms medidos do Brasil, com o primário do D1 em Newark). Agora a PÁGINA pede a mesma faixa
-  // que a grade vai pedir, no mesmo instante que /sources sai — o escopo é "meus calendários", que
-  // o servidor resolve sozinho. Quando a grade monta, a resposta já está no cache com a mesma
-  // chave. Errar o palpite (semana começando fora do padrão do idioma) custa uma requisição extra,
-  // nunca um dado errado: quem manda na faixa continua sendo a grade.
+  // The grid is only born after /sources responds, and before this the agenda fetch waited for it to know which
+  // calendars to request: a whole request queued in the critical path (~420ms measured from Brazil, with the D1
+  // primary in Newark). Now the PAGE requests the same range the grid will request, at the same instant /sources
+  // goes out: the scope is "my calendars", which the server resolves by itself. When the grid mounts, the response
+  // is already in the cache under the same key. Guessing wrong (week starting off the language default) costs one
+  // extra request, never wrong data: the grid still rules the range.
   const hoje = useToday();
   const weekStart = useWeekStart();
   const faixa = useMemo(() => {
@@ -41,15 +40,15 @@ export function CalendarPage() {
   }, [weekStart, hoje]);
   useCalendarAgenda([], faixa.de, faixa.ate, useAccountTimeZone());
 
-  // A Agenda é o lugar de TODOS os calendários acessíveis. Um calendário compartilhado não
-  // substitui o próprio, mas também não pode sumir daqui depois de prometer "No Hoje".
+  // The Calendar is the place for ALL accessible calendars. A shared calendar does not replace your own, but it
+  // also cannot disappear from here after promising "On Today".
   const calendars = calendarSourcesForAgenda(sources.data ?? []);
   const ownCalendar = calendars.find((source) => source.shared_role !== "member") ?? null;
   const calSource = ownCalendar ?? calendars[0] ?? null;
 
-  // Só o servidor prova que a conta não tem calendário: réplica local ainda abrindo ou cache
-  // guardado dizem "nenhum" antes de o servidor responder. Atualizamos na abertura mesmo com
-  // cache recente. A tentativa automática e o retry usam a mesma identidade por conta.
+  // Only the server proves the account has no calendar: a local replica still opening or a stored cache say "none"
+  // before the server responds. We refresh on open even with a recent cache. The automatic attempt and the retry
+  // use the same identity per account.
   const remoteConfirmed = sources.isFetchedAfterMount && sources.fetchStatus === "idle" && !sources.isError;
   useEffect(() => {
     if (!user || !remoteConfirmed || ownCalendar || creating.current) return;
@@ -57,8 +56,8 @@ export function CalendarPage() {
     void stableRequestId("default-calendar", user.id)
       .then((request_id) =>
         createSource.mutate(
-          // com `color` explícita: sem ela a fonte cai no padrão por POSIÇÃO, e aí reordenar as
-          // fontes trocava a cor do calendário sozinho (além de deixar o seletor sem nada marcado).
+          // with explicit `color`: without it the source falls to the default by POSITION, and then reordering
+          // sources changed the calendar color by itself (besides leaving the picker with nothing selected).
           {
             type: "calendar",
             title: t("calendar.defaultTitle"),
@@ -103,9 +102,9 @@ export function CalendarPage() {
     );
   }
 
-  // Compartilhar o calendário próprio (não o compartilhado comigo): a rota /calendar não passa
-  // pelo SourcePage. A ação fica no painel de calendários (reforma de 2026-11): no topo da tela
-  // ela disputava com o mês e com as visões antes de a pessoa ter um evento sequer.
+  // Sharing your own calendar (not one shared with me): the /calendar route does not go through SourcePage. The
+  // action is in the calendars panel (2026-11 redesign): at the top of the screen it competed with the month and
+  // the views before the person even had one event.
   const shareSource = ownCalendar ?? (calSource.shared_role !== "member" ? calSource : null);
 
   return (

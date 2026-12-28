@@ -1,9 +1,9 @@
-// shared/todayPriorities.ts — PRIORIDADES DO DIA (CONTRACTS.md §18). Contrato comum a cliente e Worker.
+// shared/todayPriorities.ts: PRIORITIES OF THE DAY (CONTRACTS.md §18). Contract common to client and Worker.
 //
-//   • Até 3 por conta e dia local, escolhidas entre o que está no Hoje; guardadas pela source_key.
-//   • Escolher não conclui: a conclusão continua pela operação comum (src/lib/completion.ts).
-//   • Pessoais: valem só para quem escolheu, mesmo num quadro compartilhado.
-//   • Entre aparelhos e depois de offline, vence a escolha mais nova (client_updated_at).
+//   • Up to 3 per account and local day, chosen among what is on Today; stored by source_key.
+//   • Choosing does not complete: completion goes through the common operation (src/lib/completion.ts).
+//   • Personal: valid only for who chose them, even on a shared board.
+//   • Across devices and after being offline, the newest choice wins (client_updated_at).
 import { z } from "zod";
 import { isoDateStr } from "./dateSchema";
 
@@ -21,7 +21,7 @@ export const todayPrioritiesSchema = z
   .strict();
 export type TodayPriorities = z.infer<typeof todayPrioritiesSchema>;
 
-/** Qual das duas escolhas fica: a mais nova; empate fica com a que já estava. */
+/** Which of the two choices stays: the newest; a tie keeps the one already there. */
 export function newerPriorities<T extends { client_updated_at: number }>(current: T | null, incoming: T): T {
   return !current || incoming.client_updated_at > current.client_updated_at ? incoming : current;
 }

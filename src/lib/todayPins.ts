@@ -1,20 +1,20 @@
-// src/lib/todayPins.ts — quais fontes a pessoa FIXOU no topo do SEU Hoje (N27).
+// src/lib/todayPins.ts: which sources the person PINNED to the top of THEIR Today (N27).
 //
-// Irmã do "No Hoje" (0013): é PREFERÊNCIA DE INTERFACE por conta, não dado do usuário — decide só
-// a ORDEM de espelho no Hoje, nunca conclusão nem placar. Fixar mantém as fontes importantes antes
-// da ordem manual do masonry.
+// Sister of "On Today" (0013): it is a per-account INTERFACE PREFERENCE, not user data. It decides only the
+// mirroring ORDER on Today, never completion or scoreboard. Pinning keeps the important sources ahead of the
+// masonry's manual order.
 //
-// Onde mora: o "No Hoje" grava em `user_source_prefs` no worker (sincroniza entre aparelhos). Este
-// pacote (frente de design, sem worker) guarda o pin LOCAL por conta — `eut:today_pins:<uid>`. A
-// máquina do armazenamento mora em ./accountIdSet.ts, dividida com os cards recolhidos do Hoje.
-// PENDÊNCIA registrada: promover pra `user_source_prefs.pin_today` (aditivo, espelhando
-// hide_today) quando a frente do worker abrir — aí sincroniza entre dispositivos como o No Hoje.
+// Where it lives: "On Today" writes to `user_source_prefs` in the worker (syncs across devices). This package
+// (design front, no worker) stores the pin LOCALLY per account: `eut:today_pins:<uid>`. The storage machinery lives
+// in ./accountIdSet.ts, shared with the collapsed Today cards. RECORDED PENDING ITEM: promote to
+// `user_source_prefs.pin_today` (additive, mirroring hide_today) when the worker front opens; then it syncs across
+// devices like On Today.
 
 import { createAccountIdSet } from "./accountIdSet";
 
 const store = createAccountIdSet("today_pins");
 
-/** Pins do Hoje da conta atual (Set reativo) + gestos. */
+/** Today pins of the current account (reactive Set) + gestures. */
 export function useTodayPins() {
   const { pinnedIds, has, toggle } = store.useSet();
   return { pinnedIds, isPinned: has, toggle };

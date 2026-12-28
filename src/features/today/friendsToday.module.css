@@ -1,4 +1,4 @@
-/* friendsToday.module.css — os amigos no Hoje: quem já contou o dia. */
+/* friendsToday.module.css: friends on Today: who has already counted the day. */
 .card {
   --streak: #c84b1c;
   --streak: light-dark(#c84b1c, #f28c52);
@@ -152,7 +152,7 @@
 .together {
   white-space: nowrap;
 }
-/* Já contou hoje: um visto na cor da chama; o texto fica para o leitor de tela. */
+/* Already counted today: a check in the flame color; the text is left to the screen reader. */
 .done {
   flex: none;
   display: grid;

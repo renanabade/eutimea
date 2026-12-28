@@ -2,7 +2,7 @@ import { z } from "zod";
 import { addItemSchema, toggleCompletionSchema, updateItemSchema, updateSourceSchema } from "../schemas";
 import type { Source, SourceItem, SourceMember } from "../types";
 
-/** Wire types exclusivos da réplica da Lista do dia. Não misturar com Tarefas. */
+/** Wire types exclusive to the day List replica. Do not mix with Tasks. */
 export const LIST_SYNC_RESOURCES = ["source", "item", "completion"] as const;
 export type ListSyncResource = (typeof LIST_SYNC_RESOURCES)[number];
 

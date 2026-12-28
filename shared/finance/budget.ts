@@ -1,12 +1,12 @@
-// shared/finance/budget.ts — ORÇAMENTO POR CATEGORIA. Núcleo puro: um limite mensal por categoria
-// de gasto, no livro; o gasto vem do mês já montado (monthView.byCategory). Sem placar nem cor de
-// alarme: diz quanto foi e quanto falta, ou quanto passou.
+// shared/finance/budget.ts: BUDGET BY CATEGORY. Pure core: a monthly limit per expense category,
+// in the book; spending comes from the already assembled month (monthView.byCategory). No score or alarm
+// color: it says how much was spent and how much is left, or how much it went over.
 import { z } from "zod";
 import { FINANCE_CATEGORIES, type FinanceCategory } from "./contracts";
 
 export type Budgets = Partial<Record<FinanceCategory, number>>;
 
-/** Categorias de gasto que aceitam limite (entradas como salário e presente ficam de fora). */
+/** Expense categories that accept a limit (income such as salary and gifts is left out). */
 export const BUDGET_CATEGORIES: readonly FinanceCategory[] = [
   "food",
   "home",
@@ -28,7 +28,7 @@ export interface BudgetLine {
   share: number;
 }
 
-/** Lê o JSON guardado no livro, descartando o que não for categoria de gasto com valor positivo. */
+/** Reads the JSON stored in the book, discarding anything that is not an expense category with a positive value. */
 export function parseBudgets(raw: unknown): Budgets {
   let value: unknown = raw;
   if (typeof raw === "string") {
@@ -47,7 +47,7 @@ export function parseBudgets(raw: unknown): Budgets {
   return out;
 }
 
-/** Uma linha por categoria com limite: gasto do mês, quanto falta, quanto passou e a fração (0–1). */
+/** One row per category with a limit: month spending, amount left, amount over and the fraction (0–1). */
 export function budgetLines(
   spentByCategory: ReadonlyArray<{ category: string; cents: number }>,
   budgets: Budgets,
@@ -67,7 +67,7 @@ export function budgetLines(
   });
 }
 
-/** O que a rota aceita: limite positivo em centavos por categoria de gasto; {} limpa. */
+/** What the route accepts: a positive limit in cents per expense category; {} clears. */
 export const budgetsSchema = z
   .object({
     budgets: z.partialRecord(z.enum(FINANCE_CATEGORIES), z.number().int().min(1).max(100_000_000)),

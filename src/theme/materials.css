@@ -1,19 +1,19 @@
-/* Canonical material ladder — Design System V2.
-   ESPECIFICIDADE ZERO (:where) nos dois blocos deste arquivo, de propósito (2026-10-02). Esta é a
-   escada PADRÃO; um tema que declara os próprios --material-* em tokens.css precisa vencer.
-   Antes, o bloco escuro `[data-theme]:not([data-mode="light"])` tinha a mesma especificidade
-   (0,2,0) dos blocos de tema e vinha depois no bundle, então apagava a superfície, a elevação e a
-   borda calibradas dos sete temas originais no escuro: todo card virava bg-2 a 38%. Entre os dois
-   blocos daqui vale a ordem: o escuro vem depois e ganha do padrão. */
+/* Canonical material ladder: Design System V2.
+   ZERO SPECIFICITY (:where) on both blocks of this file, on purpose (2026-10-02). This is the DEFAULT ladder; a
+   theme that declares its own --material-* in tokens.css must win. Before, the dark block
+   `[data-theme]:not([data-mode="light"])` had the same specificity (0,2,0) as the theme blocks and came later in
+   the bundle, so it erased the calibrated surface, elevation and border of the seven original themes in dark
+   mode: every card became bg-2 at 38%. Between the two blocks here, order applies: dark comes after and beats
+   the default. */
 :where(:root, [data-theme]) {
-  /* 2026-09-02: --brand-gold/--brand-gold-soft (#c9a45f) SAÍRAM. Eram um dourado fixo que
-     ignorava o tema e pintava justamente o símbolo da marca — o anel do wordmark, o do Assistente
-     (topo e barra) e o da BottomNav —, além do indicador da aba ativa e de dois ornamentos. Numa
-     conta em Jade ou Ametista o anel lia como corpo estranho. Dentro da experiência autenticada a
-     regra passa a ser: o anel acompanha var(--accent) do tema. Nenhum consumidor restou, então o
-     token foi embora junto. (O símbolo BRANCO é outra história e vale só para favicon/PWA.) */
-  /* Blur alto é o que separa vidro de "painel cinza": abaixo de ~12px o fundo não derrete, só
-     suja. Saturação junto — vidro real intensifica a cor do que está atrás, não a lava. */
+  /* 2026-09-02: --brand-gold/--brand-gold-soft (#c9a45f) REMOVED. They were a fixed gold that ignored the theme
+     and painted exactly the brand symbol (the wordmark ring, the Assistant's ring in the top bar and bar, and
+     the BottomNav's), plus the active tab indicator and two ornaments. On a Jade or Amethyst account the ring
+     read as a foreign body. Inside the authenticated experience the rule is now: the ring follows the theme's
+     var(--accent). No consumer was left, so the token went too. (The WHITE symbol is a different story and
+     applies only to favicon/PWA.) */
+  /* High blur is what separates glass from a "gray panel": below ~12px the background does not melt, it just
+     looks dirty. Saturation goes with it: real glass intensifies the color behind it instead of washing it out. */
   --material-blur-surface: 18px;
   --material-blur-elevated: 24px;
   --material-blur-floating: 30px;
@@ -22,18 +22,17 @@
   --material-filter-floating: blur(var(--material-blur-floating)) saturate(1.7);
   --material-border: color-mix(in srgb, var(--border) 88%, transparent);
   --material-highlight: color-mix(in srgb, var(--text-bright) 7%, transparent);
-  /* SEM `inset 0 1px 0` (bisel de luz na aresta de cima) e SEM gradiente de brilho no topo: esses
-     dois juntos SÃO a receita de botão do Aero/Vista, e estavam em toda superfície do app. Vidro
-     moderno tira profundidade do fundo que atravessa e de uma sombra grande e macia — não de um
-     lustro pintado por cima. */
+  /* NO `inset 0 1px 0` (light bevel on the top edge) and NO shine gradient at the top: together those two ARE
+     the Aero/Vista button recipe, and they were on every surface in the app. Modern glass gets depth from the
+     background showing through and from a large soft shadow, not from a gloss painted on top. */
   --material-shadow-surface: 0 18px 40px -28px rgba(0, 0, 0, 0.55);
   --material-shadow-floating: 0 32px 70px -34px rgba(0, 0, 0, 0.7);
 
   --material-surface-base: color-mix(in srgb, var(--surface) 82%, transparent);
   --material-elevated-base: color-mix(in srgb, var(--surface) 92%, var(--bg-2));
-  /* OPACO por contrato — incidente de 2026-09-01 (texto do conteúdo lido através de menu, modal e
-     Assistente). Painel flutuante cobre conteúdo; se ele deixa passar, a tela quebra. Vidro é
-     privilégio de card de conteúdo, que não cobre nada. Guardado por tests/floatingSurfaces. */
+  /* OPAQUE by contract: incident of 2026-09-01 (content text read through menu, modal and Assistant). A floating
+     panel covers content; if it lets it through, the screen breaks. Glass is a privilege of content cards, which
+     cover nothing. Guarded by tests/floatingSurfaces. */
   --material-floating-base: var(--surface-solid);
   --material-surface: var(--material-surface-base);
   --material-elevated: var(--material-elevated-base);
@@ -42,11 +41,11 @@
 
 :where([data-mode="dark"], [data-theme]:not([data-mode="light"])) {
   --material-border: color-mix(in srgb, var(--text-bright) 13%, transparent);
-  /* mais translúcido que antes (54%/68%): com blur alto e luz de fundo, o vidro precisa DEIXAR
-     passar para existir. Flutuante segue opaco — cobre conteúdo. */
+  /* more translucent than before (54%/68%): with high blur and background light, glass must LET things through
+     to exist. Floating surfaces stay opaque because they cover content. */
   --material-surface-base: color-mix(in srgb, var(--bg-2) 38%, transparent);
   --material-elevated-base: color-mix(in srgb, var(--bg-2) 52%, transparent);
-  /* ver nota acima: flutuante é opaco, sempre. */
+  /* see note above: floating surfaces are always opaque. */
   --material-floating-base: var(--surface-solid);
   --material-surface: var(--material-surface-base);
   --material-elevated: var(--material-elevated-base);

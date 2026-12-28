@@ -1,27 +1,23 @@
 /* ============================================================================
-   src/theme/themeCharacter.css — o que um tema faz ALÉM de trocar cor.
-
-   Até 2026-09-03 o app inteiro cabia em tokens: todo tema era a mesma
-   composição pintada de outro jeito, e nenhum precisava de uma regra própria.
-   Tinta e os temas da comunidade ainda pedem regra própria de card; os temas v3
-   (2026-10-01) voltaram a caber em tokens: atmosfera, vidro e partículas vêm de
-   tokens.css. Esta é a camada de estrutura dos temas.
-
-   REGRAS DA CASA, pra ela não virar depósito:
-
-   1. Toda regra começa por [data-theme="…"]. Nada aqui vale pro app inteiro —
-      isso é tokens.css.
-   2. Nenhum valor de cor solto que já exista como token. `var(--surface-solid)`,
-      não o hex dele: quem ajustar o tema mexe num lugar só.
-   3. ZERO declarações forçadas. [data-theme="x"] .classe é (0,2,0) e já vence
-      qualquer .classe de feature, venha ela antes ou depois no bundle. Onde der,
-      a troca é de TOKEN — mais barata e mais completa.
-   4. Estrutura que carrega INFORMAÇÃO não se apaga por estilo. O filete de 3px
-      no topo do card (a régua na cor da fonte) e a indicação do período corrente
-      sobrevivem em todos os temas.
-
-   Carregada em main.tsx logo depois de app-surfaces-v2.css.
-============================================================================ */
+   src/theme/themeCharacter.css: what a theme does BEYOND changing color.
+   
+   Until 2026-09-03 the whole app fit in tokens: every theme was the same composition painted differently, and
+   none needed a rule of its own. Tinta and the community themes still ask for their own card rule; the v3 themes
+   (2026-10-01) fit in tokens again: atmosphere, glass and particles come from tokens.css. This is the themes'
+   structure layer.
+   
+   HOUSE RULES, so it does not become a dumping ground:
+   
+   1. Every rule starts with [data-theme="…"]. Nothing here applies app-wide; that is tokens.css.
+   2. No loose color value that already exists as a token. `var(--surface-solid)`, not its hex: whoever tunes the
+      theme edits one place.
+   3. ZERO forced declarations. [data-theme="x"] .class is (0,2,0) and already beats any feature .class, whether
+      it comes before or after in the bundle. Where possible, swap a TOKEN: cheaper and more complete.
+   4. Structure that carries INFORMATION is not erased by style. The 3px rule at the top of the card (in the
+      source color) and the current period indication survive in every theme.
+   
+   Loaded in main.tsx right after app-surfaces-v2.css.
+   ============================================================================ */
 
 /* Community adaptations: separate catalog entries, without changing existing themes.
    Their opaque material ladder also applies to forms, calendars and dialogs. */
@@ -60,10 +56,8 @@
   border-color: var(--divider);
 }
 
-/* ---------------------------------------------------------------------------
-   TINTA — o material do Mono (vidro fumê no escuro, cartão branco com sombra curta no claro) e
-   as cores do Tinta. Do caráter editorial antigo fica só o título em serifa de leitura.
---------------------------------------------------------------------------- */
+/* TINTA: the Mono material (smoked glass in dark, white card with short shadow in light) and the Tinta colors.
+   Of the old editorial character only the title in a reading serif remains. */
 :is([data-theme="tinta"], [data-theme="mono"]) .eut-source-title,
 :is([data-theme="tinta"], [data-theme="mono"]) .eut-rhythm-v2-identity,
 :is([data-theme="tinta"], [data-theme="mono"]) .eut-rhythm-v2-label {
@@ -76,10 +70,8 @@
   color: var(--text-bright);
 }
 
-/* ---------------------------------------------------------------------------
-   GLASS (chave mono) — o Tinta de antes do papel: mesma serifa nos títulos (acima)
-   e o mesmo item ativo na navegação.
---------------------------------------------------------------------------- */
+/* GLASS (mono key): the Tinta from before paper: same serif titles (above) and the same active item in
+   navigation. */
 [data-theme="mono"] .eut-sidenav-item.active {
   background: color-mix(in srgb, var(--text-bright) 8%, transparent);
   color: var(--text-bright);

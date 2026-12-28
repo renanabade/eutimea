@@ -130,7 +130,7 @@ export function ReadingPage() {
               onChange={(e) => setQuery(e.target.value)}
             />
           </label>
-          {/* Filtro sem nada para escolher não aparece; o seletor é o mesmo do resto do app. */}
+          {/* A filter with nothing to choose does not appear; the selector is the same as in the rest of the app. */}
           {(allTags.length > 0 || category) && (
             <Select
               className={styles.filterSelect}

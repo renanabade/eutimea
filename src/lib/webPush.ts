@@ -1,10 +1,10 @@
-// Web push do lembrete diário (#73), só no navegador. Usa o service worker que já existe
-// (offline-assets-sw.js) e nunca pede permissão sozinho: só quando a pessoa ativa o lembrete.
+// Web push for the daily reminder (#73), browser only. Uses the existing service worker (offline-assets-sw.js) and
+// never asks permission on its own: only when the person turns the reminder on.
 import { Capacitor } from "@capacitor/core";
 import { api } from "./api";
 import { registerOfflineAssets } from "./offlineAssets";
 
-/** No iPhone/iPad o web push só existe com o app instalado na tela inicial (iOS 16.4+). */
+/** On iPhone/iPad web push only exists with the app installed on the home screen (iOS 16.4+). */
 function iosWithoutHomeScreenApp(): boolean {
   const ios =
     /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -27,7 +27,7 @@ export function webPushSupported(): boolean {
 }
 
 let keyPromise: Promise<string | null> | null = null;
-/** Sem chave configurada no servidor, o web não oferece nada. */
+/** Without a key configured on the server, the web offers nothing. */
 export function webPushKey(): Promise<string | null> {
   keyPromise ??= api
     .get<{ key: string | null }>("/push/key")
@@ -51,7 +51,7 @@ async function registration(): Promise<ServiceWorkerRegistration | null> {
 
 export type WebPushResult = "on" | "denied" | "unavailable";
 
-/** Pede a permissão do navegador, inscreve este aparelho e grava horário e dias na conta. */
+/** Asks browser permission, subscribes this device and saves time and days in the account. */
 export async function enableWebDailyReminder(remindAt: string, dow: number[]): Promise<WebPushResult> {
   if (!webPushSupported()) return "unavailable";
   const key = await webPushKey();
@@ -70,7 +70,7 @@ export async function updateWebDailyReminder(remindAt: string, dow: number[]): P
   await api.put("/push/daily", { remind_at: remindAt, dow });
 }
 
-/** Desliga neste aparelho: apaga a inscrição no servidor e no navegador. */
+/** Turns off on this device: deletes the subscription on the server and in the browser. */
 export async function disableWebDailyReminder(): Promise<void> {
   const reg = webPushSupported() ? await registration() : null;
   const subscription = await reg?.pushManager.getSubscription();
@@ -78,7 +78,7 @@ export async function disableWebDailyReminder(): Promise<void> {
   await subscription?.unsubscribe().catch(() => false);
 }
 
-/** Este aparelho já está inscrito? */
+/** Is this device already subscribed? */
 export async function webDailyReminderActive(): Promise<boolean> {
   if (!webPushSupported() || Notification.permission !== "granted") return false;
   const reg = await registration();

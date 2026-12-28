@@ -1,7 +1,7 @@
 import "./QuickAdd.css";
-// src/components/QuickAdd.tsx — "+ adicionar" leve do modelo híbrido (ARCHITECTURE §6).
-// Append-only: só captura um título e dispara onAdd. Sem horário, sem formulário pesado.
-// Estilo: classes .eut-quickadd* (QuickAdd.css) — discreto dentro do card.
+// src/components/QuickAdd.tsx: light "+ add" of the hybrid model (ARCHITECTURE §6). Append-only: just captures a
+// title and fires onAdd. No time, no heavy form. Style: .eut-quickadd* classes (QuickAdd.css), discreet inside the
+// card.
 
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,7 +9,7 @@ import { addItemSchema } from "@shared/schemas";
 
 interface QuickAddProps {
   placeholder: string;
-  /** Texto do botão fechado quando "+ Adicionar" sozinho não diz o que é. */
+  /** Closed button text for when "+ Add" alone does not say what it is. */
   label?: string;
   pending?: boolean;
   onAdd: (title: string) => Promise<unknown>;

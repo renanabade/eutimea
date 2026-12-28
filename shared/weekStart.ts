@@ -1,13 +1,15 @@
-// shared/weekStart.ts — início da semana da conta, num lugar só. Calendário, Estudos, Grade,
-// Ritmo, Estatísticas, seletores de repetição e o Worker leem daqui (`accountWeekStart`).
-// Preferência de Ajustes (`users.week_start`) ou, no automático, a convenção do idioma e da
-// região DA CONTA. As chaves `week-<segunda>-dow-N` do Ritmo (shared/occurrence.ts `mondayOf`)
-// são contrato de dados e não mudam: só a ordem em que os dias aparecem segue este valor.
+// shared/weekStart.ts: account week start, in one place. Calendar, Studies, Timetable, Rhythm, Statistics,
+// repetition pickers and the Worker read from here (`accountWeekStart`). Settings preference (`users.week_start`)
+// or, on automatic, the convention of the ACCOUNT language and region. The Rhythm `week-<monday>-dow-N` keys
+// (shared/occurrence.ts `mondayOf`) are a data contract and do not change: only the order in which days appear
+// follows this value.
 //
-// Convenção de retorno: 0=domingo … 6=sábado (igual a Date.getDay()), pura e sem DOM.
+// Return convention: 0=Sunday … 6=Saturday (same as Date.getDay()), pure and without DOM.
 
-/** Forma devolvida por `Intl.Locale#weekInfo` (mais novo) e `#getWeekInfo()` (mais antigo).
- *  `firstDay` usa numeração ISO 8601: 1=segunda … 7=domingo. */
+/**
+ * Shape returned by `Intl.Locale#weekInfo` (newer) and `#getWeekInfo()` (older). `firstDay` uses ISO 8601
+ * numbering: 1=Monday … 7=Sunday.
+ */
 interface WeekInfoLike {
   firstDay: number;
 }
@@ -17,27 +19,27 @@ interface LocaleWithWeekInfo {
   getWeekInfo?: () => WeekInfoLike;
 }
 
-/** ISO 8601 (1=segunda…7=domingo) → convenção `Date.getDay()` (0=domingo…6=sábado). */
+/** ISO 8601 (1=Monday…7=Sunday) → `Date.getDay()` convention (0=Sunday…6=Saturday). */
 export function isoFirstDayToJs(isoFirstDay: number): number {
   return isoFirstDay % 7;
 }
 
 /**
- * Só entra em jogo quando o runtime não tem NENHUMA API de weekInfo (Safari/Firefox mais
- * antigos). Cobre só os 3 idiomas que o app fala (`src/i18n/index.ts`): inglês por convenção
- * norte-americana começa no domingo; português e espanhol, no norte do produto, na segunda.
+ * Only comes into play when the runtime has NO weekInfo API at all (older Safari/Firefox). Covers only the 3
+ * languages the app speaks (`src/i18n/index.ts`): English by North American convention starts on Sunday; Portuguese
+ * and Spanish, in the product's north, on Monday.
  */
 export function fallbackFirstDay(locale: string, region?: string | null): number {
   const tag = region ? `${locale}-${region}` : locale;
   const normalized = (tag || "").toLowerCase();
-  // No fallback compatível não há tabela completa de CLDR. Cobrir en-GB evita a única
-  // divergência cultural relevante dos locales suportados; o resto mantém a convenção segura.
+  // The compatible fallback has no full CLDR table. Covering en-GB avoids the only relevant cultural divergence of
+  // the supported locales; the rest keeps the safe convention.
   if (normalized === "en-gb") return 1;
   const base = normalized.split("-")[0];
-  return base === "en" ? 0 : 1; // en → domingo; pt/es/demais → segunda
+  return base === "en" ? 0 : 1; // en → Sunday; pt/es/others → Monday
 }
 
-/** Primeiro dia da grade visual do mês, derivado do locale (0=domingo…6=sábado). */
+/** First day of the visual month grid, derived from the locale (0=Sunday…6=Saturday). */
 export function firstDayOfWeek(locale: string, region?: string | null): number {
   try {
     const tag = region ? new Intl.Locale(locale, { region }).toString() : locale;
@@ -47,14 +49,14 @@ export function firstDayOfWeek(locale: string, region?: string | null): number {
       return isoFirstDayToJs(info.firstDay);
     }
   } catch {
-    /* locale inválido, ou API ausente — cai no fallback abaixo */
+    /* invalid locale or missing API: falls to the fallback below */
   }
   return fallbackFirstDay(locale, region);
 }
 
 /**
- * Preferência explícita da conta vence a convenção regional. `null`/ausente mantém o modo
- * automático; valores fora do contrato são ignorados defensivamente para a grade nunca quebrar.
+ * An explicit account preference beats the regional convention. `null`/absent keeps automatic mode; values outside
+ * the contract are defensively ignored so the grid never breaks.
  */
 export function resolvedFirstDayOfWeek(
   preference: number | null | undefined,
@@ -66,13 +68,15 @@ export function resolvedFirstDayOfWeek(
     : firstDayOfWeek(locale, region);
 }
 
-/** Os 7 dias (0=domingo…6=sábado) na ordem em que a grade os desenha, a partir de `weekStart`. */
+/** The 7 days (0=Sunday…6=Saturday) in the order the grid draws them, starting from `weekStart`. */
 export function weekdayOrderFrom(weekStart: number): number[] {
   return Array.from({ length: 7 }, (_, i) => (weekStart + i) % 7);
 }
 
-/** O "Automático" resolvido num lugar só: preferência da conta, senão idioma + região da conta.
- *  `fallbackLocale` cobre a conta ainda sem idioma gravado (o idioma aberto na interface). */
+/**
+ * "Automatic" resolved in one place: account preference, otherwise account language + region. `fallbackLocale`
+ * covers an account with no language stored yet (the language open in the interface).
+ */
 export function accountWeekStart(
   account: { week_start?: number | null; locale?: string | null; region?: string | null } | null | undefined,
   fallbackLocale = "en",
@@ -80,7 +84,7 @@ export function accountWeekStart(
   return resolvedFirstDayOfWeek(account?.week_start, account?.locale || fallbackLocale, account?.region ?? null);
 }
 
-/** Primeiro dia (YYYY-MM-DD) da semana que contém `day`, começando em `weekStart`. */
+/** First day (YYYY-MM-DD) of the week that contains `day`, starting on `weekStart`. */
 export function weekStartDay(day: string, weekStart: number): string {
   const date = new Date(`${day}T12:00:00Z`);
   date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() - weekStart + 7) % 7));

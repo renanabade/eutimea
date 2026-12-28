@@ -1,22 +1,22 @@
-// src/features/writing/mdedit.ts — a lógica de edição do Caderno, PURA (sem React, sem DOM).
+// src/features/writing/mdedit.ts: the Notebook's editing logic, PURE (no React, no DOM).
 //
-// Por que módulo separado: o vitest roda em `environment: "node"`, sem jsdom e sem
-// testing-library. O que precisa de teste tem que sair do componente — e isto precisa, porque
-// "negrito" tem cinco casos de borda que ninguém acerta de primeira.
+// Why a separate module: vitest runs with `environment: "node"`, without jsdom or testing-library. Whatever needs
+// testing has to leave the component, and this does, because "bold" has five edge cases that nobody gets right the
+// first time.
 //
-// Toda função devolve um PATCH mínimo (o menor pedaço a substituir), nunca o texto inteiro. É o
-// que permite ao componente aplicar via `document.execCommand("insertText")`: aí o navegador
-// dispara um evento `input` REAL, o `onChange` que já existe roda, e o autosave com `editSeq`
-// segue funcionando sem nenhuma lógica duplicada no handler de teclado.
+// Every function returns a minimal PATCH (the smallest piece to replace), never the whole text. That is what lets
+// the component apply it via `document.execCommand("insertText")`: then the browser fires a REAL `input` event, the
+// existing `onChange` runs, and autosave with `editSeq` keeps working with no duplicated logic in the keyboard
+// handler.
 
-/** Estado da seleção lido do <textarea>. */
+/** Selection state read from the <textarea>. */
 export interface Sel {
   value: string;
   start: number;
   end: number;
 }
 
-/** Substituição mínima + onde a seleção fica depois. */
+/** Minimal replacement + where the selection ends up afterwards. */
 export interface Patch {
   from: number;
   to: number;
@@ -28,11 +28,13 @@ export interface Patch {
 export type InlineMarker = "**" | "*" | "`";
 export type LineKind = "h1" | "h2" | "h3" | "ul" | "ol" | "task" | "quote";
 
-/** Caractere que conta como "palavra" ao expandir a seleção. `\p{L}` é unicode: sem isso
- *  "coração" e "Ünïcô" quebram no meio do acento. */
+/**
+ * Character that counts as a "word" when expanding the selection. `\p{L}` is unicode: without it "coração" and
+ * "Ünïcô" break in the middle of the accent.
+ */
 const WORD = /[\p{L}\p{N}_'’-]/u;
 
-/** Qualquer prefixo de bloco no começo da linha: título, bullet, tarefa, numerada, citação. */
+/** Any block prefix at the start of the line: heading, bullet, task, numbered, quote. */
 const BLOCK_PREFIX = /^(\s*)(#{1,6}\s+|[-*+]\s+(\[[ xX]\]\s+)?|\d+\.\s+|>\s+)/;
 
 const LINE_MARK: Record<LineKind, string> = {
@@ -45,18 +47,20 @@ const LINE_MARK: Record<LineKind, string> = {
   quote: "> ",
 };
 
-// ---------------------------------------------------------------------------- inline (negrito…)
+// --- inline (bold…) ---
 
-/** Liga/desliga um marcador inline na seleção. Detecta o estado atual em TRÊS formas — sem a
- *  terceira, aplicar negrito dentro de um trecho já negrito produzia `**a **b** c**`, que é
- *  markdown quebrado e o parser renderiza errado. */
+/**
+ * Toggles an inline marker on the selection. Detects the current state in THREE ways: without the third, applying
+ * bold inside an already bold stretch produced `**a **b** c**`, which is broken markdown that the parser renders
+ * wrong.
+ */
 export function toggleInline(s: Sel, marker: InlineMarker): Patch {
   const { value } = s;
   const n = marker.length;
   let { start, end } = s;
 
-  // 1) sem seleção: pega a palavra sob o cursor. Sem palavra (espaço, linha vazia), abre o par
-  //    e deixa o cursor no meio — a pessoa digita já formatado.
+  // 1) without selection: takes the word under the cursor. Without a word (space, empty line), opens the pair and
+  //    leaves the cursor in the middle: the person types already formatted.
   if (start === end) {
     let a = start;
     let b = start;
@@ -71,26 +75,26 @@ export function toggleInline(s: Sel, marker: InlineMarker): Patch {
 
   const inner = value.slice(start, end);
 
-  // 2a) a seleção JÁ inclui os marcadores: `**texto**` selecionado inteiro.
+  // 2a) the selection ALREADY includes the markers: `**text**` fully selected.
   if (inner.length >= 2 * n && inner.startsWith(marker) && inner.endsWith(marker)) {
     const bare = inner.slice(n, inner.length - n);
     return { from: start, to: end, text: bare, selStart: start, selEnd: start + bare.length };
   }
 
-  // 2b) os marcadores estão FORA da seleção: `**[texto]**`.
+  // 2b) the markers are OUTSIDE the selection: `**[text]**`.
   if (value.slice(start - n, start) === marker && value.slice(end, end + n) === marker) {
     return { from: start - n, to: end + n, text: inner, selStart: start - n, selEnd: start - n + inner.length };
   }
 
-  // 2c) a seleção está DENTRO de um trecho maior já marcado: `**a [b] c**` → desembrulha o trecho
-  //     inteiro. Um parágrafo vazio (\n\n) corta a busca: marcador não atravessa bloco.
+  // 2c) the selection is INSIDE a larger already marked stretch: `**a [b] c**` → unwraps the whole stretch. An
+  // empty paragraph (\n\n) stops the search: a marker does not cross blocks.
   const open = value.lastIndexOf(marker, start - 1);
   const close = value.indexOf(marker, end);
   if (open !== -1 && close !== -1) {
     const before = value.slice(open + n, start);
     const after = value.slice(end, close);
     if (!before.includes("\n\n") && !after.includes("\n\n")) {
-      // `*` dentro de `**` é o mesmo caractere: só desembrulha se o par for REALMENTE deste marcador
+      // `*` inside `**` is the same character: only unwrap if the pair REALLY belongs to this marker
       const isBoldPair =
         marker === "*" && (value.slice(open - 1, open) === "*" || value.slice(close + 1, close + 2) === "*");
       if (!isBoldPair) {
@@ -106,7 +110,7 @@ export function toggleInline(s: Sel, marker: InlineMarker): Patch {
     }
   }
 
-  // 3) envolver. Espaço de borda sai de dentro dos marcadores (`**texto **` é inválido).
+  // 3) wrap. Edge spaces go outside the markers (`**text **` is invalid).
   const lead = inner.length - inner.trimStart().length;
   const tail = inner.length - inner.trimEnd().length;
   const core = inner.slice(lead, inner.length - tail);
@@ -117,10 +121,12 @@ export function toggleInline(s: Sel, marker: InlineMarker): Patch {
   return { from: start, to: end, text, selStart: start + lead + n, selEnd: start + lead + n + core.length };
 }
 
-// ----------------------------------------------------------------------------- linha (título…)
+// --- line (heading…)
 
-/** Liga/desliga um prefixo de bloco em TODAS as linhas tocadas pela seleção. Se o prefixo que
- *  saiu era exatamente o que se pediu, ele fica removido — isso É o toggle-off. */
+/**
+ * Toggles a block prefix on ALL lines touched by the selection. If the prefix removed was exactly what was asked
+ * for, it stays removed: that IS the toggle-off.
+ */
 export function toggleLine(s: Sel, kind: LineKind): Patch {
   const { value } = s;
   const from = value.lastIndexOf("\n", s.start - 1) + 1;
@@ -129,7 +135,8 @@ export function toggleLine(s: Sel, kind: LineKind): Patch {
 
   const mark = LINE_MARK[kind];
   const lines = value.slice(from, to).split("\n");
-  // se TODAS já têm o prefixo pedido, o gesto é remover (senão, uniformiza pondo em todas)
+  // if ALL already have the requested prefix, the gesture is to remove it (otherwise, make all uniform by adding
+  // it)
   const allMarked = lines.every((l) => strippedKind(l) === kind);
 
   let ord = 0;
@@ -147,7 +154,7 @@ export function toggleLine(s: Sel, kind: LineKind): Patch {
 
   const text = out.join("\n");
   const delta = text.length - (to - from);
-  // a seleção acompanha o deslocamento da ÚLTIMA linha; o começo acompanha o da primeira
+  // the selection end follows the shift of the LAST line; the start follows that of the first
   const firstDelta = out[0]!.length - lines[0]!.length;
   return {
     from,
@@ -158,7 +165,7 @@ export function toggleLine(s: Sel, kind: LineKind): Patch {
   };
 }
 
-/** Que tipo de bloco a linha já é (ou null). */
+/** What block type the line already is (or null). */
 function strippedKind(line: string): LineKind | null {
   const m = BLOCK_PREFIX.exec(line);
   if (!m) return null;
@@ -173,9 +180,9 @@ function strippedKind(line: string): LineKind | null {
   return "ul";
 }
 
-// ------------------------------------------------------------------------------- Enter esperto
+// --- smart Enter ---
 
-/** Enter que continua a lista. `null` = deixa o navegador fazer o normal. */
+/** Enter that continues the list. `null` = lets the browser do the normal thing. */
 export function smartEnter(s: Sel): Patch | null {
   if (s.start !== s.end) return null;
   const { value } = s;
@@ -186,7 +193,7 @@ export function smartEnter(s: Sel): Patch | null {
 
   const [, indent, bullet, box, content] = m as unknown as [string, string, string, string | undefined, string];
 
-  // item vazio: Enter SAI da lista (apaga o marcador) em vez de criar outro item vazio
+  // empty item: Enter LEAVES the list (removes the marker) instead of creating another empty item
   if (!content.trim()) {
     return { from, to: s.start, text: "", selStart: from, selEnd: from };
   }
@@ -197,10 +204,12 @@ export function smartEnter(s: Sel): Patch | null {
   return { from: s.start, to: s.start, text, selStart: at, selEnd: at };
 }
 
-// ------------------------------------------------------------------------------ tarefa / conta
+// --- task / count
 
-/** Alterna `- [ ]` ↔ `- [x]` numa linha específica. Usado pelo checkbox do modo leitura, onde a
- *  pessoa clica no glifo e não passa pelo textarea. Linha que não é tarefa volta igual. */
+/**
+ * Toggles `- [ ]` ↔ `- [x]` on a specific line. Used by the read-mode checkbox, where the person clicks the glyph
+ * and does not go through the textarea. A line that is not a task is returned unchanged.
+ */
 export function toggleTaskLine(body: string, lineIndex: number): string {
   const lines = body.split("\n");
   const line = lines[lineIndex];
@@ -211,7 +220,7 @@ export function toggleTaskLine(body: string, lineIndex: number): string {
   return lines.join("\n");
 }
 
-/** Palavras de verdade (não `split(" ")`, que conta pontuação e quebra com acento). */
+/** Real words (not `split(" ")`, which counts punctuation and breaks on accents). */
 export function countWords(body: string): number {
   return (body.match(/[\p{L}\p{N}'’-]+/gu) ?? []).length;
 }

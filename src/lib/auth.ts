@@ -1,7 +1,7 @@
 import { clearFirstAction } from "./firstAction";
 import { saveDownload } from "./download";
-// src/lib/auth.ts — estado de auth via TanStack Query sobre /api/auth/*.
-// O boot anti-flash do gate (CONTRACTS §11) é tratado mostrando um escudo enquanto /me resolve.
+// src/lib/auth.ts: auth state via TanStack Query over /api/auth/*. The gate's anti-flash boot (CONTRACTS §11) is
+// handled by showing a shield while /me resolves.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { User } from "@shared/types";
@@ -89,11 +89,11 @@ async function acceptIdentity(user: User, explicit = false, expectedEpoch = sess
   setSessionHint(true);
 }
 
-// Indício de sessão (NÃO-sensível) em localStorage. A sessão real é cookie HttpOnly (o JS não
-// lê), então no boot não dá pra saber se há sessão sem esperar o /me. Este flag deixa o AuthGate
-// pintar a LANDING pública na hora pro visitante deslogado (sem escudo em branco atrás do /me,
-// #T14) e, ao mesmo tempo, NÃO piscar a landing pro usuário logado que volta (aí espera o /me).
-// Mantido em sincronia com o resultado do /me e com login/logout — best-effort, nunca trava.
+// Session hint (NOT sensitive) in localStorage. The real session is an HttpOnly cookie (JS does not read it), so at
+// boot there is no way to know whether there is a session without waiting for /me. This flag lets AuthGate paint
+// the public LANDING immediately for the logged-out visitor (no blank shield behind /me,
+// #T14) and, at the same time, NOT flash the landing to a returning logged-in user (then it waits for /me).
+// Kept in sync with the /me result and with login/logout: best-effort, never blocks.
 const SESSION_HINT_KEY = "eut:session";
 export function hasSessionHint(): boolean {
   try {
@@ -107,12 +107,12 @@ export function setSessionHint(present: boolean): void {
     if (present) localStorage.setItem(SESSION_HINT_KEY, "1");
     else localStorage.removeItem(SESSION_HINT_KEY);
   } catch {
-    /* localStorage indisponível: sem indício, cai no comportamento antigo (escudo) */
+    /* localStorage unavailable: no hint, falls back to the old behavior (shield) */
   }
 }
 
-// Identidade que a réplica cifrada do aparelho lembra. O app abre com ela e o /me confirma em
-// segundo plano: 401 fecha a sessão como antes, e a escrita continua autorizada pelo servidor.
+// Identity the device's encrypted replica remembers. The app opens with it and /me confirms in the background: 401
+// closes the session as before, and writing is still authorized by the server.
 let rememberedUser: User | null = null;
 export async function prepareRememberedUser(limitMs = 600): Promise<User | null> {
   if (!hasSessionHint() || locallySignedOut()) return null;
@@ -125,17 +125,17 @@ async function rememberFreshUser(user: User) {
     const { rememberTaskUser } = await import("@/features/tasks/local/runtime");
     await rememberTaskUser(user);
   } catch {
-    /* Sem réplica, o próximo boot espera o /me como antes. */
+    /* Without a replica, the next boot waits for /me as before. */
   }
 }
 
-/** Sessão atual. user=null quando não autenticado (401 vira null, não erro). */
+/** Current session. user=null when not authenticated (401 becomes null, not an error). */
 export function useAuth() {
   return useQuery({
     queryKey: ME_KEY,
     networkMode: "always",
     retry: false,
-    // Só a primeira criação da consulta usa a identidade lembrada; sair e entrar de novo espera o /me.
+    // Only the first creation of the query uses the remembered identity; logging out and back in waits for /me.
     initialData: () => {
       const user = rememberedUser;
       rememberedUser = null;
@@ -196,10 +196,10 @@ export function useLogin() {
       await qc.cancelQueries();
       qc.removeQueries({ predicate: (query) => query.queryKey[0] !== "auth" });
       qc.setQueryData(ME_KEY, user);
-      // Cifra (CHECKLIST_CIFRA PR1): destranca a MK com a senha que a pessoa acabou de digitar
-      // (unlockWithPassword já checa enc_state e devolve false pra quem nunca ativou cifra — a
-      // esmagadora maioria hoje, sem custo nenhum). Falha NUNCA bloqueia o login: a conta já
-      // abriu acima; só o conteúdo cifrado é que fica travado até destravar de novo.
+      // Encryption (CHECKLIST_CIFRA PR1): unlocks the MK with the password the person just typed
+      // (unlockWithPassword already checks enc_state and returns false for whoever never enabled encryption: the
+      // overwhelming majority today, at no cost). A failure NEVER blocks login: the account already opened above;
+      // only the encrypted content stays locked until unlocked again.
       void unlockWithPassword(variables.password);
     },
   });
@@ -217,7 +217,8 @@ export function useGoogleLogin() {
     onSuccess: async ({ user }, _variables, context) => {
       if (context?.epoch !== sessionEpoch()) return;
       const path = window.location.pathname;
-      // /native-auth fica: é dali que a conta volta pro app; trocar por "/" começava o onboarding no navegador.
+      // /native-auth stays: that is where the account returns to the app; switching to "/" started onboarding in
+      // the browser.
       if (path !== "/" && path !== "/login" && path !== "/native-auth" && !isInvitePath(path))
         window.history.replaceState({}, "", "/");
       await acceptIdentity(user, true, context.epoch);
@@ -309,7 +310,7 @@ export function useSignupVerifyConfirm() {
   });
 }
 
-/** Desbloqueio por código depois de várias senhas erradas: o código abre a sessão. */
+/** Unlock by code after several wrong passwords: the code opens the session. */
 export function useUnlockConfirm() {
   const qc = useQueryClient();
   return useMutation({
@@ -329,24 +330,27 @@ export function useUnlockConfirm() {
   });
 }
 
-/** Sempre 200: só sai e-mail se a conta existe e está pausada. */
+/** Always 200: an email is only sent if the account exists and is paused. */
 export function useUnlockResend() {
   return useMutation({ mutationFn: (body: UnlockRequest) => api.post<{ ok: true }>("/auth/unlock/resend", body) });
 }
 
-/** Reset por código no app (#82). O pedido responde 200 sempre (anti-enumeração). */
+/** Reset by code in the app (#82). The request always answers 200 (anti-enumeration). */
 export function useResetCodeRequest() {
   return useMutation({ mutationFn: (body: ResetRequest) => api.post<{ ok: true }>("/auth/reset/code/request", body) });
 }
 
-/** Confere o código sem gastá-lo e diz se a conta tem chave mestra (só abre com o código de recuperação). */
+/**
+ * Checks the code without spending it and says whether the account has a master key (only opens with the recovery
+ * code).
+ */
 export function useResetCodeKeys() {
   return useMutation({
     mutationFn: (body: ResetCodeKeys) => api.post<{ mk_wrapped_rc: string | null }>("/auth/reset/code/keys", body),
   });
 }
 
-/** Troca a senha pelo código: as outras sessões caem e este aparelho entra com a senha nova. */
+/** Changes the password by code: other sessions drop and this device signs in with the new password. */
 export function useResetCodeConfirm() {
   const qc = useQueryClient();
   return useMutation({
@@ -370,25 +374,31 @@ export function useResetCodeConfirm() {
   });
 }
 
-/** Pede o link de reset. O server responde 200 SEMPRE (anti-enumeração) — sucesso aqui
- *  significa "pedido aceito", nunca "o e-mail existe". */
+/**
+ * Requests the reset link. The server ALWAYS answers 200 (anti-enumeration): success here means "request accepted",
+ * never "the email exists".
+ */
 export function useResetRequest() {
   return useMutation({
     mutationFn: (body: ResetRequest) => api.post<{ ok: true }>("/auth/reset/request", body),
   });
 }
 
-/** Confirma a senha nova com o token do link. Não abre sessão: o server derruba todas
- *  as sessões da conta — o caminho natural depois é o login. */
+/**
+ * Confirms the new password with the link token. Does not open a session: the server drops all of the account's
+ * sessions: the natural path afterwards is login.
+ */
 export function useResetConfirm() {
   return useMutation({
     mutationFn: (body: ResetConfirm) => api.post<{ ok: true }>("/auth/reset/confirm", body),
   });
 }
 
-/** Fatia A (CHECKLIST_CIFRA): busca o envelope mk_wrapped_rc durante o reset, autenticado pelo
- *  TOKEN do link (a pessoa não tem sessão). Só entra em jogo quando /reset/confirm barrou em 422
- *  keys_rewrap_required — a conta tem chave e precisa do recovery code pra reabrir a MK. */
+/**
+ * Slice A (CHECKLIST_CIFRA): fetches the mk_wrapped_rc envelope during reset, authenticated by the link TOKEN (the
+ * person has no session). Only comes into play when /reset/confirm stopped with 422 keys_rewrap_required: the
+ * account has a key and needs the recovery code to reopen the MK.
+ */
 export function useResetKeys() {
   return useMutation({
     mutationFn: (body: ResetKeys) => api.post<{ mk_wrapped_rc: string }>("/auth/reset/keys", body),
@@ -406,8 +416,8 @@ export function useUpdateMe() {
       ({ user }) => {
         if (qc.getQueryData<User>(ME_KEY)?.id !== user.id) return;
         qc.setQueryData(ME_KEY, user);
-        // A réplica do aparelho abre o app no próximo boot com a identidade lembrada: sem isto ela
-        // guardava o idioma/tema antigo e useSyncPreferences os reaplicava por cima da escolha nova.
+        // The device replica opens the app on the next boot with the remembered identity: without this it kept the
+        // old language/theme and useSyncPreferences reapplied them over the new choice.
         void rememberFreshUser(user);
       },
     ),
@@ -462,8 +472,10 @@ export function useLogout() {
   });
 }
 
-/** Troca a senha estando logado (pede a atual). O server derruba as OUTRAS sessões — a deste
- *  dispositivo continua viva, então não precisa relogar aqui. */
+/**
+ * Changes the password while logged in (asks for the current one). The server drops the OTHER sessions: this
+ * device's stays alive, so no need to log in again here.
+ */
 export function useChangePassword() {
   return useMutation({
     networkMode: "always",
@@ -471,7 +483,7 @@ export function useChangePassword() {
   });
 }
 
-/** Encerra as sessões dos outros aparelhos; a deste continua. */
+/** Ends the sessions of other devices; this one's continues. */
 export function useLogoutOthers() {
   return useMutation({
     networkMode: "always",
@@ -479,7 +491,7 @@ export function useLogoutOthers() {
   });
 }
 
-/** Apaga a conta (LGPD): DELETE cascade escopado por user_id no server + encerra a sessão. */
+/** Deletes the account (LGPD): DELETE cascade scoped by user_id on the server + ends the session. */
 export function useDeleteAccount() {
   const qc = useQueryClient();
   return useMutation({
@@ -533,7 +545,7 @@ export function useDeleteAccount() {
   });
 }
 
-/** (Re)envia o e-mail de confirmação de endereço. */
+/** (Re)sends the address confirmation email. */
 export function useVerifyRequest() {
   return useMutation({
     networkMode: "always",
@@ -541,18 +553,18 @@ export function useVerifyRequest() {
   });
 }
 
-/** Confirma o e-mail com o token do link (/verify-email#token=...). */
+/** Confirms the email with the link token (/verify-email#token=...). */
 export function useVerifyConfirm() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: VerifyConfirm) => api.post<{ ok: true }>("/auth/verify/confirm", body),
-    // sem isto o /me em cache segue dizendo email_verified=false: a pessoa confirma, volta pro app
-    // e a faixa "confirme seu e-mail" continua lá, pedindo F5 pra sumir.
+    // without this the cached /me keeps saying email_verified=false: the person confirms, returns to the app and
+    // the "confirm your email" banner is still there, asking for F5 to disappear.
     onSuccess: () => void qc.invalidateQueries({ queryKey: ME_KEY }),
   });
 }
 
-/** Baixa os dados do usuário como JSON (LGPD). Busca o export e dispara o download no navegador. */
+/** Downloads the user's data as JSON (LGPD). Fetches the export and fires the download in the browser. */
 export function useExportData() {
   return useMutation({
     networkMode: "always",

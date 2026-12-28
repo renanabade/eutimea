@@ -1,14 +1,14 @@
-// tests/rhythmStreak.test.ts — A SEQUÊNCIA DO RITMO, regra por regra.
+// tests/rhythmStreak.test.ts: THE RHYTHM STREAK, rule by rule.
 //
-// Este produto passou a vida inteira sem streak de propósito. A decisão de 2026-09-03 admite um —
-// e a diferença entre "informação" e "cobrança" não está na copy, está nestas regras. Por isso
-// cada uma tem caso próprio aqui, principalmente as três que impedem o app de culpar alguém:
+// This product spent its whole life without a streak on purpose. The 2026-09-03 decision admits one, and the
+// difference between "information" and "pressure" is not in the copy, it is in these rules. So each has its own
+// case here, especially the three that keep the app from blaming someone:
 //
-//   • dia sem item programado é NEUTRO (atravessa, não quebra);
-//   • HOJE em aberto não quebra;
-//   • item novo NÃO cobra os dias em que ele não existia.
+//   • a day with nothing scheduled is NEUTRAL (passes through, does not break);
+//   • TODAY still open does not break;
+//   • a new item does NOT charge for days on which it did not exist.
 //
-// Se qualquer uma dessas cair, o streak vira o que a casa recusa há um ano.
+// If any of these falls, the streak becomes what the product has refused for a year.
 
 import { describe, expect, it } from "vitest";
 import { computeRhythmStreak, rhythmDayProgress, type RhythmStreakSlot } from "@shared/rhythmStreak";
@@ -17,13 +17,13 @@ import { weekOccurrenceKey, fromIso, isoDate } from "@shared/occurrence";
 
 const FONTE = "src-ritmo";
 
-/** A chave que o motor gravaria se a pessoa marcasse `itemId` no dia `iso`. */
+/** The key the engine would write if the person checked `itemId` on day `iso`. */
 function marca(iso: string, itemId: string): string {
   const d = fromIso(iso);
   return sourceKey(FONTE, weekOccurrenceKey(d, d.getDay()), itemId);
 }
 
-/** Marca vários itens em vários dias de uma vez. */
+/** Checks several items on several days at once. */
 function marcas(pares: Array<[string, string[]]>): Set<string> {
   const s = new Set<string>();
   for (const [iso, ids] of pares) for (const id of ids) s.add(marca(iso, id));
@@ -45,10 +45,10 @@ const todoDia = (id: string, since?: string): RhythmStreakSlot => ({ itemId: id,
 const calcular = (slots: RhythmStreakSlot[], doneKeys: Set<string>, today: string, windowDays = 30) =>
   computeRhythmStreak({ sourceId: FONTE, slots, doneKeys, today, windowDays });
 
-describe("sequência do Ritmo · o que conta", () => {
-  const HOJE = "2026-09-03"; // quinta-feira
+describe("Rhythm streak · what counts", () => {
+  const HOJE = "2026-09-03"; // Thursday
 
-  it("dia completo conta; a sequência é a corrida de dias completos até hoje", () => {
+  it("a complete day counts; the streak is the run of complete days up to today", () => {
     const slots = [todoDia("a"), todoDia("b")];
     const cinco = dias(HOJE, 5);
     const done = marcas(cinco.map((d) => [d, ["a", "b"]] as [string, string[]]));
@@ -58,47 +58,47 @@ describe("sequência do Ritmo · o que conta", () => {
     expect(r.today).toEqual({ programmed: 2, done: 2 });
   });
 
-  it("dia PARCIAL não conta e quebra a sequência (a regra escolhida foi 'todos os itens')", () => {
+  it("a PARTIAL day does not count and breaks the streak (the chosen rule was 'all items')", () => {
     const slots = [todoDia("a"), todoDia("b")];
     const [d1, d2, d3] = dias(HOJE, 3);
     const done = marcas([
       [d1!, ["a", "b"]],
-      [d2!, ["a"]], // parcial: só metade
+      [d2!, ["a"]], // partial: only half
       [d3!, ["a", "b"]],
     ]);
     const r = calcular(slots, done, HOJE);
-    expect(r.current).toBe(1); // só hoje; o parcial de ontem cortou
+    expect(r.current).toBe(1); // only today; yesterday's partial cut it
     expect(r.best).toBe(1);
   });
 
-  it("dia SEM item programado é neutro: atravessa a sequência sem quebrar", () => {
-    // "a" só cai em quinta (4) e sexta (5). Sábado e domingo não têm nada programado.
+  it("a day with NO scheduled item is neutral: passes through the streak without breaking", () => {
+    // "a" only falls on Thursday (4) and Friday (5). Saturday and Sunday have nothing scheduled.
     const slots: RhythmStreakSlot[] = [{ itemId: "a", dow: [4, 5] }];
-    // sex 28/08, qui 03/09 — entre elas, dias sem nada programado
+    // Fri 28/08, Thu 03/09, with days with nothing scheduled between them
     const done = marcas([
       ["2026-08-27", ["a"]],
       ["2026-08-28", ["a"]],
       ["2026-09-03", ["a"]],
     ]);
     const r = calcular(slots, done, "2026-09-03");
-    // 27/08 (qui), 28/08 (sex) e 03/09 (qui) contam; os dias no meio são neutros e não cortam.
-    // 03/09 e 04/09... o que importa: a sequência não zerou no fim de semana.
+    // 27/08 (Thu), 28/08 (Fri) and 03/09 (Thu) count; the days in between are neutral and do not cut. 03/09 and
+    // 04/09... what matters: the streak did not reset over the weekend.
     expect(r.current).toBeGreaterThanOrEqual(3);
   });
 
-  it("semana inteira sem NADA programado não conta nem quebra", () => {
-    const slots: RhythmStreakSlot[] = [{ itemId: "a", dow: [1] }]; // só segunda
-    const r = calcular(slots, new Set(), "2026-09-03", 5); // janela de 5 dias, nenhuma segunda dentro
+  it("a whole week with NOTHING scheduled neither counts nor breaks", () => {
+    const slots: RhythmStreakSlot[] = [{ itemId: "a", dow: [1] }]; // Monday only
+    const r = calcular(slots, new Set(), "2026-09-03", 5); // 5-day window, no Monday inside
     expect(r.current).toBe(0);
     expect(r.best).toBe(0);
     expect(r.today).toEqual({ programmed: 0, done: 0 });
   });
 });
 
-describe("sequência do Ritmo · o que NÃO pode virar cobrança", () => {
+describe("Rhythm streak · what must NOT become pressure", () => {
   const HOJE = "2026-09-03";
 
-  it("HOJE em aberto não quebra: a sequência de ontem continua valendo", () => {
+  it("an open TODAY does not break: yesterday's streak still holds", () => {
     const slots = [todoDia("a")];
     const done = marcas(
       dias(HOJE, 4)
@@ -106,19 +106,19 @@ describe("sequência do Ritmo · o que NÃO pode virar cobrança", () => {
         .map((d) => [d, ["a"]] as [string, string[]]),
     );
     const r = calcular(slots, done, HOJE);
-    expect(r.current).toBe(3); // os 3 dias anteriores; hoje ainda não fechou
+    expect(r.current).toBe(3); // the 3 previous days; today has not closed yet
     expect(r.today).toEqual({ programmed: 1, done: 0 });
   });
 
-  it("hoje fecha e a sequência ganha +1 — sem nada mais mudar", () => {
+  it("today closes and the streak gains +1, with nothing else changing", () => {
     const slots = [todoDia("a")];
     const quatro = dias(HOJE, 4);
     const r = calcular(slots, marcas(quatro.map((d) => [d, ["a"]] as [string, string[]])), HOJE);
     expect(r.current).toBe(4);
   });
 
-  it("item NOVO não cobra os dias em que ele não existia", () => {
-    // "antigo" existe há muito e foi feito todo dia; "novo" nasceu HOJE.
+  it("a NEW item does not charge for days on which it did not exist", () => {
+    // "antigo" has existed for a long time and was done every day; "novo" was born TODAY.
     const dez = dias(HOJE, 10);
     const slots = [todoDia("antigo"), todoDia("novo", HOJE)];
     const done = marcas([...dez.map((d) => [d, ["antigo"]] as [string, string[]]), [HOJE, ["novo"]]]);
@@ -126,35 +126,35 @@ describe("sequência do Ritmo · o que NÃO pode virar cobrança", () => {
     expect(r.current, "adicionar um hábito hoje não pode matar a sequência").toBe(10);
   });
 
-  it("sem o `since`, o mesmo item novo destruiria a sequência — é isto que a regra evita", () => {
+  it("without `since`, the same new item would destroy the streak: this is what the rule prevents", () => {
     const dez = dias(HOJE, 10);
-    const semSince = [todoDia("antigo"), todoDia("novo")]; // novo sem data de nascimento
+    const semSince = [todoDia("antigo"), todoDia("novo")]; // new, without a birth date
     const done = marcas([...dez.map((d) => [d, ["antigo"]] as [string, string[]]), [HOJE, ["novo"]]]);
-    expect(calcular(semSince, done, HOJE).current).toBe(1); // só hoje sobrevive
+    expect(calcular(semSince, done, HOJE).current).toBe(1); // only today survives
   });
 });
 
-describe("sequência do Ritmo · melhor sequência e janela", () => {
+describe("Rhythm streak · best streak and window", () => {
   const HOJE = "2026-09-03";
 
-  it("a melhor sequência lembra um pico que já passou, mesmo com a atual zerada", () => {
+  it("the best streak remembers a past peak, even with the current one at zero", () => {
     const slots = [todoDia("a")];
     const vinte = dias(HOJE, 20);
-    // 6 dias completos lá atrás, uma falha, e depois nada
+    // 6 complete days long ago, one miss, and then nothing
     const done = marcas(vinte.slice(0, 6).map((d) => [d, ["a"]] as [string, string[]]));
     const r = calcular(slots, done, HOJE);
     expect(r.best).toBe(6);
     expect(r.current).toBe(0);
   });
 
-  it("a janela limita a varredura — sequência mais velha que ela aparece truncada", () => {
+  it("the window limits the scan: a streak older than it appears truncated", () => {
     const slots = [todoDia("a")];
     const cem = dias(HOJE, 100);
     const done = marcas(cem.map((d) => [d, ["a"]] as [string, string[]]));
     expect(calcular(slots, done, HOJE, 7).current).toBe(7);
   });
 
-  it("conta antiga com histórico: reconstrói o passado só das chaves, sem tabela nova", () => {
+  it("old account with history: rebuilds the past from the keys alone, without a new table", () => {
     const slots = [todoDia("a"), todoDia("b")];
     const trinta = dias(HOJE, 30);
     const done = marcas(trinta.map((d) => [d, ["a", "b"]] as [string, string[]]));
@@ -164,8 +164,8 @@ describe("sequência do Ritmo · melhor sequência e janela", () => {
   });
 });
 
-describe("sequência do Ritmo · determinismo e fuso", () => {
-  it("o mesmo input dá o mesmo resultado — o cálculo não olha o relógio", () => {
+describe("Rhythm streak · determinism and time zone", () => {
+  it("the same input gives the same result: the calculation does not look at the clock", () => {
     const slots = [todoDia("a")];
     const done = marcas(dias("2026-09-03", 3).map((d) => [d, ["a"]] as [string, string[]]));
     const um = calcular(slots, done, "2026-09-03");
@@ -173,23 +173,23 @@ describe("sequência do Ritmo · determinismo e fuso", () => {
     expect(um).toEqual(dois);
   });
 
-  it("quem diz que dia é hoje é o CHAMADOR: virar o dia muda o resultado, e só isso", () => {
+  it("the CALLER says what day today is: rolling the day changes the result, and only that", () => {
     const slots = [todoDia("a")];
-    // marcado até 02/09. Em 02/09 a sequência conta o próprio dia; em 03/09 ela segue valendo
-    // (hoje em aberto não quebra) e continua 2 — o dia novo ainda não fechou.
+    // checked through 02/09. On 02/09 the streak counts the day itself; on 03/09 it still holds (an open today does
+    // not break) and stays 2: the new day has not closed yet.
     const done = marcas([
       ["2026-09-01", ["a"]],
       ["2026-09-02", ["a"]],
     ]);
     expect(calcular(slots, done, "2026-09-02").current).toBe(2);
     expect(calcular(slots, done, "2026-09-03").current).toBe(2);
-    // e no dia seguinte sem marcar nada, aí sim a sequência caiu
+    // and the next day with nothing checked, then the streak has dropped
     expect(calcular(slots, done, "2026-09-04").current).toBe(0);
   });
 });
 
-describe("semana do Ritmo", () => {
-  it("separa descanso, futuro, conclusão e progresso parcial sem chamar futuro de falha", () => {
+describe("Rhythm week", () => {
+  it("separates rest, future, completion and partial progress without calling the future a failure", () => {
     const slots: RhythmStreakSlot[] = [
       { itemId: "a", dow: [1] },
       { itemId: "b", dow: [1] },

@@ -1,6 +1,6 @@
-// src/components/LocaleStatus.tsx — estado do pedido de idioma (#178). O seletor mostra sempre o
-// idioma APLICADO; aqui aparece, discreto, o que ainda está carregando e, se o catálogo não
-// chegou, o aviso com "Tentar novamente" para o mesmo idioma, sem passar por outro.
+// src/components/LocaleStatus.tsx: state of the language request (#178). The selector always shows the APPLIED
+// language; here it discreetly shows what is still loading and, if the catalog did not arrive, the notice with "Try
+// again" for the same language, without going through another.
 
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -17,16 +17,16 @@ export const LOCALE_NAMES: Readonly<Record<Locale, string>> = {
   de: "Deutsch",
 };
 
-/** Atraso antes de mostrar "carregando": catálogo em cache troca sem piscar aviso. */
+/** Delay before showing "loading": a cached catalog switches without flashing a notice. */
 const PENDING_DELAY_MS = 300;
 
 export function LocaleStatus({
   onRetry,
   floating,
 }: {
-  /** Quem tem efeito além do aparelho (Ajustes salva na conta) passa a própria nova tentativa. */
+  /** Callers with an effect beyond the device (Settings saves to the account) pass their own retry. */
   onRetry?: (locale: Locale) => void;
-  /** Rodapé público: aviso fixo na base da tela, visível de qualquer seletor da página. */
+  /** Public footer: notice fixed at the bottom of the screen, visible from any selector on the page. */
   floating?: boolean;
 }) {
   const { t } = useTranslation();
@@ -68,7 +68,7 @@ export function LocaleStatus({
       </div>
     );
   }
-  // A região viva existe sempre, para o leitor de tela anunciar quando o texto entrar.
+  // The live region always exists, so the screen reader announces the text when it enters.
   return (
     <div className={className} role="status" data-state={pending && showPending ? "loading" : "idle"}>
       {pending && showPending ? (

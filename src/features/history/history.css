@@ -1,32 +1,32 @@
-/* history.css — Histórico do concluído. Refino 3b: momento centrado (catedral: gema + Decorative),
-   dias agrupados, check verde calmo, a fonte espia em itálico. Acolhimento, nunca placar. */
+/* history.css: history of what was completed. Refinement 3b: centered moment (cathedral: gem + Decorative),
+   grouped days, calm green check, the source peeks in italics. Welcoming, never a scoreboard. */
 
 .eut-history {
-  width: 100%; /* num pai flex-column a moldura encolheria pro conteúdo (mesmo laço do .eut-writing) */
+  width: 100%; /* in a flex-column parent the frame would shrink to the content (same loop as .eut-writing) */
   max-width: 40rem;
   margin: 0 auto;
   padding: clamp(1rem, 3vw, 2rem) clamp(1rem, 4vw, 1.5rem) clamp(2.5rem, 6vw, 4rem);
-  /* BUG 1.2 (pé seguro) já é responsabilidade de .eut-main (shell.css, fora do domínio deste
-     passe): duplicar o padding aqui só empilharia dois respiros. */
+  /* BUG 1.2 (safe bottom) is already the responsibility of .eut-main (shell.css, outside the domain of this
+     pass): duplicating the padding here would only stack two gaps. */
 }
-/* Alargar esta página pro desktop foi TENTADO e reprovado em tela (2026-07-26): com poucos
-   dias, a linha estica e o nome da fonte fica órfão na margem direita. O histórico é uma lista
-   naturalmente estreita — o "desktop = mobile esticado" que o diagnóstico aponta é problema das
-   telas com muito conteúdo, não desta. Fica em 40rem. */
+/* Widening this page for desktop was TRIED and rejected on screen (2026-07-26): with few days, the row stretches
+   and the source name is orphaned at the right margin. The history is a naturally narrow list: "desktop =
+   stretched mobile", which the diagnosis points out, is a problem of content-heavy screens, not this one. It
+   stays at 40rem. */
 
-/* momento centrado (linguagem da catedral) */
+/* centered moment (cathedral language) */
 .hist-hero {
   text-align: left;
   padding-top: 0.5rem;
   margin-bottom: 1.5rem;
 }
-/* Peso/tracking/line-height/cor vêm de .eut-type-section-title (typography.css, Fase 4) — só o
-   tamanho e a margem são próprios desta página. */
+/* Weight/tracking/line-height/color come from .eut-type-section-title (typography.css, Phase 4): only size and
+   margin are specific to this page. */
 .hist-title {
   margin: 0;
   font-size: var(--fs-app-title, clamp(2.25rem, 5vw, 3.25rem));
 }
-/* Linha de acolhimento (CRITERIOS §3: parcial é vitória) — serena, itálica, nunca placar. */
+/* Welcoming line (CRITERIOS §3: partial is a win): serene, italic, never a scoreboard. */
 .hist-reassure {
   margin: 0.75rem auto 0;
   max-width: 46ch;
@@ -38,7 +38,7 @@
   text-wrap: balance;
 }
 
-/* ETAPA 3.4: itálico nunca em empty-state — este É o empty-state do Histórico. */
+/* STAGE 3.4: never italic in an empty state: this IS the History empty state. */
 .hist-empty {
   font-family: var(--font-body);
   font-size: 1rem;
@@ -61,7 +61,7 @@
   gap: 1rem;
   margin-bottom: 0.375rem;
 }
-/* ETAPA 3.1/3.2: o dia agrupador é título de seção da lista, não eyebrow — sans, caixa-baixa. */
+/* STAGE 3.1/3.2: the grouping day is a list section title, not an eyebrow: sans, lowercase. */
 .hist-day-label {
   margin: 0;
   font-family: var(--font-body);
@@ -95,7 +95,7 @@
 .hist-item:last-child {
   border-bottom: none;
 }
-/* check verde CALMO (tom tranquilo): registro sereno do feito, nunca troféu */
+/* CALM green check (tranquil tone): serene record of what was done, never a trophy */
 .hist-item-check {
   width: 1.25rem;
   height: 1.25rem;
@@ -103,7 +103,7 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  /* Energia: o mesmo círculo verde cheio da marca no Hoje. */
+  /* Energy: the same solid green circle of the brand on Today. */
   background: var(--accent);
   color: var(--on-accent);
   font-size: 0.72rem;
@@ -117,7 +117,7 @@
   font-size: var(--fs-read);
   color: var(--text);
 }
-/* a fonte só ESPIA, em itálico quieto (não o selo-pill de antes) */
+/* the source only PEEKS, in quiet italics (not the earlier pill badge) */
 .hist-item-src {
   flex: none;
   font-family: var(--font-body);
@@ -126,12 +126,12 @@
   color: var(--text-muted);
 }
 
-/* volta pro Hoje, no rodapé, centrada */
+/* back to Today, at the footer, centered */
 .hist-foot {
   text-align: center;
   margin-top: clamp(2.5rem, 6vw, 3.5rem);
 }
-/* ETAPA 3.1/3.2: link de volta é navegação — sans, caixa-baixa, sem versalete. */
+/* STAGE 3.1/3.2: a back link is navigation: sans, lowercase, no small caps. */
 .hist-back {
   display: inline-flex;
   align-items: center;
@@ -150,5 +150,5 @@
 @media (max-width: 560px) {
   .hist-item-src {
     display: none;
-  } /* no celular o dia já dá o contexto; poupa a linha */
+  } /* on phone the day already gives the context; saves the line */
 }

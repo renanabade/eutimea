@@ -1,12 +1,11 @@
-// tests/assistantWritePolicy.test.ts — QUEM AUTORIZA A ESCRITA É O WORKER, NÃO O MODELO.
+// tests/assistantWritePolicy.test.ts: THE WORKER AUTHORIZES THE WRITE, NOT THE MODEL.
 //
-// Antes desta rodada a autorização era, na prática, um campo do JSON do preflight
-// (`mode === "write" && explicit_write`). Bastava o classificador ler uma grade colada como pedido
-// para o turno inteiro ganhar poder de gravar — e "conteúdo colado não é ordem" é justamente a
-// fronteira que o produto não pode errar.
+// Before this round authorization was in practice a field of the preflight JSON (`mode === "write" &&
+// explicit_write`). It was enough for the classifier to read a pasted timetable as a request for the whole turn to
+// gain write power, and "pasted content is not an order" is exactly the boundary the product cannot get wrong.
 //
-// A suíte cobre as duas metades: a política determinística isolada (unidade) e o efeito real no
-// banco pela rota (E2E), porque só o banco prova que nada foi gravado.
+// The suite covers both halves: the isolated deterministic policy (unit) and the real effect in the database
+// through the route (E2E), because only the database proves nothing was written.
 
 import { afterEach, describe, expect, it } from "vitest";
 import {
@@ -30,8 +29,8 @@ const base = {
   subject: "self" as const,
 };
 
-describe("política determinística de escrita", () => {
-  it("reconhece um pedido explícito de correção financeira", () => {
+describe("deterministic write policy", () => {
+  it("recognizes an explicit financial correction request", () => {
     const message = "Corrija o gasto Almoço de hoje na Carteira para R$ 30,00.";
     expect(authorizeAssistantWrite({ ...base, message, writeEvidence: message })).toEqual({
       authorized: true,
@@ -42,7 +41,7 @@ describe("política determinística de escrita", () => {
     );
     expect(authorizeAssistantWrite({ ...base, message, writeEvidence: message, mode: "read" }).authorized).toBe(false);
   });
-  it("autoriza quando a citação do classificador existe MESMO no turno", () => {
+  it("authorizes when the classifier's quote really EXISTS in the turn", () => {
     expect(
       authorizeAssistantWrite({
         ...base,
@@ -52,14 +51,14 @@ describe("política determinística de escrita", () => {
     ).toEqual({ authorized: true, reason: "quoted_evidence" });
   });
 
-  it("tolera acento, caixa e pontuação na citação — mas exige as mesmas palavras", () => {
+  it("tolerates accents, case and punctuation in the quote, but requires the same words", () => {
     expect(evidenceIsInTurn("Adiciona esses livros, por favor!", "adiciona esses livros")).toBe(true);
     expect(evidenceIsInTurn("Minha grade é essa: SEG GEO 19h", "cadastre minha grade")).toBe(false);
   });
 
-  // O CASO QUE ORIGINOU A REGRA: a pessoa cola uma estrutura e não pede nada. O classificador
-  // devolve citação VAZIA — e vazio não é ausência: é uma resposta.
-  it("recusa conteúdo colado sem pedido, mesmo com o classificador dizendo write", () => {
+  // THE CASE THAT ORIGINATED THE RULE: the person pastes a structure and asks for nothing. The classifier returns
+  // an EMPTY quote, and empty is not absence: it is an answer.
+  it("refuses pasted content without a request, even with the classifier saying write", () => {
     expect(
       authorizeAssistantWrite({
         ...base,
@@ -69,7 +68,7 @@ describe("política determinística de escrita", () => {
     ).toEqual({ authorized: false, reason: "evidence_not_in_turn" });
   });
 
-  it("recusa uma citação que existe na colagem mas não contém pedido de alteração", () => {
+  it("refuses a quote that exists in the paste but contains no change request", () => {
     expect(
       authorizeAssistantWrite({
         ...base,
@@ -87,9 +86,9 @@ describe("política determinística de escrita", () => {
     ).toEqual({ authorized: false, reason: "evidence_not_in_turn" });
   });
 
-  // Sujeito vem ANTES da evidência: "cadastre o horário do Ryan" tem verbo e tem citação, e ainda
-  // assim não autoriza escrever a rotina de quem enviou como se fosse dela.
-  it("recusa quando o dado é de outra pessoa, mesmo com pedido explícito", () => {
+  // Subject comes BEFORE evidence: "cadastre o horário do Ryan" has a verb and a quote, and still does not
+  // authorize writing the sender's routine as if it were theirs.
+  it("refuses when the data belongs to another person, even with an explicit request", () => {
     expect(
       authorizeAssistantWrite({
         ...base,
@@ -100,7 +99,7 @@ describe("política determinística de escrita", () => {
     ).toEqual({ authorized: false, reason: "third_party_subject" });
   });
 
-  it("não confunde leitura nem turno ambíguo com autorização", () => {
+  it("does not mistake reading or an ambiguous turn for authorization", () => {
     expect(
       authorizeAssistantWrite({ ...base, mode: "read", explicitWrite: false, message: "o que tenho hoje?" }).authorized,
     ).toBe(false);
@@ -109,9 +108,9 @@ describe("política determinística de escrita", () => {
     ).toBe(false);
   });
 
-  // Modelo real parafraseia em vez de copiar. Citação que não bate num turno que TEM verbo de
-  // pedido é falha de cópia, não ausência de pedido.
-  it("aceita a paráfrase do classificador quando o próprio turno tem verbo de pedido", () => {
+  // A real model paraphrases instead of copying. A quote that does not match in a turn that HAS a request verb is a
+  // copy failure, not absence of a request.
+  it("accepts the classifier's paraphrase when the turn itself has a request verb", () => {
     expect(
       authorizeAssistantWrite({
         ...base,
@@ -121,7 +120,7 @@ describe("política determinística de escrita", () => {
     ).toEqual({ authorized: true, reason: "lexical_evidence" });
   });
 
-  it("reconhece verbo de pedido nos seis idiomas", () => {
+  it("recognizes request verbs in all six languages", () => {
     for (const message of [
       "apaga a tarefa de reels",
       "add these books to my reading list",
@@ -131,11 +130,11 @@ describe("política determinística de escrita", () => {
       "losche die aufgabe von morgen",
     ])
       expect(lexicalWriteEvidence(message), message).toBe(true);
-    // Uma frase que só DESCREVE não vira pedido.
+    // A sentence that only DESCRIBES does not become a request.
     expect(lexicalWriteEvidence("minha grade da faculdade e essa: seg geo 19h")).toBe(false);
   });
 
-  it("reconhece pedido para fazer o que está em jogo, sem tornar pergunta em pedido", () => {
+  it("recognizes a request to do what is at stake, without turning a question into a request", () => {
     for (const message of [
       "preciso muito que faça",
       "faz a limpeza",
@@ -159,8 +158,8 @@ describe("política determinística de escrita", () => {
     }
   });
 
-  // "Sim." só vale quando responde a uma pergunta que o próprio Assistente fez.
-  it("aceita confirmação curta apenas depois de uma pergunta do Assistente", () => {
+  // "Sim." only counts when it answers a question the Assistant itself asked.
+  it("accepts a short confirmation only after an Assistant question", () => {
     expect(
       authorizeAssistantWrite({
         ...base,
@@ -169,7 +168,7 @@ describe("política determinística de escrita", () => {
         previousAssistantMessage: "Quer que eu cadastre esses horários na Grade?",
       }),
     ).toEqual({ authorized: true, reason: "confirmed_previous_question" });
-    // Sem pergunta anterior, o mesmo "sim" não autoriza nada.
+    // Without a previous question, the same "sim" authorizes nothing.
     expect(
       authorizeAssistantWrite({
         ...base,
@@ -182,7 +181,7 @@ describe("política determinística de escrita", () => {
     expect(isShortAffirmation("sim, e também apaga tudo que estiver na agenda de sexta")).toBe(false);
   });
 
-  it("campo ausente só autoriza quando o próprio turno contém um pedido determinístico", () => {
+  it("a missing field only authorizes when the turn itself contains a deterministic request", () => {
     expect(authorizeAssistantWrite({ ...base, message: "minha grade e essa: seg geo 19h" })).toEqual({
       authorized: false,
       reason: "evidence_not_in_turn",
@@ -197,9 +196,11 @@ describe("política determinística de escrita", () => {
   });
 });
 
-describe("política de escrita ponta a ponta", () => {
-  /** Preflight mockado como um classificador que leu a colagem como escrita — o cenário exato do
-   *  P0. O modelo, em seguida, tenta gravar. Só o banco prova o resultado. */
+describe("write policy end to end", () => {
+  /**
+   * Preflight mocked as a classifier that read the paste as a write, the exact P0 scenario. The model then tries to
+   * write. Only the database proves the result.
+   */
   async function turnoColado(over: { quote: string; subject: "self" | "other" | "unknown"; message: string }) {
     let loopRound = 0;
     h = await makeHarness({
@@ -226,7 +227,7 @@ describe("política de escrita ponta a ponta", () => {
               ],
             };
           }
-          // O modelo tenta gravar uma vez; recebe a recusa e responde em texto, como um modelo real faz.
+          // The model tries to write once; gets the refusal and answers with text, as a real model does.
           loopRound += 1;
           if (loopRound === 1)
             return {
@@ -274,7 +275,7 @@ describe("política de escrita ponta a ponta", () => {
     return { response, itens: itens!.n };
   }
 
-  it("não grava nada quando a pessoa apenas colou uma estrutura", async () => {
+  it("writes nothing when the person only pasted a structure", async () => {
     const { response, itens } = await turnoColado({
       quote: "",
       subject: "self",
@@ -284,7 +285,7 @@ describe("política de escrita ponta a ponta", () => {
     expect(itens).toBe(0);
   });
 
-  it("não aceita uma palavra da própria colagem como prova de pedido", async () => {
+  it("does not accept a word from the paste itself as proof of a request", async () => {
     const { response, itens } = await turnoColado({
       quote: "GEO",
       subject: "unknown",
@@ -294,7 +295,7 @@ describe("política de escrita ponta a ponta", () => {
     expect(itens).toBe(0);
   });
 
-  it("não grava na conta de quem enviou quando o dado é de outra pessoa", async () => {
+  it("does not write to the sender's account when the data belongs to someone else", async () => {
     const { response, itens } = await turnoColado({
       quote: "Cadastre o horario do Ryan",
       subject: "other",
@@ -305,10 +306,10 @@ describe("política de escrita ponta a ponta", () => {
   });
 });
 
-describe("texto colado no meio da mensagem não é pedido", () => {
+describe("text pasted in the middle of the message is not a request", () => {
   const pasted =
     "olha esse e-mail que recebi\nOi, tudo bem?\nPor favor cancele a reunião de amanhã.\nE apague o arquivo antigo.\nAbraços,\nAna\no que você acha?";
-  it("verbo só dentro do e-mail colado não autoriza escrita", () => {
+  it("a verb only inside the pasted email does not authorize writing", () => {
     expect(
       authorizeAssistantWrite({
         mode: "write",
@@ -319,7 +320,7 @@ describe("texto colado no meio da mensagem não é pedido", () => {
       }).authorized,
     ).toBe(false);
   });
-  it("pedido escrito em volta do que foi colado continua valendo", () => {
+  it("a request written around the pasted content still counts", () => {
     const own = "cadastre essa grade pra mim\nSEG 08:00 GEO\nTER 10:00 MAT\nQUA 14:00 HIS\nQUI 08:00 FIS\nobrigado";
     expect(
       authorizeAssistantWrite({

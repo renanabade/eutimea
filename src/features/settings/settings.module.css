@@ -447,9 +447,8 @@
   }
 }
 
-/* ═══ Ajustes no padrão do Hoje (2026-10-08): cada seção é um cartão translúcido, linhas com
-   divisória bem leve, e a escolha do segmentado preenchida, como as visões do Calendário.
-   Vem por último. ═══ */
+/* --- Settings in the Today style (2026-10-08): each section is a translucent card, rows with a very light
+   divider, and the segmented choice filled, like the Calendar views. Comes last. --- */
 .page :global(.eut-settings-content) {
   gap: 0.875rem;
 }
@@ -479,7 +478,7 @@
   font-weight: 600;
 }
 
-/* Idioma: uma linha por idioma, mesmo a 320px (os nomes são curtos; reticências em vez de quebra). */
+/* Language: one row per language, even at 320px (names are short; ellipsis instead of wrapping). */
 .page :global(#settings-language .eut-dropdown-opt),
 .page :global(#settings-language .eut-dropdown-label) {
   white-space: nowrap;

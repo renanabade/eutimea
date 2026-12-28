@@ -1,4 +1,4 @@
-// Panorama: saldo integral, movimentações do mês e adoção legada no livro padrão.
+// Overview: full balance, the month's transactions and legacy adoption in the default book.
 import { FinanceError, requireFinance, type FinanceContext } from "./access";
 import { livroParaLeitura, bookParaCliente, type BookRow } from "./books";
 import { movimento, accParaCliente, type AccRow } from "./accounts";
@@ -17,7 +17,7 @@ export async function getOverview(
   const livro = await livroParaLeitura(ctx, pedido || undefined);
   if (!livro) throw new FinanceError("not_found");
 
-  // Adoção das assinaturas de 0050 (ver `livroPadrao`): elas entram no livro padrão.
+  // Adoption of the 0050 subscriptions (see `livroPadrao`): they go into the default book.
   if (livro.is_default === 1 && !livro.virtual) {
     await ctx.env.DB.prepare("UPDATE finance_subscriptions SET book_id = ?1 WHERE user_id = ?2 AND book_id IS NULL")
       .bind(livro.id, userId)
@@ -25,7 +25,7 @@ export async function getOverview(
   }
 
   let mes = /^\d{4}-\d{2}$/.test(query.month ?? "") ? query.month! : null;
-  // Prévia gratuita: só o mês corrente; sem mês pedido, o panorama é o desse mês.
+  // Free preview: current month only; with no month requested, the overview is that month's.
   if (!access.premium) {
     const corrente = access.today.slice(0, 7);
     if (mes && mes !== corrente)
@@ -33,8 +33,8 @@ export async function getOverview(
     mes = corrente;
   }
   const inicio = mes ? `${mes}-01` : null;
-  // O fim é o primeiro dia do mês seguinte, comparado com `<`: assim fevereiro, mês de 31 dias e
-  // ano bissexto não pedem uma tabela de quantos dias cada mês tem.
+  // The end is the first day of the following month, compared with `<`: this way February, 31-day months and leap
+  // years need no table of how many days each month has.
   const fim = mes ? proximoMes(mes) + "-01" : null;
 
   const livrosRes = await ctx.env.DB.prepare(

@@ -40,7 +40,7 @@ async function setup(
   await runtime.start();
   return runtime.createContentEditor("page");
 }
-it("inicia checkpoint sem700ms, confirma após commit, retém apenas o snapshot seguinte mais recente", async () => {
+it("starts the checkpoint without 700ms, confirms after commit, keeps only the newest following snapshot", async () => {
   const gate = deferred(),
     entered = deferred();
   const committed: string[] = [];
@@ -68,7 +68,7 @@ it("inicia checkpoint sem700ms, confirma após commit, retém apenas o snapshot 
   expect((await c).body).toBe("last");
   editor.release();
 });
-it("debounce controla só envio; blur/background/saída drenam o mesmo trabalho sem duplicar", async () => {
+it("debounce controls only the send; blur/background/exit drain the same work without duplicating", async () => {
   vi.useFakeTimers();
   const committed: string[] = [];
   let requests = 0;
@@ -92,7 +92,7 @@ it("debounce controla só envio; blur/background/saída drenam o mesmo trabalho 
   expect(committed).toEqual(["local"]);
   expect(requests).toBe(1);
 });
-it("close durante gravação não confirma revisão nem inicia snapshot/enviador da sessão antiga", async () => {
+it("close during a write does not confirm the revision or start a snapshot/sender of the old session", async () => {
   const gate = deferred(),
     entered = deferred();
   const committed: string[] = [];
@@ -117,7 +117,7 @@ it("close durante gravação não confirma revisão nem inicia snapshot/enviador
   expect(committed).toEqual(["old account"]);
   expect(requests).toBe(0);
 });
-it("falha local rejeita confirmação e próxima edição ainda pode gravar", async () => {
+it("a local failure rejects the confirmation and the next edit can still be written", async () => {
   let first = true;
   const editor = await setup(async (_id, data) => {
     if (first) {
@@ -130,7 +130,7 @@ it("falha local rejeita confirmação e próxima edição ainda pode gravar", as
   expect((await editor.checkpoint({ title: "A", body: "retry" })).body).toBe("retry");
   editor.release();
 });
-it("edição disparada pelo recibo anterior também inicia checkpoint sem ficar presa", async () => {
+it("an edit triggered by the previous receipt also starts a checkpoint without getting stuck", async () => {
   const committed: string[] = [];
   const editor = await setup(async (_id, data) => {
     committed.push(data.body);

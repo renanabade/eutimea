@@ -1,13 +1,12 @@
-/* src/theme/publicSurfaces.css — paleta compartilhada das superfícies públicas (landing,
-   login/cadastro, /app). Fonte única da COR; cada tela mantém seu próprio layout em
-   landing.css / login.css / waitlist.css.
-
-   Escopada por [data-mode] em vez de [data-theme]: páginas públicas nascem sempre em
-   data-theme="tinta" (CONTRACTS §11/N19, index.html) — usar os nomes de tema reais aqui
-   repintaria o app LOGADO de quem tem outro tema pessoal escolhido.
-
-   Caminho 1: mesma tinta do tema padrão (`tinta` em tokens.css): neutro limpo, texto escuro
-   nítido, ação principal em tinta grafite/preto suave (alinhada ao ícone P&B das lojas). */
+/* src/theme/publicSurfaces.css: shared palette of the public surfaces (landing, login/signup, /app). Single
+   source of COLOR; each screen keeps its own layout in landing.css / login.css / waitlist.css.
+   
+   Scoped by [data-mode] instead of [data-theme]: public pages are always born with data-theme="tinta" (CONTRACTS
+   §11/N19, index.html), so using the real theme names here would repaint the LOGGED-IN app of anyone with
+   another personal theme.
+   
+   Path 1: same ink as the default theme (`tinta` in tokens.css): clean neutral, crisp dark text, primary action
+   in soft graphite/black ink (aligned with the black-and-white store icon). */
 
 .eut-landing,
 .eut-login-gate,
@@ -23,14 +22,14 @@
   --lp-accent: #181b1f;
   --lp-accent-in: #ffffff;
   --lp-urgent: #c0392b;
-  /* fundo da moldura dos prints: papel. Vale nos dois modos porque o print é SEMPRE claro. */
+  /* background of the screenshot frame: paper. It applies in both modes because the screenshot is ALWAYS light. */
   --lp-shot-bg: #ffffff;
   --lp-shadow: 0 1px 2px rgba(16, 20, 26, 0.04), 0 8px 20px -16px rgba(16, 20, 26, 0.16);
   --lp-radius-card: 14px;
   --lp-radius-input: 10px;
   --lp-radius-btn: 10px;
 
-  /* Cor da marca e de seu pulso nas superfícies públicas. */
+  /* Brand color and its pulse on public surfaces. */
   --accent: var(--lp-accent);
   --accent-glow: color-mix(in srgb, var(--lp-accent) 18%, transparent);
 }
@@ -48,7 +47,7 @@
   --lp-accent: #eceff3;
   --lp-accent-in: #131518;
   --lp-urgent: #ff8a7a;
-  /* NÃO escurece: o print continua claro no escuro, e a moldura é a folha embaixo dele. */
+  /* Does NOT darken: the screenshot stays light in dark mode, and the frame is the sheet under it. */
   --lp-shot-bg: #f5f5f5;
   --lp-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
 }

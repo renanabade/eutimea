@@ -1,6 +1,6 @@
-// Links das lojas. Quando um app for aprovado, cole o link em `url` e publique: a landing e a
-// página /app trocam o aviso de data pelo botão da loja. Sem link, mostram "a partir de <from>";
-// passada a data e ainda sem link, mostram "em breve" em vez de uma data vencida.
+// Store links. When an app is approved, paste the link into `url` and publish: the landing page and the /app page
+// swap the date notice for the store button. Without a link they show "from <from>"; past the date and still no
+// link, they show "coming soon" instead of an expired date.
 export type StorePlatform = "ios" | "android";
 
 export const APP_STORES: Record<StorePlatform, { url: string; from: string }> = {

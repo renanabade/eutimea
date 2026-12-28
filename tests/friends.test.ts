@@ -1,6 +1,6 @@
-// tests/friends.test.ts — amigos por convite (worker/routes/friends.ts, ARCHITECTURE §13): só quem
-// aceita vira amigo, o amigo vê só número, nível e o dia, a privacidade esconde tudo, e ninguém
-// mexe em amizade alheia.
+// tests/friends.test.ts: friends by invitation (worker/routes/friends.ts, ARCHITECTURE §13): only whoever accepts
+// becomes a friend, the friend sees only the number, level and day, privacy hides everything, and nobody touches
+// someone else's friendship.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { makeHarness, type Harness } from "./helpers/worker";
 import { recordDuoWeeks } from "../worker/lib/friendWeek";
@@ -17,7 +17,7 @@ const invite = async (token: string) => (await h.request(token, "POST", "/api/fr
 const list = async (token: string) => (await h.request(token, "GET", "/api/friends/list")).json.friends as any[];
 
 describe("amigos", () => {
-  it("convite, prévia pública, aceite e a lista dos dois lados", async () => {
+  it("invitation, public preview, accept and the list on both sides", async () => {
     const ana = await h.createUser("Ana sintética", { timeZone: "America/Sao_Paulo" });
     const bia = await h.createUser("Bia sintética", { timeZone: "America/Sao_Paulo" });
     const token = await invite(ana.token);
@@ -31,7 +31,7 @@ describe("amigos", () => {
     expect((await h.request(bia.token, "POST", "/api/friends/accept", { token })).status).toBe(200); // idempotente
     const ofBia = await list(bia.token);
     expect(ofBia).toHaveLength(1);
-    // Só estas chaves: nada de item, título ou id de conta.
+    // Only these keys: no item, title or account id.
     expect(Object.keys(ofBia[0]).sort()).toEqual([
       "avatar",
       "hidden",
@@ -50,7 +50,7 @@ describe("amigos", () => {
     expect(await list(ana.token)).toHaveLength(1);
   });
 
-  it("o link é persistente: convidar de novo devolve o mesmo, só rotate troca e invalida o antigo", async () => {
+  it("the link is persistent: inviting again returns the same one, only rotate replaces and invalidates the old one", async () => {
     const ana = await h.createUser("Ana sintética");
     const bia = await h.createUser("Bia sintética");
     const caio = await h.createUser("Caio sintético");
@@ -71,10 +71,10 @@ describe("amigos", () => {
     expect((await h.request(caio.token, "POST", "/api/friends/accept", { token: rotated })).status).toBe(200);
   });
 
-  it("linha de antes do link guardado, ou deixada para trás por um Worker antigo, ganha um link novo válido", async () => {
+  it("a row from before the stored link, or left behind by an old Worker, gets a new valid link", async () => {
     const ana = await h.createUser("Ana sintética");
     const legacy = await invite(ana.token);
-    // Worker antigo trocou só o hash: o token guardado deixou de corresponder a ele.
+    // An old Worker replaced only the hash: the stored token no longer matched it.
     await h.db
       .prepare("UPDATE friend_invites SET token_hash = 'hash-de-outro-token' WHERE user_id = ?1")
       .bind(ana.id)
@@ -83,14 +83,14 @@ describe("amigos", () => {
     expect(fresh).not.toBe(legacy);
     expect((await h.request(null, "GET", `/api/friend-preview/${fresh}`)).status).toBe(200);
     expect(await invite(ana.token)).toBe(fresh);
-    // Linha de antes da 0128, sem token guardado.
+    // Row from before 0128, without a stored token.
     await h.db.prepare("UPDATE friend_invites SET token = NULL WHERE user_id = ?1").bind(ana.id).run();
     const recreated = await invite(ana.token);
     expect((await h.request(null, "GET", `/api/friend-preview/${recreated}`)).status).toBe(200);
     expect(await invite(ana.token)).toBe(recreated);
   });
 
-  it("com a privacidade ligada o amigo não vê sequência, nível nem o dia", async () => {
+  it("with privacy on the friend does not see streak, level or day", async () => {
     const ana = await h.createUser("Ana sintética");
     const bia = await h.createUser("Bia sintética");
     await h.request(bia.token, "POST", "/api/friends/accept", { token: await invite(ana.token) });
@@ -107,7 +107,7 @@ describe("amigos", () => {
     expect((await h.request(bia.token, "POST", `/api/friends/${id}/nudge`)).status).toBe(409);
   });
 
-  it("qualquer um dos dois desfaz; uma terceira conta não", async () => {
+  it("either of the two undoes it; a third account does not", async () => {
     const ana = await h.createUser("Ana sintética");
     const bia = await h.createUser("Bia sintética");
     const caio = await h.createUser("Caio sintético");
@@ -119,11 +119,11 @@ describe("amigos", () => {
     expect(await list(ana.token)).toHaveLength(0);
   });
 
-  it("sem sessão as rotas de amigos recusam", async () => {
+  it("without a session the friends routes reject", async () => {
     expect((await h.request(null, "GET", "/api/friends/list")).status).toBe(401);
   });
 
-  it("o XP da semana do amigo vem das marcas reais, mesmo que ele não tenha aberto o app", async () => {
+  it("the friend's weekly XP comes from real checks, even if they have not opened the app", async () => {
     const ana = await h.createUser("Ana sintética", { timeZone: "UTC" });
     const bia = await h.createUser("Bia sintética", { timeZone: "UTC" });
     await h.request(bia.token, "POST", "/api/friends/accept", { token: await invite(ana.token) });
@@ -132,14 +132,14 @@ describe("amigos", () => {
       .prepare("INSERT INTO streak_marks(user_id,source_key,local_date,planned) VALUES (?1,?2,?3,1)")
       .bind(ana.id, `s|${today}|i`, today)
       .run();
-    // Ana nunca abriu a própria sequência: a Bia já vê o XP da marca.
+    // Ana never opened her own streak: Bia already sees the XP of the check.
     const seen = (await list(bia.token))[0].week_xp;
     expect(seen).toBeGreaterThanOrEqual(5);
-    // O número bate com o que a própria Ana vê ao abrir a sequência (que ainda pode somar missões).
+    // The number matches what Ana herself sees when opening the streak (which may still add missions).
     const own = (await h.request(ana.token, "GET", "/api/completion/account-streak")).json;
     expect(own.week_xp).toBeGreaterThanOrEqual(seen);
     expect((await list(bia.token))[0].week_xp).toBe(own.week_xp);
-    // Marca de outra semana não entra: sem nada nesta semana, zero.
+    // A check from another week does not count: with nothing this week, zero.
     const caio = await h.createUser("Caio sintético", { timeZone: "UTC" });
     await h.request(caio.token, "POST", "/api/friends/accept", { token: await invite(bia.token) });
     await h.db
@@ -151,7 +151,7 @@ describe("amigos", () => {
     expect((await list(bia.token)).find((friend) => friend.name === "Caio sintético").week_xp).toBe(0);
   });
 
-  it("desafio em dupla: 5 dias da semana com o mesmo amigo completam uma vez e rendem XP", async () => {
+  it("pair challenge: 5 days of the week with the same friend complete once and yield XP", async () => {
     const ana = await h.createUser("Ana sintética", { timeZone: "UTC" });
     const bia = await h.createUser("Bia sintética", { timeZone: "UTC" });
     await h.request(bia.token, "POST", "/api/friends/accept", { token: await invite(ana.token) });
@@ -166,7 +166,7 @@ describe("amigos", () => {
     expect(await duo(ana.token)).toMatchObject({ days: 0, target: 5, complete: false });
     await mark(bia, today);
     expect(await duo(ana.token)).toMatchObject({ days: 1, complete: false });
-    // Ler a lista nunca grava o desafio.
+    // Reading the list never writes the challenge.
     expect(
       (
         await h.db
@@ -176,7 +176,7 @@ describe("amigos", () => {
       )?.n,
     ).toBe(0);
     expect((await list(ana.token))[0].week_together).toBe(1);
-    // Completo fica gravado para a conta e entra no XP, mesmo que a amizade acabe depois.
+    // Completed is recorded for the account and goes into XP, even if the friendship ends later.
     const monday = new Date(`${today}T12:00:00Z`);
     monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
     const before = (await h.request(ana.token, "GET", "/api/completion/account-streak")).json;
@@ -191,13 +191,13 @@ describe("amigos", () => {
     expect((await duo(bia.token)).complete).toBe(false);
   });
 
-  it("o desafio em dupla é gravado quando a marca entra, para os dois, e uma vez só", async () => {
+  it("the pair challenge is recorded when the check comes in, for both, and only once", async () => {
     const ana = await h.createUser("Ana sintética", { timeZone: "UTC" });
     const bia = await h.createUser("Bia sintética", { timeZone: "UTC" });
     const caio = await h.createUser("Caio sintético", { timeZone: "UTC" });
     await h.request(bia.token, "POST", "/api/friends/accept", { token: await invite(ana.token) });
     await h.request(caio.token, "POST", "/api/friends/accept", { token: await invite(ana.token) });
-    // Semana de 2026-03-02 (segunda) a 2026-03-08: Ana e Bia contam de segunda a sexta; Caio, só dois dias.
+    // Week of 2026-03-02 (Monday) to 2026-03-08: Ana and Bia count Monday to Friday; Caio, only two days.
     const mark = (user: { id: string }, day: string) =>
       h.db
         .prepare("INSERT INTO streak_marks(user_id,source_key,local_date,planned) VALUES (?1,?2,?3,1)")
@@ -220,7 +220,7 @@ describe("amigos", () => {
     expect(rows.every((row) => row.week_start === "2026-03-02")).toBe(true);
   });
 
-  it("sequência juntos conta os dias em que os dois contaram, e o cutucão vale uma vez por dia", async () => {
+  it("shared streak counts the days both counted, and the nudge is valid once a day", async () => {
     const TZ = "America/Sao_Paulo";
     const ana = await h.createUser("Ana sintética", { timeZone: TZ });
     const bia = await h.createUser("Bia sintética", { timeZone: TZ });
@@ -232,7 +232,7 @@ describe("amigos", () => {
       d.setUTCDate(d.getUTCDate() - n);
       return d.toISOString().slice(0, 10);
     };
-    // Ana contou ontem e anteontem; Bia só ontem e há três dias: juntos = 1.
+    // Ana counted yesterday and the day before; Bia only yesterday and three days ago: together = 1.
     for (const [user, back] of [
       [ana, 1],
       [ana, 2],
@@ -249,17 +249,17 @@ describe("amigos", () => {
 
     expect((await h.request(caio.token, "POST", `/api/friends/${friend.id}/nudge`)).status).toBe(404);
     expect((await h.request(ana.token, "POST", `/api/friends/${friend.id}/nudge`)).status).toBe(200);
-    expect((await h.request(ana.token, "POST", `/api/friends/${friend.id}/nudge`)).status).toBe(200); // idempotente no dia
+    expect((await h.request(ana.token, "POST", `/api/friends/${friend.id}/nudge`)).status).toBe(200); // idempotent within the day
     expect((await list(ana.token))[0]).toMatchObject({ i_nudged: true, nudged_me: false });
     expect((await list(bia.token))[0]).toMatchObject({ nudged_me: true });
     expect((await h.db.prepare("SELECT COUNT(*) AS n FROM friend_nudges").first<{ n: number }>())?.n).toBe(1);
-    // O service worker de quem foi cutucado só fica sabendo o tipo do aviso, nunca quem cutucou.
+    // The service worker of whoever was nudged only learns the type of notice, never who nudged.
     expect((await h.request(bia.token, "GET", "/api/push/notice")).json).toEqual({ kind: "nudge" });
     expect((await h.request(ana.token, "GET", "/api/push/notice")).json).toEqual({ kind: "daily" });
     expect((await h.request(bia.token, "PATCH", "/api/auth/me", { nudge_push_off: true })).status).toBe(200);
     expect((await h.request(bia.token, "GET", "/api/auth/me")).json.user.nudge_push_off).toBe(true);
 
-    // Quem já contou o dia não recebe cutucão.
+    // Whoever has already counted the day receives no nudge.
     await h.db
       .prepare(
         "INSERT INTO account_streak_state(user_id,best,backfilled_at,last_credit_on) VALUES (?1,1,datetime('now'),?2) ON CONFLICT(user_id) DO UPDATE SET last_credit_on = excluded.last_credit_on",
@@ -270,7 +270,7 @@ describe("amigos", () => {
     expect((await h.request(bia.token, "POST", `/api/friends/${fromBia.id}/nudge`)).status).toBe(409);
   });
 
-  it("avatar predefinido persiste só na própria conta e aparece para amigos e no convite", async () => {
+  it("a preset avatar persists only on one's own account and shows for friends and in the invitation", async () => {
     const ana = await h.createUser("Ana sintética");
     const bia = await h.createUser("Bia sintética");
     const token = await invite(ana.token);
@@ -295,7 +295,7 @@ describe("amigos", () => {
     expect((await list(bia.token))[0].avatar).toBeNull();
   });
 
-  it("cutucão some de friends/list e account-streak assim que a conta conta o dia", async () => {
+  it("the nudge disappears from friends/list and account-streak as soon as the account counts the day", async () => {
     const TZ = "America/Sao_Paulo";
     const ana = await h.createUser("Ana sintética", { timeZone: TZ });
     const bia = await h.createUser("Bia sintética", { timeZone: TZ });
@@ -303,7 +303,7 @@ describe("amigos", () => {
     const today = new Date().toLocaleDateString("en-CA", { timeZone: TZ });
     const anaInBia = (await list(bia.token))[0];
 
-    // Bia cutuca Ana antes de Ana marcar hoje.
+    // Bia nudges Ana before Ana checks today.
     expect((await h.request(bia.token, "POST", `/api/friends/${anaInBia.id}/nudge`)).status).toBe(200);
     expect((await list(ana.token))[0]).toMatchObject({ nudged_me: true });
     expect((await h.request(ana.token, "GET", "/api/completion/account-streak")).json).toMatchObject({
@@ -311,7 +311,7 @@ describe("amigos", () => {
       nudged_by: ["Bia sintética"],
     });
 
-    // Ana conta o dia hoje: faixa e indicadores de cutucão somem nos dois endpoints.
+    // Ana counts the day today: banner and nudge indicators disappear on both endpoints.
     await h.db
       .prepare("INSERT INTO streak_marks(user_id,source_key,local_date,planned) VALUES (?1,?2,?3,1)")
       .bind(ana.id, `s|${today}|h1`, today)
@@ -322,7 +322,7 @@ describe("amigos", () => {
       nudged_by: [],
     });
 
-    // Se desmarcar no mesmo dia, o cutucão volta a aparecer de forma coerente.
+    // If unchecked on the same day, the nudge shows again consistently.
     await h.db.prepare("DELETE FROM streak_marks WHERE user_id = ?1 AND local_date = ?2").bind(ana.id, today).run();
     expect((await list(ana.token))[0]).toMatchObject({ nudged_me: true });
     expect((await h.request(ana.token, "GET", "/api/completion/account-streak")).json).toMatchObject({

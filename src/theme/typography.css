@@ -1,7 +1,7 @@
 /* Canonical typographic roles — Design System V2. */
-/* Valores travados contra os mockups aprovados (Hoje/Áreas, Fase 1 do Design System V2) — não são
-   mais especulativos: Today e Areas consomem esta classe direto (ver today-layout.css/
-   areas-layout.css), cada um só sobrepondo margin/clamp-máximo quando precisa. */
+/* Values locked against the approved mockups (Today/Areas, Phase 1 of Design System V2), no longer speculative:
+   Today and Areas consume this class directly (see today-layout.css/areas-layout.css), each overriding only
+   margin/max clamp when needed. */
 .eut-type-page-title {
   font-family: var(--font-display);
   font-weight: 700;
@@ -11,10 +11,9 @@
   color: var(--text-bright);
 }
 
-/* Segundo herói: mais leve que .eut-type-page-title, pra páginas de seção/portal (Histórico,
-   Agora, Ajustes) que não são o índice principal do app. As três já usavam exatamente estes
-   valores — copiados independentes 3 vezes ("mesma voz do herói do Hoje", cada comentário dizia
-   isso sozinho) — Fase 4 do rollout, canonizado a partir do que já estava provado em produção. */
+/* Second hero: lighter than .eut-type-page-title, for section/portal pages (History, NOW, Settings) that are not
+   the app's main index. All three already used exactly these values, copied independently 3 times; Phase 4 of
+   the rollout canonized what was already proven in production. */
 .eut-type-section-title {
   font-family: var(--font-display);
   font-weight: 700;

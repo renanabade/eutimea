@@ -1,5 +1,5 @@
-/* Novidades — mora dentro da moldura das públicas (legal.css). Só o miolo é daqui.
-   A data é o eixo da leitura: fica à esquerda no largo, virando cabeçalho da fileira no estreito. */
+/* Novidades: lives inside the frame of the public pages (legal.css). Only the body is from here. The date is the
+   axis of reading: on the left when wide, becoming the row header when narrow. */
 
 .cl-list {
   margin: 0;
@@ -19,12 +19,12 @@
   padding-top: 0;
 }
 
-/* ETAPA 3.2: caixa-alta só no wordmark e no eyebrow de página — esta data não é nenhum dos dois. */
+/* STAGE 3.2: uppercase only on the wordmark and the page eyebrow; this date is neither. */
 .cl-date {
   font-family: var(--font-body);
   font-size: var(--fs-caption);
   color: var(--text-muted);
-  padding-top: 0.2em; /* alinha com a primeira linha do texto, que é maior */
+  padding-top: 0.2em; /* aligns with the first line of the text, which is larger */
 }
 
 .cl-lines {

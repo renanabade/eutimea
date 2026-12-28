@@ -1,4 +1,4 @@
-// Contas, cartões e saldos calculados sobre todo o histórico do livro.
+// Accounts, cards and balances computed over the book's entire history.
 import { FinanceError, requireFinance, type FinanceContext } from "./access";
 import type { Env } from "../env";
 import { LIMITS } from "../../shared/limits";
@@ -166,7 +166,7 @@ export async function createAccount(ctx: FinanceContext, body: CreateAccount): P
     body.color ?? null,
     body.archived ? 1 : 0,
   );
-  // A coluna nasce com '[]'; só faturas enviadas na criação precisam da escrita extra.
+  // The column is born as '[]'; only statements sent at creation need the extra write.
   const statements =
     cartao && body.statements?.length
       ? [
@@ -198,7 +198,7 @@ export async function updateAccount(ctx: FinanceContext, id: string, body: Updat
   const payFromId = body.pay_from_id === undefined ? atual.pay_from_id : body.pay_from_id;
   if (payFromId === id) throw new FinanceError("account_not_found");
   await validarContaPagamento(ctx, atual.book_id, payFromId);
-  // Mudar o tipo da conta também afeta os cartões que já a usam para pagamento.
+  // Changing the account type also affects the cards that already use it for payment.
   if (body.kind === "card") {
     const emUso = await ctx.env.DB.prepare(
       "SELECT 1 FROM finance_accounts WHERE pay_from_id = ?1 AND user_id = ?2 LIMIT 1",
@@ -274,8 +274,8 @@ export async function deleteAccount(ctx: FinanceContext, id: string): Promise<vo
     .first();
   if (!dono) throw new FinanceError("not_found");
 
-  // As que apontavam pra cá perdem só o apontamento. Se o alvo sumiu antes do batch,
-  // a mesma condição do DELETE impede que uma operação sem efeito faça limpezas parciais.
+  // Those that pointed here lose only the pointer. If the target vanished before the batch, the same condition as
+  // the DELETE prevents an operation with no effect from doing partial cleanups.
   await commitFinanceWrite(ctx, "account", id, [
     ctx.env.DB.prepare(
       `UPDATE finance_accounts SET pay_from_id = NULL WHERE pay_from_id = ?1 AND user_id = ?2
@@ -289,7 +289,7 @@ export async function deleteAccount(ctx: FinanceContext, id: string): Promise<vo
   ]);
 }
 
-/** Uma conta da pessoa, com saldo/fatura legados calculados no livro dela. */
+/** One of the person's accounts, with legacy balance/statement computed in its book. */
 export async function getAccount(ctx: FinanceContext, id: string): Promise<Account> {
   await requireFinance(ctx);
   const row = await ctx.env.DB.prepare("SELECT * FROM finance_accounts WHERE id = ?1 AND user_id = ?2")

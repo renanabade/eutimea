@@ -1,14 +1,12 @@
-// src/features/writing/richtext.ts — a ponte entre o markdown guardado e o documento EDITÁVEL.
+// src/features/writing/richtext.ts: the bridge between the stored markdown and the EDITABLE document.
 //
-// Por que existe: escrever não pode ter "modo edição" com asterisco na tela. A superfície é
-// contentEditable, onde o navegador já faz negrito/itálico ao vivo (execCommand) como no Word —
-// seleciona e formata, ou liga o negrito e sai digitando formatado. Mas o `body` continua sendo
-// markdown puro, porque é o que a cifra em repouso, o compartilhamento e o parser de leitura
-// esperam. Este módulo faz as duas traduções.
+// Why it exists: writing cannot have an "edit mode" with asterisks on screen. The surface is contentEditable, where
+// the browser already does bold/italic live (execCommand) as in Word: select and format, or turn on bold and keep
+// typing formatted. But the `body` is still pure markdown, because that is what encryption at rest, sharing and the
+// read parser expect. This module does both translations.
 //
-// O miolo é PURO e testável (markdown ↔ blocos). Só as duas pontas finas encostam no DOM, e elas
-// constroem com createElement/textContent — nunca innerHTML — pra `<script>` digitado pela pessoa
-// continuar virando TEXTO (CONTRACTS §8).
+// The core is PURE and testable (markdown ↔ blocks). Only the two thin ends touch the DOM, and they build with
+// createElement/textContent, never innerHTML, so that a `<script>` typed by the person remains TEXT (CONTRACTS §8).
 
 export interface Inline {
   text: string;
@@ -24,9 +22,9 @@ export type Block =
   | { kind: "li"; inlines: Inline[]; ordered: boolean; task: boolean; checked: boolean }
   | { kind: "code"; text: string }
   | { kind: "hr" }
-  /** Link interno compacto. O título não entra no corpo: o id é estável quando a página muda de nome. */
+  /** Compact internal link. The title does not go into the body: the id is stable when the page is renamed. */
   | { kind: "page"; pageId: string }
-  /** Imagem privada do Caderno: o corpo guarda só o id (CONTRACTS §20), nunca a imagem. */
+  /** Private Notebook image: the body stores only the id (CONTRACTS §20), never the image. */
   | { kind: "image"; imageId: string };
 
 const PAGE_REFERENCE = /^\s*\[\[page:([a-zA-Z0-9_-]{1,160})\]\]\s*$/;
@@ -48,10 +46,12 @@ export function pageReferenceMarkdown(pageId: string): string {
   return `[[page:${pageId}]]`;
 }
 
-// ---------------------------------------------------------------- markdown → blocos (PURO)
+// --- markdown → blocks (PURE) ---
 
-/** Mesma lista branca do parser de leitura: tira o que não pode compor um esquema antes de
- *  decidir, porque o navegador ignora invisível DENTRO do esquema ("java\tscript:" executa). */
+/**
+ * Same allow list as the read parser: removes what cannot be part of a scheme before deciding, because the browser
+ * ignores invisible characters INSIDE the scheme ("java\tscript:" executes).
+ */
 export function safeHref(raw: string): string | null {
   const s = raw.trim();
   const probe = s.replace(/[^a-zA-Z0-9+\-.:/@]/g, "").toLowerCase();
@@ -64,7 +64,7 @@ const INLINE_RULES: { re: RegExp; make: (m: RegExpExecArray) => Inline | null }[
     re: /^\[([^\]\n]*)\]\(([^)\s]+)\)/,
     make: (m) => {
       const href = safeHref(m[2]!);
-      return href ? { text: m[1] || m[2]!, href } : null; // sem esquema válido: cai pra texto cru
+      return href ? { text: m[1] || m[2]!, href } : null; // no valid scheme: falls back to raw text
     },
   },
   { re: /^\*\*\*([^*\n]+)\*\*\*/, make: (m) => ({ text: m[1]!, bold: true, em: true }) },
@@ -171,7 +171,7 @@ export function mdToBlocks(md: string): Block[] {
       continue;
     }
 
-    // linha vazia entre parágrafos não vira bloco: o documento editável já separa por <p>
+    // an empty line between paragraphs does not become a block: the editable document already separates with <p>
     if (line.trim() === "") continue;
     out.push({ kind: "p", inlines: parseInline(line) });
   }
@@ -179,7 +179,7 @@ export function mdToBlocks(md: string): Block[] {
   return out;
 }
 
-// ---------------------------------------------------------------- blocos → markdown (PURO)
+// --- blocks → markdown (PURE) ---
 
 function inlineToMd(n: Inline): string {
   let t = n.text;
@@ -189,14 +189,16 @@ function inlineToMd(n: Inline): string {
   else if (n.bold) t = `**${t}**`;
   else if (n.em) t = `*${t}*`;
   if (n.strike) t = `~~${t}~~`;
-  // link cujo rótulo É a própria URL sai solto: escrever [x](x) é ruído no arquivo
+  // a link whose label IS the URL itself comes out bare: writing [x](x) is noise in the file
   if (n.href) t = n.href === n.text ? n.href : `[${t}](${n.href})`;
   return t;
 }
 
-/** Blocos que se encostam sem linha em branco: itens seguidos da MESMA lista, e linhas seguidas
- *  da mesma citação. Todo o resto ganha respiro, que é o markdown canônico — e é o que faz o
- *  arquivo continuar legível fora do app. */
+/**
+ * Blocks that touch without a blank line: consecutive items of the SAME list, and consecutive lines of the same
+ * quote. Everything else gets breathing room, which is canonical markdown, and is what keeps the file readable
+ * outside the app.
+ */
 function glued(prev: Block, b: Block): boolean {
   if (prev.kind === "li" && b.kind === "li") return prev.ordered === b.ordered && prev.task === b.task;
   return prev.kind === "quote" && b.kind === "quote";
@@ -257,14 +259,18 @@ export function blocksToMd(blocks: Block[]): string {
   return lines.join("\n");
 }
 
-/** Atalho: markdown → markdown normalizado. Serve pra provar, no teste, que a ida-e-volta não
- *  perde nem inventa marcação. */
+/**
+ * Shortcut: markdown → normalized markdown. Serves to prove, in the test, that the round trip neither loses nor
+ * invents markup.
+ */
 export const roundTrip = (md: string): string => blocksToMd(mdToBlocks(md));
 
-// ------------------------------------------------------- pontas de DOM (finas, sem innerHTML)
+// --- DOM ends (thin, no innerHTML)
 
-/** Constrói o documento editável. Usa createElement/textContent SEMPRE — nunca innerHTML — pra
- *  `<script>` escrito pela pessoa continuar sendo texto (§8). É o inverso de `domToMd`. */
+/**
+ * Builds the editable document. ALWAYS uses createElement/textContent, never innerHTML, so that a `<script>`
+ * written by the person remains text (§8). It is the inverse of `domToMd`.
+ */
 export function blocksToDom(blocks: Block[], doc: Document): DocumentFragment {
   const frag = doc.createDocumentFragment();
   let list: HTMLElement | null = null;
@@ -304,7 +310,7 @@ export function blocksToDom(blocks: Block[], doc: Document): DocumentFragment {
       }
       into.appendChild(node);
     }
-    // bloco vazio precisa de <br> pro cursor ter onde pousar (senão o contentEditable o colapsa)
+    // an empty block needs a <br> so the cursor has somewhere to land (otherwise contentEditable collapses it)
     if (!into.childNodes.length) into.appendChild(doc.createElement("br"));
   };
 
@@ -320,8 +326,8 @@ export function blocksToDom(blocks: Block[], doc: Document): DocumentFragment {
       const li = doc.createElement("li");
       if (b.task) {
         li.dataset.task = b.checked ? "x" : " ";
-        // o quadradinho é decoração do CSS (::before): manter fora do fluxo de texto evita que
-        // o contentEditable deixe a pessoa apagar/editar o marcador por acidente
+        // the little box is CSS decoration (::before): keeping it out of the text flow prevents contentEditable
+        // from letting the person delete/edit the marker by accident
       }
       inlineNodes(b.inlines, li);
       list.appendChild(li);
@@ -363,11 +369,11 @@ export function blocksToDom(blocks: Block[], doc: Document): DocumentFragment {
     frag.appendChild(el);
   }
   if (!frag.childNodes.length) {
-    // O <br> aqui é pela MESMA razão do bloco vazio acima, e faltava só neste caminho — o da
-    // PÁGINA EM BRANCO, que é justamente por onde todo mundo começa. Um <p></p> sem nada dentro
-    // tem altura ZERO: clicar pra escrever não achava bloco nenhum, o cursor pousava na raiz do
-    // editável, e ali `formatBlock` não tem o que formatar. Era a causa de "escrevo # e dou
-    // espaço, o # some e não vira título" numa página recém-criada.
+    // The <br> here is for the SAME reason as the empty block above, and it was missing only on this path: the
+    // BLANK PAGE, which is exactly where everyone starts. A <p></p> with nothing inside has ZERO height: clicking
+    // to write found no block, the cursor landed at the root of the editable, and there `formatBlock` has nothing
+    // to format. It was the cause of "I write # and press space, the # disappears and does not become a heading" on
+    // a freshly created page.
     const p = doc.createElement("p");
     p.appendChild(doc.createElement("br"));
     frag.appendChild(p);
@@ -375,9 +381,10 @@ export function blocksToDom(blocks: Block[], doc: Document): DocumentFragment {
   return frag;
 }
 
-/** Tags que ocupam uma LINHA própria no documento. Existem pra responder UMA pergunta: este
- *  elemento tem bloco dentro dele? Se tem, ele não é uma folha de texto, e descer nele é
- *  obrigatório — ver o `default` do `walk`. */
+/**
+ * Tags that occupy their own LINE in the document. They exist to answer ONE question: does this element have a
+ * block inside? If so, it is not a text leaf, and descending into it is mandatory: see the `default` of `walk`.
+ */
 const BLOCO_TAGS = new Set([
   "p",
   "div",
@@ -416,18 +423,18 @@ function temBlocoDentro(el: HTMLElement): boolean {
   return false;
 }
 
-/** Lê o documento editável de volta pra blocos. Tolerante de propósito: o contentEditable e o
- *  "colar de fora" produzem markup que nós nunca geramos (div, span, b, i, font…), e perder o
- *  texto de alguém por causa de uma tag inesperada seria imperdoável. Tag desconhecida vira
- *  parágrafo; formatação desconhecida vira texto puro.
+/**
+ * Reads the editable document back into blocks. Tolerant on purpose: contentEditable and "pasting from outside"
+ * produce markup we never generate (div, span, b, i, font…), and losing someone's text because of an unexpected tag
+ * would be unforgivable. An unknown tag becomes a paragraph; unknown formatting becomes plain text.
  *
- *  ANINHAMENTO (corrigido 2026-08-18). Esta função lia bloco SÓ no primeiro nível: qualquer bloco
- *  dentro de outro caía no `readInlines`, que junta nó de texto atrás de nó de texto SEM
- *  SEPARADOR. Duas linhas viravam uma: `<div><p>a</p><p>b</p></div>` salvava `ab`. E aninhamento
- *  não é hipótese — `range.insertNode()` com o cursor dentro de um parágrafo enfia `<h1>`, `<ul>`
- *  e `<p>` DENTRO dele, que é o que acontece ao colar várias linhas de uma vez. O texto aparecia
- *  certo na tela e o autosave já gravava a versão grudada; ao reabrir, tinha virado um parágrafo
- *  corrido. Num app cujo contrato é nunca perder texto, era o pior defeito da tela. */
+ * NESTING (fixed 2026-08-18). This function read blocks ONLY at the first level: any block inside another fell into
+ * `readInlines`, which joins text node after text node WITHOUT A SEPARATOR. Two lines became one:
+ * `<div><p>a</p><p>b</p></div>` saved `ab`. And nesting is not hypothetical: `range.insertNode()` with the cursor
+ * inside a paragraph shoves `<h1>`, `<ul>` and `<p>` INSIDE it, which is what happens when pasting several lines at
+ * once. The text looked right on screen and autosave already wrote the glued version; on reopening it had become a
+ * run-on paragraph. In an app whose contract is never losing text, it was the worst defect on the screen.
+ */
 export function domToBlocks(root: HTMLElement): Block[] {
   const out: Block[] = [];
 
@@ -442,7 +449,7 @@ export function domToBlocks(root: HTMLElement): Block[] {
       if (child.nodeType !== 1) return;
       const el = child as HTMLElement;
       const tag = el.tagName.toLowerCase();
-      if (pular?.has(tag)) return; // quem lê o <li> pula a sublista: ela é bloco, não texto do item
+      if (pular?.has(tag)) return; // whoever reads the <li> skips the sublist: it is a block, not item text
       if (tag === "br") {
         acc.push({ ...ctx, text: "\n" });
         return;
@@ -461,8 +468,10 @@ export function domToBlocks(root: HTMLElement): Block[] {
     return acc;
   };
 
-  /** Junta pedaços vizinhos com a MESMA formatação: o contentEditable adora fatiar um texto em
-   *  vários nós ao editar no meio, e sem isto o markdown sairia `**a****b**`. */
+  /**
+   * Joins neighboring pieces with the SAME formatting: contentEditable loves to slice a text into several nodes
+   * when editing in the middle, and without this the markdown would come out `**a****b**`.
+   */
   const merge = (list: Inline[]): Inline[] => {
     const m: Inline[] = [];
     for (const n of list) {
@@ -483,13 +492,15 @@ export function domToBlocks(root: HTMLElement): Block[] {
 
   const pushLeaf = (el: HTMLElement, kind: "p" | "h1" | "h2" | "h3" | "quote", pular?: Set<string>) => {
     const inlines = merge(readInlines(el, { text: "" }, pular));
-    // linha visualmente vazia continua sendo um parágrafo: é o respiro que a pessoa digitou
+    // a visually empty line is still a paragraph: it is the breathing room the person typed
     out.push({ kind, inlines: inlines.length ? inlines : [{ text: "" }] });
   };
 
-  /** Uma lista e as sublistas dentro dela. O modelo de blocos não tem NÍVEL, então uma sublista
-   *  vira itens próprios: perde-se o degrau, nunca o texto. Ler o <li> pulando as sublistas é o
-   *  que impede o texto delas de grudar no fim do item pai. */
+  /**
+   * A list and the sublists inside it. The block model has no LEVEL, so a sublist becomes its own items: the indent
+   * step is lost, never the text. Reading the <li> while skipping sublists is what prevents their text from
+   * sticking to the end of the parent item.
+   */
   const pushList = (lista: HTMLElement, ordered: boolean) => {
     lista.querySelectorAll(":scope > li").forEach((node) => {
       const li = node as HTMLElement;
@@ -536,8 +547,8 @@ export function domToBlocks(root: HTMLElement): Block[] {
           pushLeaf(el, "h3");
           break;
         case "blockquote": {
-          // `formatBlock("blockquote")` produz <blockquote><p>a</p><p>b</p></blockquote>: sem
-          // descer aqui, "a" e "b" saíam grudados numa linha só.
+          // `formatBlock("blockquote")` produces <blockquote><p>a</p><p>b</p></blockquote>: without descending
+          // here, "a" and "b" came out glued on a single line.
           if (!temBlocoDentro(el)) {
             pushLeaf(el, "quote");
             break;
@@ -570,9 +581,8 @@ export function domToBlocks(root: HTMLElement): Block[] {
           pushList(el, true);
           break;
         default:
-          // AQUI mora a correção do aninhamento (ver o cabeçalho da função): um elemento com
-          // BLOCO dentro não é folha de texto. Tratá-lo como folha concatenava o conteúdo de
-          // todos os blocos internos sem separador nenhum.
+          // The nesting fix lives HERE (see the function header): an element with a BLOCK inside is not a text
+          // leaf. Treating it as a leaf concatenated the content of all inner blocks with no separator.
           if (temBlocoDentro(el)) walk(el);
           else pushLeaf(el, "p");
       }
@@ -583,5 +593,5 @@ export function domToBlocks(root: HTMLElement): Block[] {
   return out;
 }
 
-/** As duas pontas juntas — é o que o editor chama ao salvar. */
+/** The two ends together: this is what the editor calls when saving. */
 export const domToMd = (root: HTMLElement): string => blocksToMd(domToBlocks(root));

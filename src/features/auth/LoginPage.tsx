@@ -1,4 +1,4 @@
-// src/features/auth/LoginPage.tsx — gate de auth (login/registro/esqueci a senha).
+// src/features/auth/LoginPage.tsx: auth gate (login/sign-up/forgot password).
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -33,12 +33,12 @@ import { BrandMark } from "@/components/BrandMark";
 import { APP_LOCALES } from "@/i18n";
 import { detectBrowserRegion, detectBrowserTimeZone } from "@/lib/region";
 
-// site key pública do Turnstile: presente no build → widget no registro; ausente → nada muda.
-// Em localhost a chave REAL não valida: o Turnstile trava a site key no domínio (eutimea.com), e
-// o desafio falha ("erro de verificação") em qualquer outro host. Pro widget FUNCIONAR no dev,
-// usamos a chave de TESTE oficial e pública da Cloudflare (sempre passa, documentada) só em
-// localhost/127.0.0.1; em produção (eutimea.com) vale a chave real do build.
-const TURNSTILE_TEST_KEY = "1x00000000000000000000AA"; // Cloudflare "always passes" — só dev
+// public Turnstile site key: present in the build → widget on sign-up; absent → nothing changes. On localhost the
+// REAL key does not validate: Turnstile locks the site key to the domain (`eutimea.com`), and the challenge fails
+// ("verification error") on any other host. For the widget to WORK in dev, we use the official Cloudflare public
+// TEST key (always passes, documented) only on localhost/127.0.0.1; in production (`eutimea.com`) the real build
+// key applies.
+const TURNSTILE_TEST_KEY = "1x00000000000000000000AA"; // Cloudflare "always passes": dev only
 const IS_LOCALHOST =
   typeof window !== "undefined" && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname);
 const TURNSTILE_SITE_KEY = IS_LOCALHOST ? TURNSTILE_TEST_KEY : import.meta.env.VITE_TURNSTILE_SITE_KEY;
@@ -63,7 +63,7 @@ export function LoginPage({
   hideApple = false,
 }: { initialMode?: Mode; onBack?: () => void; hideApple?: boolean } = {}) {
   const { t, i18n } = useTranslation();
-  // /native-auth só é aberta pelo app Android (1.0.x), onde não há Sign in with Apple.
+  // /native-auth is only opened by the Android app (1.0.x), where there is no Sign in with Apple.
   const appleShown = webAppleAvailable() && !hideApple;
   const [mode, setMode] = useState<Mode>(initialMode);
   const [name, setName] = useState("");
@@ -72,7 +72,7 @@ export function LoginPage({
   const [confirm, setConfirm] = useState("");
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
   const [verificationCode, setVerificationCode] = useState("");
-  // "unlock": a entrada por senha pausou depois de várias senhas erradas e o código veio por e-mail.
+  // "unlock": password sign-in paused after several wrong passwords and the code came by email.
   const [pendingKind, setPendingKind] = useState<"signup" | "unlock">("signup");
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [loginCaptchaRequired, setLoginCaptchaRequired] = useState(false);
@@ -142,8 +142,8 @@ export function LoginPage({
           ? "auth.appleUnavailable"
           : null;
 
-  // Token do Turnstile é single-use: registro que falhou (409, 422, rede) já queimou o
-  // que tinha — sem reset, o retry reenviava um token morto e virava captcha_failed.
+  // The Turnstile token is single-use: a sign-up that failed (409, 422, network) already burned the one it had.
+  // Without a reset, the retry resent a dead token and became captcha_failed.
   const resetCaptcha = () => {
     turnstileRef.current?.reset();
     setCaptchaToken(null);
@@ -158,9 +158,9 @@ export function LoginPage({
     googleLogin.reset();
     appleLink.reset();
     setAppleLinking(false);
-    resetCaptcha(); // trocar de modo descarta o desafio resolvido (o widget remonta zerado)
-    fieldErrors.clearAll(); // idem os avisos de campo — o form novo começa limpo
-    setShowPw(false); // form novo começa com a senha oculta de novo
+    resetCaptcha(); // switching mode discards the solved challenge (the widget remounts from scratch)
+    fieldErrors.clearAll(); // same for field warnings: the new form starts clean
+    setShowPw(false); // the new form starts with the password hidden again
     setScriptFailed(false);
     setLoginCaptchaRequired(false);
     setGoogleCredential(null);
@@ -213,7 +213,7 @@ export function LoginPage({
     startWebApple(appleReturn.state ? appleReturn.next : url.pathname + url.search, googleContext());
   };
 
-  // validação inline (CHECKLIST S1/OB4): dispara aqui, nunca no balão nativo do browser.
+  // inline validation (CHECKLIST S1/OB4): fires here, never in the browser's native bubble.
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -262,13 +262,13 @@ export function LoginPage({
     });
     if (invalid) return;
 
-    // persiste o idioma detectado (navegador/sistema) na conta nova
+    // persists the detected language (browser/system) in the new account
     const loc = i18n.language;
     const locale = APP_LOCALES.find((candidate) => candidate === loc);
     const region = detectBrowserRegion();
     const time_zone = detectBrowserTimeZone();
-    // display_name coletado aqui — sem ele TODO participante de lista aparece como "Alguém"
-    // (auditoria #6). O worker grava; o Compartilhamento passa a mostrar o nome real.
+    // display_name collected here: without it EVERY list participant appears as "Someone". The worker saves it;
+    // Sharing then shows the real name.
     register.mutate(
       {
         email,
@@ -293,15 +293,15 @@ export function LoginPage({
     );
   };
 
-  // "esqueci a senha" com o link já enviado: só a mensagem uniforme + volta.
+  // "forgot password" with the link already sent: only the uniform message + back.
   const linkSent = mode === "forgot" && resetRequest.isSuccess;
 
   return (
     <main className="eut-login-gate">
       <div className="eut-atmo" aria-hidden="true" />
 
-      {/* saída pra não deixar cadastro/login num beco: volta pra landing (gate) ou pra prévia do
-          convite (quando o LoginPage é usado dentro do fluxo de convite). */}
+      {/* way out so sign-up/login is not a dead end: back to the landing (gate) or to the invite preview (when
+         LoginPage is used inside the invite flow). */}
       {onBack ? (
         <button type="button" className="eut-login-back" onClick={onBack}>
           {t("auth.back")}
@@ -443,14 +443,14 @@ export function LoginPage({
               </p>
             ) : null}
 
-            {/* Refino 4b: rótulo VISÍVEL acima de cada campo (não só placeholder) — a <label> envolve
-                o input, então dá o nome acessível (dispensa aria-label) e amplia o alvo de foco. */}
+            {/* Refinement 4b: VISIBLE label above each field (not only a placeholder): the <label> wraps the
+               input, so it gives the accessible name (no aria-label needed) and widens the focus target. */}
             <div className="eut-login-fields">
               {mode === "register" ? (
                 <label className="eut-login-field">
                   <span className="eut-login-label">{t("auth.namePlaceholder")}</span>
-                  {/* O nome pertence a outro formulário: o autofill do Android salva o primeiro campo
-                      de texto do formulário da senha como login, mesmo com autocomplete. */}
+                  {/* The name belongs to another form: Android autofill saves the first text field of the
+                     password form as the login, even with autocomplete. */}
                   <input
                     className="eut-login-input"
                     type="text"
@@ -486,7 +486,7 @@ export function LoginPage({
                     fieldErrors.clear("email");
                   }}
                   onBlur={(e) => {
-                    // dica quieta no blur — sem gatilho pra vazio (esse aviso é só no submit)
+                    // quiet hint on blur, no trigger for empty (that warning is only on submit)
                     if (isEmailIncomplete(e.target.value)) fieldErrors.validate({ email: "email" });
                   }}
                   aria-invalid={!!fieldErrors.get("email")}
@@ -509,7 +509,7 @@ export function LoginPage({
                       onChange={(e) => {
                         setPassword(e.target.value);
                         fieldErrors.clear("password");
-                        fieldErrors.clear("confirm"); // a senha mudou: o "não confere" de antes pode não valer mais
+                        fieldErrors.clear("confirm"); // the password changed: the earlier "does not match" may no longer apply
                       }}
                       aria-invalid={!!fieldErrors.get("password")}
                       aria-describedby={describedBy("password", fieldErrors.get("password"))}
@@ -563,8 +563,8 @@ export function LoginPage({
                 onChallengeError={() => setChallengeFailed(true)}
               />
             ) : null}
-            {/* o desafio falhou: tentar de novo reseta só o widget (os campos ficam), e o Google
-                é a saída que não depende do Turnstile. */}
+            {/* the challenge failed: trying again resets only the widget (the fields stay), and Google is the way
+               out that does not depend on Turnstile. */}
             {(mode === "register" || loginCaptchaRequired) && challengeFailed && !scriptFailed ? (
               <div className="eut-login-note" role="alert">
                 <p>{t("auth.captchaChallengeFailed")}</p>
@@ -581,8 +581,8 @@ export function LoginPage({
                 {GOOGLE_CLIENT_ID ? <> {t("auth.captchaOrGoogle")}</> : null}
               </div>
             ) : null}
-            {/* saída de verdade quando o widget nunca aparece (bloqueador de anúncio é a causa
-                comum) — sem isso era só "captcha_failed" depois de tentar enviar, sem pista. */}
+            {/* real way out when the widget never appears (an ad blocker is the common cause): without this it
+               was just "captcha_failed" after trying to submit, with no clue. */}
             {(mode === "register" || loginCaptchaRequired) && scriptFailed ? (
               <p className="eut-login-note">{t("auth.captchaBlocked")}</p>
             ) : null}
@@ -625,8 +625,8 @@ export function LoginPage({
               </button>
             )}
 
-            {/* consentimento discreto: coletamos e-mail+senha, então o ponto de coleta linka
-                os documentos legais (auditoria #8). <a href> nav de página inteira, deslogado. */}
+            {/* discreet consent: we collect email+password, so the collection point links the legal documents. <a
+               href> full-page navigation, signed out. */}
             {mode === "register" ? (
               <p className="eut-login-consent">
                 {t("auth.consentPre")} <a href="/terms">{t("auth.consentTerms")}</a> {t("auth.consentAnd")}{" "}

@@ -95,7 +95,7 @@ export async function readFinanceSnapshot(
         if (confirmed && JSON.stringify(confirmed) !== JSON.stringify(next))
           throw new FinanceLocalError("invalid_snapshot_response");
         confirmed = next;
-        // O plano não pode mudar no meio das páginas: recomeça como uma revisão alterada.
+        // The plan cannot change midway through the pages: restarts like a changed revision.
         if (count > 0 && page.scope !== scope) throw new FinanceLocalError("snapshot_changed");
         scope = page.scope;
         for (const doc of page.documents) {

@@ -1,20 +1,19 @@
-/* areas.css — Áreas em DOIS NÍVEIS (reformulação 2026-07-03, decisão do autor):
-   /areas = HUB de botões-lugar (categoria como porta, nunca oca: contagem + pontinhos);
-   /areas/$categoryId = a página da área (fontes como linhas + gestão + galeria).
-   PISO tipográfico 14px (glifos decorativos isentos). Galeria de criação vive num MODAL. */
+/* areas.css: Areas in TWO LEVELS (2026-07-03 rework, product decision): /areas = HUB of place buttons (category
+   as a door, never hollow: count + dots); /areas/$categoryId = the area page (sources as rows + management +
+   gallery). 14px type FLOOR (decorative glyphs exempt). The creation gallery lives in a MODAL. */
 
 :where(.page) :global(.eut-areas-btn) {
   background: none;
   border: 1px solid var(--border);
   border-radius: var(--radius-action);
   padding: 0.5625rem 1rem;
-  min-height: var(--touch-min); /* alvo de toque >=44px (auditoria T7) */
+  min-height: var(--touch-min); /* touch target >=44px */
   display: inline-flex;
   align-items: center;
   justify-content: center;
   color: var(--text-muted);
-  /* ETAPA 3.1/7: botão é controle, não título — Cinzel fica exclusivo do wordmark, e o peso
-     "contornado" da régua de botões é caixa-baixa em sans. */
+  /* A button is a control, not a title: Cinzel stays exclusive to the wordmark, and the "outlined" weight of the
+     button scale is lowercase sans. */
   font-family: var(--font-label);
   font-size: var(--fs-caption);
   cursor: pointer;
@@ -44,7 +43,7 @@
   filter: brightness(1.06);
 }
 
-/* -------- color picker (7 dots) -------- */
+/* --- color picker (7 dots) --- */
 :where(.page) :global(.eut-color-picker) {
   display: flex;
   align-items: center;
@@ -66,8 +65,8 @@
   border-color: var(--text);
   transform: scale(1.15);
 }
-/* toque: 15px é alvo de mouse, não de dedo — bolinha cresce e o ::after estica o alvo a ~44px
-   (o gap maior afasta os centros pra um alvo não roubar a borda do vizinho) */
+/* touch: 15px is a mouse target, not a finger target: the dot grows and ::after stretches the target to ~44px
+   (the larger gap pushes centers apart so a target does not steal the neighbor's edge) */
 @media (hover: none) {
   :where(.page) :global(.eut-color-picker) {
     gap: 0.75rem;
@@ -103,9 +102,9 @@
   }
 }
 
-/* confirmação inline de excluir área */
+/* inline confirmation for deleting an area */
 
-/* -------- MODAL de criação (galeria como porta primária) -------- */
+/* -------- creation MODAL (gallery as the primary door) -------- */
 :where(.page):global(.eut-modal-backdrop) {
   position: fixed;
   inset: 0;
@@ -125,23 +124,23 @@
   background: var(--material-floating);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-card);
-  /* N9: sombra de elevação — separa o popup da tela de trás sem escurecer tudo */
+  /* N9: elevation shadow: separates the popup from the screen behind without darkening everything */
   padding: var(--space-5);
   box-shadow:
     var(--glass-shadow),
     0 24px 56px -28px rgba(0, 0, 0, 0.52);
 }
 :where(.page) :global(.eut-modal-eyebrow) {
-  /* eyebrow: caixa-alta fica (é a exceção da ETAPA 3.2), mas Cinzel sai — a fonte é exclusiva
-     do wordmark (ETAPA 3.1). */
+  /* eyebrow: uppercase stays (it is the allowed exception), but Cinzel goes: the font is exclusive to the
+     wordmark. */
   font-family: var(--font-label);
   text-transform: uppercase;
   letter-spacing: var(--ls-label);
   font-size: var(--fs-caption);
   color: var(--accent-ink);
 }
-/* rework 2026-09-01: o popup fala a mesma voz da página — legenda + título editorial. A CAIXA
-   fica (camada flutuante precisa se descolar do fundo); o que muda é a tipografia. */
+/* rework 2026-09-01: the popup speaks the same voice as the page: caption + editorial title. The BOX stays (a
+   floating layer needs to detach from the background); what changes is the typography. */
 :where(.page) :global(.eut-modal-title) {
   font-family: var(--font-display);
   font-weight: var(--fw-heading);
@@ -174,9 +173,9 @@
   color: var(--text);
 }
 
-/* alternador Simples | Avançado */
+/* Simple | Advanced switcher */
 
-/* -------- formulário de nova fonte (conteúdo do modal) -------- */
+/* -------- new source form (modal content) -------- */
 :where(.page) :global(.eut-hub-new-form) {
   display: flex;
   flex-direction: column;
@@ -221,7 +220,7 @@
   cursor: default;
 }
 
-/* -------- galeria de templates (dentro do modal) -------- */
+/* -------- template gallery (inside the modal) -------- */
 :where(.page) :global(.eut-tpl-grid) {
   display: grid;
   gap: 0.5rem;
@@ -233,7 +232,7 @@
     grid-template-columns: 1fr;
   }
 }
-/* N9: no desktop o modal abre na HORIZONTAL (antes ficava coluna estreita "de celular") */
+/* N9: on desktop the modal opens HORIZONTALLY (before it was a narrow "phone" column) */
 @media (min-width: 720px) {
   :where(.page) :global(.eut-modal) {
     max-width: 46rem;
@@ -293,14 +292,11 @@
   color: var(--text-muted);
 }
 
-/* -------- galeria essencialista: passo de escolha interna -------- */
+/* --- essentialist gallery: inner choice step --- */
 
-/* ══════════════════════════════════════════════════════════════════════════════
-   A PRATELEIRA — tela-de-botões de Áreas (2026-07-13, mudança de CAMADA).
-   Cada botão é PASTA (▸ abre a área) ou FONTE/ATALHO (↗ vai direto). Forma editorial
-   (cabeçalho monumental, fita na cor, sussurro do conteúdo) sobre os tokens do eutimea.
-   Namespace eut-ax- (não colide com o hub antigo, que sai desta tela).
-   ══════════════════════════════════════════════════════════════════════════════ */
+/* THE SHELF: Areas button screen (2026-07-13, a change of LAYER). Each button is a FOLDER (▸ opens the area) or
+   a SOURCE/SHORTCUT (↗ goes straight). Editorial form (monumental header, colored ribbon, a whisper of the
+   content) over eutimea tokens. eut-ax- namespace (does not collide with the old hub, which leaves this screen). */
 :where(.page):global(.eut-ax) {
   width: 100%;
 }
@@ -318,7 +314,7 @@
   margin: 0;
 }
 
-/* topo: voltar (área) à esquerda, Editar à direita */
+/* top: back (area) on the left, Edit on the right */
 :where(.page) :global(.eut-ax-topbar) {
   display: flex;
   align-items: flex-start;
@@ -333,7 +329,7 @@
   flex: 1 1 auto;
   min-width: 0;
 }
-/* o "?" — reabre o ensino aposentado (só aparece quando você já aprendeu a tela) */
+/* the "?": reopens the retired teaching (only appears once you have already learned the screen) */
 :where(.page) :global(.eut-ax-back) {
   margin-right: auto;
   display: inline-flex;
@@ -341,8 +337,7 @@
   gap: 8px;
   text-decoration: none;
   min-height: var(--touch-min);
-  /* breadcrumb: caixa-baixa em sans (ETAPA 3.2) — só o wordmark e o eyebrow de página ficam
-     em versalete. */
+  /* breadcrumb: lowercase sans; only the wordmark and the page eyebrow stay in small caps. */
   font-family: var(--font-label);
   font-weight: 600;
   font-size: var(--fs-caption);
@@ -358,7 +353,7 @@
   color: var(--accent-text);
 }
 
-/* ── cabeçalho monumental ── */
+/* ── monumental header ── */
 :where(.page) :global(.eut-ax-header) {
   --hd: var(--accent);
   --hd-glow: var(--accent-glow);
@@ -371,11 +366,11 @@
 :where(.page) :global(.eut-ax-header.is-area) {
   padding-top: 1.2rem;
 }
-/* ETAPA 3.5: a haste vertical + a gema ◆ acima do eyebrow saíram — ornamento raro demais pra
-   repetir em toda página de área (o rework anterior já tinha tirado o ✦ daqui). */
+/* The vertical stem + the ◆ gem above the eyebrow were removed: too rare an ornament to repeat on every area
+   page (the previous rework had already taken the ✦ from here). */
 :where(.page) :global(.eut-ax-eyebrow) {
-  /* eyebrow DE PÁGINA de verdade: a única exceção de caixa-alta fora do wordmark (ETAPA 3.2) —
-     mas a fonte segue sans (ETAPA 3.1, Cinzel só no wordmark). */
+  /* a real PAGE eyebrow: the only uppercase exception outside the wordmark, but the font stays sans (Cinzel only
+     in the wordmark). */
   font-family: var(--font-label);
   font-weight: 600;
   font-size: var(--fs-caption);
@@ -385,9 +380,9 @@
   opacity: 0.95;
   margin-bottom: 1rem;
 }
-/* Peso/tracking/line-height/cor vêm de .eut-type-page-title (typography.css, Fase 2) — mesma
-   voz do Hoje e do hub de Áreas. Só o tamanho muda (a página de UMA área não precisa do mesmo
-   fôlego do índice) e a margem, que o canônico não define. */
+/* Weight/tracking/line-height/color come from .eut-type-page-title (typography.css): same voice as Today and the
+   Areas hub. Only the size changes (the page of ONE area does not need the same breathing room as the index) and
+   the margin, which the canonical class does not define. */
 :where(.page) :global(.eut-ax-title) {
   font-size: var(--fs-app-title, clamp(32px, 5vw, 52px));
   margin-bottom: 1rem;
@@ -432,12 +427,12 @@
   margin-bottom: 2rem;
 }
 
-/* Cabeçalho de índice, não hero cerimonial: simples, alinhado ao conteúdo e sem data duplicada. */
+/* Index header, not a ceremonial hero: simple, aligned with the content and without a duplicated date. */
 :where(.page) :global(.eut-ax-hero2) {
   text-align: left;
   padding-top: clamp(2.25rem, 4vw, 3.25rem);
 }
-/* rework 2026-09-01: mesma voz do herói do Hoje (Literata leve) — era Cinzel bold caps. */
+/* rework 2026-09-01: same voice as the Today hero (light Literata); it was Cinzel bold caps. */
 :where(.page) :global(.eut-ax-hero2-title) {
   font-family: var(--font-display);
   font-weight: var(--fw-heading);
@@ -457,11 +452,11 @@
   opacity: 0.92;
 }
 
-/* ── OS QUATRO FIXOS: uma FAIXA discreta (utilidades, não protagonistas) ── */
-/* Direção A (Respiro): os 4 fixos são painéis calmos, com tique de cor no topo e conteúdo
-   alinhado à esquerda. */
-/* utilidades superiores: painéis leves, alinhados à esquerda, com a mesma transparência dos
-   cards do app. A régua colorida mantém a identidade sem criar quatro blocos pesados. */
+/* ── THE FOUR FIXED ONES: a discreet STRIP (utilities, not protagonists) ── */
+/* Direction A (breathing room): the 4 fixed items are calm panels, with a color tick at the top and left-aligned
+   content. */
+/* top utilities: light panels, left-aligned, with the same transparency as the app's cards. The colored rule
+   keeps identity without creating four heavy blocks. */
 :where(.page) :global(.eut-ax-fixos) {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -488,7 +483,7 @@
   padding: 1rem;
   transition: color var(--dur-base) var(--ease-soft);
 }
-/* a régua na cor, no topo da coluna — a assinatura do Hoje, não uma moldura */
+/* the colored rule at the top of the column: the Today signature, not a frame */
 :where(.page) :global(.eut-ax-fixo::before) {
   content: "";
   position: absolute;
@@ -518,11 +513,11 @@
   gap: 4px;
   min-width: 0;
 }
-/* legibilidade (queixa direta do autor 2026-07-25): o nome era 14px CRAVADO — não acompanhava
-   a raiz fluida (18px no desktop) e encolhia proporcionalmente onde mais se lê. Agora rem
-   (var(--fs-label)) e a assinatura sobe a 1rem — itálico + muted já atenuam o bastante. */
-/* nome do portal fixo é nome de OBJETO (Ritmo, A fazer, Caderno, Sorteio) — mesma voz de
-   leitura do nome de área/fonte (ETAPA 3.3), não a fonte de rótulo. */
+/* legibility (direct complaint 2026-07-25): the name was a HARD 14px: it did not follow the fluid root (18px on
+   desktop) and shrank proportionally where it is read most. Now rem (var(--fs-label)) and the signature rises to
+   1rem: italic + muted already soften enough. */
+/* the name of a fixed portal is an OBJECT name (Rhythm, To do, Notebook, Picker): same reading voice as the
+   area/source name, not the label font. */
 :where(.page) :global(.eut-ax-fixo-name) {
   font-family: var(--font-reading);
   font-weight: 400;
@@ -534,7 +529,7 @@
 :where(.page) :global(.eut-ax-fixo:hover .eut-ax-fixo-name) {
   color: var(--text-bright);
 }
-/* o sinal é o CONTEÚDO da coluna (o que existe lá dentro), então fala na voz de leitura do Hoje */
+/* the signal is the CONTENT of the column (what exists inside), so it speaks in the Today reading voice */
 :where(.page) :global(.eut-ax-fixo-sig) {
   font-family: var(--font-reading);
   font-size: 1.3rem;
@@ -571,7 +566,7 @@
   transform: translateX(1px);
 }
 
-/* nota do seletor de rotina (a rotina troca a conta inteira) — no topbar fica à esquerda */
+/* routine selector note (the routine switches the whole account): on the topbar it sits on the left */
 :where(.page) :global(.eut-scen-note) {
   text-align: center;
   font-family: var(--font-reading);
@@ -586,9 +581,9 @@
   width: 100%;
   margin: 5px 0 0;
 }
-/* porta discreta do Scott quando a conta já tem vida (o glifo 🐾 saiu da navbar) */
+/* discreet door to Scott when the account already has a life (the 🐾 glyph left the navbar) */
 
-/* MOBILE — os 4 fixos (cards) viram 2×2. Sem scroll X. */
+/* MOBILE: the 4 fixed items (cards) become 2×2. No X scroll. */
 @media (max-width: 900px) {
   :where(.page) :global(.eut-ax-fixos) {
     grid-template-columns: 1fr 1fr;
@@ -600,13 +595,13 @@
   }
 }
 
-/* separação calma antes de "suas áreas" — o antigo divisor ✦ criava ~9rem de vão pra um ornamento
-   minúsculo (ornamento raro; o cabeçalho da seção já separa). Saiu; fica só um respiro modesto. */
+/* calm separation before "your areas": the old ✦ divider created a ~9rem gap for a tiny ornament (a rare
+   ornament; the section header already separates). Removed; only a modest space remains. */
 :where(.page) :global(.eut-ax-a3) {
   margin-top: clamp(1.75rem, 4vw, 2.5rem);
 }
 
-/* ── cabeça de seção ── */
+/* ── section head ── */
 :where(.page) :global(.eut-ax-sechead) {
   --hd: var(--accent);
   position: relative;
@@ -627,9 +622,8 @@
   height: 1px;
   background: color-mix(in srgb, var(--hd) 65%, transparent);
 }
-/* ::after com ✦ saiu (anti-assinatura) — a régua da esquerda já pontua a seção */
-/* título de seção ("Suas áreas") — não é o eyebrow de página nem o wordmark: volta a
-   caixa-baixa em sans (ETAPA 3.2/3.1). */
+/* the ::after with ✦ was removed (anti-signature): the left rule already punctuates the section */
+/* section title ("Your areas"): it is not the page eyebrow or the wordmark, so back to lowercase sans. */
 :where(.page) :global(.eut-ax-sectitle) {
   font-family: var(--font-label);
   font-weight: 700;
@@ -654,7 +648,7 @@
   opacity: 0.9;
 }
 
-/* ── A GRADE de cards-botão ── */
+/* ── THE GRID of button cards ── */
 :where(.page) :global(.eut-ax-grid) {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(258px, 1fr));
@@ -669,12 +663,11 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-/* ETAPA 4 do redesign (2026-09-01→correção): o rework anterior tirou a CAIXA do card e virou
-   texto solto com régua colorida — reprovado em tela ("algumas coisas podiam ter uma moldura
-   bem discreta por trás"). Devolve o PAINEL: --surface + --border + --shadow-card + o raio
-   do próprio tema (cada tema guarda o seu, não se unifica). O filete de 3px na cor da fonte
-   vira a borda de cima DE VERDADE (não mais um ::before sobreposto) — assim o padding começa
-   sozinho depois dele, sem cálculo manual (regra ETAPA 6: "o filete não conta como ar"). */
+/* The previous rework removed the card BOX and turned it into loose text with a colored rule, rejected on screen
+   (some things could have a very discreet frame behind them). It brings back the PANEL: --surface + --border +
+   --shadow-card + the theme's own radius (each theme keeps its own, not unified). The 3px line in the source
+   color becomes a REAL top border (no longer an overlaid ::before), so padding starts by itself after it,
+   without manual calculation ("the line does not count as air"). */
 :where(.page) :global(.eut-ax-card) {
   --cat-color: var(--accent);
   --p: var(--cat-color);
@@ -720,9 +713,8 @@
   display: inline-flex;
 }
 :where(.page) :global(.eut-ax-card-kind) {
-  /* selo do card (↗ + nome de quem compartilhou, quando houver) — não é eyebrow de página,
-     então fica em caixa natural (ETAPA 3.2); versalete forçaria até o nome de quem compartilhou,
-     que é dado do usuário. */
+  /* card badge (↗ + name of who shared, when present): it is not a page eyebrow, so it stays in natural case;
+     small caps would force even the sharer's name, which is user data. */
   position: absolute;
   top: var(--space-4);
   right: 18px;
@@ -748,15 +740,15 @@
   color: var(--text-bright);
   margin-bottom: 6px;
 }
-/* no HUB (não na página de área) o card segue o B: sem ícone, nome serifado, régua+conteúdo */
+/* in the HUB (not the area page) the card follows B: no icon, serif name, rule+content */
 :where(.page) :global(.eut-ax-a3 .eut-ax-card-icon) {
   display: inline-flex;
 }
 :where(.page) :global(.eut-ax-a3 .eut-ax-card-name) {
   margin-bottom: 9px;
 }
-/* "Sem título" é etiqueta do app, não nome de ninguém — a cor muted já distingue de algo que a
-   pessoa escreveu; itálico saiu (ETAPA 3.4: nunca em rótulo). */
+/* "Untitled" is an app label, not anyone's name: the muted color already distinguishes it from something the
+   person wrote; italics were removed (never in a label). */
 :where(.page) :global(.eut-ax-card-name[data-untitled="1"]) {
   color: var(--text-muted);
 }
@@ -768,8 +760,8 @@
   color: var(--text-muted);
 }
 
-/* fantasma — peso "fantasma" da ETAPA 7 (transparente, moldura tracejada): criar algo que ainda
-   não existe nunca ganha o mesmo painel sólido do que já existe. */
+/* ghost: the "ghost" weight (transparent, dashed frame): creating something that does not exist yet never gets
+   the same solid panel as what exists. */
 :where(.page) :global(.eut-ax-card.is-ghost) {
   flex-direction: row;
   align-items: center;
@@ -788,8 +780,8 @@
   background: transparent;
   border-color: var(--text-muted);
 }
-/* formulário ativo (nomeando a área/fonte nova): já é um objeto em construção, não mais um
-   convite vazio — volta a ter o painel sólido, moldura contínua. */
+/* active form (naming the new area/source): it is already an object under construction, no longer an empty
+   invitation, so it regains the solid panel, continuous frame. */
 :where(.page) :global(.eut-ax-card.is-ghost.is-form) {
   border-style: solid;
   background: var(--surface);
@@ -824,7 +816,7 @@
   flex-wrap: wrap;
 }
 
-/* nota de editor + vazio */
+/* editor note + empty state */
 :where(.page) :global(.eut-ax-note) {
   margin: 1.8rem auto 0;
   max-width: 56ch;
@@ -838,23 +830,23 @@
   background: var(--bg-1);
   border-radius: 0 var(--radius-card) var(--radius-card) 0;
 }
-/* mora ACIMA da grade agora (a frase antes da porta), então o respiro é embaixo */
+/* it now lives ABOVE the grid (the sentence before the door), so the breathing room is below */
 :where(.page) :global(.eut-ax-emptyarea) {
   margin: 0 0 1rem;
   color: var(--text-muted);
 }
 
-/* gestão da categoria (Editar) */
+/* category management (Edit) */
 
-/* Scott (tela vazia) */
+/* Scott (empty screen) */
 :where(.page) :global(.eut-ax-shared) {
   margin-top: 2rem;
 }
 
-/* rodapé ritual "Cada coisa no seu lugar." saiu (ETAPA 3.5) — mantra fora do escopo do
-   redesign, .eut-ax-footer* morreu com ele (AreaFooter não é mais chamado por nenhuma tela). */
+/* the ritual footer "Cada coisa no seu lugar." was removed: a mantra outside the redesign scope, .eut-ax-footer*
+   went with it (AreaFooter is no longer called by any screen). */
 
-/* ícones — traço fino */
+/* icons: thin stroke */
 :where(.page) :global(.eut-ax-card-icon svg) {
   fill: none;
   stroke: currentColor;
@@ -863,7 +855,7 @@
   stroke-linejoin: round;
 }
 
-/* ── movimento (sutil) ── */
+/* ── motion (subtle) ── */
 @keyframes :global(eut-ax-arise) {
   from {
     opacity: 0;
@@ -891,7 +883,7 @@
   }
 }
 
-/* ── mobile — áreas em 2 colunas; a faixa de fixos embrulha; sem scroll horizontal ── */
+/* ── mobile: areas in 2 columns; the fixed strip wraps; no horizontal scroll ── */
 @media (max-width: 640px) {
   :where(.page) :global(.eut-ax-wrap) {
     padding: 0 16px 1rem;
@@ -925,7 +917,7 @@
   }
 }
 
-/* ── seletor de ROTINAS (perfis) — chips calmas no cabeçalho de Áreas ── */
+/* ── ROUTINES (profiles) selector: calm chips in the Areas header ── */
 :where(.page) :global(.eut-scen) {
   display: flex;
   flex-wrap: wrap;
@@ -985,7 +977,7 @@
   display: inline-flex;
   align-items: center;
   padding: 0.3125rem 0.75rem;
-  min-height: var(--touch-min); /* alvo de toque (rodada mesa 2026-07-25) */
+  min-height: var(--touch-min); /* touch target */
   font-family: var(--font-body);
   font-size: var(--fs-caption);
   color: var(--accent-text, var(--accent));
@@ -1043,8 +1035,8 @@
   color: var(--text-muted);
 }
 
-/* aviso calmo: fonte compartilhada saiu de vista ao trocar de rotina (o convidado segue vendo) —
-   informação, não alarme; mesma língua visual das superfícies discretas (nada de amarelo/erro). */
+/* calm notice: a shared source went out of sight when switching routine (the guest still sees it). Information,
+   not alarm; same visual language as discreet surfaces (no yellow/error). */
 :where(.page) :global(.eut-scen-sharedgone) {
   display: flex;
   align-items: center;
@@ -1091,7 +1083,7 @@
   outline-offset: 2px;
 }
 
-/* select compacto de mover-rotina no Editar (dentro dos tools do card) */
+/* compact move-routine select in Edit (inside the card tools) */
 :where(.page) :global(.eut-scen-move) {
   font-family: var(--font-body);
   font-size: var(--fs-caption);
@@ -1108,20 +1100,21 @@
   border-color: var(--accent);
 }
 
-/* ── 3B (decisão do autor 2026-07-18): pasta com CORPO de pasta ──
-   Volumes empilhados + ícone dentro da moldura + régua da ESQUERDA (a aba de cima saiu — juízo do autor 2026-07-19: duas barras coloridas era demais). Fonte é card liso com prévia; o ↗ fica, quieto. */
-/* no hub o ícone volta SÓ nas pastas (a fonte já tem prévia; a pasta ganha o glifo de pasta) */
+/* ── 3B (product decision 2026-07-18): folder with a folder BODY ── Stacked volumes + icon inside the frame +
+   LEFT rule (the top tab was removed, 2026-07-19: two colored bars was too much). A source is a plain card with
+   preview; the ↗ stays, quiet. */
+/* in the hub the icon returns ONLY on folders (a source already has a preview; a folder gets the folder glyph) */
 :where(.page) :global(.eut-ax-a3 .eut-ax-card.is-folder .eut-ax-card-icon) {
   display: inline-flex;
   opacity: 0.55;
   margin-bottom: 8px;
 }
-/* sem a palavra, o ↗ pode falar um tico mais alto */
+/* without the word, the ↗ can speak a bit louder */
 :where(.page) :global(.eut-ax-card-kind b) {
   font-size: 1rem;
 }
 
-/* ── 1B (decisão do autor 2026-07-18): 2ª etapa da criação — nomear antes de nascer ── */
+/* ── 1B (product decision 2026-07-18): step 2 of creation, name it before it is born ── */
 :where(.page) :global(.eut-tpl-step2) {
   display: flex;
   flex-direction: column;
@@ -1193,11 +1186,11 @@
   color: var(--text);
 }
 
-/* ── 2A (decisão do autor 2026-07-18): Editar sem inchar — seleção no card, ações na BARRA ── */
+/* ── 2A (product decision 2026-07-18): Edit without bloating: selection on the card, actions in the BAR ── */
 
-/* -------- o "⋯" por objeto (2026-07-25 — o modo Editar morreu) --------
-   O menu pousa no canto do card, FORA do link (abrir nunca navega), sempre visível
-   (nunca só-no-hover — toque). O ↗ das fontes desliza pra esquerda pra dar lugar. */
+/* --- the per-object "⋯" (2026-07-25, Edit mode removed) ---
+   The menu rests on the card corner, OUTSIDE the link (opening never navigates), always visible (never
+   hover-only, for touch). The sources' ↗ slides left to make room. */
 :where(.page) :global(.eut-ax-cardwrap) {
   position: relative;
   display: grid;
@@ -1211,8 +1204,8 @@
   right: 0.5rem;
   z-index: 3;
 }
-/* menu ABERTO sobe o próprio contexto de empilhamento: sem isto o ⋯ do card vizinho
-   (mesmo z-index 3, depois no DOM) pintava por cima do painel */
+/* an OPEN menu raises its own stacking context: without this the neighboring card's ⋯ (same z-index 3, later in
+   the DOM) painted over the panel */
 :where(.page) :global(.eut-ax-card-menu:has(.eut-omenu-btn[aria-expanded="true"])) {
   z-index: 45;
 }
@@ -1224,12 +1217,12 @@
 :where(.page) :global(.eut-ax-cardwrap .eut-ax-card-kind) {
   right: 2.75rem;
 }
-/* o painel do menu pode ser maior que o card — nada de clipping */
+/* the menu panel may be larger than the card: no clipping */
 :where(.page) :global(.eut-ax-cardwrap:has(.eut-omenu-btn[aria-expanded="true"]) > .eut-ax-card) {
   overflow: visible;
 }
 
-/* ocultos: linha quieta no pé da grade — revelar é leitura, não um modo */
+/* hidden ones: a quiet line at the foot of the grid; revealing is reading, not a mode */
 :where(.page) :global(.eut-ax-hiddenline) {
   display: block;
   margin: 0.875rem auto 0;

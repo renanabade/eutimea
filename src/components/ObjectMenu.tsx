@@ -1,12 +1,11 @@
-// src/components/ObjectMenu.tsx — o menu "⋯" por objeto: a gramática ÚNICA de gestão do app
-// (decisão do autor 2026-07-25, no lugar do modo Editar — que tinha virado duas linguagens
-// diferentes sob o mesmo botão e deixava buracos: renomear fonte não existia em lugar nenhum,
-// fonte solta não podia ser apagada). Modelado no ⋯ do Caderno (NodeRow), o padrão mais maduro
-// do app: um gatilho SEMPRE visível (nunca só-no-hover — regra do CONTRIBUTING.md), um painel pequeno
-// com ações diretas, renomear inline, apagar em dois toques via ConfirmDelete.
+// src/components/ObjectMenu.tsx: the per-object "⋯" menu, the SINGLE management grammar of the app (product
+// decision 2026-07-25, replacing the Edit mode, which had become two different languages under the same button and
+// left holes: renaming a source existed nowhere, a loose source could not be deleted). Modeled on the Notebook's ⋯
+// (NodeRow), the most mature pattern in the app: an ALWAYS visible trigger (never hover-only, a CONTRIBUTING.md
+// rule), a small panel with direct actions, inline rename, two-tap delete via ConfirmDelete.
 //
-// `children` pode ser um nó ou uma função (close) => nó — ações que devem fechar o painel
-// chamam close() depois de disparar a mutação.
+// `children` may be a node or a function (close) => node; actions that should close the panel call close() after
+// firing the mutation.
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -20,9 +19,9 @@ export function ObjectMenu({
   onRename,
   children,
 }: {
-  /** o que este menu gerencia (ex.: "Opções · Saúde") — leitor de tela e title */
+  /** what this menu manages (e.g. "Options · Health"): screen reader and title */
   ariaLabel: string;
-  /** valor atual do nome; junto com onRename habilita a linha "Renomear" (input inline) */
+  /** current name value; together with onRename it enables the "Rename" row (inline input) */
   renameValue?: string;
   onRename?: (next: string) => void;
   children?: ReactNode | ((close: () => void) => ReactNode);
@@ -42,15 +41,15 @@ export function ObjectMenu({
     setRenaming(false);
   };
 
-  // "fora fecha": ouve `click` (não `mousedown`). `mousedown` dispara ANTES do `click` do próprio
-  // alvo — um listener nativo em `document` nessa fase corria numa janela onde o clique que estava
-  // prestes a confirmar (Apagar/Cancelar) ainda não tinha passado pelo dispatch do React, e o
-  // outside-click fechava o menu primeiro, engolindo o clique (bug real: apagar fechava o painel
-  // sem apagar). `click` no bubble só chega em `document` DEPOIS que o próprio alvo (e seu onClick
-  // do React) já rodou, então uma ação legítima sempre vence antes de qualquer fechamento.
+  // "outside closes": listens to `click` (not `mousedown`). `mousedown` fires BEFORE the target's own `click`: a
+  // native listener on `document` in that phase ran in a window where the click about to confirm (Delete/Cancel)
+  // had not yet gone through React's dispatch, and the outside click closed the menu first, swallowing the click
+  // (real bug: delete closed the panel without deleting). A bubbling `click` only reaches `document` AFTER the
+  // target itself (and its React onClick) has run, so a legitimate action always wins over any closing.
   //
-  // O toque fora só fecha: é engolido na captura, antes de chegar ao que estava embaixo. Sem isso,
-  // fechar o menu tocando ao lado abria a Área vizinha. Cliques DENTRO do menu seguem como acima.
+  // A tap outside only closes: it is swallowed in the capture phase, before reaching what was underneath. Without
+  // this, closing the menu by tapping beside it opened the neighboring Area. Clicks INSIDE the menu follow the
+  // behavior above.
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => {
@@ -66,7 +65,7 @@ export function ObjectMenu({
     };
     document.addEventListener("click", onDown, true);
     document.addEventListener("keydown", onKey);
-    // O voltar do Android fecha só o menu.
+    // The Android back button closes only the menu.
     const releaseBack = pushBackLayer(close);
     return () => {
       releaseBack();
@@ -75,8 +74,8 @@ export function ObjectMenu({
     };
   }, [open]);
 
-  // No último card não existe tela abaixo para o popover ocupar. Abrir para cima mantém o
-  // documento parado (sem criar uma faixa de scroll que a pessoa teria de perseguir).
+  // On the last card there is no screen below for the popover to occupy. Opening upward keeps the document still
+  // (without creating a scroll strip the person would have to chase).
   useLayoutEffect(() => {
     if (!open) return;
     const place = () => {
@@ -84,14 +83,14 @@ export function ObjectMenu({
       const panel = panelRef.current;
       if (!trigger || !panel) return;
       const rect = trigger.getBoundingClientRect();
-      // no celular a barra de abas cobre o rodapé: o menu não conta com esse espaço
+      // on mobile the tab bar covers the bottom: the menu does not count on that space
       const nav = document.querySelector<HTMLElement>(".eut-bottomnav")?.getBoundingClientRect().height ?? 0;
       const below = Math.max(0, window.innerHeight - nav - rect.bottom - 8);
       const above = Math.max(0, rect.top - 8);
       const contentHeight = panel.scrollHeight + panel.offsetHeight - panel.clientHeight;
       const placeAbove = below < contentHeight && above > below;
       const available = Math.max(44, placeAbove ? above : below);
-      // alinhado à direita do "⋯"; se não couber até a borda esquerda, encosta nela
+      // aligned to the right of the "⋯"; if it does not fit up to the left edge, it snaps to it
       const horizontal: CSSProperties =
         rect.right - panel.offsetWidth < 8 ? { left: 8 } : { right: Math.max(8, window.innerWidth - rect.right) };
       setPosition(
@@ -106,7 +105,7 @@ export function ObjectMenu({
     const observer = new ResizeObserver(place);
     if (panelRef.current) observer.observe(panelRef.current);
     window.addEventListener("resize", place);
-    // o painel mora no body: rolar a tela o deixaria solto, longe do "⋯"
+    // the panel lives in body: scrolling the screen would leave it loose, far from the "⋯"
     window.addEventListener("scroll", close, { capture: true, passive: true });
     return () => {
       cancelAnimationFrame(frame);
@@ -132,7 +131,7 @@ export function ObjectMenu({
         aria-label={ariaLabel}
         title={ariaLabel}
         onClick={(e) => {
-          // o gatilho costuma morar SOBRE um card-link — abrir o menu nunca navega
+          // the trigger usually sits OVER a card link: opening the menu never navigates
           e.preventDefault();
           e.stopPropagation();
           setOpen((v) => !v);

@@ -51,8 +51,8 @@ describe.each([
   ["Ritmo", RhythmRuntime, openRhythmLocal],
   ["Casa", CycleRuntime, openCycleLocal],
   ["Treino", WorkoutRuntime, openWorkoutLocal],
-] as const)("%s: escrita durante o encerramento da sincronização", (_name, Runtime, open) => {
-  it("envia a alteração tardia sem exigir outra edição ou reconexão", async () => {
+] as const)("%s: write during sync shutdown", (_name, Runtime, open) => {
+  it("sends the late change without requiring another edit or reconnection", async () => {
     vi.stubGlobal("navigator", { onLine: true });
     vi.stubGlobal("window", new EventTarget());
     vi.stubGlobal("localStorage", { getItem: () => "device-test" });
@@ -92,44 +92,47 @@ describe.each([
     }
   });
 
-  it.each(["offline", "closed", "error"])("preserva a pendência e interrompe envio em %s", async (reason) => {
-    const connection = { onLine: true };
-    vi.stubGlobal("navigator", connection);
-    vi.stubGlobal("window", new EventTarget());
-    vi.stubGlobal("localStorage", { getItem: () => "device-test" });
-    vi.stubGlobal("BroadcastChannel", undefined);
-    let finish!: () => void, fail!: (error: unknown) => void;
-    const inFlight = new Promise<void>((resolve, reject) => {
-      finish = resolve;
-      fail = reject;
-    });
-    let pending = 0;
-    const sync = vi.fn(() => inFlight);
-    vi.mocked(open).mockResolvedValue({
-      rememberSession: vi.fn(),
-      status: async () => ({ ready: true, pending, blocked: 0 }),
-      write: async () => {
-        pending++;
-        return {};
-      },
-      sync,
-      close: vi.fn(),
-    } as never);
-    const runtime = new Runtime({ id: "account-test" } as User);
-    try {
-      await runtime.start();
-      const sending = runtime.synchronize();
-      await runtime.write({} as never);
-      if (reason === "offline") connection.onLine = false;
-      if (reason === "closed") await runtime.close();
-      if (reason === "error") fail("network unavailable");
-      else finish();
-      await sending;
-      expect(sync).toHaveBeenCalledOnce();
-      expect(pending).toBe(1);
-    } finally {
-      finish();
-      await runtime.close();
-    }
-  });
+  it.each(["offline", "closed", "error"])(
+    "preserves the pending change and interrupts the send on %s",
+    async (reason) => {
+      const connection = { onLine: true };
+      vi.stubGlobal("navigator", connection);
+      vi.stubGlobal("window", new EventTarget());
+      vi.stubGlobal("localStorage", { getItem: () => "device-test" });
+      vi.stubGlobal("BroadcastChannel", undefined);
+      let finish!: () => void, fail!: (error: unknown) => void;
+      const inFlight = new Promise<void>((resolve, reject) => {
+        finish = resolve;
+        fail = reject;
+      });
+      let pending = 0;
+      const sync = vi.fn(() => inFlight);
+      vi.mocked(open).mockResolvedValue({
+        rememberSession: vi.fn(),
+        status: async () => ({ ready: true, pending, blocked: 0 }),
+        write: async () => {
+          pending++;
+          return {};
+        },
+        sync,
+        close: vi.fn(),
+      } as never);
+      const runtime = new Runtime({ id: "account-test" } as User);
+      try {
+        await runtime.start();
+        const sending = runtime.synchronize();
+        await runtime.write({} as never);
+        if (reason === "offline") connection.onLine = false;
+        if (reason === "closed") await runtime.close();
+        if (reason === "error") fail("network unavailable");
+        else finish();
+        await sending;
+        expect(sync).toHaveBeenCalledOnce();
+        expect(pending).toBe(1);
+      } finally {
+        finish();
+        await runtime.close();
+      }
+    },
+  );
 });

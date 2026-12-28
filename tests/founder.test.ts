@@ -7,10 +7,10 @@ import { FOUNDER_ACCOUNTS_SQL, FOUNDER_ACTIVATION_SQL } from "../worker/founder/
 import { unsubscribeToken } from "../worker/founder/unsubscribe";
 import { FOUNDER_END, FOUNDER_FORM_GRACE_END } from "../shared/founder";
 
-// Cada teste sobe um banco limpo; no D1 real (npm run test:d1) isso passa dos 20s padrão.
+// Each test brings up a clean database; on real D1 (npm run test:d1) this exceeds the default 20s.
 vi.setConfig({ testTimeout: 90_000 });
 
-// Cada teste sobe um banco limpo; no D1 real (npm run test:d1) isso passa dos 20s padrão.
+// Each test brings up a clean database; on real D1 (npm run test:d1) this exceeds the default 20s.
 vi.setConfig({ testTimeout: 90_000 });
 
 let h: Harness;
@@ -125,8 +125,8 @@ const pixRows = () =>
     .all<{ account_email: string; payer_info: string; user_id: string | null }>()
     .then((r) => r.results);
 
-describe("páginas /fundador e /founder", () => {
-  it("desligado: 404 em tudo, formulário recusa e banner falso", async () => {
+describe("/fundador and /founder pages", () => {
+  it("off: 404 on everything, form rejects and banner false", async () => {
     h = await makeHarness();
     for (const path of ["/fundador", "/fundador/", "/founder", "/founder/"]) {
       const res = await call({ FOUNDER_BATCH_ACTIVE: "0" }, "GET", path);
@@ -141,7 +141,7 @@ describe("páginas /fundador e /founder", () => {
     expect(JSON.parse((await call({}, "GET", "/api/public/founder")).text)).toEqual({ banner: false });
   });
 
-  it("ligado: oferta completa, sem cache, noindex, QR e Stripe só de buy.stripe.com, valores escapados", async () => {
+  it("on: full offer, no cache, noindex, QR and Stripe only from buy.stripe.com, escaped values", async () => {
     h = await makeHarness();
     const pt = await call({ ...ON, FOUNDER_SUPPORT_EMAIL: "help+<x>@example.test" }, "GET", "/fundador/");
     expect(pt.status).toBe(200);
@@ -178,7 +178,7 @@ describe("páginas /fundador e /founder", () => {
     expect(JSON.parse((await call(ON, "GET", "/api/public/founder")).text)).toEqual({ banner: true });
   });
 
-  it("BR Code oficial: QR e Copia e Cola dele, chave e titular lidos do payload, frase da Opção 1", async () => {
+  it("official BR Code: its QR and copy-and-paste code, key and holder read from the payload, Option 1 sentence", async () => {
     h = await makeHarness();
     const OFFICIAL =
       "00020126640014br.gov.bcb.pix0117loja@example.test0221eutimea Lote Fundador520400005303986540579.005802BR5920MARIA EXEMPLO DA LUZ6008BRASILIA62210517EUTIMEAFUNDADOR276304F066";
@@ -198,7 +198,7 @@ describe("páginas /fundador e /founder", () => {
     expect(res.text).not.toContain("outra@example.test");
   });
 
-  it("prévia: páginas com aviso, sem banner, e o formulário não grava", async () => {
+  it("preview: pages with a notice, no banner, and the form does not write", async () => {
     h = await makeHarness();
     const env = { ...ON, FOUNDER_BATCH_ACTIVE: "preview" };
     const res = await call(env, "GET", "/fundador");
@@ -209,7 +209,7 @@ describe("páginas /fundador e /founder", () => {
     expect(await pixRows()).toHaveLength(0);
   });
 
-  it("fim do lote: tela de encerrado sem preço nem Pix; formulário aceita até a tolerância", async () => {
+  it("end of batch: closed screen without price or Pix; form accepts until the grace period", async () => {
     h = await makeHarness();
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(FOUNDER_END + 60_000);
@@ -238,7 +238,7 @@ describe("páginas /fundador e /founder", () => {
     expect((await pixRows()).map((r) => r.account_email)).toEqual(["late@example.test"]);
   });
 
-  it("esgotado com 50 vagas: encerrado, banner some, formulário ainda registra", async () => {
+  it("sold out with 50 spots: closed, banner disappears, form still records", async () => {
     h = await makeHarness();
     await sellOut(50);
     const res = await call(ON, "GET", "/fundador");
@@ -252,8 +252,8 @@ describe("páginas /fundador e /founder", () => {
   });
 });
 
-describe("formulário Pix", () => {
-  it("grava, alerta com o SQL pelo user_id do banco e não duplica alerta do mesmo e-mail", async () => {
+describe("Pix form", () => {
+  it("writes, alerts with the SQL by the database user_id and does not duplicate the alert for the same email", async () => {
     h = await makeHarness();
     const box = mailbox();
     const buyer = await account("Comprador@Example.test");
@@ -282,7 +282,7 @@ describe("formulário Pix", () => {
     expect(box.sent).toHaveLength(1);
   });
 
-  it("texto digitado não forja bloco de SQL no alerta: vira uma linha marcada como não confiável", async () => {
+  it("typed text does not forge a SQL block in the alert: it becomes a line marked as untrusted", async () => {
     h = await makeHarness();
     const box = mailbox();
     const buyer = await account("alvo@example.test");
@@ -309,16 +309,16 @@ describe("formulário Pix", () => {
     );
     const end = lines.lastIndexOf("=== FIM DO TEXTO DIGITADO ===");
     expect(start).toBeGreaterThanOrEqual(0);
-    expect(end - start).toBe(3); // e-mail e pagador, uma linha cada
+    expect(end - start).toBe(3); // email and payer, one line each
     expect(lines[start + 2]).toBe(`Quem pagou e horário: «${row!.payer_info}»`);
-    // Fora do bloco marcado, o único INSERT é o do servidor, com o id do banco.
+    // Outside the marked block, the only INSERT is the server's, with the database id.
     const outside = [...lines.slice(0, start), ...lines.slice(end + 1)].join("\n");
     expect(outside.match(/INSERT INTO/g)).toHaveLength(1);
     expect(outside).toContain(`'${buyer.id}'`);
     expect(outside).not.toContain("conta-do-atacante");
   });
 
-  it("pagador que só tem espaços e controles depois de normalizar é recusado", async () => {
+  it("a payer that is only spaces and control characters after normalizing is rejected", async () => {
     h = await makeHarness();
     const res = await call(ON, "POST", "/fundador", {
       form: { account_email: "a@example.test", payer_info: "\n\u2028 a\r\n\u202e" },
@@ -327,7 +327,7 @@ describe("formulário Pix", () => {
     expect(await pixRows()).toHaveLength(0);
   });
 
-  it("conta inexistente: mesma confirmação, alerta avisa que não achou", async () => {
+  it("nonexistent account: same confirmation, the alert warns it was not found", async () => {
     h = await makeHarness();
     const box = mailbox();
     await account("existe@example.test");
@@ -344,7 +344,7 @@ describe("formulário Pix", () => {
     expect(box.sent[1]!.text).not.toContain("INSERT INTO");
   });
 
-  it("falha do e-mail não perde o registro nem muda a confirmação", async () => {
+  it("an email failure does not lose the record or change the confirmation", async () => {
     h = await makeHarness();
     const box = mailbox(true);
     const res = await call({ ...ON, EMAIL: box.EMAIL }, "POST", "/fundador", {
@@ -355,7 +355,7 @@ describe("formulário Pix", () => {
     expect(await pixRows()).toHaveLength(1);
   });
 
-  it("valida, ignora robô no honeypot, limita por IP e exige mesma origem", async () => {
+  it("validates, ignores a bot in the honeypot, rate limits by IP and requires same origin", async () => {
     h = await makeHarness();
     const box = mailbox();
     const env = { ...ON, EMAIL: box.EMAIL };
@@ -393,8 +393,8 @@ describe("formulário Pix", () => {
   });
 });
 
-describe("ativação do comprador", () => {
-  it("o SQL de ativação cobre senha (maiúsculas) e Google, ignora conta demo e resiste ao webhook de assinatura", async () => {
+describe("buyer activation", () => {
+  it("the activation SQL covers password (uppercase) and Google, ignores the demo account and withstands the subscription webhook", async () => {
     h = await makeHarness();
     const byPassword = await account("Senha@Example.test");
     const byGoogle = await account("google.user@example.test", { provider: "google" });
@@ -403,7 +403,7 @@ describe("ativação do comprador", () => {
       (await h.db.prepare(FOUNDER_ACTIVATION_SQL).bind(email).all<{ user_id: string }>()).results.map((r) => r.user_id);
     const list = async (email: string) =>
       (await h.db.prepare(FOUNDER_ACCOUNTS_SQL).bind(email).all<{ id: string; logins: string }>()).results;
-    // Passo 1 do docs: a conferência acha a mesma conta que a ativação vai tocar, sem gravar nada.
+    // Step 1 of the docs: the check finds the same account the activation will touch, without writing anything.
     expect(await list("SENHA@example.test")).toEqual([
       expect.objectContaining({ id: byPassword.id, logins: "password" }),
     ]);
@@ -441,7 +441,7 @@ describe("ativação do comprador", () => {
     const status = await h.request((await h.createUser()).token, "GET", "/api/billing/status");
     expect(status.status).toBe(200);
 
-    // Quem já tinha assinatura ativa ('billing') passa a vitalício e conta como vaga.
+    // Whoever already had an active subscription ('billing') becomes lifetime and counts as a spot.
     const subscriber = await account("assinante@example.test");
     await h.db
       .prepare("INSERT INTO entitlements (id, user_id, key, source) VALUES (?1, ?2, 'ai:assistant', 'billing')")
@@ -457,7 +457,7 @@ describe("ativação do comprador", () => {
 
 describe("descadastro", () => {
   const SECRET = "unsub-test-secret";
-  it("GET só confirma; POST (sem Origin) grava todos os e-mails da conta; token ruim não faz nada", async () => {
+  it("GET only confirms; POST (without Origin) writes all emails of the account; a bad token does nothing", async () => {
     h = await makeHarness();
     const user = await account("Pessoa@Example.test");
     await h.db
@@ -474,7 +474,7 @@ describe("descadastro", () => {
         .all<{ email: string }>()
         .then((r) => r.results.map((x) => x.email));
 
-    expect((await call({}, "GET", q)).status).toBe(400); // sem segredo, recusa
+    expect((await call({}, "GET", q)).status).toBe(400); // without the secret, rejects
     expect((await call({}, "POST", q)).status).toBe(400);
     const ask = await call({ MARKETING_UNSUB_SECRET: SECRET }, "GET", q);
     expect(ask.status).toBe(200);
@@ -499,7 +499,7 @@ describe("descadastro", () => {
   });
 });
 
-describe("ondas de e-mail", () => {
+describe("email waves", () => {
   const ADMIN = "admin-test-secret";
   const SECRET = "unsub-test-secret";
   const wave = (env: Record<string, unknown>, json: unknown, secret = ADMIN) =>
@@ -528,13 +528,13 @@ describe("ondas de e-mail", () => {
     return { pt, en, es };
   }
 
-  it("sem segredo a rota não existe; segredo errado recusa", async () => {
+  it("without the secret the route does not exist; a wrong secret is rejected", async () => {
     h = await makeHarness();
     expect((await wave({}, { wave: 1 })).status).toBe(404);
     expect((await wave({ FOUNDER_ADMIN_SECRET: ADMIN }, { wave: 1 }, "errado")).status).toBe(403);
   });
 
-  it("dry-run conta por idioma e por motivo, sem listar e-mails nem gravar", async () => {
+  it("dry run counts by language and by reason, without listing emails or writing", async () => {
     h = await makeHarness();
     const seededDemos = (await h.db
       .prepare("SELECT COUNT(*) AS n FROM users WHERE is_demo = 1")
@@ -554,7 +554,7 @@ describe("ondas de e-mail", () => {
     expect(rows!.n).toBe(0);
   });
 
-  it("send exige confirmação, lote ligado e antes do fim; envia uma vez por conta com descadastro e nunca duplica", async () => {
+  it("send requires confirmation, the batch on and before the end; sends once per account with unsubscribe and never duplicates", async () => {
     h = await makeHarness();
     const people = await audience();
     const box = mailbox();
@@ -612,7 +612,7 @@ describe("ondas de e-mail", () => {
     expect((await wave(on, { wave: 2, mode: "send", confirm: "SEND-WAVE-2" })).json).toEqual({ error: "batch_ended" });
   });
 
-  it("falha vira 'failed' e é retentada; reserva travada não é reenviada sozinha", async () => {
+  it("a failure becomes 'failed' and is retried; a stuck reservation is not resent on its own", async () => {
     h = await makeHarness();
     const a = await account("a@example.test");
     const b = await account("b@example.test", { locale: "en" });
@@ -640,7 +640,7 @@ describe("ondas de e-mail", () => {
     ]);
   });
 
-  it("test manda PT e EN só para o endereço do autor, com descadastro real se a conta existir", async () => {
+  it("test sends PT and EN only to the author's address, with a real unsubscribe if the account exists", async () => {
     h = await makeHarness();
     await account("pessoa@example.test");
     const own = await account("dono@interno.test");
@@ -659,8 +659,8 @@ describe("ondas de e-mail", () => {
   });
 });
 
-describe("exclusão de conta", () => {
-  it("apaga pedidos de Pix (por conta e por e-mail), envios e descadastros da conta", async () => {
+describe("account deletion", () => {
+  it("deletes Pix orders (by account and by email), sends and unsubscribes of the account", async () => {
     h = await makeHarness();
     const user = await account("Apagar@Example.test");
     const other = await account("fica@example.test");
@@ -698,8 +698,8 @@ describe("exclusão de conta", () => {
   });
 });
 
-// Guarda contra regressão: um fim antes do dia certo encerraria o lote cedo.
-it("datas do lote em UTC", () => {
+// Regression guard: an end before the right day would close the batch early.
+it("batch dates in UTC", () => {
   expect(new Date(FOUNDER_END).toISOString()).toBe("2027-01-01T03:00:00.000Z");
   expect(BEFORE).toBeLessThan(FOUNDER_END);
 });

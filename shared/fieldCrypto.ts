@@ -1,23 +1,23 @@
-// shared/fieldCrypto.ts — payload de CAMPO cifrado, AES-256-GCM. Dois formatos convivem:
-//   • "eutc2.<ivB64u>.<ctB64u>" (ATUAL — toda escrita nova usa este): AAD =
-//     "eutimea:<tabela>:<rowId>:<campo>:v2" — a AAD agora amarra o ciphertext à TABELA, não só à
-//     linha+campo. Motivo (revisão de segurança pré-produção, docs/ENCRYPTION.md, item C): sob a
-//     MESMA DEK de um usuário, uma linha de `agenda_events` e uma de `note_pages` com o MESMO id
-//     tinham AAD idêntica no formato v1 — e quem escreve no D1 escolhe os ids, então dava pra
-//     transplantar ciphertext de uma tabela pra outra (o GCM aceitaria, porque a AAD batia). Incluir
-//     a tabela fecha esse buraco: decifrar como a tabela ERRADA sempre falha.
-//   • "eutc1.<ivB64u>.<ctB64u>" (LEGADO — só LEITURA, nunca mais escrito): AAD = "<rowId>:<campo>:1",
-//     sem tabela. O leitor continua decifrando esse formato (custa pouco, evita quebrar qualquer
-//     coisa que já exista em teste/dev/produção com este formato antigo).
+// shared/fieldCrypto.ts: encrypted FIELD payload, AES-256-GCM. Two formats coexist:
+//   • "eutc2.<ivB64u>.<ctB64u>" (CURRENT: every new write uses this): AAD =
+//     "eutimea:<table>:<rowId>:<field>:v2". The AAD now binds the ciphertext to the TABLE, not only to
+//     row+field. Reason (pre-production security review, docs/ENCRYPTION.md, item C): under the
+//     SAME DEK of a user, an `agenda_events` row and a `note_pages` row with the SAME id
+//     had identical AAD in the v1 format, and whoever writes to D1 chooses the ids, so ciphertext
+//     could be transplanted from one table into another (GCM would accept it because the AAD matched).
+//     Including the table closes that hole: decrypting as the WRONG table always fails.
+//   • "eutc1.<ivB64u>.<ctB64u>" (LEGACY: READ only, never written again): AAD = "<rowId>:<field>:1",
+//     without table. The reader still decrypts this format (it costs little and avoids breaking anything
+//     that already exists in test/dev/production in this old format).
 //
-// Usado nos DOIS regimes de cifra (docs/ENCRYPTION.md):
-//   • e2e    (src/lib/crypto/envelope.ts)   — o CLIENTE cifra com a própria master key (sempre
-//     table="note_pages", único uso do regime e2e).
-//   • server (worker/lib/contentCrypto.ts) — o WORKER cifra com a DEK por (user_id, scope); table é
-//     o nome real da tabela (note_pages, agenda_events, agenda_exceptions, sources, source_items,
+// Used in BOTH encryption regimes (docs/ENCRYPTION.md):
+//   • e2e (src/lib/crypto/envelope.ts) : the CLIENT encrypts with its own master key (always
+//     table="note_pages", the only use of the e2e regime).
+//   • server (worker/lib/contentCrypto.ts) : the WORKER encrypts with the DEK per (user_id, scope); table is
+//     the real table name (note_pages, agenda_events, agenda_exceptions, sources, source_items,
 //     categories, scenarios).
-// Módulo puro: só WebCrypto + base64, roda igual em browser, workerd e Node (vitest cobre com
-// webcrypto global).
+// Pure module: only WebCrypto + base64, runs the same in browser, workerd and Node (vitest covers it with
+// global webcrypto).
 
 function randomBytes(n: number): Uint8Array {
   const b = new Uint8Array(n);
@@ -38,7 +38,7 @@ function fromB64(s: string): Uint8Array {
   return b;
 }
 
-// b64url (payloads compactos em coluna TEXT): sem +/ nem padding
+// b64url (compact payloads in a TEXT column): no +/ and no padding
 function toB64u(b: Uint8Array): string {
   return toB64(b).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
@@ -53,8 +53,10 @@ const utf8 = {
   dec: (b: Uint8Array): string => new TextDecoder().decode(b),
 };
 
-/** Erro NOMEADO: quem chama distingue "chave errada / linha errada" (bad-key) de payload
- *  malformado ou versão desconhecida — nunca um catch genérico escondendo qual foi. */
+/**
+ * NAMED error: the caller distinguishes "wrong key / wrong row" (bad-key) from a malformed payload
+ *  or unknown version, never a generic catch hiding which one it was.
+ */
 export class FieldCryptoError extends Error {
   code: "bad-key" | "bad-payload" | "bad-version";
   constructor(code: "bad-key" | "bad-payload" | "bad-version", msg: string) {
@@ -64,8 +66,8 @@ export class FieldCryptoError extends Error {
   }
 }
 
-const FIELD_PREFIX_V1 = "eutc1"; // legado — só leitura
-const FIELD_PREFIX_V2 = "eutc2"; // atual — toda escrita nova
+const FIELD_PREFIX_V1 = "eutc1"; // legacy: read only
+const FIELD_PREFIX_V2 = "eutc2"; // current: every new write
 
 function fieldAadV1(rowId: string, field: string): Uint8Array {
   return utf8.enc(`${rowId}:${field}:1`);
@@ -75,9 +77,11 @@ function fieldAadV2(table: string, rowId: string, field: string): Uint8Array {
   return utf8.enc(`eutimea:${table}:${rowId}:${field}:v2`);
 }
 
-/** Cifra um campo — SEMPRE no formato v2 (AAD com tabela). `table` é o nome real da tabela onde a
- *  linha mora (ex.: "note_pages", "agenda_events") — precisa ser o MESMO nome usado em toda leitura
- *  futura desta linha, senão o GCM rejeita (AAD errada = "bad-key", nunca decifra errado). */
+/**
+ * Encrypts a field, ALWAYS in the v2 format (AAD with table). `table` is the real name of the table where
+ *  the row lives (e.g. "note_pages", "agenda_events"): it must be the SAME name used in every future
+ *  read of this row, otherwise GCM rejects it (wrong AAD = "bad-key", never a wrong decryption).
+ */
 export async function encryptField(
   plain: string,
   key: CryptoKey,
@@ -96,8 +100,10 @@ export async function encryptField(
   return `${FIELD_PREFIX_V2}.${toB64u(iv)}.${toB64u(ct)}`;
 }
 
-/** Decifra um campo — aceita v2 (usa `table` na AAD) e v1 legado (ignora `table`, formato antigo
- *  nunca a incluiu). `table` deve ser o mesmo nome passado a `encryptField` na hora de cifrar. */
+/**
+ * Decrypts a field: accepts v2 (uses `table` in the AAD) and legacy v1 (ignores `table`, the old format
+ *  never included it). `table` must be the same name passed to `encryptField` when encrypting.
+ */
 export async function decryptField(
   payload: string,
   key: CryptoKey,
@@ -131,6 +137,6 @@ export function isEncryptedField(value: string): boolean {
   return value.startsWith(`${FIELD_PREFIX_V2}.`) || value.startsWith(`${FIELD_PREFIX_V1}.`);
 }
 
-// bytes/base64 exportados: worker/lib/contentCrypto.ts reusa (embrulho da DEK pela KEK) em vez
-// de duplicar mais um conversor b64u — mesma regra de "uma implementação só" do payload de campo.
+// exported bytes/base64: worker/lib/contentCrypto.ts reuses them (wrapping the DEK with the KEK) instead
+// of duplicating another b64u converter, the same "one implementation only" rule as the field payload.
 export { randomBytes, toB64, fromB64, toB64u, fromB64u, utf8 };

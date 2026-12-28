@@ -125,8 +125,8 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-describe("checkpoint cifrado do Caderno, inclusive sem Web Locks", () => {
-  it("protege a recarga enquanto WebCrypto não confirmou a última edição local", async () => {
+describe("encrypted Notebook checkpoint, including without Web Locks", () => {
+  it("protects the reload while WebCrypto has not confirmed the last local edit", async () => {
     const remote = server(),
       store = await open(remote.transport);
     await store.sync();
@@ -171,7 +171,7 @@ describe("checkpoint cifrado do Caderno, inclusive sem Web Locks", () => {
     }
   });
 
-  it("recupera na mesma IDB sob503 e coalesce só a própria cauda sem trocar identidade/dependência", async () => {
+  it("recovers in the same IDB under 503 and coalesces only its own tail without changing identity/dependency", async () => {
     const remote = server(),
       store = await open(remote.transport);
     await store.sync();
@@ -198,7 +198,7 @@ describe("checkpoint cifrado do Caderno, inclusive sem Web Locks", () => {
     expect(remote.document.data?.body).toBe("Servidor anterior");
   });
 
-  it("nunca coalesce operações estruturais ou cauda de outra aba/editor", async () => {
+  it("never coalesces structural operations or another tab/editor's tail", async () => {
     const remote = server(),
       a = await open(remote.transport);
     await a.sync();
@@ -217,7 +217,7 @@ describe("checkpoint cifrado do Caderno, inclusive sem Web Locks", () => {
     expect(queue[4].operationId).toBe(afterMove.operation_id);
   });
 
-  it("congela wire após resposta perdida, cria sucessora e retry mantém payload/idempotência", async () => {
+  it("freezes the wire after a lost response, creates a successor and retry keeps payload/idempotency", async () => {
     const remote = server(),
       store = await open(remote.transport);
     await store.sync();
@@ -238,7 +238,7 @@ describe("checkpoint cifrado do Caderno, inclusive sem Web Locks", () => {
   });
 
   it.each(["checkpoint", "freeze"])(
-    "revalida atomicamente quando %s prepara cifra antes da outra aba",
+    "revalidates atomically when %s prepares encryption before the other tab",
     async (delayed) => {
       const remote = server(),
         a = await open(remote.transport);
@@ -285,7 +285,7 @@ describe("checkpoint cifrado do Caderno, inclusive sem Web Locks", () => {
     },
   );
 
-  it("duas escritas simultâneas sem locks preservam ambas e a dependência", async () => {
+  it("two simultaneous writes without locks preserve both and the dependency", async () => {
     const remote = server(),
       a = await open(remote.transport);
     await a.sync();
@@ -299,7 +299,7 @@ describe("checkpoint cifrado do Caderno, inclusive sem Web Locks", () => {
     expect(remote.document.data?.body).toBe((queue[1].change as { data: { body: string } }).data.body);
   });
 
-  it("close durante WebCrypto rejeita o commit tardio e não grava na conta seguinte", async () => {
+  it("close during WebCrypto rejects the late commit and does not write into the next account", async () => {
     const remote = server(),
       a = await open(remote.transport);
     await a.sync();
@@ -335,7 +335,7 @@ describe("checkpoint cifrado do Caderno, inclusive sem Web Locks", () => {
     }
   });
 
-  it("close aborta envio em curso e resposta tardia não confirma recibo local", async () => {
+  it("close aborts the send in flight and a late response does not confirm the local receipt", async () => {
     const remote = server(),
       entered = deferred(),
       release = deferred();
@@ -372,7 +372,7 @@ describe("checkpoint cifrado do Caderno, inclusive sem Web Locks", () => {
     expect(remote.receipts.size).toBe(1);
   });
 
-  it("recibo revalida sucessora criada enquanto sua cifra está em curso", async () => {
+  it("receipt revalidates a successor created while its encryption is in progress", async () => {
     const remote = server(),
       a = await open(remote.transport);
     await a.sync();
@@ -401,7 +401,7 @@ describe("checkpoint cifrado do Caderno, inclusive sem Web Locks", () => {
     expect(await a.pending()).toEqual([]);
   });
 
-  it("erro/revogação permanece bloqueado e conteúdo posterior não substitui a operação rejeitada", async () => {
+  it("error/revocation stays blocked and later content does not replace the rejected operation", async () => {
     const remote = server(),
       transport = {
         ...remote.transport,
@@ -421,7 +421,7 @@ describe("checkpoint cifrado do Caderno, inclusive sem Web Locks", () => {
     expect(await store.status()).toMatchObject({ blocked: 1, pending: 2 });
   });
 
-  it("delete estrutural não é reescrito e página excluída não recebe checkpoint falso", async () => {
+  it("structural delete is not rewritten and a deleted page gets no false checkpoint", async () => {
     const remote = server(),
       store = await open(remote.transport);
     await store.sync();
@@ -432,7 +432,7 @@ describe("checkpoint cifrado do Caderno, inclusive sem Web Locks", () => {
     expect(await store.pages()).toEqual([]);
   });
 
-  it("não grava acima dos limites, réplica não pronta ou conta autenticada diferente", async () => {
+  it("does not write above the limits, with a replica not ready or a different authenticated account", async () => {
     const remote = server(),
       store = await open(remote.transport);
     await expect(store.checkpointContent(id, content("sem réplica"))).rejects.toThrow("initial_sync_required");
@@ -446,20 +446,23 @@ describe("checkpoint cifrado do Caderno, inclusive sem Web Locks", () => {
     expect(remote.sent).toEqual([]);
   });
 
-  it.each(["QuotaExceededError", "AbortError"])("falha %s não confirma nem substitui revisão durável", async (name) => {
-    const remote = server(),
-      store = await open(remote.transport);
-    await store.sync();
-    const first = await store.checkpointContent(id, content("durável"));
-    const put = vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(() => {
-      throw new DOMException("local failure", name);
-    });
-    await expect(store.checkpointContent(id, content("não durável"), first.operation_id)).rejects.toThrow();
-    put.mockRestore();
-    expect((await store.pages())[0].body).toBe("durável");
-  });
+  it.each(["QuotaExceededError", "AbortError"])(
+    "failure %s neither confirms nor replaces the durable revision",
+    async (name) => {
+      const remote = server(),
+        store = await open(remote.transport);
+      await store.sync();
+      const first = await store.checkpointContent(id, content("durável"));
+      const put = vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(() => {
+        throw new DOMException("local failure", name);
+      });
+      await expect(store.checkpointContent(id, content("não durável"), first.operation_id)).rejects.toThrow();
+      put.mockRestore();
+      expect((await store.pages())[0].body).toBe("durável");
+    },
+  );
 
-  it("sucesso do request seguido de abort da transação não confirma checkpoint", async () => {
+  it("request success followed by transaction abort does not confirm the checkpoint", async () => {
     const remote = server(),
       store = await open(remote.transport);
     await store.sync();
@@ -478,7 +481,7 @@ describe("checkpoint cifrado do Caderno, inclusive sem Web Locks", () => {
     expect((await store.pages())[0].body).toBe("durável");
   });
 
-  it("recusa ciphertext danificado em vez de alegar checkpoint salvo", async () => {
+  it("rejects damaged ciphertext instead of claiming the checkpoint was saved", async () => {
     const remote = server(),
       store = await open(remote.transport);
     await store.sync();

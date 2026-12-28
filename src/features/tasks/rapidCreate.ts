@@ -1,17 +1,16 @@
-// Fila de "e a próxima" no quadro de Tarefas.
+// "And the next" queue on the Tasks board.
 //
-// O Enter aceita o título e já abre o campo seguinte. A gravação anterior pode ainda estar
-// no ar: a escrita local é assíncrona, e no caminho HTTP o cliente ainda puxa a réplica.
-// Enquanto isso, um segundo Enter era ignorado. Sem erro. Quando a gravação terminava, o
-// rascunho zerava e levava junto o que já tinha sido digitado por cima. Cinco Enter rápidos
-// deixavam duas tarefas.
+// Enter accepts the title and already opens the next field. The previous write may still be in flight: the local
+// write is asynchronous, and on the HTTP path the client still pulls the replica. Meanwhile, a second Enter was
+// ignored. No error. When the write finished, the draft was cleared and took along what had been typed over it.
+// Five quick Enters left two tasks.
 
 import { useRef, useSyncExternalStore } from "react";
 
 export interface RapidCreateSnapshot<T> {
-  /** Já aceitas, ainda não enviadas. A que está gravando agora não entra aqui. */
+  /** Already accepted, not yet sent. The one being written now is not included here. */
   pending: readonly T[];
-  /** A gravação que falhou. As seguintes ficam em `pending` até o retry. */
+  /** The write that failed. The following ones stay in `pending` until the retry. */
   failed: T | null;
 }
 
@@ -90,7 +89,7 @@ export function createRapidCreate<T>(save: (body: T) => Promise<void>): RapidCre
   };
 }
 
-/** Uma fila por quadro. `save` pode mudar a cada render; a fila não. */
+/** One queue per board. `save` may change on each render; the queue does not. */
 export function useRapidCreate<T>(save: (body: T) => Promise<void>) {
   const saveRef = useRef(save);
   saveRef.current = save;

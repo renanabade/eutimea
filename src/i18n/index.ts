@@ -1,6 +1,6 @@
-// src/i18n/index.ts — react-i18next. SÓ a chrome da UI passa por aqui.
-// FRONTEIRA DURA (CONTRACTS §8): nenhum valor digitado pelo usuário entra no t().
-// Idioma inicial: escolha salva > detecção do navegador/sistema > INGLÊS (default p/ não-reconhecido).
+// src/i18n/index.ts: react-i18next. ONLY the UI chrome goes through here. HARD BOUNDARY (CONTRACTS §8): no value
+// typed by the user goes into t(). Initial language: saved choice > browser/system detection > ENGLISH (default for
+// unrecognized).
 
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
@@ -35,8 +35,8 @@ const featureUrls = import.meta.glob<string>("./locales/*/{onboarding,statistics
   import: "default",
 });
 async function fetchJson(url: string): Promise<Record<string, string>> {
-  // Vite embute arquivo pequeno como URL data:, e a CSP (connect-src 'self') bloqueia fetch dela.
-  // O conteúdo já está na URL: decodifica direto.
+  // Vite inlines small files as data: URLs, and the CSP (connect-src 'self') blocks fetching them. The content is
+  // already in the URL: decode directly.
   if (url.startsWith("data:")) {
     const [meta, payload = ""] = url.slice(5).split(",", 2);
     const bytes = meta!.endsWith(";base64")
@@ -44,8 +44,8 @@ async function fetchJson(url: string): Promise<Record<string, string>> {
       : new TextEncoder().encode(decodeURIComponent(payload));
     return JSON.parse(new TextDecoder().decode(bytes));
   }
-  // Prazo curto e nova tentativa direto à rede: um service worker preso não deixa mais a tela em
-  // branco por 15 s nem derruba a abertura para o inglês na primeira falha passageira.
+  // Short deadline and a new attempt straight to the network: a stuck service worker no longer leaves the screen
+  // blank for 15 s nor drops the opening to English on the first transient failure.
   return fetchLocaleJson(url);
 }
 async function loadDictionary(locale: keyof typeof dictionaries): Promise<Record<string, string>> {
@@ -58,8 +58,10 @@ async function loadDictionary(locale: keyof typeof dictionaries): Promise<Record
 const common = (locale: AppLocale, dictionary: Record<string, string>, features: Record<string, string>[]) =>
   withZeroForms(locale, Object.assign({}, dictionary, ...features));
 
-/** No pt o CLDR põe 0 em "one" ("0 conclusão"); em português se diz "0 conclusões". O i18next
- *  procura `_zero` quando count é 0, então o zero herda a forma `_other` onde não houver `_zero`. */
+/**
+ * In pt CLDR puts 0 in "one" ("0 conclusão"); in Portuguese one says "0 conclusões". i18next looks for `_zero` when
+ * count is 0, so zero inherits the `_other` form where there is no `_zero`.
+ */
 function withZeroForms(locale: AppLocale, entries: Record<string, string>): Record<string, string> {
   if (locale !== "pt") return entries;
   for (const key of Object.keys(entries)) {
@@ -71,7 +73,7 @@ function withZeroForms(locale: AppLocale, entries: Record<string, string>): Reco
   return entries;
 }
 
-/** Detecta o idioma pela língua do navegador/sistema; se não reconhecer, INGLÊS (estratégia de alcance). */
+/** Detects the language from the browser/system language; if unrecognized, ENGLISH (reach strategy). */
 export function detectLocale(): AppLocale {
   try {
     const langs = navigator.languages?.length ? navigator.languages : [navigator.language];
@@ -80,7 +82,7 @@ export function detectLocale(): AppLocale {
       if ((APP_LOCALES as readonly string[]).includes(base)) return base as AppLocale;
     }
   } catch {
-    /* ambiente sem navigator */
+    /* environment without navigator */
   }
   return "en";
 }
@@ -106,12 +108,16 @@ const initializedEnglish = i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false },
 });
 
-/** Catálogos em voo, um por idioma: duas escolhas do mesmo idioma compartilham a requisição, e
- *  uma falha sai do mapa para que a próxima tentativa busque de novo (nada falho fica em cache). */
+/**
+ * In-flight catalogs, one per language: two choices of the same language share the request, and a failure leaves
+ * the map so the next attempt fetches again (nothing failed stays cached).
+ */
 const inflight = new Map<string, Promise<void>>();
 
-/** Garante o catálogo do idioma na memória. Rejeita se o fetch falhar (503, offline, timeout);
- *  idioma desconhecido ou já carregado resolve na hora. Não troca o idioma da interface. */
+/**
+ * Ensures the language catalog is in memory. Rejects if the fetch fails (503, offline, timeout); an unknown or
+ * already loaded language resolves immediately. Does not switch the interface language.
+ */
 export function loadLocale(language: string): Promise<void> {
   const base = language.toLowerCase().split("-")[0]!;
   if (!Object.hasOwn(dictionaries, base)) return Promise.resolve();
@@ -131,15 +137,15 @@ export function loadLocale(language: string): Promise<void> {
   return request;
 }
 
-/** Idioma de fato aplicado na interface (catálogo carregado), não o último pedido. */
+/** Language actually applied to the interface (catalog loaded), not the last requested one. */
 export function appliedLocale(): AppLocale {
   const base = (i18n.resolvedLanguage ?? i18n.language ?? "en").toLowerCase().split("-")[0];
   return (APP_LOCALES as readonly string[]).includes(base!) ? (base as AppLocale) : "en";
 }
 
-// O carregamento é assíncrono: uma escolha antiga não pode sobrescrever uma mais nova quando o
-// catálogo dela chega por último. Se o catálogo falhar, a interface fica no idioma legível atual
-// (não troca para um idioma sem texto, que cairia no inglês fingindo ser outro).
+// Loading is asynchronous: an old choice cannot overwrite a newer one when its catalog arrives last. If the catalog
+// fails, the interface stays in the current readable language (does not switch to a language without text, which
+// would fall back to English pretending to be another).
 const changeLanguage = i18n.changeLanguage.bind(i18n);
 let languageRequest = 0;
 i18n.changeLanguage = async (language, callback) => {
@@ -162,19 +168,21 @@ i18n.changeLanguage = async (language, callback) => {
   return changeLanguage(language, callback);
 };
 
-// <html lang> acompanha o idioma da chrome (a11y/leitores de tela; o index.html nasce "pt" fixo).
+// <html lang> follows the chrome language (a11y/screen readers; index.html is born with a fixed "pt").
 const syncHtmlLang = () => {
   try {
     document.documentElement.lang = i18n.resolvedLanguage ?? "en";
   } catch {
-    /* ambiente sem DOM (testes) */
+    /* environment without DOM (tests) */
   }
 };
 i18n.on("languageChanged", syncHtmlLang);
 
-/** Título da aba por página pública (#89). O Worker já serve o título em pt no HTML (buscador);
- *  aqui ele segue o idioma ativo e troca junto com o seletor, sem recarregar. As telas do app
- *  ficam com o título da home, como no HTML estático. */
+/**
+ * Tab title per public page (#89). The Worker already serves the title in pt in the HTML (search engines); here it
+ * follows the active language and changes along with the selector, without reloading. The app screens keep the home
+ * title, as in the static HTML.
+ */
 const PAGE_TITLES: Readonly<Record<string, string>> = {
   "/privacy": "privacy",
   "/terms": "terms",
@@ -188,19 +196,22 @@ export const documentTitleKey = (path: string) =>
   `meta.title.${PAGE_TITLES[path.length > 1 ? path.replace(/\/$/, "") : path] ?? "home"}`;
 const syncDocumentTitle = () => {
   try {
-    if (!i18n.exists(documentTitleKey("/"))) return; // idioma ainda carregando
+    if (!i18n.exists(documentTitleKey("/"))) return; // language still loading
     document.title = i18n.t(documentTitleKey(window.location.pathname));
   } catch {
-    /* ambiente sem DOM (testes) */
+    /* environment without DOM (tests) */
   }
 };
 i18n.on("languageChanged", syncDocumentTitle);
 try {
   window.addEventListener("popstate", syncDocumentTitle);
 } catch {
-  /* ambiente sem DOM (testes) */
+  /* environment without DOM (tests) */
 }
-/** /pt, /en e /es abrem a landing naquele idioma, acima da escolha guardada (é o endereço que foi pedido). */
+/**
+ * /pt, /en and /es open the landing page in that language, above the stored choice (it is the address that was
+ * requested).
+ */
 export const LANDING_LOCALE_PATHS: Readonly<Record<string, AppLocale>> = { "/pt": "pt", "/en": "en", "/es": "es" };
 const pathLocale = (() => {
   try {
@@ -209,8 +220,10 @@ const pathLocale = (() => {
     return null;
   }
 })();
-/** Idioma pedido no boot (rota da landing > escolha salva > aparelho). Se o catálogo dele não
- *  carregar, a interface abre em inglês e o store expõe a falha para nova tentativa. */
+/**
+ * Language requested at boot (landing route > saved choice > device). If its catalog does not load, the interface
+ * opens in English and the store exposes the failure for a new attempt.
+ */
 export const bootLocale = (pathLocale ?? stored ?? detectLocale()) as string;
 export const isLandingLocalePath = pathLocale !== null;
 export const i18nReady = i18n.changeLanguage(bootLocale);

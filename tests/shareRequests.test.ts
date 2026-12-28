@@ -1,6 +1,6 @@
-// tests/shareRequests.test.ts — CONTRATO de compartilhar com um amigo (CONTRACTS §13): amizade não dá
-// acesso, só o aceite dá; pedido cancelado, recusado, vencido ou de ex-amigo não vale; e ninguém mexe
-// no pedido de outra conta.
+// tests/shareRequests.test.ts: CONTRACT of sharing with a friend (CONTRACTS §13): friendship does not grant access,
+// only acceptance does; a canceled, refused, expired or ex-friend request does not count; and nobody touches
+// another account's request.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { makeHarness, type Harness, type TestUser } from "./helpers/worker";
 
@@ -36,7 +36,7 @@ const statuses = async (owner: TestUser, sid: string) =>
     (f) => f.status,
   );
 
-/** Dona e amigo, uma fonte e o pedido aberto. */
+/** Owner and friend, one source and the open request. */
 async function pending() {
   const owner = await h.createUser("Dona sintética");
   const friend = await h.createUser("Amigo sintético");
@@ -47,8 +47,8 @@ async function pending() {
   return { owner, friend, friendId, sid, id: request.id as string, request };
 }
 
-describe("compartilhar com um amigo", () => {
-  it("o pedido mostra só o nome e não dá acesso; o aceite dá", async () => {
+describe("sharing with a friend", () => {
+  it("the request shows only the name and grants no access; acceptance does", async () => {
     const { owner, friend, sid, id, request } = await pending();
     expect(Object.keys(request).sort()).toEqual(["from_avatar", "from_name", "id", "title", "type"]);
     expect(request).toMatchObject({ title: "Lista sintética", from_name: "Dona sintética", type: "list" });
@@ -63,35 +63,35 @@ describe("compartilhar com um amigo", () => {
     expect(await statuses(owner, sid)).toEqual(["member"]);
   });
 
-  it("a lista de amigos do painel não expõe id de conta e é só do dono", async () => {
+  it("the panel's friend list exposes no account id and belongs only to the owner", async () => {
     const { owner, friend, sid, id } = await pending();
     const r = await h.request(owner.token, "GET", `/api/sources/${sid}/friend-requests`);
     expect(Object.keys(r.json.friends[0]).sort()).toEqual(["avatar", "id", "name", "status"]);
     expect(JSON.stringify(r.json)).not.toContain(friend.id);
     expect((await h.request(friend.token, "GET", `/api/sources/${sid}/friend-requests`)).status).toBe(404);
-    // Participante também não convida nem vê os amigos do dono.
+    // A participant also does not invite or see the owner's friends.
     await answer(friend, id, "accept");
     expect((await h.request(friend.token, "GET", `/api/sources/${sid}/friend-requests`)).status).toBe(404);
     const other = await h.createUser("Outra sintética");
     expect((await ask(friend, sid, await befriend(friend, other))).status).toBe(404);
   });
 
-  it("só convida amigo próprio, pelo id da amizade", async () => {
+  it("only invites one's own friend, by the friendship id", async () => {
     const { owner, sid } = await pending();
     const stranger = await h.createUser("Estranho sintético");
     const third = await h.createUser("Terceira sintética");
     const foreign = await befriend(stranger, third);
     expect((await ask(owner, sid, stranger.id)).status).toBe(404);
     expect((await ask(owner, sid, foreign)).status).toBe(404);
-    expect((await ask(stranger, sid, foreign)).status).toBe(404); // fonte alheia
+    expect((await ask(stranger, sid, foreign)).status).toBe(404); // someone else's source
     expect(await incoming(stranger)).toEqual([]);
     expect(await incoming(third)).toEqual([]);
   });
 
-  it("terceiro não vê, não aceita e não recusa o pedido de outra conta", async () => {
+  it("a third party does not see, accept or refuse another account's request", async () => {
     const { owner, friend, sid, id } = await pending();
     const third = await h.createUser("Terceira sintética");
-    await befriend(owner, third); // amiga da dona, mas não convidada
+    await befriend(owner, third); // friend of the owner, but not invited
     expect(await incoming(third)).toEqual([]);
     expect((await answer(third, id, "accept")).status).toBe(404);
     expect((await answer(third, id, "decline")).status).toBe(404);
@@ -101,7 +101,7 @@ describe("compartilhar com um amigo", () => {
     expect((await h.request(null, "GET", "/api/share-requests")).status).toBe(401);
   });
 
-  it("recusado, cancelado ou vencido não vale mais", async () => {
+  it("refused, canceled or expired no longer counts", async () => {
     const declined = await pending();
     expect((await answer(declined.friend, declined.id, "decline")).status).toBe(200);
     expect((await answer(declined.friend, declined.id, "accept")).status).toBe(404);
@@ -123,19 +123,19 @@ describe("compartilhar com um amigo", () => {
       .run();
     expect(await incoming(expired.friend)).toEqual([]);
     expect((await answer(expired.friend, expired.id, "accept")).status).toBe(404);
-    // Convidar de novo reabre o mesmo pedido.
+    // Inviting again reopens the same request.
     expect((await ask(expired.owner, expired.sid, expired.friendId)).status).toBe(201);
     expect(await incoming(expired.friend)).toHaveLength(1);
     for (const flow of [declined, canceled, expired]) expect(await canRead(flow.friend, flow.sid)).toBe(false);
   });
 
-  it("desfazer a amizade cancela o que está aberto e mantém o que foi aceito", async () => {
+  it("ending the friendship cancels what is open and keeps what was accepted", async () => {
     const { owner, friend, friendId, sid, id } = await pending();
     await answer(friend, id, "accept");
     const second = await newSource(owner, "Outra lista");
     await ask(owner, second, friendId);
     const [open] = await incoming(friend);
-    // Uma amizade alheia não apaga nada daqui.
+    // Someone else's friendship erases nothing here.
     const third = await h.createUser("Terceira sintética");
     expect((await h.request(third.token, "DELETE", `/api/friends/${friendId}`)).status).toBe(404);
     expect(await incoming(friend)).toHaveLength(1);
@@ -145,23 +145,23 @@ describe("compartilhar com um amigo", () => {
     expect((await answer(friend, open.id, "accept")).status).toBe(404);
     expect(await canRead(friend, second)).toBe(false);
     expect(await canRead(friend, sid)).toBe(true);
-    // Refazer a amizade não ressuscita o convite antigo.
+    // Remaking the friendship does not revive the old invitation.
     await befriend(owner, friend);
     expect(await incoming(friend)).toEqual([]);
   });
 
-  it("quem foi removido da fonte não volta por um pedido esquecido", async () => {
+  it("whoever was removed from the source does not come back through a forgotten request", async () => {
     const { owner, friend, sid, id } = await pending();
     const link = await h.request(owner.token, "POST", `/api/sources/${sid}/invite`);
     expect((await h.request(friend.token, "POST", `/api/invites/${link.json.token}/accept`)).status).toBe(201);
-    expect(await incoming(friend)).toEqual([]); // já participa
+    expect(await incoming(friend)).toEqual([]); // already a participant
     expect((await h.request(owner.token, "DELETE", `/api/sources/${sid}/members/${friend.id}`)).status).toBe(200);
     expect(await incoming(friend)).toEqual([]);
     expect((await answer(friend, id, "accept")).status).toBe(404);
     expect(await canRead(friend, sid)).toBe(false);
   });
 
-  it("o limite de participantes vale no aceite e o pedido continua aberto", async () => {
+  it("the participant limit applies at acceptance and the request stays open", async () => {
     const { owner, friend, sid, id } = await pending();
     for (let i = 0; i < 10; i++) {
       const user = await h.createUser(`Participante ${i}`);
@@ -176,7 +176,7 @@ describe("compartilhar com um amigo", () => {
     expect((await ask(owner, sid, await befriend(owner, other))).status).toBe(422);
   });
 
-  it("Ritmo não se compartilha", async () => {
+  it("the Rhythm is not shared", async () => {
     const { owner, friendId } = await pending();
     const rhythm = await newSource(owner, "Ritmo semanal", "rhythm");
     expect((await ask(owner, rhythm, friendId)).status).toBe(422);

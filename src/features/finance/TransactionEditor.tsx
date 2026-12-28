@@ -19,9 +19,11 @@ import { FinanceSaveError } from "./FinanceSyncStatus";
 import styles from "./finance.module.css";
 import { changedTransactionFields } from "./transactionFields";
 
-/** Gasto do mês (ou entrada, opcional): valor e onde pagou. Sem cartão, vai para a conta de
- *  "Pix, débito e dinheiro", criada sozinha na primeira vez. Parcelado no cartão vira uma
- *  cobrança mensal que termina na última parcela. As regras moram em shared/finance/operations. */
+/**
+ * Month expense (or income, optional): value and where it was paid. Without a card, it goes to the "Pix, débito e
+ * dinheiro" account, created automatically the first time. Installments on a card become a monthly charge that ends
+ * on the last installment. The rules live in shared/finance/operations.
+ */
 export function DialogoGasto({
   tx,
   entrada,
@@ -40,7 +42,7 @@ export function DialogoGasto({
   contas: Account[];
   livro: Book;
   hoje: string;
-  /** Prévia gratuita: o único mês (`YYYY-MM`) em que um lançamento pode ficar. */
+  /** Free preview: the only month (`YYYY-MM`) in which an entry may sit. */
   mesPrevia?: string | null;
   onUpgrade?: () => void;
   onClose: () => void;
@@ -67,15 +69,15 @@ export function DialogoGasto({
 
   const centavos = Math.round(parseAmountInput(valor, i18n.language, livro.currency) * CENTAVOS);
   const parcelado = !tx && !ehEntrada && !!pagoCom && parcelas > 1;
-  // O valor digitado é o total; a prévia mostra a parcela (e a última, quando sobram centavos).
+  // The typed value is the total; the preview shows the installment (and the last one, when cents remain).
   const divisao = installmentAmounts(centavos, parcelas);
   const dinheiro = (cents: number) => formatMoney(cents / CENTAVOS, i18n.language, livro.currency);
   const salvando = criar.isPending || atualizar.isPending || criarParcelas.isPending || salvandoConta;
-  // Parcelado vira cobrança recorrente, que a prévia aceita; um lançamento avulso fica no mês da prévia.
+  // Installments become a recurring charge, which the preview accepts; a one-off entry stays in the preview month.
   const foraDaPrevia = !!mesPrevia && !parcelado && !!data && !data.startsWith(`${mesPrevia}-`);
   const podeSalvar = !amountInputError(valor, i18n.language, livro.currency) && !!data && !salvando && !foraDaPrevia;
 
-  /** Conta fora do cartão: mantém a do lançamento, usa uma existente ou cria a de Pix/débito. */
+  /** Non-card account: keeps the entry's one, uses an existing one or creates the Pix/debit one. */
   const contaSemCartao = async (): Promise<string> => {
     if (tx && !ehCartao(tx.account_id)) return tx.account_id;
     const existente = cashAccountId(contas, livro.id);

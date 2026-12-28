@@ -1,30 +1,30 @@
-// worker/lib/assistantReceipt.ts — O QUE ACONTECEU DE VERDADE, CONTADO PELO WORKER.
+// worker/lib/assistantReceipt.ts: WHAT REALLY HAPPENED, COUNTED BY THE WORKER.
 //
-// Antes desta rodada, o turno inteiro se resumia a um booleano: `mutation_confirmed`. Ele nascia de
-// "houve pelo menos um efeito" — então 15 de 15, 11 de 15 e "já estava aplicado" chegavam à pessoa
-// exatamente iguais, e um lote que morresse no meio ainda podia terminar em "Pronto!". Um booleano
-// não tem como distinguir essas quatro coisas, e nenhuma delas é detalhe.
+// Before this round, the whole turn boiled down to a boolean: `mutation_confirmed`. It was born from "there was at
+// least one effect", so 15 of 15, 11 of 15 and "was already applied" reached the person exactly alike, and a batch
+// that died halfway could still end in "Pronto!". A boolean cannot tell these four things apart, and none of them
+// is a detail.
 //
-// Três peças, e a fronteira entre elas importa:
+// Three pieces, and the boundary between them matters:
 //
-//   PLANO    identidade durável do envio. O cliente conserva `request_id` durante retry de
-//            transporte e gera outro para uma nova ação. Texto + profundidade não servem: o
-//            histórico enviado satura em oito turnos e passaria a deduplicar pedidos legítimos.
+//   PLAN durable identity of the submission. The client keeps `request_id` during transport retry and generates
+//   another for a new action. Text + depth do not work: the history sent saturates at eight turns and would start
+//   deduplicating legitimate requests.
 //
-//   EFEITO   unidade lógica de mutação, identificada pelo que ela FAZ (capability + argumentos),
-//            nunca pela ordem em que o modelo a chamou. Duas rodadas que chamam a mesma coisa são
-//            o mesmo efeito; a mesma coisa pedida em outra ordem também.
+//   EFFECT logical unit of mutation, identified by what it DOES (capability + arguments), never by the order in
+//   which the model called it. Two rounds that call the same thing are the same effect; the same thing asked in
+//   another order too.
 //
-//   RECIBO   o agregado factual do turno. É a ÚNICA fonte das alegações de mutação na resposta.
+//   RECEIPT the factual aggregate of the turn. It is the ONLY source of mutation claims in the response.
 
 export type AssistantEffectOutcome = "applied" | "already_applied" | "failed" | "refused";
 
 export type AssistantEffectReceipt = {
-  /** Id lógico e estável dentro do plano — reproduzível a partir da capability e dos argumentos. */
+  /** Logical, stable id within the plan, reproducible from the capability and the arguments. */
   id: string;
   capability: string;
   outcome: AssistantEffectOutcome;
-  /** Código de erro da tool, quando houve. Nunca texto livre e nunca dado da pessoa. */
+  /** Tool error code, when there was one. Never free text and never the person's data. */
   error?: string;
 };
 
@@ -38,32 +38,34 @@ export type AssistantExecutionReceipt = {
   effects: AssistantEffectReceipt[];
 };
 
-/** SHA-256 truncado. Colisão aqui significaria deduplicar dois efeitos diferentes do MESMO turno da
- *  MESMA conta — 64 bits é folga de sobra para isso, e o custo é uma chamada de digest por
- *  mutação. FNV de 32 bits seria mais barato e não vale a economia. */
+/**
+ * Truncated SHA-256. A collision here would mean deduplicating two different effects of the SAME turn of the SAME
+ * account: 64 bits is plenty of slack for that, and the cost is one digest call per mutation. 32-bit FNV would be
+ * cheaper and is not worth the savings.
+ */
 async function shortHash(value: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return [...new Uint8Array(digest).slice(0, 8)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 /**
- * Identidade do plano. As três partes existem por razões diferentes:
+ * Plan identity. The three parts exist for different reasons:
  *
- *   userId          escopo de conta, como todo o resto (CONTRACTS §9).
- *   requestId       identidade do envio; igual no retry de transporte, nova em outra ação.
+ *   userId account scope, like everything else (CONTRACTS §9).
+ *   requestId identity of the submission; same on transport retry, new on another action.
  */
 export async function assistantPlanId(userId: string, requestId: string): Promise<string> {
   return `plan_${await shortHash(`${userId}|${requestId}`)}`;
 }
 
-/** Id lógico do efeito: o que ele faz, não quando foi chamado. */
+/** Logical id of the effect: what it does, not when it was called. */
 export async function assistantEffectId(planId: string, capability: string, stableArgs: string): Promise<string> {
   return `${capability}:${await shortHash(`${planId}|${capability}|${stableArgs}`)}`;
 }
 
 /**
- * Acumula os efeitos do turno e fecha o recibo. Um objeto pequeno e sem dependência de banco de
- * propósito: ele é testável isolado, e o loop não precisa carregar mais estado solto do que já tem.
+ * Accumulates the turn's effects and closes the receipt. A small object with no database dependency on purpose: it
+ * is testable on its own, and the loop does not need to carry more loose state than it already has.
  */
 export class AssistantExecutionLedger {
   private readonly effects: AssistantEffectReceipt[] = [];
@@ -71,8 +73,10 @@ export class AssistantExecutionLedger {
 
   constructor(readonly planId: string) {}
 
-  /** Um efeito por id lógico. Se a mesma coisa for registrada duas vezes no turno, vence o
-   *  resultado mais forte — `applied` nunca é rebaixado por uma tentativa posterior que falhou. */
+  /**
+   * One effect per logical id. If the same thing is recorded twice in the turn, the stronger result wins: `applied`
+   * is never downgraded by a later attempt that failed.
+   */
   record(effect: AssistantEffectReceipt): void {
     const existing = this.effects.find((entry) => entry.id === effect.id);
     if (!existing) {
@@ -93,7 +97,7 @@ export class AssistantExecutionLedger {
   get size(): number {
     return this.effects.length;
   }
-  /** Quantos efeitos realmente mudaram (ou já continham) o estado pedido. */
+  /** How many effects actually changed (or already contained) the requested state. */
   get confirmed(): number {
     return this.effects.filter((entry) => entry.outcome === "applied" || entry.outcome === "already_applied").length;
   }
@@ -128,8 +132,8 @@ export class AssistantExecutionLedger {
 }
 
 /**
- * O recibo dito ao modelo, para que a resposta final seja baseada NELE e não na memória do turno.
- * Só forma e contagem — nunca o conteúdo do que foi gravado, que o modelo já tem no contexto.
+ * The receipt told to the model, so the final response is based on IT and not on its memory of the turn. Only shape
+ * and count, never the content of what was saved, which the model already has in context.
  */
 export function receiptBriefing(receipt: AssistantExecutionReceipt): string {
   const lines = [

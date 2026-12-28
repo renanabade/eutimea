@@ -1,15 +1,13 @@
-// src/lib/crypto/session.ts — a SESSÃO DE CHAVE: destrava a MK uma vez (login, ou um dia um
-// reload via device.ts) e vive em memória enquanto a aba estiver aberta. Nenhum componente ainda
-// chama isto de verdade nesta PR (nenhuma UI nova) — é o encanamento que as PRs seguintes (2+,
-// cifrar o Caderno) vão consumir via getScopeKey().
+// src/lib/crypto/session.ts: the KEY SESSION: unlocks the MK once (login, or someday a reload via device.ts) and
+// lives in memory while the tab is open. No component actually calls this yet in this PR (no new UI): it is the
+// plumbing the following PRs (2+, encrypting the Notebook) will consume via getScopeKey().
 //
-// A MK NUNCA sai deste módulo em claro: os consumidores recebem só a CryptoKey (não-extraível)
-// ou, no caso de getScopeKey, a chave de escopo já pronta pra usar. Os bytes crus da MK ficam
-// num closure privado só pra uma operação que PRECISA deles (re-embrulhar no troca-de-senha —
-// wrapMasterKey trabalha com bytes, não com CryptoKey) — não é uma exceção à regra "nunca sai",
-// é a mesma memória de processo que a CryptoKey já vive; a proteção real (chave não-extraível +
-// device.ts) é sobre o que SOBREVIVE a um reload/exfiltração, não sobre "nenhum byte da MK existe
-// na heap do JS", que não é alcançável em navegador nenhum.
+// The MK NEVER leaves this module in plaintext: consumers receive only the CryptoKey (non-extractable) or, in the
+// case of getScopeKey, the ready-to-use scope key. The raw MK bytes stay in a private closure only for one
+// operation that NEEDS them (re-wrapping on password change: wrapMasterKey works with bytes, not CryptoKey): it is
+// not an exception to the "never leaves" rule, it is the same process memory the CryptoKey already lives in; the
+// real protection (non-extractable key + device.ts) is about what SURVIVES a reload/exfiltration, not about "no
+// byte of the MK exists in the JS heap", which is not achievable in any browser.
 
 import { api } from "@/lib/api";
 import { EutCryptoError } from "./bytes";
@@ -22,23 +20,26 @@ interface KeysResponse {
 }
 
 let masterKey: CryptoKey | null = null;
-let masterKeyBytes: Uint8Array | null = null; // só pro re-embrulho da troca de senha; some no lock()
+let masterKeyBytes: Uint8Array | null = null; // only for re-wrapping on password change; cleared on lock()
 const scopeCache = new Map<string, CryptoKey>();
 
 export function isUnlocked(): boolean {
   return masterKey !== null;
 }
 
-/** A MK como CryptoKey não-extraível — é o que qualquer operação de cifra de conteúdo usa
- *  (encryptField/decryptField continuam recebendo a chave de ESCOPO, não esta; a MK só embrulha
- *  chaves de escopo). `null` = sessão trancada (conta sem cifra, ou ainda não destrancou). */
+/**
+ * The MK as a non-extractable CryptoKey: this is what any content encryption operation uses
+ * (encryptField/decryptField still receive the SCOPE key, not this one; the MK only wraps scope keys). `null` =
+ * session locked (account without encryption, or not unlocked yet).
+ */
 export function getMasterKey(): CryptoKey | null {
   return masterKey;
 }
 
-/** Esquece a MK e tudo que veio dela. Não mexe no que está salvo em device.ts — quem quiser
- *  apagar o dispositivo também chama clearDevice() (fora do escopo desta PR: sem wiring de
- *  logout ainda). */
+/**
+ * Forgets the MK and everything that came from it. Does not touch what is saved in device.ts: whoever wants to
+ * erase the device too also calls clearDevice() (out of scope of this PR: no logout wiring yet).
+ */
 export function lock(): void {
   masterKey = null;
   masterKeyBytes = null;
@@ -49,13 +50,14 @@ async function adoptMasterKey(bytes: Uint8Array, persist: boolean): Promise<void
   masterKeyBytes = bytes;
   masterKey = await importAesKey(bytes, false);
   scopeCache.clear();
-  if (persist) await saveMasterKey(bytes); // best-effort — device.ts nunca lança
+  if (persist) await saveMasterKey(bytes); // best-effort: device.ts never throws
 }
 
-/** Destranca a MK com a SENHA (o caminho do login). `false` cobre "conta sem cifra" (enc_state
- *  'off') e "senha errada/envelope corrompido" igualmente — quem chama nunca deveria tratar isso
- *  como erro fatal: falhar aqui NUNCA pode bloquear o login (a conta abre; só o conteúdo cifrado
- *  fica travado até destravar de novo). */
+/**
+ * Unlocks the MK with the PASSWORD (the login path). `false` covers "account without encryption" (enc_state 'off')
+ * and "wrong password/corrupted envelope" alike: the caller should never treat this as a fatal error: failing here
+ * must NEVER block login (the account opens; only encrypted content stays locked until unlocked again).
+ */
 export async function unlockWithPassword(password: string): Promise<boolean> {
   try {
     const { keys } = await api.get<KeysResponse>("/keys");
@@ -65,37 +67,41 @@ export async function unlockWithPassword(password: string): Promise<boolean> {
     await adoptMasterKey(bytes, true);
     return true;
   } catch (e) {
-    if (e instanceof EutCryptoError) return false; // senha errada / envelope ruim: não é bug
-    return false; // rede/servidor indisponível: idem — o login já aconteceu, não é hora de lançar
+    if (e instanceof EutCryptoError) return false; // wrong password / bad envelope: not a bug
+    return false; // network/server unavailable: same: login already happened, not the time to throw
   }
 }
 
-/** Reidrata a MK a partir do que ficou salvo no dispositivo (device.ts), sem pedir senha —
- *  o caminho de "sobrevive a um reload". Ainda NÃO é chamado no boot do app nesta PR (isso é
- *  wiring de produto — a "tela de destrave" da falha #5 do CHECKLIST_CIFRA — que fica pra uma PR
- *  futura); o módulo já suporta pra quando isso for ligado. */
+/**
+ * Rehydrates the MK from what was saved on the device (device.ts), without asking for the password: the "survives a
+ * reload" path. NOT yet called at app boot in this PR (that is product wiring: the "unlock screen" of failure #5 of
+ * CHECKLIST_CIFRA, left for a future PR); the module already supports it for when it is turned on.
+ */
 export async function tryResumeFromDevice(): Promise<boolean> {
   const bytes = await loadMasterKey();
   if (!bytes) return false;
-  await adoptMasterKey(bytes, false); // já veio do device — não precisa regravar
+  await adoptMasterKey(bytes, false); // already came from the device: no need to save again
   return true;
 }
 
-/** Re-embrulha a MK com a senha NOVA — o que a troca de senha em Ajustes manda junto no mesmo
- *  request (`mk_wrapped_pw`). `null` = sessão trancada (nada a re-embrulhar; se a conta TEM
- *  chave, o worker recusa a troca com 422 `keys_rewrap_required` — quem chama trata isso como
- *  "precisa destrancar antes de trocar a senha"). Não mexe em `mk_wrapped_rc` de propósito: o
- *  recovery code não muda com a senha, então seu envelope não precisa ser tocado aqui. */
+/**
+ * Re-wraps the MK with the NEW password: what the password change in Settings sends along in the same request
+ * (`mk_wrapped_pw`). `null` = session locked (nothing to re-wrap; if the account HAS a key, the worker refuses the
+ * change with 422 `keys_rewrap_required`: the caller treats that as "must unlock before changing the password").
+ * Deliberately does not touch `mk_wrapped_rc`: the recovery code does not change with the password, so its envelope
+ * need not be touched here.
+ */
 export async function rewrapForPasswordChange(newPassword: string): Promise<{ mk_wrapped_pw: string } | null> {
   if (!masterKeyBytes) return null;
   const envelope = await wrapMasterKey(masterKeyBytes, { password: newPassword });
   return { mk_wrapped_pw: JSON.stringify(envelope) };
 }
 
-/** Chave de um ESCOPO ('notes' na fase 1; futuro 'source:<id>') — busca em GET /keys, desembrulha
- *  com a MK e cacheia em memória (lock() limpa o cache junto). Lança EutCryptoError se a sessão
- *  estiver trancada ou o escopo não existir — quem chama decide o que fazer (não é papel deste
- *  módulo silenciar "não consigo cifrar isto agora"). */
+/**
+ * Key of a SCOPE ('notes' in phase 1; future 'source:<id>'): fetches from GET /keys, unwraps with the MK and caches
+ * in memory (lock() clears the cache too). Throws EutCryptoError if the session is locked or the scope does not
+ * exist: the caller decides what to do (it is not this module's role to silence "I cannot encrypt this now").
+ */
 export async function getScopeKey(scope: string): Promise<CryptoKey> {
   const cached = scopeCache.get(scope);
   if (cached) return cached;

@@ -1,6 +1,6 @@
-// tests/scenarios.test.ts — CONTRATO das rotinas trocáveis (perfis de rotina).
-// O que provamos: (1) DEPLOY = NO-OP — quem já usa (active NULL, fontes NULL) não muda nada;
-// (2) criar/trocar/apagar rotina carimba e devolve as fontes certas; (3) §9 entre contas.
+// tests/scenarios.test.ts: CONTRACT of switchable routines (routine profiles). What we prove: (1) DEPLOY = NO-OP:
+// whoever already uses it (active NULL, sources NULL) changes nothing; (2) creating/switching/deleting a routine
+// stamps and returns the right sources; (3) §9 across accounts.
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { makeHarness, type Harness, type TestUser } from "./helpers/worker";
@@ -27,43 +27,43 @@ async function newSource(u: TestUser, type: string, title: string) {
   return r.json.source.id as string;
 }
 
-describe("CONTRATO · deploy das rotinas é NO-OP (quem já usa não muda)", () => {
-  it("fontes nascem com scenario_id NULL e aparecem todas; nenhuma rotina extra existe", async () => {
+describe("CONTRACT · deploying routines is a NO-OP (existing users do not change)", () => {
+  it("sources are born with scenario_id NULL and all appear; no extra routine exists", async () => {
     const u = await h.createUser("Veterano");
     await newSource(u, "list", "Compras");
     await newSource(u, "cycle", "A casa");
     const all = await sources(u);
     expect(all.length).toBe(2);
-    expect(all.every((s) => s.scenario_id === null)).toBe(true); // Rotina 1 implícita
+    expect(all.every((s) => s.scenario_id === null)).toBe(true); // implicit Routine 1
     const scen = await h.request(u.token, "GET", "/api/scenarios");
     expect(scen.status).toBe(200);
-    expect((scen.json.scenarios as unknown[]).length).toBe(0); // Rotina 1 não é linha
+    expect((scen.json.scenarios as unknown[]).length).toBe(0); // Routine 1 is not a row
   });
 });
 
-describe("CONTRATO · criar/trocar/apagar rotina", () => {
-  it("criar 'Viagem' (blank) ativa ela; fonte nova cai na Viagem; a base fica NULL", async () => {
+describe("CONTRACT · create/switch/delete routine", () => {
+  it("creating 'Viagem' (blank) activates it; a new source falls into Travel; the base stays NULL", async () => {
     const u = await h.createUser("Viajante");
-    const casa = await newSource(u, "cycle", "A casa"); // Rotina 1 (NULL)
+    const casa = await newSource(u, "cycle", "A casa"); // Routine 1 (NULL)
     const create = await h.request(u.token, "POST", "/api/scenarios", { name: "Viagem", mode: "blank", today: TODAY });
     expect(create.status).toBe(201);
     const viagemId = create.json.scenario.id as string;
 
-    // agora ativa = Viagem: fonte nova carimba Viagem
+    // now active = Travel: a new source is stamped Travel
     const mala = await newSource(u, "list", "Mala");
     const all = await sources(u);
     expect(all.find((s) => s.id === mala)?.scenario_id).toBe(viagemId);
-    expect(all.find((s) => s.id === casa)?.scenario_id).toBe(null); // a casa fica na Rotina 1, intacta
+    expect(all.find((s) => s.id === casa)?.scenario_id).toBe(null); // Home stays in Routine 1, intact
 
-    // trocar de volta pra Rotina 1
+    // switch back to Routine 1
     const back = await h.request(u.token, "PATCH", "/api/scenarios/active/set", { scenario_id: null });
     expect(back.status).toBe(200);
-    // fonte nova agora cai na base de novo
+    // a new source now falls in the base again
     const item = await newSource(u, "list", "Padaria");
     expect((await sources(u)).find((s) => s.id === item)?.scenario_id).toBe(null);
   });
 
-  it("calendar, note e grade livre são GLOBAIS mesmo com uma rotina ativa (scenario_id NULL)", async () => {
+  it("calendar, note and free timetable are GLOBAL even with a routine active (scenario_id NULL)", async () => {
     const u = await h.createUser("Global");
     await h.request(u.token, "POST", "/api/scenarios", { name: "Viagem", mode: "blank", today: TODAY });
     const cal = await newSource(u, "calendar", "Agenda");
@@ -75,7 +75,7 @@ describe("CONTRATO · criar/trocar/apagar rotina", () => {
     expect(all.find((s) => s.id === timetable)?.scenario_id).toBe(null); // global
   });
 
-  it("duplicate clona a rotina ativa na rotina nova; o modo do Scott não existe mais", async () => {
+  it("duplicate clones the active routine into the new routine; Scott's mode no longer exists", async () => {
     const u = await h.createUser("Clonador");
     await newSource(u, "cycle", "A casa");
     await newSource(u, "workout", "Treino");
@@ -83,9 +83,9 @@ describe("CONTRATO · criar/trocar/apagar rotina", () => {
     expect(dup.status).toBe(201);
     const dupId = dup.json.scenario.id as string;
     const afterDup = await sources(u);
-    // a rotina nova tem cópias da casa e do treino (carimbadas nela)
+    // the new routine has copies of Home and Workout (stamped in it)
     expect(afterDup.filter((s) => s.scenario_id === dupId && s.type === "cycle").length).toBe(1);
-    // GET /sources não lista Treino (aposentado na reforma de 2026-11): a cópia se confere no banco.
+    // GET /sources does not list Workout (retired in the 2026-11 redesign): the copy is checked in the database.
     expect(
       (
         await h.db
@@ -100,11 +100,11 @@ describe("CONTRATO · criar/trocar/apagar rotina", () => {
     expect((await h.request(u.token, "GET", "/api/demo/sources")).status).toBe(404);
   });
 
-  it("duplicate leva as ÁREAS junto — a fonte clonada não nasce solta na raiz", async () => {
+  it("duplicate takes the AREAS along: the cloned source is not born loose at the root", async () => {
     const u = await h.createUser("Organizado");
-    // Área é global à conta (categories não tem scenario_id): duplicar tem que RECRIAR o vínculo
-    // apontando pra MESMA Área, senão a rotina nova sai desorganizada e a promessa do recurso
-    // ("a mesma rotina, outra lente") quebra.
+    // Area is global to the account (categories has no scenario_id): duplicating has to RECREATE the link pointing
+    // to the SAME Area, otherwise the new routine comes out disorganized and the feature's promise ("the same
+    // routine, another lens") breaks.
     const cat = await h.request(u.token, "POST", "/api/categories", { name: "Casa" });
     expect(cat.status).toBe(201);
     const catId = cat.json.category.id as string;
@@ -122,17 +122,17 @@ describe("CONTRATO · criar/trocar/apagar rotina", () => {
 
     const clone = (await sources(u)).find((s) => s.scenario_id === dupId && s.type === "cycle");
     expect(clone).toBeDefined();
-    // o clone mora na MESMA Área da original — não numa cópia, e não solto
+    // the clone lives in the SAME Area as the original, not in a copy, and not loose
     expect((clone as unknown as { category_ids: string[] }).category_ids).toEqual([catId]);
-    // e a Área não foi duplicada no caminho
+    // and the Area was not duplicated along the way
     const cats = await h.request(u.token, "GET", "/api/categories");
     expect((cats.json.categories as { name: string }[]).filter((x) => x.name === "Casa").length).toBe(1);
   });
 
-  it("duplicate remapeia vínculo para a fonte clonada e preserva alvo global da mesma conta", async () => {
+  it("duplicate remaps the link to the cloned source and preserves a global target of the same account", async () => {
     const u = await h.createUser("Vínculos duplicados");
-    // O quadro vem antes do alvo na ordenação. Isso prova que o mapa de IDs precisa estar completo
-    // antes de qualquer config ser serializado; um remapeamento de uma passagem continua falhando.
+    // The board comes before the target in ordering. This proves the ID map must be complete before any config is
+    // serialized; a single-pass remapping keeps failing.
     const boardId = await newSource(u, "tasks", "Tarefas");
     const workoutId = await newSource(u, "workout", "Treino");
     const calendarId = await newSource(u, "calendar", "Agenda");
@@ -159,7 +159,7 @@ describe("CONTRATO · criar/trocar/apagar rotina", () => {
       config: { sections?: Array<{ id: string; label: string }>; section_source_links?: Record<string, string> };
     }>;
     const boardClone = all.find((source) => source.type === "tasks" && source.scenario_id === scenarioId);
-    // GET /sources não lista Treino (aposentado): o clone se lê no banco.
+    // GET /sources does not list Workout (retired): the clone is read from the database.
     const workoutClone =
       (await h.db
         .prepare("SELECT id FROM sources WHERE type = 'workout' AND scenario_id = ?1")
@@ -167,7 +167,7 @@ describe("CONTRATO · criar/trocar/apagar rotina", () => {
         .first<{ id: string }>()) ?? undefined;
     expect(boardClone).toBeDefined();
     expect(workoutClone).toBeDefined();
-    expect(workoutClone!.id).not.toBe(workoutId); // prova reversa: nunca reutiliza a identidade antiga
+    expect(workoutClone!.id).not.toBe(workoutId); // reverse proof: never reuses the old identity
 
     const sectionByLabel = new Map((boardClone!.config.sections ?? []).map((section) => [section.label, section.id]));
     const links = boardClone!.config.section_source_links ?? {};
@@ -181,28 +181,28 @@ describe("CONTRATO · criar/trocar/apagar rotina", () => {
           .first<{ scenario_id: string }>()
       )?.scenario_id,
     ).toBe(scenarioId);
-    // Agenda é global e não entra no clone. Como continua pertencendo à mesma conta, o vínculo
-    // externo permanece válido e consciente em vez de ser apagado.
+    // Calendar is global and does not go into the clone. Since it still belongs to the same account, the external
+    // link stays valid and deliberate instead of being erased.
     expect(links[sectionByLabel.get("Agenda")!]).toBe(calendarId);
   });
 
-  it("apagar a rotina devolve as fontes exclusivas pra Rotina 1 (nada some)", async () => {
+  it("deleting the routine returns the exclusive sources to Routine 1 (nothing disappears)", async () => {
     const u = await h.createUser("Apagador");
     const create = await h.request(u.token, "POST", "/api/scenarios", { name: "Viagem", mode: "blank", today: TODAY });
     const viagemId = create.json.scenario.id as string;
-    const mala = await newSource(u, "list", "Mala"); // carimbada na Viagem
+    const mala = await newSource(u, "list", "Mala"); // stamped in Travel
 
     const del = await h.request(u.token, "DELETE", `/api/scenarios/${viagemId}`);
     expect(del.status).toBe(200);
-    // a Mala não sumiu: voltou pra Rotina 1 (scenario_id NULL)
+    // the Suitcase did not disappear: it went back to Routine 1 (scenario_id NULL)
     const all = await sources(u);
     expect(all.find((s) => s.id === mala)?.scenario_id).toBe(null);
     expect((await h.request(u.token, "GET", "/api/scenarios")).json.scenarios.length).toBe(0);
   });
 });
 
-describe("CONTRATO §9 · rotina é escopada por conta", () => {
-  it("não renomeia, apaga nem ativa a rotina de outro", async () => {
+describe("CONTRACT §9 · a routine is scoped by account", () => {
+  it("does not rename, delete or activate another account's routine", async () => {
     const a = await h.createUser("A");
     const b = await h.createUser("B");
     const create = await h.request(a.token, "POST", "/api/scenarios", { name: "Minha", mode: "blank", today: TODAY });
@@ -213,53 +213,49 @@ describe("CONTRATO §9 · rotina é escopada por conta", () => {
   });
 });
 
-describe("CONTRATO · mover fonte entre rotinas (PATCH scenario_id)", () => {
-  it("move uma fonte pra outra rotina e de volta pra Rotina 1; §9 barra rotina alheia", async () => {
+describe("CONTRACT · move a source between routines (PATCH scenario_id)", () => {
+  it("moves a source to another routine and back to Routine 1; §9 blocks someone else's routine", async () => {
     const u = await h.createUser("Mover");
-    const casa = await newSource(u, "cycle", "A casa"); // Rotina 1 (NULL)
+    const casa = await newSource(u, "cycle", "A casa"); // Routine 1 (NULL)
     const create = await h.request(u.token, "POST", "/api/scenarios", { name: "Viagem", mode: "blank", today: TODAY });
     const viagemId = create.json.scenario.id as string;
-    // volta pra Rotina 1 pra a casa aparecer no Editar-equivalente
+    // goes back to Routine 1 so Home appears in the Edit equivalent
     await h.request(u.token, "PATCH", "/api/scenarios/active/set", { scenario_id: null });
 
     // move a casa pra Viagem
     const mv = await h.request(u.token, "PATCH", `/api/sources/${casa}`, { scenario_id: viagemId });
     expect(mv.status).toBe(200);
     expect((await sources(u)).find((s) => s.id === casa)?.scenario_id).toBe(viagemId);
-    // move de volta pra Rotina 1 (null)
+    // moves back to Routine 1 (null)
     const back = await h.request(u.token, "PATCH", `/api/sources/${casa}`, { scenario_id: null });
     expect(back.status).toBe(200);
     expect((await sources(u)).find((s) => s.id === casa)?.scenario_id).toBe(null);
 
-    // §9: não move pra uma rotina de OUTRO usuário
+    // §9: does not move into ANOTHER user's routine
     const other = await h.createUser("Outro");
     const otherScen = (
       await h.request(other.token, "POST", "/api/scenarios", { name: "Dele", mode: "blank", today: TODAY })
     ).json.scenario.id;
     const bad = await h.request(u.token, "PATCH", `/api/sources/${casa}`, { scenario_id: otherScen });
     expect(bad.status).toBe(422); // invalid_scenario
-    expect((await sources(u)).find((s) => s.id === casa)?.scenario_id).toBe(null); // não mudou
+    expect((await sources(u)).find((s) => s.id === casa)?.scenario_id).toBe(null); // did not change
   });
 });
 
-// ---------------------------------------------------------------------------
-// GUARDA · o quadro de Tarefas é POR ROTINA — quem lê tem que ler a rotina ativa.
+// --- GUARD: the Tasks board is PER ROUTINE, whoever reads has to read the active routine ---
+// Production bug (user report, 2026-08-05): the person created a task from the Today card, clicked "See the board"
+// and the task was not there. Today always respected the active routine (TodayPage filters by matchScenario); but
+// the /tasks tab, the Areas portal and the source link looked only for `type === "tasks"` and took the FIRST of the
+// list, which comes ORDER BY position, that is, the Routine 1 board. In a routine other than the base, writing and
+// reading landed on different boards. Nothing was lost; it vanished from view.
 //
-// Bug de produção (relato de usuário, 2026-08-05): a pessoa criava tarefa pelo card do Hoje,
-// clicava em "Ver o quadro" e a tarefa não estava lá. O Hoje sempre respeitou a rotina ativa
-// (TodayPage filtra por matchScenario); já a aba /tasks, o portal de Áreas e o vínculo de fonte
-// procuravam só por `type === "tasks"` e ficavam com a PRIMEIRA da lista — que vem ORDER BY
-// position, ou seja o quadro da Rotina 1. Numa rotina que não fosse a base, escrever e ler
-// caíam em quadros diferentes. Nada se perdia; sumia da vista.
-//
-// A regra agora mora num lugar só (src/features/tasks/primary.ts) e é ela que este teste prende.
-// ---------------------------------------------------------------------------
+// The rule now lives in one place (src/features/tasks/primary.ts) and it is what this test pins down.
 describe("GUARDA · quadro de Tarefas segue a rotina ativa", () => {
-  it("duas rotinas = dois quadros; o primário de cada uma é o dela, não o primeiro da lista", async () => {
+  it("two routines = two boards; the primary of each is its own, not the first of the list", async () => {
     const u = await h.createUser("Guilherme");
-    // Rotina 1 (base): o quadro nasce com scenario_id NULL e position mais baixa
+    // Routine 1 (base): the board is born with scenario_id NULL and the lowest position
     const quadroBase = await newSource(u, "tasks", "Tarefas");
-    // Rotina 2 ativa a si mesma ao ser criada
+    // Routine 2 activates itself when created
     const create = await h.request(u.token, "POST", "/api/scenarios", { name: "Viagem", mode: "blank", today: TODAY });
     expect(create.status).toBe(201);
     const viagemId = create.json.scenario.id as string;
@@ -267,15 +263,15 @@ describe("GUARDA · quadro de Tarefas segue a rotina ativa", () => {
 
     const all = (await sources(u)) as unknown as Source[];
     const quadros = all.filter((s) => s.type === "tasks");
-    expect(quadros.length).toBe(2); // o singleton é POR ROTINA, não por conta
+    expect(quadros.length).toBe(2); // the singleton is PER ROUTINE, not per account
 
-    // com a Viagem no ar, o quadro é o da Viagem — o da base é o primeiro da lista e NÃO vale
+    // with Travel on, the board is Travel's: the base one is first in the list and does NOT count
     expect(primaryTaskSource(all, viagemId)?.id).toBe(quadroViagem);
-    // e voltando pra Rotina 1 (active = null), o quadro é o da base
+    // and going back to Routine 1 (active = null), the board is the base one
     expect(primaryTaskSource(all, null)?.id).toBe(quadroBase);
   });
 
-  it("quadro compartilhado comigo nunca é o primário (a aba /tasks é a minha)", async () => {
+  it("a board shared with me is never the primary (the /tasks tab is mine)", async () => {
     const dono = await h.createUser("Dona");
     const meu = await h.createUser("Convidado");
     const all = [
@@ -283,17 +279,17 @@ describe("GUARDA · quadro de Tarefas segue a rotina ativa", () => {
       { id: "meu", type: "tasks", hidden: false, scenario_id: null },
     ] as unknown as Source[];
     expect(primaryTaskSource(all, null)?.id).toBe("meu");
-    // e sem quadro próprio nenhum, devolve null — o sinal pro /tasks criar o desta rotina
+    // and with no board of its own at all, returns null, the signal for /tasks to create this routine's board
     expect(primaryTaskSource([all[0]!], null)).toBe(null);
     expect(dono.id).not.toBe(meu.id);
   });
 
-  it("rotina sem quadro devolve null mesmo havendo quadro em OUTRA rotina", async () => {
+  it("a routine without a board returns null even if there is a board in ANOTHER routine", async () => {
     const all = [{ id: "base", type: "tasks", hidden: false, scenario_id: null }] as unknown as Source[];
     expect(primaryTaskSource(all, "outra-rotina")).toBe(null);
   });
 
-  it("quadro escondido não conta", async () => {
+  it("a hidden board does not count", async () => {
     const all = [{ id: "escondido", type: "tasks", hidden: true, scenario_id: null }] as unknown as Source[];
     expect(primaryTaskSource(all, null)).toBe(null);
   });

@@ -1,4 +1,4 @@
-/** Um único glifo para toda referência a uma página do Caderno. */
+/** A single glyph for every reference to a Notebook page. */
 export const PAGE_GLYPH_PATHS = [
   "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z",
   "M14 3v5h5",
@@ -24,7 +24,7 @@ export function PageGlyph({ size = 14 }: { size?: number }) {
   );
 }
 
-/** Pasta do Caderno: um contêiner de páginas (note_pages.kind = "folder"). */
+/** Notebook folder: a container of pages (note_pages.kind = "folder"). */
 export function FolderGlyph({ size = 14 }: { size?: number }) {
   return (
     <svg

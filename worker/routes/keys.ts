@@ -1,12 +1,12 @@
-// worker/routes/keys.ts — guarda-volumes das CHAVES da cifra em repouso (fase 1, migrations/0019).
+// worker/routes/keys.ts: cloakroom for the KEYS of encryption at rest (phase 1, migrations/0019).
 //
-// O worker NUNCA decifra nada e nunca vê a master key em claro: ele guarda dois envelopes (a MK
-// embrulhada pela senha e pelo recovery code) e as chaves de escopo embrulhadas pela MK. Toda
-// query é escopada por user_id (CONTRACTS §9) — não existe rota que leia chave de outra conta.
+// The worker NEVER decrypts anything and never sees the master key in plaintext: it keeps two envelopes (the MK
+// wrapped with the password and with the recovery code) and the scope keys wrapped with the MK. Every query is
+// scoped by user_id (CONTRACTS §9): no route reads another account's key.
 //
-// PUT é idempotente (upsert): re-embrulhar na troca de senha ou gerar um recovery code novo
-// sobrescreve o envelope, nunca acumula. O estado da conta ('off' → 'migrating' → 'on') anda
-// pelo PUT /state e só avança sob controle do cliente, que é quem sabe se o round-trip fechou.
+// PUT is idempotent (upsert): re-wrapping on password change or generating a new recovery code overwrites the
+// envelope, never accumulates. The account state ('off' → 'migrating' → 'on') moves through PUT /state and only
+// advances under the client's control, which is the one that knows whether the round trip closed.
 
 import { Hono } from "hono";
 import { zValidator } from "../lib/validator";
@@ -26,9 +26,11 @@ interface ContentKeyRow {
   wrapped_key: string;
 }
 
-/** GET /keys — o que ESTA conta precisa pra abrir o próprio conteúdo. Conta sem cifra responde
- *  'off' com envelopes nulos (o cliente decide se oferece ativar) — nunca 404, que faria o
- *  cliente tratar ausência de cifra como erro. */
+/**
+ * GET /keys: what THIS account needs to open its own content. An account without encryption answers 'off' with null
+ * envelopes (the client decides whether to offer enabling it), never 404, which would make the client treat the
+ * absence of encryption as an error.
+ */
 keyRoutes.get("/", async (c) => {
   const userId = c.var.userId;
   const keys = await c.env.DB.prepare(
@@ -52,8 +54,10 @@ keyRoutes.get("/", async (c) => {
   });
 });
 
-/** PUT /keys — grava/re-embrulha os DOIS envelopes da MK de uma vez. Sempre em par: um envelope
- *  sozinho deixaria a conta com um caminho de recuperação apontando pra uma MK que não existe. */
+/**
+ * PUT /keys: writes/re-wraps BOTH MK envelopes at once. Always as a pair: a single envelope would leave the account
+ * with a recovery path pointing to an MK that does not exist.
+ */
 keyRoutes.put("/", zValidator("json", putUserKeysSchema), async (c) => {
   const userId = c.var.userId;
   const { mk_wrapped_pw, mk_wrapped_rc } = c.req.valid("json");
@@ -66,19 +70,20 @@ keyRoutes.put("/", zValidator("json", putUserKeysSchema), async (c) => {
   return c.json({ ok: true });
 });
 
-// Ordem estrita da máquina de estado. Uma transição só é aceita se ficar PARADA (idempotente,
-// reenviar o mesmo estado nunca é erro) ou andar UM passo à frente — nunca pular etapa nem voltar.
+// Strict state machine order. A transition is only accepted if it STAYS (idempotent, resending the same state is
+// never an error) or moves ONE step forward: never skips a step or goes back.
 const ENC_STATE_ORDER = ["off", "migrating", "on"] as const;
 
-/** PUT /keys/state — 'off' → 'migrating' → 'on'. Recusa ligar a cifra ('on'/'migrating') sem
- *  envelope gravado: seria trancar a conta com uma chave que ninguém tem.
+/**
+ * PUT /keys/state: 'off' → 'migrating' → 'on'. Refuses to turn encryption on ('on'/'migrating') without a saved
+ * envelope: it would lock the account with a key nobody has.
  *
- *  CHECKLIST_CIFRA falha #11: duas abas migrando ao mesmo tempo. A guarda de fundo é o CAS por
- *  hash em /writing/enc/commit (falha #10), mas 'off' → 'migrating' pular direto de 'on', ou
- *  'migrating' vindo de 'on', reabririam uma migração sobre conteúdo que já é só-cifrado — por
- *  isso a transição em si também é travada aqui, não só na UI (que pode mentir). Pular 'migrating'
- *  inteiro ('off' → 'on' direto) tem o mesmo problema visto de outro ângulo: seria declarar
- *  "só cifrado" sem o cliente nunca ter rodado o pipeline de cifrar+verificar+comitar. */
+ *  Failure #11: two tabs migrating at once. The underlying guard is the hash CAS in /writing/enc/commit (failure
+ *  #10), but jumping 'off' → 'migrating' straight from 'on', or 'migrating' coming from 'on', would reopen a
+ *  migration over content that is already encrypted-only. So the transition itself is also locked here, not only in
+ *  the UI (which can lie). Skipping 'migrating' entirely ('off' → 'on' directly) has the same problem from another
+ *  angle: it would declare "encrypted only" without the client ever having run the encrypt+verify+commit pipeline.
+ */
 keyRoutes.put("/state", zValidator("json", putEncStateSchema), async (c) => {
   const userId = c.var.userId;
   const { enc_state } = c.req.valid("json");
@@ -104,17 +109,17 @@ keyRoutes.put("/state", zValidator("json", putEncStateSchema), async (c) => {
   return c.json({ ok: true, enc_state });
 });
 
-/** PUT /keys/scope — a chave de um escopo ('notes' na fase 1; futuro 'source:<id>'), embrulhada
- *  pela MK. Idempotente por (user_id, scope): trocar a senha re-embrulha só a MK, e o conteúdo
- *  nunca é re-cifrado.
+/**
+ * PUT /keys/scope: the key of one scope ('notes' in phase 1; future 'source:<id>'), wrapped with the MK. Idempotent
+ * per (user_id, scope): changing the password re-wraps only the MK, and content is never re-encrypted.
  *
- *  Duas recusas em 422 (CHECKLIST_CIFRA PR1, falhas #6 e #8 — invariante forçada AQUI, não só na
- *  UI, porque a UI pode mentir):
- *   • conta demo (`is_demo=1`): cifrar quebraria o clone-demo — o Scott precisa continuar em
- *     claro pra qualquer visitante clonar a rotina exemplar.
- *   • escopo 'source:<id>' de uma fonte com QUALQUER linha em `source_members`: v1 não sabe
- *     entregar a chave de escopo pro convidado (isso é o D3 do checklist — fragmento de URL,
- *     PR futuro). Cifrar uma fonte compartilhada hoje trancaria os outros membros pra fora. */
+ *  Two 422 refusals (failures #6 and #8, an invariant enforced HERE, not only in the UI, because the UI can lie):
+ *   • demo account (`is_demo=1`): encrypting would break the demo clone. Scott needs to stay in plaintext so any
+ *     visitor can clone the example routine.
+ *   • 'source:<id>' scope of a source with ANY row in `source_members`: v1 does not know how to deliver the scope
+ *     key to the guest (that is D3 of the checklist: URL fragment, a future PR). Encrypting a shared source today
+ *     would lock the other members out.
+ */
 keyRoutes.put("/scope", zValidator("json", putContentKeySchema), async (c) => {
   const userId = c.var.userId;
   const { scope, wrapped_key } = c.req.valid("json");

@@ -1,15 +1,14 @@
 import { saveDownload } from "@/lib/download";
-// CalendarTransferDialog — "Trazer de outro calendário": UMA porta, as origens dentro.
+// CalendarTransferDialog: "Bring from another calendar": ONE door, the origins inside.
 //
-// Antes isto era "Levar eventos", uma tela sobre FORMATO DE ARQUIVO: quem não sabe o que é um
-// .ics não sabia que a porta era essa. Agora a primeira tela chama cada origem pelo nome que a
-// pessoa reconhece — Google, Apple, Outlook — e o arquivo vira o caminho de quem já sabe o que
-// tem na mão. O menu ⋯ deixa de crescer um item por fornecedor.
+// Before this was "Take events", a screen about FILE FORMAT: whoever does not know what an .ics is did not know
+// that was the door. Now the first screen calls each origin by the name the person recognizes (Google, Apple,
+// Outlook), and the file becomes the path for those who already know what they have in hand. The ⋯ menu stops
+// growing one item per vendor.
 //
-// O caminho da Apple é o que muda a vida do leigo: no iPhone NÃO EXISTE exportar .ics, então o
-// passo a passo leva ao "Calendário Público" do iCloud e traz pelo link. Como esse link deixa os
-// eventos visíveis para quem o tiver, a tela termina lembrando de desligar — a conveniência não
-// pode custar privacidade em silêncio.
+// The Apple path is what changes a layperson's life: on the iPhone there is NO .ics export, so the step-by-step
+// leads to iCloud's "Public Calendar" and brings it in by link. Since that link leaves the events visible to
+// whoever has it, the screen ends by reminding to turn it off: convenience cannot cost privacy silently.
 
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { createPortal } from "react-dom";
@@ -40,7 +39,7 @@ type LinkMode = "import" | "subscribe";
 type ExportScope = "all" | "range" | "selected";
 const TITLE_ID = "eut-cal-transfer-title";
 
-/** Passos por dispositivo. A chave vira `calendar.transfer.<origem>.<dispositivo>.s1…` */
+/** Steps per device. The key becomes `calendar.transfer.<origem>.<dispositivo>.s1…` */
 const DEVICES: Record<"apple" | "outlook", readonly { key: string; steps: number }[]> = {
   apple: [
     { key: "iphone", steps: 5 },
@@ -52,7 +51,7 @@ const DEVICES: Record<"apple" | "outlook", readonly { key: string; steps: number
   ],
 };
 
-/** Códigos que a rota devolve viram recado; o que não conhecemos cai no genérico. */
+/** Codes the route returns become messages; what we do not know falls to the generic one. */
 const LINK_ERRORS = new Set([
   "link_empty",
   "link_malformed",
@@ -95,9 +94,8 @@ export function CalendarTransferDialog({
 }) {
   const { t, i18n } = useTranslation();
   const temporal = useAccountTemporal();
-  // TRAZER calendário de fora pede e-mail confirmado (o servidor sai buscando um endereço
-  // escolhido por quem pede). LEVAR o seu não entra no gate — tirar o próprio dado daqui nunca
-  // pede prova.
+  // BRINGING a calendar from outside requires a confirmed email (the server goes out to fetch an address chosen by
+  // the requester). TAKING yours out is not gated: getting your own data out of here never asks for proof.
   const emailPendente = useEmailPendente();
   const ref = useModalA11y<HTMLDivElement>(onClose);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -105,7 +103,7 @@ export function CalendarTransferDialog({
   const [device, setDevice] = useState<Record<"apple" | "outlook", string>>({ apple: "iphone", outlook: "web" });
   const [calendarId, setCalendarId] = useState(sourceId);
 
-  // --- trazer (vale para as três origens de importação) ---
+  // --- bring (applies to the three import origins) ---
   const [content, setContent] = useState("");
   const [fileName, setFileName] = useState("");
   const [link, setLink] = useState("");
@@ -115,12 +113,12 @@ export function CalendarTransferDialog({
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [cameFromLink, setCameFromLink] = useState(false);
   const [result, setResult] = useState<number | null>(null);
-  // Assinar (atualiza sozinho, somente leitura) ou importar uma vez (cópia editável).
+  // Subscribe (updates by itself, read-only) or import once (editable copy).
   const [linkMode, setLinkMode] = useState<LinkMode>(initialScreen === "subscribe" ? "subscribe" : "import");
   const [subscribed, setSubscribed] = useState<string | null>(null);
   const [upgradeLimit, setUpgradeLimit] = useState<number | null>(null);
 
-  // --- levar embora ---
+  // --- take it with you ---
   const [exportScope, setExportScope] = useState<ExportScope>("all");
   const [from, setFrom] = useState(rangeFrom);
   const [to, setTo] = useState(rangeTo);
@@ -145,13 +143,12 @@ export function CalendarTransferDialog({
   const [selectedExport, setSelectedExport] = useState<Set<string>>(
     () => new Set(visibleEvents.map((event) => event.event_id)),
   );
-  // Depende de `visibleEvents`, não só do calendário: as ocorrências chegam por fetch, então
-  // trocar de calendário e recalcular na mesma hora deixava a lista marcada com o que AINDA não
-  // tinha chegado (Set vazio, "levar os selecionados" nascia sem nada). Ao repovoar quando os
-  // eventos chegam, a marcação inicial é sempre "todos os visíveis" — que é o que a tela promete.
-  // ...mas semeia UMA vez por calendário. Com revalidação no foco (ou com o auto-sync do Google,
-  // que já roda), `visibleEvents` muda sozinho — e repovoar a cada mudança apagava a seleção que a
-  // pessoa acabou de fazer no meio de "levar os selecionados".
+  // Depends on `visibleEvents`, not just the calendar: occurrences arrive by fetch, so switching calendar and
+  // recomputing right away left the list marked with what had NOT arrived yet (empty Set, "take the selected ones"
+  // was born with nothing). When repopulating as events arrive, the initial marking is always "all visible", which
+  // is what the screen promises. ...but it seeds ONCE per calendar. With revalidation on focus (or with Google
+  // auto-sync, which already runs), `visibleEvents` changes by itself, and repopulating on every change erased the
+  // selection the person had just made in the middle of "take the selected ones".
   const semeado = useRef(false);
   useEffect(() => {
     semeado.current = false;
@@ -201,14 +198,14 @@ export function CalendarTransferDialog({
   };
 
   const submitLink = () => {
-    // A guarda vive AQUI, não só no `disabled` do botão: o Enter do campo chama esta função
-    // direto, então sem isto dava pra disparar uma busca por toque na tecla — e queimar o teto
-    // de 6/min da rota num punhado de segundos, com a pessoa achando que o link é que falhou.
+    // The guard lives HERE, not only in the button's `disabled`: the field's Enter calls this function directly, so
+    // without this one could fire a fetch per key tap and burn the route's 6/min ceiling in a few seconds, with the
+    // person thinking the link was what failed.
     if (!link.trim() || fetchLink.isPending || subscriber.isPending) return;
 
-    // O MESMO crivo do servidor (shared/), rodado antes de sair daqui: endereço que já se sabe
-    // inválido vira recado na hora, sem ida à rede e sem gastar uma das 6 buscas do minuto. O
-    // servidor continua checando por conta própria — isto é gentileza, não confiança.
+    // The SAME check as the server (shared/), run before leaving here: an address already known to be invalid
+    // becomes a message immediately, with no network trip and without spending one of the 6 fetches per minute. The
+    // server still checks on its own: this is courtesy, not trust.
     const check = normalizeCalendarLink(link);
     if (!check.ok) {
       setPreview(null);
@@ -226,7 +223,7 @@ export function CalendarTransferDialog({
           setSubscribed(data.title);
         },
         onError: (error) => {
-          // O aviso do premium aparece só aqui, na tentativa que passou do limite grátis.
+          // The premium notice appears only here, on the attempt that went past the free limit.
           if (error instanceof ApiError && error.message === "subscription_limit") {
             setUpgradeLimit(3);
             return;
@@ -301,10 +298,9 @@ export function CalendarTransferDialog({
     return `${day} · ${event.end_time ? formatClockRange(event.start_time, event.end_time, i18n.language, temporal) : formatClock(event.start_time, i18n.language, temporal)}`;
   };
 
-  // Sair de uma tela zera o que foi feito nela — nos DOIS sentidos. O import já voltava ao início;
-  // o "levar embora" guardava escopo e datas de uma visita anterior, então quem escolhesse um
-  // período, voltasse e entrasse de novo reencontrava aquele período (do calendário de antes)
-  // pronto para baixar, sem ter pedido.
+  // Leaving a screen resets what was done on it, in BOTH directions. Import already went back to the start; "take
+  // away" kept scope and dates from a previous visit, so someone who chose a period, went back and entered again
+  // found that period (from the earlier calendar) ready to download, without having asked.
   const goTo = (next: Screen) => {
     resetImport();
     setExported(false);
@@ -331,9 +327,9 @@ export function CalendarTransferDialog({
     </div>
   );
 
-  // O caminho de COMO exportar do iPhone/Outlook continua visível mesmo com o e-mail pendente —
-  // ensinar não custa nada e a pessoa vai precisar disso daqui a dois minutos. O que troca é só a
-  // AÇÃO: no lugar do botão (cinza e mudo seria o "botão oco") entra a frase que explica.
+  // The path of HOW to export from iPhone/Outlook stays visible even with the email pending: teaching costs nothing
+  // and the person will need it in two minutes. What changes is only the ACTION: in place of the button (gray and
+  // mute would be the "hollow button") comes the sentence that explains.
   const filePicker = emailPendente ? (
     <VerifyGateNote />
   ) : (
@@ -439,8 +435,8 @@ export function CalendarTransferDialog({
     </>
   );
 
-  // O passo a passo de uma origem: escolher o aparelho troca as instruções, e o fim de cada
-  // caminho é a ação daquele caminho — colar o link (iPhone) ou escolher o arquivo.
+  // The step-by-step of one origin: choosing the device switches the instructions, and the end of each path is that
+  // path's action: paste the link (iPhone) or choose the file.
   const steps = (origin: "apple" | "outlook") => {
     const current = device[origin]!;
     const shape = DEVICES[origin].find((item) => item.key === current)!;
@@ -489,7 +485,7 @@ export function CalendarTransferDialog({
     );
   };
 
-  // A conferência é a MESMA para arquivo e link: nada entra na agenda antes de a pessoa ver.
+  // The review is the SAME for file and link: nothing enters the agenda before the person sees it.
   const reviewBlock = () => (
     <>
       {(previewFile.isPending || fetchLink.isPending) && (
@@ -562,7 +558,7 @@ export function CalendarTransferDialog({
       {result !== null && (
         <div className="eut-transfer-result">
           <p>{t("calendar.transfer.imported", { count: result })}</p>
-          {/* O link público continua ligado depois da importação. Quem ligou merece ser lembrado. */}
+          {/* The public link stays on after the import. Whoever turned it on deserves to be reminded. */}
           {cameFromLink && <p className="eut-transfer-privacy">{t("calendar.transfer.apple.turnOffPublic")}</p>}
           <button type="button" className="eut-dialog-save" onClick={onClose}>
             {t("calendar.close")}
@@ -581,9 +577,9 @@ export function CalendarTransferDialog({
   const home = (
     <div className="eut-transfer-body">
       <p className="eut-transfer-lede">{t("calendar.transfer.homeLede")}</p>
-      {/* o aviso na PORTA: TRAZER de fora pede e-mail confirmado. Levar o seu, não — por isso a
-          nota fica aqui em cima e o "baixar uma cópia" segue livre lá embaixo. Dentro de cada
-          origem ela reaparece no lugar da AÇÃO, que é onde a pessoa vai esbarrar de fato. */}
+      {/* the notice at the DOOR: BRINGING from outside requires a confirmed email. Taking yours does not, so the
+         note sits up here and "download a copy" stays free down below. Inside each origin it reappears in place
+         of the ACTION, which is where the person will actually bump into it. */}
       {emailPendente ? <VerifyGateNote /> : null}
       <div className="eut-transfer-origins">
         <button type="button" className="eut-transfer-origin" onClick={() => onOpenGoogle(calendarId)}>

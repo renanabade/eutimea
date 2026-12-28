@@ -1,20 +1,21 @@
-// src/features/writing/markdown.tsx — markdown-lite do Caderno. O corpo é DADO DO USUÁRIO
-// (CONTRACTS §8): o render constrói ELEMENTOS React — nunca HTML string, nunca
-// dangerouslySetInnerHTML. Isso é o que faz `<script>` digitado pela pessoa sair como TEXTO.
+// src/features/writing/markdown.tsx: the Notebook's markdown-lite. The body is USER DATA (CONTRACTS §8): the render
+// builds React ELEMENTS, never an HTML string, never dangerouslySetInnerHTML. That is what makes a `<script>` typed
+// by the person come out as TEXT.
 //
-// Blocos: # ## ### · - lista · 1. numerada · - [ ] tarefa · > citação · ``` código · --- régua
-// Inline: **negrito** · *itálico* · ***os dois*** · `código` · [texto](url) · URL solta
+// Blocks: # ## ### · - list · 1. numbered · - [ ] task · > quote · ``` code · --- rule
+// Inline: **bold** · *italic* · ***both*** · `code` · [text](url) · bare URL
 //
-// Regra que amarra este arquivo ao mdedit.ts: todo gesto da toolbar/atalho tem que ter um branch
-// AQUI. Se um botão produz sintaxe que este parser não conhece, a pessoa aperta e vê o caractere
-// cru na tela — que é exatamente o bug que originou esta rodada.
+// Rule that ties this file to mdedit.ts: every toolbar/shortcut gesture must have a branch HERE. If a button
+// produces syntax this parser does not know, the person presses it and sees the raw character on screen.
 
 import { Fragment, type ReactNode } from "react";
 
-/** Protocolos que viram link. Navegadores IGNORAM controle e espaço DENTRO do esquema, então
- *  "java\tscript:alert(1)" executa de verdade. A sonda usa lista BRANCA — tira tudo que não pode
- *  fazer parte de um esquema — em vez de tentar enumerar os invisíveis, que é a lista que sempre
- *  esquece um. Sem esquema reconhecido devolve null e o texto sai verbatim (§8), nunca um <a>. */
+/**
+ * Protocols that become a link. Browsers IGNORE control characters and spaces INSIDE the scheme, so
+ * "java\tscript:alert(1)" really executes. The probe uses an ALLOW list (removes everything that cannot be part of
+ * a scheme) instead of trying to enumerate the invisible ones, which is the list that always forgets one. Without a
+ * recognized scheme it returns null and the text comes out verbatim (§8), never an <a>.
+ */
 export function safeHref(raw: string): string | null {
   const s = raw.trim();
   const probe = s.replace(/[^a-zA-Z0-9+\-.:\/@]/g, "").toLowerCase();
@@ -31,10 +32,11 @@ function link(href: string, label: string, key: number): ReactNode {
   );
 }
 
-/** Um scanner ordenado, não um split com alternação: com seis padrões a precedência vira
- *  armadilha (o `*` do itálico come o `**` do negrito, a crase come o resto). A ordem abaixo é
- *  parte do contrato — código primeiro (conteúdo não é reprocessado), `***` antes de `**`, `**`
- *  antes de `*`, autolink por último. */
+/**
+ * An ordered scanner, not a split with alternation: with six patterns precedence becomes a trap (the italic `*`
+ * eats the bold `**`, the backtick eats the rest). The order below is part of the contract: code first (content is
+ * not reprocessed), `***` before `**`, `**` before `*`, autolink last.
+ */
 const INLINE = [
   { re: /^`([^`]+)`/, node: (m: RegExpExecArray, k: number) => <code key={k}>{m[1]}</code> },
   { re: /^\[([^\]\n]*)\]\(([^)\s]+)\)/, node: (m: RegExpExecArray, k: number) => link(m[2]!, m[1] || m[2]!, k) },
@@ -84,8 +86,10 @@ function renderInline(text: string): ReactNode[] {
   return out;
 }
 
-/** Item de lista já classificado — `line` é o índice no corpo, que o checkbox usa pra saber
- *  qual linha alternar sem depender de casar o texto. */
+/**
+ * List item already classified: `line` is the index in the body, which the checkbox uses to know which line to
+ * toggle without depending on matching the text.
+ */
 interface ListItem {
   task: boolean;
   checked: boolean;
@@ -94,7 +98,7 @@ interface ListItem {
 }
 
 export interface MarkdownOpts {
-  /** Clique no checkbox do modo leitura. Sem isto, as tarefas renderizam desabilitadas. */
+  /** Click on the read-mode checkbox. Without this, tasks render disabled. */
   onToggleTask?: (lineIndex: number) => void;
 }
 
@@ -134,8 +138,8 @@ export function renderMarkdownLite(body: string, opts?: MarkdownOpts): ReactNode
               aria-checked={it.checked}
               aria-label={it.text}
               disabled={!opts?.onToggleTask}
-              // o .wr-read inteiro entra em edição no clique — sem isto, marcar a tarefa
-              // abriria o editor junto e a pessoa perderia o modo leitura a cada toque
+              // the whole .wr-read enters editing on click: without this, checking a task would open the editor
+              // along with it and the person would lose read mode on every tap
               onClick={(e) => {
                 e.stopPropagation();
                 opts?.onToggleTask?.(it.line);
@@ -176,12 +180,12 @@ export function renderMarkdownLite(body: string, opts?: MarkdownOpts): ReactNode
     flushQuote();
   };
 
-  // for clássico, não forEach: o TypeScript não rastreia mutação de `code` dentro de um callback
-  // e passaria a tratá-lo como `never` depois do laço.
+  // classic for, not forEach: TypeScript does not track mutation of `code` inside a callback and would treat it as
+  // `never` after the loop.
   const srcLines = body.split("\n");
   for (let idx = 0; idx < srcLines.length; idx += 1) {
     const line = srcLines[idx]!;
-    // bloco de código: tudo dentro sai CRU, sem parse inline
+    // code block: everything inside comes out RAW, with no inline parsing
     if (/^```/.test(line)) {
       if (code === null) {
         flushAll();
@@ -202,7 +206,7 @@ export function renderMarkdownLite(body: string, opts?: MarkdownOpts): ReactNode
     }
 
     const heading = /^(#{1,3})\s+(.*)$/.exec(line);
-    // tarefa ANTES do bullet genérico, senão "- [ ] x" vira item comum com "[ ]" no texto
+    // task BEFORE the generic bullet, otherwise "- [ ] x" becomes a regular item with "[ ]" in the text
     const task = /^\s*[-*+]\s+\[([ xX])\]\s?(.*)$/.exec(line);
     const bullet = /^\s*[-*+]\s+(.*)$/.exec(line);
     const num = /^\s*(\d+)\.\s+(.*)$/.exec(line);
@@ -245,7 +249,7 @@ export function renderMarkdownLite(body: string, opts?: MarkdownOpts): ReactNode
     }
   }
 
-  // bloco de código aberto e nunca fechado: mostra o que tem em vez de engolir o texto
+  // code block opened and never closed: shows what there is instead of swallowing the text
   if (code !== null)
     out.push(
       <pre key={out.length}>

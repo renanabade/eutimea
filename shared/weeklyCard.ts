@@ -1,18 +1,18 @@
-// shared/weeklyCard.ts — O CARTÃO DA SEMANA (ARCHITECTURE.md §13), no formato dos cartões do
-// Microsoft Rewards: uma meta de vários dias com um prêmio maior no fim. Núcleo puro.
+// shared/weeklyCard.ts: THE WEEKLY CARD (ARCHITECTURE.md §13), in the format of Microsoft Rewards cards: a
+// multi-day goal with a bigger prize at the end. Pure core.
 //
-// A regra, inteira:
+// The whole rule:
 //
-//   • A semana vai de segunda a domingo, no fuso da conta.
-//   • Um dia conta para o cartão quando pelo menos 2 das 3 missões do dia foram feitas.
-//   • Com 5 dias assim, o cartão se completa uma vez naquela semana e rende 1 congelamento (dentro
-//     do limite guardado) e 50 XP. O cartão completo fica gravado e não volta atrás.
+//   • The week runs Monday to Sunday, in the account time zone.
+//   • A day counts toward the card when at least 2 of the day's 3 missions were done.
+//   • With 5 such days, the card completes once that week and earns 1 freeze (within the holding limit) and 50 XP.
+//     A completed card is recorded and does not go back.
 
 export const CARD_DAYS = 5;
 export const CARD_MISSIONS_PER_DAY = 2;
 export const CARD_REWARD_XP = 50;
 
-/** Dias da semana (segunda a domingo) que já contam para o cartão. */
+/** Weekdays (Monday to Sunday) that already count toward the card. */
 export function cardDays(missionsDoneByDay: ReadonlyMap<string, number>, weekDays: readonly string[]): number {
   return weekDays.filter((day) => (missionsDoneByDay.get(day) ?? 0) >= CARD_MISSIONS_PER_DAY).length;
 }

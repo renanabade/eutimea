@@ -110,10 +110,10 @@ export async function prepareSourceItemInserts(
   const statements: D1PreparedStatement[] = [];
   const effects: SourceItem[] = [];
 
-  // A DEK É RESOLVIDA UMA VEZ, e não uma por item. Medido num lote de 80 livros: a versão anterior
-  // gastava 13,7 s DENTRO da tool, com o modelo em 1 ms — ~170 ms por livro, todos em resolução de
-  // chave repetida. `encryptItemFieldsWithDek` existe exatamente para isto e não estava sendo usada
-  // no único lugar onde o lote é grande de verdade.
+  // THE DEK IS RESOLVED ONCE, not once per item. Measured on a batch of 80 books: the previous version spent 13.7 s
+  // INSIDE the tool, with the model at 1 ms: ~170 ms per book, all in repeated key resolution.
+  // `encryptItemFieldsWithDek` exists exactly for this and was not being used in the only place where the batch is
+  // really large.
   const dek = await getOrCreateDek(env.DB, env, ownerId);
   for (const [index, item] of items.entries()) {
     const id = ids?.[index] ?? crypto.randomUUID();

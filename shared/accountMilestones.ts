@@ -1,10 +1,11 @@
-// shared/accountMilestones.ts — MARCOS DA SEQUÊNCIA DA CONTA (ARCHITECTURE.md §13). Núcleo puro.
+// shared/accountMilestones.ts: ACCOUNT STREAK MILESTONES (ARCHITECTURE.md §13). Pure core.
 //
-//   • Marcos em 7, 14, 30, 50, 100, 200, 365, 500 e 1000 dias seguidos, como os do Duolingo.
-//   • Cada marco se ganha uma vez na vida da conta e fica gravado: perder a sequência não o tira.
-//   • Cada um rende 50 XP.
-//   • Alcançado pela sequência atual, é anunciado no dia; o que a melhor sequência já tinha
-//     alcançado antes de existir esta regra entra calado (ninguém começa do zero).
+//   • Milestones at 7, 14, 30, 50, 100, 200, 365, 500 and 1000 consecutive days, like Duolingo's.
+//   • Each milestone is earned once in the life of the account and stays recorded: losing the streak does not
+//     remove it.
+//   • Each yields 50 XP.
+//   • Reached by the current streak, it is announced that day; what the best streak had already
+//     reached before this rule existed enters silently (nobody starts from zero).
 
 export const ACCOUNT_MILESTONES = [7, 14, 30, 50, 100, 200, 365, 500, 1000] as const;
 export const XP_MILESTONE = 50;
@@ -14,7 +15,7 @@ export interface MilestoneGain {
   announce: boolean;
 }
 
-/** Marcos que a conta passa a ter agora. `best` é a melhor sequência já gravada. */
+/** Milestones the account gains now. `best` is the best streak already recorded. */
 export function newMilestones(current: number, best: number, achieved: ReadonlySet<number>): MilestoneGain[] {
   return ACCOUNT_MILESTONES.filter((days) => !achieved.has(days) && days <= Math.max(current, best)).map((days) => ({
     days,
@@ -22,7 +23,7 @@ export function newMilestones(current: number, best: number, achieved: ReadonlyS
   }));
 }
 
-/** O próximo marco depois da sequência atual; null depois do último. */
+/** The next milestone after the current streak; null after the last. */
 export function nextMilestone(current: number): number | null {
   return ACCOUNT_MILESTONES.find((days) => days > current) ?? null;
 }

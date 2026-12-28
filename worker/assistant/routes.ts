@@ -59,7 +59,8 @@ assistantRunRoutes.use("*", async (c, next) => {
 });
 assistantRunRoutes.get("/capabilities", (c) => c.json({ capabilities: visibleCatalog(c.env) }));
 assistantRunRoutes.use("*", async (c, next) => {
-  // Continuar um run segue a regra da conversa dele; iniciar um confere a conversa na própria rota.
+  // Continuing a run follows the rule of its conversation; starting one checks the conversation in the route
+  // itself.
   const action = c.req.method === "POST" ? /\/runs\/([^/]+)\/(?:confirm|resume|retry|undo)$/.exec(c.req.path) : null;
   const run = action
     ? await c.env.DB.prepare("SELECT conversation_id FROM assistant_runs WHERE user_id=?1 AND id=?2")
@@ -440,8 +441,10 @@ assistantRunRoutes.post(
     return c.json({ run: publicRun(run.row, run.checkpoint) });
   },
 );
-/** Tentar de novo uma execução que parou de gravar (passo do Workflow perdido ou repetido pela
- *  plataforma). A nova geração substitui a antiga: se a antiga ainda acordar, ela se descarta. */
+/**
+ * Retry an execution that stopped writing (Workflow step lost or repeated by the platform). The new generation
+ * replaces the old one: if the old one still wakes up, it discards itself.
+ */
 assistantRunRoutes.post("/runs/:id/retry", async (c) => {
   const run = await loadRun(c.env, c.var.userId, c.req.param("id"));
   if (!run) return c.json({ error: "not_found" }, 404);
@@ -458,7 +461,7 @@ assistantRunRoutes.post("/runs/:id/retry", async (c) => {
   return c.json({ run: publicRun(run.row, run.checkpoint) });
 });
 
-/** Desfazer: remove exatamente o que esta resposta criou sem o card (1 a 3 itens novos). */
+/** Undo: removes exactly what this response created without the card (1 to 3 new items). */
 assistantRunRoutes.post("/runs/:id/undo", async (c) => {
   const run = await loadRun(c.env, c.var.userId, c.req.param("id"));
   if (!run) return c.json({ error: "not_found" }, 404);

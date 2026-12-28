@@ -1,9 +1,9 @@
-// src/lib/sourceTitle.ts — nome padrão de uma fonte no idioma de quem lê.
+// src/lib/sourceTitle.ts: default name of a source in the reader's language.
 //
-// Fontes criadas pelo app (Tarefas, Calendário, Ritmo semanal…) nascem com o nome padrão no idioma
-// do momento e ficam gravadas assim. Quem troca de idioma via "Tarefas" num app em inglês. O dado
-// não muda (o nome é da pessoa e não se renomeia por rótulo): só na exibição, um título que ainda é
-// um nome padrão de fábrica, em qualquer idioma, aparece no idioma atual.
+// Sources created by the app (Tasks, Calendar, Weekly Rhythm…) are born with the default name in the language of
+// the moment and are saved that way. Whoever switches language saw "Tarefas" in an app in English. The data does
+// not change (the name belongs to the person and is not renamed by label): only on display, a title that is still a
+// factory default name, in any language, shows in the current language.
 
 import type { TFunction } from "i18next";
 
@@ -34,7 +34,7 @@ const DEFAULT_TITLES: Readonly<Record<string, readonly string[]>> = {
   workout: ["Allenamento", "Entraînement", "Entrenamiento", "Training", "Treino"],
 };
 
-/** O título para mostrar: o da pessoa, ou o nome padrão traduzido quando ela não o mudou. */
+/** The title to show: the person's, or the translated default name when they have not changed it. */
 export function displaySourceTitle(source: { type: string; title: string }, t: TFunction): string {
   const known = DEFAULT_TITLES[source.type];
   const title = source.title.trim();

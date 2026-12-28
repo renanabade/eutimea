@@ -11,7 +11,7 @@ import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { FinanceSaveError } from "./FinanceSyncStatus";
 import styles from "./finance.module.css";
 
-/** Cartão: só o que a fatura precisa. Número, CVV e validade nunca são pedidos. */
+/** Card: only what the statement needs. Number, CVV and expiry are never asked. */
 export function DialogoCartao({
   cartao,
   livro,
@@ -144,7 +144,7 @@ export function DialogoCartao({
   );
 }
 
-/** Fatura do mês: a soma do que caiu no cartão, ou o valor que a pessoa informar. */
+/** Month statement: the sum of what fell on the card, or the value the person enters. */
 export function DialogoFatura({
   fatura,
   moeda,

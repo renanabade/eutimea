@@ -1,5 +1,5 @@
-// worker/finance/budgets.ts — o orçamento por categoria do livro (shared/finance/budget.ts).
-// Operação de domínio única (tela e Assistente): dono vem da sessão; livro precisa ser da conta.
+// worker/finance/budgets.ts: the book's budget per category (shared/finance/budget.ts). Single domain operation
+// (screen and Assistant): the owner comes from the session; the book must belong to the account.
 import { livroParaLeitura } from "./books";
 import { parseBudgets, type Budgets } from "../../shared/finance/budget";
 import { FinanceError, requireFinance, type FinanceContext } from "./access";
@@ -13,7 +13,7 @@ async function ownBook(ctx: FinanceContext, bookId: string) {
 }
 
 export async function readBudgets(ctx: FinanceContext, bookId: string): Promise<Budgets> {
-  // O livro padrão que ainda não virou linha (leitura sem escrita) não tem orçamento.
+  // The default book that has not become a row yet (read without write) has no budget.
   if ((await livroParaLeitura(ctx, bookId))?.virtual) return {};
   await ownBook(ctx, bookId);
   const row = await ctx.env.DB.prepare(

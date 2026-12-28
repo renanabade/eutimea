@@ -1,7 +1,6 @@
-// src/components/PeopleGlyph.tsx — glifo de LINHA (duas pessoas) que marca uma fonte
-// COMPARTILHADA. Discreto, monocromático (herda currentColor), como os SourceIcon.
-// Marcador calmo, nunca badge barulhento — a cor nunca é o único portador (vem com
-// aria-label/title de "compartilhada").
+// src/components/PeopleGlyph.tsx: LINE glyph (two people) that marks a SHARED source. Discreet, monochrome
+// (inherits currentColor), like the SourceIcons. A calm marker, never a loud badge; color is never the only carrier
+// (comes with a "shared" aria-label/title).
 
 import type { SVGProps } from "react";
 

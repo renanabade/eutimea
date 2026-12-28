@@ -20,18 +20,20 @@ export type ProductPlanStatus =
   | "paused"
   | "expired";
 
-// A chave da linha do plano mora em ./entitlements.ts — este módulo é dono da STRIPE, não da
-// autorização. Escrever a linha continua sendo daqui; decidir quem pode o quê, não.
+// The plan row key lives in ./entitlements.ts: this module owns STRIPE, not authorization. Writing the row still
+// belongs here; deciding who can do what does not.
 const ENTITLEMENT = PLAN_KEY;
 const ACCESS_STATUSES = new Set(["active", "trialing"]);
-/** Conversas do Assistente por mês no Free (#68). Sem configuração, zero: só assinante usa. */
+/** Assistant conversations per month on Free (#68). Without configuration, zero: subscribers only. */
 export function assistantTrialLimit(env: Pick<Env, "ASSISTANT_FREE_TRIAL_USES">) {
   const value = Number(env.ASSISTANT_FREE_TRIAL_USES ?? 0);
   return Number.isSafeInteger(value) && value > 0 ? Math.min(value, 1000) : 0;
 }
 
-/** O mês da cota é o do calendário em UTC: vira para todos no mesmo instante, sem depender do
- *  fuso da conta. `reset_at` é o primeiro instante do mês seguinte. */
+/**
+ * The quota month is the UTC calendar month: it rolls over for everyone at the same instant, without depending on
+ * the account time zone. `reset_at` is the first instant of the next month.
+ */
 export function assistantQuotaPeriod(date = new Date()) {
   const period = date.toISOString().slice(0, 7);
   const reset = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1)).toISOString();
@@ -47,16 +49,18 @@ export type AssistantFreeQuota = {
 };
 
 export type AssistantAccessStatus = {
-  /** Pode abrir conversa nova agora: assinante ou Free com cota no mês. */
+  /** Can open a new conversation now: subscriber, or Free with quota left this month. */
   access: boolean;
   entitlement: boolean;
   trial_remaining: number;
-  /** Só no Free: a cota do mês e as conversas que já contam nela (essas seguem abertas). */
+  /** Free only: the month's quota and the conversations that already count in it (those stay open). */
   quota: AssistantFreeQuota | null;
   onboarding_complete: boolean;
-  /** O gate de e-mail confirmado vive no servidor (worker/middleware/requireVerifiedEmail.ts) e é
-   *  ele quem barra. Este campo existe só para a tela conseguir EXPLICAR o que falta em vez de
-   *  deixar a pessoa escrever a mensagem inteira e bater num 403 — mesma consulta, sem rota nova. */
+  /**
+   * The confirmed-email gate lives on the server (worker/middleware/requireVerifiedEmail.ts) and that is what
+   * blocks. This field exists only so the screen can EXPLAIN what is missing instead of letting the person write
+   * the whole message and hit a 403: same query, no new route.
+   */
   email_verified: boolean;
 };
 
@@ -84,7 +88,7 @@ export async function assistantAccessStatus(
   trialLimit = 0,
 ): Promise<AssistantAccessStatus> {
   const [entitled, onboarding, user] = await Promise.all([
-    // "esta conta tem direito ao Assistente?" — a pergunta é por FEATURE, não pela chave da linha.
+    // "is this account entitled to the Assistant?": the question is by FEATURE, not by the row key.
     hasPlan(db, userId),
     db.prepare("SELECT 1 FROM assistant_onboarding WHERE user_id = ?1").bind(userId).first(),
     db
@@ -103,8 +107,10 @@ export async function assistantAccessStatus(
   };
 }
 
-/** Grava a conversa na cota do mês se ainda couber. A condição e a escrita vão na mesma instrução,
- *  então dois pedidos simultâneos não passam do limite. */
+/**
+ * Records the conversation in the month's quota if it still fits. The condition and the write go in the same
+ * statement, so two simultaneous requests cannot exceed the limit.
+ */
 export function prepareAssistantFreeConversation(
   db: D1Database,
   userId: string,
@@ -122,8 +128,10 @@ export function prepareAssistantFreeConversation(
 
 export type AssistantConversationAccess = { allowed: true } | { allowed: false; reset_at: string };
 
-/** Pode conversar nesta conversa? Assinante sempre. No Free, a conversa já contada no mês segue
- *  aberta; uma de mês anterior entra na cota se ainda houver espaço. Nenhuma mensagem conta. */
+/**
+ * Can chat in this conversation? Subscribers always. On Free, a conversation already counted this month stays open;
+ * one from a previous month enters the quota if there is still room. No message counts.
+ */
 export async function assistantConversationAccess(
   env: Pick<Env, "DB" | "ASSISTANT_FREE_TRIAL_USES">,
   userId: string,
@@ -141,13 +149,15 @@ export async function assistantConversationAccess(
   return counted ? { allowed: true } : { allowed: false, reset_at };
 }
 
-/** O erro estruturado do limite: a tela mostra o upgrade só neste momento. */
+/** The structured limit error: the screen shows the upgrade only at this moment. */
 export function assistantQuotaExceeded(reset_at: string) {
   return { error: "quota_exceeded", reset_at } as const;
 }
 
-/** O direito vigente da conta, com a validade quando ela existe (Pix compra dias; cartão fica sem
- *  data enquanto a assinatura estiver de pé). */
+/**
+ * The account's current entitlement, with expiry when there is one (Pix buys days; card stays undated while the
+ * subscription is standing).
+ */
 async function activeEntitlement(
   db: D1Database,
   userId: string,
@@ -196,23 +206,23 @@ export async function billingStatus(
       )
       .bind(userId)
       .first<{ expires_at: string | null; store: string | null; current: number }>(),
-    // ADITIVO: o campo novo diz o que o plano abre HOJE. `entitlement` fica como está pra não
-    // quebrar cliente antigo em cache — ele responde "assistant" desde o lançamento.
+    // ADDITIVE: the new field says what the plan unlocks TODAY. `entitlement` stays as is so as not to break an old
+    // cached client: it has answered "assistant" since launch.
     featureMap(db, userId),
   ]);
-  // A linha de `billing_subscriptions` nasce no CLIQUE de assinar (é onde o customer da Stripe é
-  // guardado), não no pagamento. Ler o status dela direto fazia quem ABRIU o Checkout e desistiu
-  // aparecer como "incomplete" — e Ajustes trocava "Assinar" por "Gerenciar plano" numa conta que
-  // nunca pagou nada. Sem assinatura, o plano é o que o DIREITO diz: Pix pago vale "active" (e a
-  // validade dele é a data que aparece), e o resto é grátis.
+  // The `billing_subscriptions` row is created on the subscribe CLICK (that is where the Stripe customer is
+  // stored), not on payment. Reading its status directly made someone who OPENED Checkout and gave up appear as
+  // "incomplete", and Settings swapped "Subscribe" for "Manage plan" on an account that never paid anything.
+  // Without a subscription, the plan is what the ENTITLEMENT says: paid Pix counts as "active" (and its expiry is
+  // the date shown), and everything else is free.
   const native = nativeRow?.current === 1 ? nativeRow : null;
-  // Assinatura da loja que venceu: a tela diz "expirada" e mostra a data, sem devolver o plano.
+  // Store subscription that expired: the screen says "expired" and shows the date, without giving the plan back.
   const nativeExpired = nativeRow && !native ? nativeRow : null;
   const stripeLive = !!row?.stripe_subscription_id;
   const stripeCurrent = stripeLive && ["active", "trialing"].includes(row!.status);
-  // Vitalício vigente (compra única ou Lote Fundador, `founder_*`): vale acima de uma assinatura
-  // Stripe que já morreu. Sem isso, quem assinou, cancelou e depois ficou vitalício via
-  // "Assinatura encerrada" e o convite para assinar de novo.
+  // An active lifetime entitlement (one-time purchase or Founder Batch, `founder_*`): takes precedence over a
+  // Stripe subscription that already died. Without this, someone who subscribed, cancelled and later got lifetime
+  // saw "Subscription ended" and the invitation to subscribe again.
   const lifetime = entitlement?.source === "billing_lifetime" && entitlement.expires_at === null;
   const subscribed = stripeLive && !(lifetime && !stripeCurrent);
   return {
@@ -246,10 +256,10 @@ export async function billingStatus(
     // Existing/unknown price IDs must not acquire a guessed cycle from the account's region.
     cycle: subscribed && !(!stripeCurrent && native) ? subscriptionCycle(row!.stripe_price_id, prices) : null,
     features,
-    // Teste só para quem nunca assinou por nenhum caminho e não tem direito vigente.
+    // Trial only for those who never subscribed through any path and have no current entitlement.
     trial_days: !stripeLive && !nativeRow && !entitlement ? ANNUAL_TRIAL_DAYS : 0,
     lifetime,
-    // A oferta antiga de vitalício (3× o anual) saiu de vez; o campo fica para clientes antigos.
+    // The old lifetime offer (3x the annual price) is gone for good; the field stays for old clients.
     lifetime_until: null,
   };
 }
@@ -285,8 +295,10 @@ async function stripePost<T>(
   return res.json() as Promise<T>;
 }
 
-/** A Stripe pode entregar eventos fora de ordem. Antes de refletir uma assinatura, lemos o estado
- * canônico dela; 404 equivale a uma assinatura já removida. */
+/**
+ * Stripe can deliver events out of order. Before reflecting a subscription, we read its canonical state; a 404 is
+ * equivalent to an already removed subscription.
+ */
 async function stripeSubscriptionNow(env: Env, subscriptionId: string): Promise<StripeSubscription | null> {
   if (!stripeConfigured(env)) return null;
   const res = await fetch(`https://api.stripe.com/v1/subscriptions/${encodeURIComponent(subscriptionId)}`, {
@@ -399,8 +411,8 @@ export async function createCheckout(
       .bind(userId)
       .first();
     if (native) throw new BillingConflict("subscription_exists");
-    // O Checkout abre no preço do país da conta, o mesmo que a tela mostrou. O cartão pode ser de
-    // outro país: o webhook corrige a faixa depois (reconcileCardCountry).
+    // Checkout opens at the price of the account's country, the same one the screen showed. The card may be from
+    // another country: the webhook corrects the tier later (reconcileCardCountry).
     const price = await ensurePriceCountry(env, userId, ip);
     const priceId = cycle === "monthly" ? price.monthly_price_id : price.annual_price_id;
     const customer = await customerFor(env, userId);
@@ -424,7 +436,7 @@ export async function createCheckout(
       expires_at: Math.floor(Date.now() / 1000) + 3600,
       ...returnUrls,
       "subscription_data[metadata][eutimea_user_id]": userId,
-      // Primeira assinatura anual: 7 dias antes da primeira cobrança.
+      // First annual subscription: 7 days before the first charge.
       ...(cycle === "annual" && !existing?.stripe_subscription_id
         ? { "subscription_data[trial_period_days]": ANNUAL_TRIAL_DAYS }
         : {}),
@@ -539,10 +551,12 @@ interface StripeSubscription {
   metadata?: { eutimea_user_id?: string };
 }
 
-/** A Stripe MOVEU `current_period_end` do objeto Subscription para cada item na versão de API
- * "Basil" (2025-03-31): uma conta criada depois disso devolve o campo só dentro de items, e ler
- * apenas o topo faz a data de renovação sumir de Ajustes sem nenhum erro no caminho. Lemos os
- * dois — o topo (contas em versão antiga) e o item (Basil em diante). */
+/**
+ * Stripe MOVED `current_period_end` from the Subscription object to each item in the "Basil" API version
+ * (2025-03-31): an account created after that returns the field only inside items, and reading only the top level
+ * makes the renewal date vanish from Settings with no error along the way. We read both: the top level (accounts on
+ * an old version) and the item (Basil onwards).
+ */
 function periodEndOf(subscription: StripeSubscription): string | null {
   const seconds = subscription.current_period_end ?? subscription.items?.data?.[0]?.current_period_end;
   return seconds ? new Date(seconds * 1000).toISOString() : null;
@@ -555,8 +569,10 @@ interface StripeCheckoutSession {
   metadata?: { eutimea_user_id?: string; eutimea_access_days?: string; eutimea_lifetime?: string };
 }
 
-/** Vitalício pago: direito sem data e com origem própria, para o cancelamento de uma assinatura
- *  antiga (que apaga só `source='billing'`) nunca levar o plano de quem pagou uma vez. */
+/**
+ * Paid lifetime: an undated entitlement with its own source, so that cancelling an old subscription (which deletes
+ * only `source='billing'`) never takes away the plan of someone who paid once.
+ */
 async function grantLifetimeEntitlement(db: D1Database, session: StripeCheckoutSession): Promise<void> {
   if (session.payment_status !== "paid" || session.metadata?.eutimea_lifetime !== "1") return;
   const userId = session.metadata?.eutimea_user_id ?? session.client_reference_id;
@@ -570,11 +586,12 @@ async function grantLifetimeEntitlement(db: D1Database, session: StripeCheckoutS
     .run();
 }
 
-/** Pix compra DIAS. Quem paga de novo antes de vencer soma em cima do que resta — sobrescrever
- *  com "hoje + 31" cobrava o mês e apagava os dias que a pessoa ainda tinha. E um direito SEM data
- *  (cartão ativo, cortesia) nunca é rebaixado para um prazo por causa de uma compra avulsa — e
- *  mantém a ORIGEM, senão o Pix sequestraria a linha e o cancelamento do cartão (que apaga só
- *  `source='billing'`) deixaria acesso permanente de graça. */
+/**
+ * Pix buys DAYS. Paying again before expiry adds on top of what is left: overwriting with "today + 31" charged the
+ * month and erased the days the person still had. And an UNDATED entitlement (active card, courtesy) is never
+ * downgraded to a term because of a one-off purchase, and it keeps its SOURCE, otherwise Pix would hijack the row
+ * and cancelling the card (which deletes only `source='billing'`) would leave free permanent access.
+ */
 async function grantPixEntitlement(db: D1Database, session: StripeCheckoutSession): Promise<void> {
   if (session.payment_status !== "paid") return;
   const userId = session.metadata?.eutimea_user_id ?? session.client_reference_id;
@@ -603,10 +620,12 @@ type StripeSubscriptionWithCard = {
   items?: { data?: Array<{ id?: string; price?: { id?: string } }> };
 };
 
-/** No Checkout, o país do cartão decide a faixa. A Stripe fixa o price antes de saber o cartão, então
- *  conferimos na primeira vez que a assinatura fica ativa: mesma moeda, outra faixa → troca o price
- *  a partir da próxima cobrança, sem rateio; outra moeda → a Stripe não troca moeda de assinatura,
- *  então fica registrado (`card_country`) para revisão manual. Prices antigos de 5/45 ficam como estão. */
+/**
+ * At Checkout, the card country decides the tier. Stripe fixes the price before knowing the card, so we check the
+ * first time the subscription becomes active: same currency, different tier → swap the price from the next charge
+ * on, without proration; different currency → Stripe does not change a subscription's currency, so it is recorded
+ * (`card_country`) for manual review. Old 5/45 prices stay as they are.
+ */
 async function reconcileCardCountry(env: Env, userId: string, subscriptionId: string): Promise<void> {
   if (!stripeConfigured(env)) return;
   const known = await env.DB.prepare("SELECT card_country FROM billing_subscriptions WHERE user_id=?1")
@@ -644,7 +663,7 @@ async function reconcileCardCountry(env: Env, userId: string, subscriptionId: st
     );
     await env.DB.prepare("UPDATE users SET price_country=?2 WHERE id=?1").bind(userId, card).run();
   } catch (error) {
-    // A assinatura já vale; a faixa do cartão é ajuste de preço e não pode derrubar o webhook.
+    // The subscription already counts; the card tier is a price adjustment and cannot bring down the webhook.
     console.error("billing_card_country_failed", error instanceof Error ? error.message : "unknown");
   }
 }
@@ -660,10 +679,10 @@ export async function applyStripeEvent(
     .run();
   if ((mark.meta.changes ?? 0) === 0) return false;
   try {
-    // Pix é método de notificação ATRASADA na Stripe: quem fecha a aba do Checkout e paga o QR
-    // depois recebe `checkout.session.completed` com payment_status "unpaid", e a confirmação real
-    // chega só em `checkout.session.async_payment_succeeded`. Tratar só o primeiro é a diferença
-    // entre a pessoa pagar e receber acesso, ou pagar e ficar trancada para sempre.
+    // Pix is a DELAYED notification method on Stripe: someone who closes the Checkout tab and pays the QR code
+    // later gets `checkout.session.completed` with payment_status "unpaid", and the real confirmation arrives only
+    // in `checkout.session.async_payment_succeeded`. Handling only the first is the difference between the person
+    // paying and getting access, or paying and being locked out forever.
     if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
       await grantLifetimeEntitlement(db, event.data.object as StripeCheckoutSession);
       await grantPixEntitlement(db, event.data.object as StripeCheckoutSession);
@@ -678,7 +697,7 @@ export async function applyStripeEvent(
       .bind(subscription.customer)
       .first<{ user_id: string }>();
     const userId = found?.user_id ?? subscription.metadata?.eutimea_user_id;
-    if (!userId) return true; // evento válido, mas não pertence a uma compra eutimea conhecida.
+    if (!userId) return true; // valid event, but it does not belong to a known eutimea purchase.
     if (!(await db.prepare("SELECT id FROM users WHERE id=?1").bind(userId).first())) return true;
     const release = await acquireBillingLock(db, userId);
     try {
@@ -736,8 +755,8 @@ export async function applyStripeEvent(
       await release();
     }
   } catch (error) {
-    // Stripe só reenvia eventos que não receberam 2xx. Não deixamos um erro transitório virar
-    // uma deduplicação permanente antes que a mudança de assinatura tenha sido aplicada.
+    // Stripe only resends events that did not get a 2xx. We do not let a transient error become permanent
+    // deduplication before the subscription change has been applied.
     await db.prepare("DELETE FROM billing_webhook_events WHERE stripe_event_id = ?1").bind(event.id).run();
     throw error;
   }

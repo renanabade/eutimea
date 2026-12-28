@@ -1,8 +1,10 @@
 import { z } from "zod";
 import type { AssistantTextPolicy } from "./assistantProvenance";
 
-/** Os mesmos domínios que o preflight semântico devolve (AssistantUserIntent.domain). Uma lista
- * só: o roteamento de toolset lê exatamente o que o classificador escreve, sem tradução no meio. */
+/**
+ * The same domains the semantic preflight returns (AssistantUserIntent.domain). A single list: toolset routing
+ * reads exactly what the classifier writes, with no translation in between.
+ */
 export type AssistantCapabilityDomain =
   "availability" | "routine" | "tasks" | "agenda" | "completion" | "reading" | "study" | "finance" | "other";
 
@@ -19,16 +21,16 @@ export const ASSISTANT_CAPABILITY_DOMAINS = [
 ] as const satisfies readonly AssistantCapabilityDomain[];
 
 /**
- * `gate` é COMO a capability entra numa rodada — a única coisa que o roteamento precisa saber:
+ * `gate` is HOW a capability enters a round, the only thing routing needs to know:
  *
- * - `core`         resolução de referente. Vai em todo turno: é com overview/busca que o modelo
- *                  descobre QUAL item a pessoa quis dizer antes de mutar (RESOLUÇÃO no prompt).
- * - `domain`       operação de produto; entra só quando o bucket do domínio entra.
- * - `availability` leitura cara de janela livre; entra por relevância, não por reflexo.
- * - `routine_map`  releitura do mapa de fontes. O mapa JÁ chega pronto no prompt, então esta tool
- *                  só faz sentido quando o próprio turno pode deixá-lo obsoleto.
- * - `source_admin` administração de fonte (renomear); vale para qualquer escrita, não para um domínio.
- * - `enrichment`   conhecimento externo. Nunca compete com operação de produto (ver `tier`).
+ * - `core` referent resolution. Goes in every turn: overview/search is how the model finds out WHICH item the
+ *   person meant before mutating (RESOLUÇÃO in the prompt).
+ * - `domain` product operation; enters only when the domain bucket enters.
+ * - `availability` expensive read of free slots; enters by relevance, not by reflex.
+ * - `routine_map` re-read of the source map. The map already arrives ready in the prompt, so this tool only makes
+ *   sense when the turn itself may make it stale.
+ * - `source_admin` source administration (rename); applies to any write, not to one domain.
+ * - `enrichment` external knowledge. Never competes with a product operation (see `tier`).
  */
 export type AssistantCapabilityGate =
   "core" | "domain" | "availability" | "routine_map" | "source_admin" | "enrichment";
@@ -38,18 +40,24 @@ export type AssistantCapabilityMetadata = {
   sourceTypes: string[];
   risk: "read" | "common_write" | "destructive_write" | "external_read";
   authorization: "account" | "explicit_write" | "preference";
-  /** `operation` = superfície executável do eutimea. `enrichment` = conhecimento externo, anexado
-   *  à parte e nunca membro de PRODUCT_FULL. É esta linha que separa CRUD de pesquisa de fundo. */
+  /**
+   * `operation` = executable surface of eutimea. `enrichment` = external knowledge, attached separately and never a
+   * member of PRODUCT_FULL. This line is what separates CRUD from background research.
+   */
   tier: "operation" | "enrichment";
   gate: AssistantCapabilityGate;
-  /** Preenchido se e somente se `gate === "domain"`. */
+  /** Filled in if and only if `gate === "domain"`. */
   domains: readonly AssistantCapabilityDomain[];
-  /** Criar ou renomear fonte deixa o mapa pré-carregado desatualizado — e só aí get_routine_map
-   *  tem função. Deriva a presença da tool em vez de mantê-la ligada por precaução. */
+  /**
+   * Creating or renaming a source leaves the preloaded map stale, and only then does get_routine_map have a
+   * purpose. Derives the tool's presence instead of keeping it on as a precaution.
+   */
   invalidatesRoutineMap?: boolean;
-  /** Quais campos desta capability são TEXTO DA PESSOA e não podem chegar ao banco reescritos pelo
-   *  modelo (ver worker/lib/assistantProvenance.ts). Declarado aqui, junto do resto do contrato da
-   *  capability, para que uma capability nova não possa esquecer de declarar sem que se veja. */
+  /**
+   * Which fields of this capability are THE PERSON'S TEXT and cannot reach the database rewritten by the model (see
+   * worker/lib/assistantProvenance.ts). Declared here, next to the rest of the capability contract, so a new
+   * capability cannot forget to declare it without this being visible.
+   */
   textPolicy?: AssistantTextPolicy;
 };
 
@@ -59,62 +67,64 @@ export type AssistantToolDefinition = {
 };
 type ToolDefinition = AssistantToolDefinition;
 
-/** O que o preflight já sabe do turno, reduzido ao que muda o toolset. Nada aqui é autorização:
- *  quem autoriza escrita continua sendo executeTool. */
+/**
+ * What the preflight already knows about the turn, reduced to what changes the toolset. Nothing here is
+ * authorization: what authorizes writes remains executeTool.
+ */
 export type AssistantToolsetSelection = {
   mode: "read" | "write" | "ambiguous";
   domain: AssistantCapabilityDomain;
-  /** Domínios de todas as intenções do turno, inclusive consultas secundárias. */
+  /** Domains of all the intents in the turn, including secondary queries. */
   readDomains?: readonly AssistantCapabilityDomain[];
   scope: "focused" | "broad";
   enrichment: boolean;
-  /** `operation_hints` do preflight: capabilities que ele achou prováveis. Segundo sinal, já
-   *  calculado e até aqui descartado, que conserta justamente onde `domain` é frágil — uma ordem
-   *  de recorrência classificada como "tasks" ainda traz `cancel_event_occurrence` na dica, e é
-   *  ela que puxa o bucket de agenda de volta. Nunca autoriza nada: em turno de leitura, uma dica
-   *  de mutação é ignorada. */
+  /**
+   * `operation_hints` from the preflight: capabilities it judged likely. A second signal, already computed and
+   * until now discarded, which fixes exactly where `domain` is fragile: a recurrence order classified as "tasks"
+   * still carries `cancel_event_occurrence` in the hint, and that is what pulls the calendar bucket back. Never
+   * authorizes anything: in a read turn, a mutation hint is ignored.
+   */
   hints?: readonly string[];
   /**
-   * Capabilities que o CONCEITO de produto identificado admite — derivadas do registry a partir do
-   * tipo de fonte dele (ver worker/lib/assistantProductMap.ts). Quando presente, ela É o teto de
-   * mutação do turno, em QUALQUER escopo ou modo.
+   * Capabilities that the identified product CONCEPT admits, derived from the registry based on its source type
+   * (see worker/lib/assistantProductMap.ts). When present, it IS the turn's mutation ceiling, in ANY scope or mode.
    *
-   * É o que impede o comportamento de menu de tools. Sem isto, "quero escrever sobre meu dia" cai
-   * em domínio "other", alarga para a superfície inteira e põe `create_task` na mesa — e o modelo
-   * escolhe a tarefa porque tarefa é o que ele sabe criar. Com isto, um conceito sem capability de
-   * escrita (Caderno) recebe uma lista VAZIA e o turno fica estruturalmente incapaz de mutar: a
-   * resposta certa deixa de depender da boa vontade do modelo.
+   * It is what prevents tool-menu behavior. Without this, "quero escrever sobre meu dia" falls into the "other"
+   * domain, widens to the whole surface and puts `create_task` on the table, and the model picks the task because a
+   * task is what it knows how to create. With this, a concept without a write capability (Notebook) gets an EMPTY
+   * list and the turn is structurally unable to mutate: the right answer no longer depends on the model's goodwill.
    */
   conceptCapabilities?: readonly string[];
   /**
-   * NAO HOUVE classificacao - nao "a classificacao deu other". A distincao existe porque as duas
-   * situacoes pedem o oposto uma da outra:
+   * THERE WAS NO classification, which is not "the classification returned other". The distinction exists because
+   * the two situations call for opposite things:
    *
-   *   sem classificador (harness legado, preflight indisponivel) -> fail-safe ABERTO: o turno recebe
-   *     a superficie de produto inteira, porque estreitar sem saber nada trancaria pedido legitimo.
-   *   classificador disse "other" -> fail-safe FECHADO: "other" e uma resposta, e o mapa de produto
-   *     a define como "nao corresponde a nenhuma estrutura nativa do eutimea". Dar a superficie
-   *     inteira a esse turno e exatamente a corrupcao de destino por affordance.
+   *   no classifier (legacy harness, preflight unavailable) -> fail-safe OPEN: the turn gets the whole product
+   *   surface, because narrowing without knowing anything would block a legitimate request.
+   *   classifier said "other" -> fail-safe CLOSED: "other" is an answer, and the product map defines it as "does
+   *   not correspond to any native eutimea structure". Giving the whole surface to that turn is exactly the target
+   *   corruption by affordance.
    */
   unclassified?: boolean;
   /**
-   * AS ESTRUTURAS QUE ESTE TURNO PODE MUTAR. Uma mensagem real não tem um assunto só:
+   * THE STRUCTURES THIS TURN CAN MUTATE. A real message does not have a single subject:
    *
    *   "POOA segunda 19h. Prova dia 28. Dentista quarta 14h. Academia terça e quinta à noite."
    *
-   * são quatro intenções independentes — Grade, Estudos, Agenda e Ritmo — e a arquitetura anterior
-   * tinha um campo `concept`, singular. Ela escolhia o conceito dominante e deformava o resto para
-   * caber nele: os quatro pedidos viravam quatro eventos de agenda, ou três eram simplesmente
-   * ignorados.
+   * is four independent intents (Timetable, Studies, Calendar and Rhythm), and the previous architecture had a
+   * singular `concept` field. It picked the dominant concept and deformed the rest to fit into it: the four
+   * requests became four calendar events, or three were simply ignored.
    *
-   * Quando presente, esta lista substitui `domain`/`conceptCapabilities` no cálculo da autoridade.
-   * O alcance de LEITURA continua sendo um só, porque ler amplo nunca foi o problema.
+   * When present, this list replaces `domain`/`conceptCapabilities` in the authority calculation. The READ reach
+   * remains a single one, because reading broadly was never the problem.
    */
   structures?: readonly AssistantAuthorizedStructure[];
 };
 
-/** Uma estrutura de produto que este turno pode mutar: o bucket dela, ou o teto do conceito quando
- *  o conceito conhece as próprias capabilities. */
+/**
+ * A product structure this turn can mutate: its bucket, or the concept's ceiling when the concept knows its own
+ * capabilities.
+ */
 export type AssistantAuthorizedStructure = {
   domain: AssistantCapabilityDomain;
   conceptCapabilities?: readonly string[];
@@ -123,10 +133,12 @@ export type AssistantAuthorizedStructure = {
 export type AssistantToolset<TName extends string> = {
   names: TName[];
   definitions: ToolDefinition[];
-  /** Semântica de estrutura que só faz sentido junto das tools escolhidas. */
+  /** Structure semantics that only make sense together with the chosen tools. */
   notes: string[];
-  /** Quando o turno recebeu a superfície de MUTAÇÃO inteira — ou seja, quando não há mais para
-   *  onde alargar na recuperação. Alcance de leitura amplo não conta: ele nunca deu poder nenhum. */
+  /**
+   * When the turn received the whole MUTATION surface, that is, when there is nothing left to widen into on
+   * recovery. Broad read reach does not count: it never granted any power.
+   */
   widened: boolean;
 };
 
@@ -141,9 +153,11 @@ function jsonSchemaShape(definition: ToolDefinition): { properties: string[]; re
   };
 }
 
-/** Chaves e obrigatoriedade do zod, sem conversor genérico: só o suficiente para provar que o
- *  contrato mostrado ao modelo e o contrato validado no Worker falam do mesmo objeto. Derivação
- *  completa zod→JSON-Schema é outra rodada — aqui o objetivo é travar drift, não gerar schema. */
+/**
+ * Zod keys and requiredness, without a generic converter: just enough to prove that the contract shown to the model
+ * and the contract validated in the Worker talk about the same object. Full zod→JSON-Schema derivation is another
+ * round; here the goal is to lock down drift, not generate a schema.
+ */
 function zodShape(schema: z.ZodTypeAny): { properties: string[]; required: string[] } | null {
   if (!(schema instanceof z.ZodObject)) return null;
   const entries = Object.entries(schema.shape as Record<string, z.ZodTypeAny>);
@@ -157,23 +171,25 @@ function zodShape(schema: z.ZodTypeAny): { properties: string[]; required: strin
 }
 
 /**
- * Um único registro runtime liga contrato do provedor, validação, metadados, roteamento e execução.
- * A construção falha cedo se uma dessas faces divergir — nenhuma capability pode aparecer para o
- * modelo sem schema/executor, nem ser executável sem aparecer no contrato do modelo.
+ * A single runtime registry ties together provider contract, validation, metadata, routing and execution.
+ * Construction fails early if one of these faces diverges: no capability can appear to the model without
+ * schema/executor, nor be executable without appearing in the model's contract.
  *
- * Três conjuntos, nomeados para não se confundirem:
- *   LEGACY_FULL  = tudo que o runtime mandava antes desta reforma (produto + enrichment).
- *   PRODUCT_FULL = a superfície executável do eutimea, SEM conhecimento externo. É o teto de
- *                  cobertura e o alvo de alargamento quando o turno é incerto.
- *   ENRICHMENT   = conhecimento externo, anexado à parte e só quando autorizado.
+ * Three sets, named so they are not confused:
+ *   LEGACY_FULL = everything the runtime sent before this redesign (product + enrichment).
+ *   PRODUCT_FULL = the executable surface of eutimea, WITHOUT external knowledge. It is the coverage ceiling and
+ *   the widening target when the turn is uncertain.
+ *   ENRICHMENT = external knowledge, attached separately and only when authorized.
  */
 export function createAssistantCapabilityRegistry<TName extends string, TContext, TResult>(input: {
   definitions: readonly ToolDefinition[];
   schemas: Record<TName, z.ZodTypeAny>;
   metadata: Record<TName, AssistantCapabilityMetadata>;
-  /** Semântica de estrutura por domínio, entregue junto do bucket. Fica por DOMÍNIO e não por
-   *  capability de propósito: a desambiguação de recorrência descreve a relação ENTRE as seis
-   *  tools de agenda — por capability seria o mesmo parágrafo repetido seis vezes na rodada. */
+  /**
+   * Per-domain structure semantics, delivered along with the bucket. It is per DOMAIN and not per capability on
+   * purpose: the recurrence disambiguation describes the relationship BETWEEN the six calendar tools, so per
+   * capability it would be the same paragraph repeated six times in the round.
+   */
   domainNotes?: Partial<Record<AssistantCapabilityDomain, string>>;
   dispatch: (name: TName, args: unknown, context: TContext) => Promise<TResult>;
 }) {
@@ -188,13 +204,13 @@ export function createAssistantCapabilityRegistry<TName extends string, TContext
 
   for (const name of names) {
     const meta = input.metadata[name];
-    // `domains` existe exatamente para o gate que o consome; fora dele é metadado morto que
-    // envelhece sem ninguém perceber.
+    // `domains` exists exactly for the gate that consumes it; outside it, it is dead metadata that ages without
+    // anyone noticing.
     if ((meta.gate === "domain") !== meta.domains.length > 0)
       throw new Error(`assistant_capability_domains_mismatch:${name}`);
     if ((meta.gate === "enrichment") !== (meta.tier === "enrichment"))
       throw new Error(`assistant_capability_tier_mismatch:${name}`);
-    // Drift entre o que o modelo vê e o que o Worker valida.
+    // Drift between what the model sees and what the Worker validates.
     const declared = jsonSchemaShape(definitions.get(name)!);
     const validated = zodShape(input.schemas[name]);
     if (!validated) throw new Error(`assistant_capability_schema_unreadable:${name}`);
@@ -213,30 +229,30 @@ export function createAssistantCapabilityRegistry<TName extends string, TContext
   const definitionsOf = (selected: readonly TName[]) => selected.map((name) => definitions.get(name)!);
 
   /**
-   * ALCANCE DE LEITURA E AUTORIDADE DE MUTAÇÃO SÃO DUAS COISAS, e confundi-las era o buraco.
+   * READ REACH AND MUTATION AUTHORITY ARE TWO THINGS, and confusing them was the hole.
    *
-   * Antes, `broad` (o turno atravessa a rotina inteira), `ambiguous` e o domínio "other" caíam todos
-   * num único `widened` que entregava PRODUCT_FULL - mutações inclusive. Medido: `study/timetable +
-   * focused` recebia 4 tools sem `create_event`; o MESMO conceito com `scope=broad` recebia 21, com
-   * `create_event` junto. Ou seja: pedir uma análise ampla ampliava o poder de escrever, e a
-   * fronteira de conceito valia só quando o preflight acertava o escopo.
+   * Before, `broad` (the turn spans the whole routine), `ambiguous` and the "other" domain all fell into a single
+   * `widened` that delivered PRODUCT_FULL, mutations included. Measured: `study/timetable + focused` got 4 tools
+   * without `create_event`; the SAME concept with `scope=broad` got 21, with `create_event` among them. In other
+   * words: asking for a broad analysis widened the power to write, and the concept boundary only held when the
+   * preflight got the scope right.
    *
-   * A regra nova, em uma linha: alargar é de ALCANCE, nunca de PERMISSÃO.
+   * The new rule, in one line: widening is about REACH, never PERMISSION.
    *
-   *   leitura   alarga por incerteza (broad, ambíguo, domínio fora do mapa) - é barato e é o que
-   *             permite ao modelo entender a rotina antes de decidir.
-   *   mutação   nunca alarga por incerteza. Vem do conceito quando ele é conhecido, do bucket do
-   *             domínio quando não é, e de lugar nenhum quando o classificador disse "other".
+   *   read widens on uncertainty (broad, ambiguous, domain outside the map): it is cheap and is what lets the model
+   *   understand the routine before deciding.
+   *   mutation never widens on uncertainty. It comes from the concept when known, from the domain bucket when not,
+   *   and from nowhere when the classifier said "other".
    */
   function select(selection: AssistantToolsetSelection): AssistantToolset<TName> {
     const chosen = new Set<TName>(core);
     const mutating = new Set<TName>();
     const unclassified = selection.unclassified === true;
 
-    // -- ALCANCE DE LEITURA --------------------------------------------------------------------
-    // `routine_map` fica de fora até do alargamento: ela NUNCA entra por alcance, só pela regra de
-    // invalidação abaixo. Num turno de leitura ampla não há mutação capaz de envelhecer o mapa,
-    // então oferecê-la seria pagar um schema por uma releitura que não tem o que reler.
+    // --- READ REACH ---
+    // `routine_map` stays out even of the widening: it NEVER enters by reach, only through the invalidation rule
+    // below. In a broad read turn there is no mutation able to make the map stale, so offering it would mean paying
+    // a schema for a re-read with nothing to re-read.
     const readWide =
       unclassified || selection.scope === "broad" || selection.mode === "ambiguous" || selection.domain === "other";
     if (readWide) {
@@ -246,15 +262,15 @@ export function createAssistantCapabilityRegistry<TName extends string, TContext
         (domain) => domain === "availability" || domain === "agenda",
       )
     ) {
-      // Janela livre é leitura cara: entra quando a pergunta é de disponibilidade ou quando marcar
-      // horário exige enxergar o que já está ocupado — em qualquer uma das intenções do turno.
+      // Free slots are an expensive read: it enters when the question is about availability or when scheduling a
+      // time requires seeing what is already taken, in any of the turn's intents.
       for (const name of byGate("availability")) chosen.add(name);
     }
 
-    // -- AUTORIDADE DE MUTAÇÃO -------------------------------------------------------------------
-    // Uma estrutura por intenção: a mesma mensagem pode pedir Grade, Estudos, Agenda e Ritmo, e
-    // cada uma traz a autoridade DELA. Sem `structures`, o turno tem uma estrutura só — o
-    // comportamento de antes, escrito como caso particular em vez de como regra separada.
+    // --- MUTATION AUTHORITY ---
+    // One structure per intent: the same message may ask for Timetable, Studies, Calendar and Rhythm, and each
+    // brings ITS OWN authority. Without `structures`, the turn has only one structure: the previous behavior,
+    // written as a special case instead of a separate rule.
     const structures = selection.structures ?? [
       { domain: selection.domain, conceptCapabilities: selection.conceptCapabilities },
     ];
@@ -268,16 +284,15 @@ export function createAssistantCapabilityRegistry<TName extends string, TContext
     }
     if (selection.mode !== "read") {
       if (unclassified) {
-        // Sem classificador não há fronteira a respeitar; o portão continua sendo executeTool.
+        // Without a classifier there is no boundary to respect; the gate remains executeTool.
         for (const name of productFull) if (input.metadata[name].mutates) mutating.add(name);
       } else {
         for (const structure of structures) {
           if (structure.conceptCapabilities !== undefined) {
-            // Conceito conhecido: ele é o TETO, e vale em qualquer escopo. Lista vazia = estrutura
-            // sem porta, que é a resposta certa para Caderno.
-            // Só ESCRITA DE CONTEÚDO entra pelo conceito. Renomear a fonte vem no mesmo derivado (é
-            // uma capability daquele tipo de fonte) e ficaria de carona: uma Grade em que só dá para
-            // trocar o nome não é uma Grade editável.
+            // Known concept: it is the CEILING, and holds in any scope. An empty list = structure with no door,
+            // which is the right answer for Notebook. Only CONTENT WRITES come in through the concept. Renaming the
+            // source comes in the same derivative (it is a capability of that source type) and would ride along: a
+            // Timetable where you can only change the name is not an editable Timetable.
             for (const name of structure.conceptCapabilities) {
               const candidate = name as TName;
               const meta = input.metadata[candidate];
@@ -291,21 +306,19 @@ export function createAssistantCapabilityRegistry<TName extends string, TContext
               mutating.add(name);
           }
         }
-        // O HINT REPARA A ESTRUTURA IRMÃ — e só ela.
+        // THE HINT REPAIRS THE SIBLING STRUCTURE, and only it.
         //
-        // Defeito real, reproduzido em 2026-09-04 com o preflight de produção: "cadastra a grade da
-        // faculdade: segunda GEO 08:00, quarta POOA 10:00" volta com `concept: "study"` e
-        // `operation_hints: ["upsert_timetable_slots"]`. O conceito coarse (Estudos e Grade são o
-        // MESMO domínio) virava teto e derrubava justamente a capability que o classificador tinha
-        // nomeado certo — a pessoa recebia "não tenho permissão para gravar nessa fonte" para um
-        // pedido que o Worker já havia autorizado.
+        // Real defect, reproduced on 2026-09-04 with the production preflight: "cadastra a grade da faculdade:
+        // segunda GEO 08:00, quarta POOA 10:00" comes back with `concept: "study"` and `operation_hints:
+        // ["upsert_timetable_slots"]`. The coarse concept (Studies and Timetable are the SAME domain) became the
+        // ceiling and dropped precisely the capability the classifier had named correctly: the person got "não
+        // tenho permissão para gravar nessa fonte" for a request the Worker had already authorized.
         //
-        // Por que isto NÃO reabre a fronteira que a rodada anterior fechou: o hint só entra quando
-        // nomeia uma capability REGISTRADA, de escrita de conteúdo, DO MESMO DOMÍNIO da estrutura
-        // que o turno já podia mutar. Um turno de Ritmo continua sem alcançar a Agenda por hint —
-        // domínios diferentes, e é essa a substituição de destino que precisava ser barrada. O que
-        // se conserta aqui é confusão entre irmãs dentro da mesma família, que é o erro que o
-        // classificador realmente comete.
+        // Why this does NOT reopen the boundary the previous round closed: the hint only enters when it names a
+        // REGISTERED content-write capability OF THE SAME DOMAIN as a structure the turn could already mutate. A
+        // Rhythm turn still does not reach the Calendar by hint: different domains, and that is the target
+        // substitution that had to be blocked. What is fixed here is confusion between siblings in the same family,
+        // which is the mistake the classifier actually makes.
         const structureDomains = new Set(structures.map((structure) => structure.domain));
         for (const hint of selection.hints ?? []) {
           const candidate = hint as TName;
@@ -316,54 +329,54 @@ export function createAssistantCapabilityRegistry<TName extends string, TContext
         }
       }
       for (const name of mutating) chosen.add(name);
-      // ADMINISTRAÇÃO DE FONTE É INTENÇÃO PRÓPRIA, não brinde de quem escreve conteúdo dentro dela.
-      // "adicione GEO à Grade" não é pedido para renomear a Grade; oferecer as duas juntas convida a
-      // troca. Entra apenas quando o preflight nomeou a operação.
+      // SOURCE ADMINISTRATION IS AN INTENT OF ITS OWN, not a bonus for whoever writes content inside it. "adicione
+      // GEO à Grade" is not a request to rename the Timetable; offering both together invites the swap. It enters
+      // only when the preflight named the operation.
       const askedSourceAdmin = (selection.hints ?? []).some(
         (hint) => input.metadata[hint as TName]?.gate === "source_admin",
       );
       if (askedSourceAdmin || unclassified) for (const name of byGate("source_admin")) chosen.add(name);
     }
 
-    // O mapa de fontes já chega pronto no prompt; reler só faz sentido se este turno puder
-    // desatualizá-lo. Deriva da própria seleção em vez de ficar ligado por precaução.
+    // The source map already arrives ready in the prompt; re-reading only makes sense if this turn can make it
+    // stale. Derives from the selection itself instead of staying on as a precaution.
     if ([...chosen].some((name) => input.metadata[name].invalidatesRoutineMap)) {
       for (const name of byGate("routine_map")) chosen.add(name);
     }
-    // Conhecimento externo nunca entra por bucket nem por alargamento: só pelo portão próprio, e
-    // nunca num turno de escrita - "mova dentista pra sexta" não tem o que pesquisar.
+    // External knowledge never enters through a bucket or widening: only through its own gate, and never in a write
+    // turn ("mova dentista pra sexta" has nothing to research).
     if (selection.enrichment && selection.mode !== "write") for (const name of enrichment) chosen.add(name);
 
-    // Ordem estável: a ordem canônica das definitions, nunca a de inserção no Set.
+    // Stable order: the canonical order of the definitions, never the Set insertion order.
     const ordered = names.filter((name) => chosen.has(name));
-    // A nota do domínio acompanha as tools daquele domínio que REALMENTE entraram - derivada do
-    // resultado, não de um paralelo mantido à mão que envelhece quando a seleção muda.
+    // The domain note goes with the tools of that domain that ACTUALLY entered: derived from the result, not from a
+    // hand-kept parallel that ages when the selection changes.
     const activeDomains = new Set<AssistantCapabilityDomain>();
     for (const name of chosen) for (const domain of input.metadata[name].domains) activeDomains.add(domain);
     const notes = ASSISTANT_CAPABILITY_DOMAINS.filter((domain) => activeDomains.has(domain))
       .map((domain) => input.domainNotes?.[domain])
       .filter((note): note is string => typeof note === "string" && note.length > 0);
-    // `widened` significa uma coisa só: o turno recebeu a superfície de MUTAÇÃO inteira. É o que o
-    // runtime consulta para saber se ainda há para onde alargar na recuperação.
+    // `widened` means one thing only: the turn got the whole MUTATION surface. It is what the runtime consults to
+    // know whether there is still somewhere to widen into on recovery.
     const widened =
       mutating.size > 0 && productFull.every((name) => !input.metadata[name].mutates || mutating.has(name));
     return { names: ordered, definitions: definitionsOf(ordered), notes, widened };
   }
 
-  // Nenhuma capability de produto pode ficar inalcançável por acidente de roteamento. Isto roda na
-  // CONSTRUÇÃO, não só em teste: um bucket esquecido derruba o Worker na primeira importação em vez
-  // de virar uma capacidade que silenciosamente nunca é oferecida.
+  // No product capability can become unreachable by a routing accident. This runs at CONSTRUCTION, not only in
+  // tests: a forgotten bucket brings down the Worker on first import instead of turning into a capability that is
+  // silently never offered.
   //
-  // A varredura EXCLUI de propósito o alargamento (broad / ambiguous / domain "other"). Incluí-lo
-  // tornaria a checagem vazia — ele devolve productFull inteiro, então tudo "passaria" mesmo com
-  // todos os buckets vazios. A propriedade que interessa é mais forte: toda capability é alcançável
-  // por uma seleção FOCADA de verdade, não só por acidente de incerteza.
+  // The sweep deliberately EXCLUDES widening (broad / ambiguous / domain "other"). Including it would make the
+  // check vacuous: it returns the whole productFull, so everything would "pass" even with all buckets empty. The
+  // property of interest is stronger: every capability is reachable by a truly FOCUSED selection, not only by
+  // accidental uncertainty.
   const reachable = new Set<TName>();
   for (const mode of ["read", "write"] as const) {
     for (const domain of ASSISTANT_CAPABILITY_DOMAINS.filter((entry) => entry !== "other")) {
       for (const name of select({ mode, domain, scope: "focused", enrichment: true }).names) reachable.add(name);
-      // Administração de fonte só entra quando pedida: a varredura precisa pedi-la, senão a
-      // checagem acusaria "inalcançável" justamente a capability que ganhou portão próprio.
+      // Source administration only enters when asked for: the sweep has to ask for it, otherwise the check would
+      // report as "unreachable" precisely the capability that got its own gate.
       for (const admin of byGate("source_admin")) {
         for (const name of select({ mode, domain, scope: "focused", enrichment: true, hints: [admin] }).names)
           reachable.add(name);
@@ -373,16 +386,20 @@ export function createAssistantCapabilityRegistry<TName extends string, TContext
   for (const name of productFull) if (!reachable.has(name)) throw new Error(`assistant_capability_unreachable:${name}`);
 
   return {
-    /** LEGACY_FULL — o toolset de antes da reforma (produto + enrichment), na ordem canônica.
-     *  Continua exportado como baseline de benchmark e caminho de compatibilidade. */
+    /**
+     * LEGACY_FULL: the toolset from before the redesign (product + enrichment), in canonical order. Still exported
+     * as a benchmark baseline and compatibility path.
+     */
     definitions: input.definitions,
     productFull,
     enrichment,
     names,
     select,
     definitionsFor: (selected: readonly TName[]) => definitionsOf(selected),
-    /** Catálogo compacto: uma linha por capability. Usado pelo bench e pelo braço de discovery
-     *  explícito, se ele chegar a ser medido. */
+    /**
+     * Compact catalog: one line per capability. Used by the bench and by the explicit discovery arm, if it ever
+     * gets measured.
+     */
     catalog: (selected: readonly TName[] = names) =>
       selected.map((name) => `${name}: ${definitions.get(name)!.function.description}`),
     get(name: string) {

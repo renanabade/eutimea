@@ -94,7 +94,7 @@ struct SessionLine: View {
     }
 }
 
-// MARK: - Série em andamento
+// MARK: - Set in progress
 
 /// The exercise of now, its next set and a large button that marks it.
 struct WorkoutRunWidget: Widget {

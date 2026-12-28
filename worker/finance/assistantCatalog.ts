@@ -1,4 +1,4 @@
-// Catálogo isolado: contratos do modelo e do Worker, sem D1, cifra ou executores.
+// Isolated catalog: contracts for the model and the Worker, without D1, encryption or executors.
 import { z } from "zod";
 import {
   CURRENCY_CODES,
@@ -50,7 +50,7 @@ export const financeCapabilitySchemas = {
   finance_create_subscription: createSubscriptionSchema.strict(),
   finance_update_subscription: updateSubscriptionSchema.extend({ id: idSchema }).strict(),
   finance_delete_subscription: deleteSchema,
-  // Sem livro, vale o livro padrão: um gasto comum não precisa de uma leitura antes.
+  // Without a book, the default one applies: an ordinary expense needs no prior read.
   finance_log_expense: z
     .object({
       book: idSchema.optional(),
@@ -91,8 +91,8 @@ export const financeCapabilitySchemas = {
     .strict(),
 };
 
-// JSON Schema escrito à mão. Constantes e spreads mantêm o inventário estático legível;
-// o registry confere chaves/required, e os testes cobrem os limites e a nulabilidade.
+// Hand-written JSON Schema. Constants and spreads keep the static inventory readable; the registry checks
+// keys/required, and the tests cover limits and nullability.
 const UUID = { type: "string", format: "uuid" } as const;
 const NULLABLE_UUID = { ...UUID, type: ["string", "null"] } as const;
 const CENTS = {
@@ -106,7 +106,7 @@ const CURRENCY = {
   enum: CURRENCY_CODES,
   description: "Moeda de exibição; alterar não converte valores.",
 } as const;
-// isoDateStr exige data real e, pela checagem Date.UTC, rejeita anos 0000–0099.
+// isoDateStr requires a real date and, through the Date.UTC check, rejects years 0000–0099.
 const DATE = {
   type: "string",
   format: "date",
@@ -126,7 +126,7 @@ const BOOK_FIELDS = {
   name: { type: "string", minLength: 1, maxLength: 60 },
   currency: CURRENCY,
 } as const;
-// book_id só existe na criação de conta/movimentação; PATCH não muda o livro.
+// book_id exists only when creating an account/transaction; PATCH does not change the book.
 const ACCOUNT_FIELDS = {
   kind: { type: "string", enum: FINANCE_ACCOUNT_KINDS },
   name: { type: "string", minLength: 1, maxLength: 60 },

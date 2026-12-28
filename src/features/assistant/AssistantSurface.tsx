@@ -265,7 +265,8 @@ export function AssistantSurface({ fullPage = false }: { fullPage?: boolean }) {
   );
 }
 export function AssistantPage() {
-  // A oferta e o retorno do checkout valem para esta visita; ao sair da página, a próxima abre na conversa.
+  // The offer and the checkout return apply to this visit; on leaving the page, the next one opens in the
+  // conversation.
   useEffect(() => () => useUIStore.setState({ assistantCheckoutOpen: false, assistantCheckoutReturn: false }), []);
   return <AssistantSurface fullPage />;
 }

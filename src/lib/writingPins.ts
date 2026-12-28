@@ -1,5 +1,5 @@
-// Atalhos fixados no índice do Caderno. É preferência de navegação por conta: a página continua
-// na hierarquia real e também aparece em "Fixadas", como os favoritos do Notion.
+// Shortcuts pinned in the Notebook index. It is a per-account navigation preference: the page stays in the real
+// hierarchy and also appears in "Fixadas", like Notion favorites.
 import { createAccountIdSet } from "./accountIdSet";
 
 const store = createAccountIdSet("writing_pins");

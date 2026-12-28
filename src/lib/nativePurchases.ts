@@ -27,9 +27,9 @@ export type NativePurchaseResult = {
 
 const pendingKey = (userId: string) => `eutimea:native-purchase-pending:${userId}`;
 /**
- * Uma compra incerta fica marcada por 30 min: tempo de sobra para a loja confirmar (inclusive
- * pagamento lento), sem prender a pessoa. Passado o prazo a marca cai; se houve compra, Restaurar
- * ou o webhook a encontram, porque o direito vem sempre do servidor.
+ * An uncertain purchase stays marked for 30 min: plenty of time for the store to confirm (including slow payment),
+ * without trapping the person. Past the deadline the mark drops; if there was a purchase, Restore or the webhook
+ * finds it, because the entitlement always comes from the server.
  */
 export const NATIVE_PURCHASE_PENDING_TIMEOUT_MS = 30 * 60_000;
 const pendingInMemory = new Map<string, number>();
@@ -55,7 +55,7 @@ function readPendingSince(userId: string): number | null {
     )
       since = parsed.since;
   } catch {
-    /* Marca antiga ("1") ou ilegível: conta a partir de agora. */
+    /* Old ("1") or unreadable mark: counts from now. */
   }
   if (since === null) {
     since = Date.now();
@@ -74,7 +74,7 @@ function writePending(userId: string, since: number | null): void {
     /* Server remains authoritative. */
   }
 }
-/** Derruba a marca vencida e diz se derrubou, para a tela sugerir Restaurar. */
+/** Drops the expired mark and says whether it dropped one, so the screen can suggest Restore. */
 export function expireNativePurchasePending(userId: string, now = Date.now()): boolean {
   const since = readPendingSince(userId);
   if (since === null || now - since < NATIVE_PURCHASE_PENDING_TIMEOUT_MS) return false;
@@ -112,8 +112,11 @@ function definitelyNoPurchase(error: unknown): boolean {
   return ["1", "3", "4", "5", "18", "23", "24"].includes(String(error.code));
 }
 
-/** Cada etapa da loja tem prazo (#144): na revisão da Apple, `getOfferings` no iPad nunca voltou e a
- *  tela ficou em "Consultando a loja…". Estourou, vira falha com "Tentar novamente", nunca espera infinita. */
+/**
+ * Each store step has a deadline (#144): in Apple's review, `getOfferings` on iPad never returned and the screen
+ * stayed on "Consultando a loja…". When it times out it becomes a failure with "Tentar novamente", never an
+ * infinite wait.
+ */
 export const STORE_STEP_TIMEOUT_MS = 10_000;
 
 export function withStoreTimeout<T>(promise: Promise<T>, stage: string, ms = STORE_STEP_TIMEOUT_MS): Promise<T> {
@@ -156,9 +159,9 @@ async function openNativePurchases(userId: string, config: Extract<NativeConfig,
   if (!isConfigured)
     await withStoreTimeout(Purchases.configure({ apiKey: config.api_key, appUserID: userId }), "configure");
   await withStoreTimeout(purchasesFor(userId), "logIn");
-  // Embrulhado de propósito: o plugin é um proxy do Capacitor que responde a qualquer propriedade,
-  // `then` inclusive. Devolvido direto de uma função async, o `await` o trata como promessa e fica
-  // esperando um `then` nativo que não existe (recusa 2.1(b) da 1.1.0: os planos nunca carregavam).
+  // Wrapped on purpose: the plugin is a Capacitor proxy that answers to any property, `then` included. Returned
+  // directly from an async function, `await` treats it as a promise and waits for a native `then` that does not
+  // exist (2.1(b) rejection of 1.1.0: the plans never loaded).
   return { purchases: Purchases };
 }
 
@@ -169,7 +172,7 @@ async function initializeNativePurchases(userId: string): Promise<NativeConfig> 
   return config;
 }
 
-/** Por que a oferta não apareceu; vai para o log do app (Xcode/Logcat) para a revisão e o QA. */
+/** Why the offer did not appear; goes to the app log (Xcode/Logcat) for review and QA. */
 export type NativeOffersReason =
   | `timeout:${string}`
   | "no_offering"
@@ -185,7 +188,7 @@ function offersUnavailable(reason: NativeOffersReason, failed: boolean) {
   return { available: !failed, offers: null, failed, reason };
 }
 
-/** `failed`: a loja ou o RevenueCat não responderam como esperado (ou passaram do prazo); vale tentar de novo. */
+/** `failed`: the store or RevenueCat did not respond as expected (or exceeded the deadline); worth retrying. */
 export async function loadNativeOffers(
   userId: string,
 ): Promise<{ available: boolean; offers: NativeOffers | null; failed?: boolean; reason?: NativeOffersReason }> {
@@ -197,7 +200,7 @@ export async function loadNativeOffers(
     const offering = (await withStoreTimeout(purchases.getOfferings(), "getOfferings")).current;
     const monthly = offering?.monthly;
     const annual = offering?.annual;
-    // Pacote presente sem produto da loja é falha de catálogo: o mesmo ramo calmo de compra indisponível.
+    // A package present without a store product is a catalog failure: the same calm branch as purchase unavailable.
     if ((monthly && !monthly.product) || (annual && !annual.product)) return offersUnavailable("no_product", true);
     if (!monthly || !annual) return offersUnavailable("no_offering", false);
     if (
@@ -229,13 +232,14 @@ export async function loadNativeOffers(
 
 export async function purchaseNativeOffer(userId: string, offer: NativePlanOffer): Promise<NativePurchaseResult> {
   if (hasPendingNativePurchase(userId)) {
-    // Antes de comprar de novo, pergunta à loja: sem compra ativa, a pendência cai e a compra segue.
+    // Before buying again, asks the store: with no active purchase, the pending state drops and the purchase
+    // proceeds.
     const current = await syncNativePurchase(userId, true);
     if (current.active) return current;
     if (hasPendingNativePurchase(userId)) throw new Error("native_purchase_pending");
   }
   const { purchases } = await purchasesFor(userId);
-  // A loja pode cobrar antes de a resposta chegar; qualquer resultado incerto exige verificação/restauração.
+  // The store may charge before the response arrives; any uncertain result requires verification/restoration.
   setPendingNativePurchase(userId, true);
   void recordProductMetric("checkout_start");
   try {
@@ -251,7 +255,7 @@ export async function restoreNativePurchases(userId: string): Promise<NativePurc
   if (!(await initializeNativePurchases(userId)).available) throw new Error("native_purchases_unavailable");
   const { purchases } = await purchasesFor(userId);
   const wasPending = hasPendingNativePurchase(userId);
-  // Uma restauração pode concluir na loja mesmo se a resposta de rede se perder.
+  // A restoration can complete in the store even if the network response is lost.
   setPendingNativePurchase(userId, true);
   await purchases.restorePurchases();
   const result = await syncNativePurchase(userId, true);
@@ -260,8 +264,8 @@ export async function restoreNativePurchases(userId: string): Promise<NativePurc
 }
 
 /**
- * Na saída da conta, o SDK deixa de falar por ela: sem isso, a próxima conta no aparelho seguiria
- * identificada como a anterior até o próximo logIn. Nunca trava o logout.
+ * On account sign-out, the SDK stops speaking for it: without this, the next account on the device would remain
+ * identified as the previous one until the next logIn. Never blocks logout.
  */
 export async function logOutNativePurchases(userId: string | undefined): Promise<void> {
   if (userId) writePending(userId, null);
@@ -277,15 +281,15 @@ export async function logOutNativePurchases(userId: string | undefined): Promise
 }
 
 export type NativePurchaseFailure = "offline" | "declined" | "pending" | "unavailable" | "error";
-/** Traduz uma falha de compra/restauração/verificação no aviso calmo da tela. Cancelar não é falha. */
+/** Translates a purchase/restore/verification failure into the screen's calm notice. Canceling is not a failure. */
 export function nativePurchaseFailure(userId: string, error: unknown): NativePurchaseFailure {
   const code = error && typeof error === "object" && "code" in error ? String(error.code) : null;
-  // RevenueCat: 10 erro de rede, 35 sem conexão.
+  // RevenueCat: 10 network error, 35 offline.
   if ((typeof navigator !== "undefined" && navigator.onLine === false) || code === "10" || code === "35")
     return "offline";
   if (error instanceof Error && error.message === "native_purchases_unavailable") return "unavailable";
   if (hasPendingNativePurchase(userId)) return "pending";
-  // RevenueCat: 3 compra não permitida, 4 pagamento inválido (cartão recusado, compras bloqueadas).
+  // RevenueCat: 3 purchase not allowed, 4 invalid payment (card declined, purchases blocked).
   if (code === "3" || code === "4") return "declined";
   return "error";
 }

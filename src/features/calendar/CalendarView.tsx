@@ -39,16 +39,15 @@ import { previousDate, occurrencesInRange } from "./timeLayout";
 
 type CalView = "list" | "day" | "threeDays" | "week" | "month";
 const VIEWS: CalView[] = ["list", "day", "threeDays", "week", "month"];
-// No celular ficam três: a Lista (consulta rápida), 3 dias (a semana que cabe na tela) e o Mês.
+// On mobile there are three: the List (quick lookup), 3 days (the week that fits the screen) and the Month.
 const NARROW_VIEWS: CalView[] = ["list", "threeDays", "month"];
 const WIDE_QUERY = "(min-width: 900px)";
 const WELCOME_HINT = "calendar-welcome";
 const VIEW_KEY = "eut:cal_view";
-// Camadas de rotina ligadas nesta tela (ids de fonte ou `grade:<id>`). Começam desligadas: com todas
-// as fontes o mês do celular ficava poluído. Preferência do aparelho: não grava nada na fonte nem
-// muda o Hoje.
+// Routine layers turned on for this screen (source ids or `grade:<id>`). They start off: with all sources the
+// mobile month got cluttered. Device preference: does not write to the source or change Today.
 const LAYERS_ON_KEY = "eut:cal_layers_on";
-// Tarefas com prazo são a exceção: a camada nasce ligada, e o aparelho guarda só quem a desligou.
+// Tasks with a due date are the exception: the layer is born on, and the device only stores who turned it off.
 const TASK_LAYERS_OFF_KEY = "eut:cal_task_layers_off";
 const LIST_DAYS = 30;
 
@@ -66,10 +65,10 @@ function consumeTimetableStartIntent(): boolean {
 export function loadView(): CalView {
   try {
     const v = localStorage.getItem(VIEW_KEY);
-    // A Quinzena saiu das visões; quem a usava cai na Semana, a mais próxima.
+    // The Fortnight left the views; whoever used it lands on Week, the closest.
     if (v === "fortnight") return "week";
     if ((VIEWS as string[]).includes(v ?? "")) return v as CalView;
-    // Primeira vez: no celular a Lista dos próximos dias; no largo, o Mês.
+    // First time: on mobile the List of upcoming days; on wide screens, the Month.
     return window.matchMedia(WIDE_QUERY).matches ? "month" : "list";
   } catch {
     return "month";
@@ -95,12 +94,14 @@ function loadLayersOn(): Set<string> {
   }
 }
 
-/** Os dias que a visão mostra. Exportado porque a PÁGINA precisa saber a faixa antes da grade
- *  existir: é assim que ela dispara a busca da agenda em paralelo com /sources, em vez de esperar
- *  a lista de calendários chegar pra só então perguntar (a cascata custava uma requisição inteira,
- *  ~420ms medidos do Brasil). Se o palpite da página errar a faixa — só acontece com semana
- *  começando em dia diferente do padrão do idioma — o custo é uma requisição extra, não um erro. */
-/** Início da semana visual que contém `cursor`, no mesmo `weekStart` do Mês e da Grade. */
+/**
+ * The days the view shows. Exported because the PAGE needs to know the range before the grid exists: that is how it
+ * fires the agenda fetch in parallel with /sources, instead of waiting for the calendar list to arrive and only
+ * then asking (the cascade cost a whole request, ~420ms measured from Brazil). If the page's guess misses the range
+ * (only happens with a week starting on a day different from the language default), the cost is one extra request,
+ * not an error.
+ */
+/** Start of the visual week containing `cursor`, with the same `weekStart` as Month and Timetable. */
 function weekStartOf(cursor: Date, weekStart: number): Date {
   const day = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate(), 12);
   const back = (day.getDay() - weekStart + 7) % 7;
@@ -116,30 +117,29 @@ export function viewDays(view: CalView, cursor: Date, selectedIso: string, weekS
     const start = weekStartOf(cursor, weekStart);
     return Array.from({ length: 7 }, (_, i) => addDays(start, i));
   }
-  const start = gridStart(cursor, weekStart); // month: 6 semanas
+  const start = gridStart(cursor, weekStart); // month: 6 weeks
   return Array.from({ length: 42 }, (_, i) => addDays(start, i));
 }
 
-// ── Camadas de rotina ─────────────────────────────────────────────────────────
-// Além dos calendários, a grade pode mostrar o que outras fontes têm DATADO, sem copiar nada
-// para agenda_events:
-//   • planner (Estudos): itens fixados a payload.date;
-//   • cycle (Casa): cadência semanal (dow/freq → cai em dias concretos);
-//   • workout modo "fixed": sessões presas a dias-da-semana (dow);
-//   • grade semanal, identificada por `grade:<sourceId>`, lida por `readTimetable`.
-// Cada uma liga e desliga em "Visões e calendários"; tocar num item abre a própria fonte.
+// ── Routine layers ── Besides calendars, the grid can show what other sources have DATED, without copying anything
+// into agenda_events:
+//   • planner (Studies): items pinned to payload.date;
+//   • cycle (Home): weekly cadence (dow/freq → falls on concrete days);
+//   • workout mode "fixed": sessions tied to days of the week (dow);
+//   • weekly timetable, identified by `grade:<sourceId>`, read by `readTimetable`.
+// Each one turns on and off in "Views and calendars"; tapping an item opens the source itself.
 
-/** Régua/cor da fonte (mesma paleta do Hoje): a do usuário ou o padrão por posição. */
+/** Source rule/color (same palette as Today): the user's or the default by position. */
 const sourceTone = sourceColor;
 
-/** A fonte tem itens DATADOS navegáveis? (decide se a camada aparece — sem UI oca.) */
+/** Does the source have navigable DATED items? (decides whether the layer appears: no hollow UI). */
 function hasDatedItems(s: SourceWithItems): boolean {
   const items = s.items.filter((i) => !i.hidden);
   switch (s.type) {
     case "planner":
       return items.some((i) => typeof i.payload.date === "string" && (i.payload.date as string).length > 0);
     case "cycle":
-      return items.length > 0; // todo item do ciclo tem cadência semanal
+      return items.length > 0; // every cycle item has a weekly cadence
     case "workout":
       return workoutMode(s) === "fixed" && items.some((i) => workoutDows(i).length > 0);
     case "tasks":
@@ -152,9 +152,11 @@ function hasDatedItems(s: SourceWithItems): boolean {
   }
 }
 
-/** Primeiro dia da grade do MÊS que contém o 1º do mês de `cursor` — o dia de largada
- *  (`weekStart`, 0=dom…6=sáb) vem do locale/preferência (AG8; ver weekStart.ts). A visão Semana
- *  usa a mesma âncora; o reset do Ritmo continua na segunda em `mondayOf`, fora desta tela. */
+/**
+ * First day of the MONTH grid containing the 1st of `cursor`'s month: the start day (`weekStart`, 0=Sun…6=Sat)
+ * comes from locale/preference (AG8; see weekStart.ts). The Week view uses the same anchor; the Rhythm reset stays
+ * on Monday in `mondayOf`, outside this screen.
+ */
 function gridStart(cursor: Date, weekStart: number): Date {
   const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1, 12);
   const dow = first.getDay(); // 0=dom
@@ -167,7 +169,7 @@ function addDays(d: Date, n: number): Date {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12);
 }
 
-/** Ordena o dia: dia-inteiro primeiro, depois por hora de início. */
+/** Sorts the day: all-day first, then by start time. */
 function byTime(a: AgendaOccurrence, b: AgendaOccurrence): number {
   const ta = a.all_day || !(a.viewer_start_time ?? a.start_time) ? "" : (a.viewer_start_time ?? a.start_time)!;
   const tb = b.all_day || !(b.viewer_start_time ?? b.start_time) ? "" : (b.viewer_start_time ?? b.start_time)!;
@@ -207,7 +209,7 @@ export function CalendarView({
 }: {
   sourceId: string;
   calendarSources?: SourceWithItems[];
-  /** Compartilhar o calendário próprio: a ação mora no painel de calendários. */
+  /** Sharing your own calendar: the action lives in the calendars panel. */
   onShare?: () => void;
   shareLabel?: string;
 }) {
@@ -231,14 +233,14 @@ export function CalendarView({
   const openedNotification = useRef<string | null>(null);
   const [view, setView] = useState<CalView>(loadView);
   const [cursor, setCursor] = useState(() => deviceToday);
-  const [selected, setSelected] = useState<string>(todayIso); // o dia em foco (painel e visão Dia)
+  const [selected, setSelected] = useState<string>(todayIso); // the day in focus (panel and Day view)
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const [details, setDetails] = useState<AgendaOccurrence | null>(null);
   const detailsTrigger = useRef<HTMLElement | null>(null);
   const dayTrigger = useRef<HTMLElement | null>(null);
   const openDetails = (occurrence: AgendaOccurrence, trigger?: HTMLElement) => {
     if (isSourceOccurrence(occurrence)) {
-      // A tarefa abre no quadro dela; o resto da rotina, na própria fonte.
+      // A task opens in its board; the rest of the routine, in its own source.
       const primaryTasks = (allSources ?? []).find(
         (s) => s.type === "tasks" && !s.hidden && matchScenario(s, activeScenario),
       );
@@ -251,16 +253,16 @@ export function CalendarView({
       candidate instanceof HTMLElement && candidate.closest(".eut-cal") ? candidate : dayTrigger.current;
     setDetails(occurrence);
   };
-  // "Visões e calendários" é uma coluna fixa no largo e uma folha que sobe no celular. A diferença
-  // é de COMPONENTE (coluna × camada modal), por isso media query (regra de useMediaQuery.ts).
+  // "Views and calendars" is a fixed column on wide screens and a sheet that slides up on mobile. The difference is
+  // one of COMPONENT (column × modal layer), hence a media query (rule in useMediaQuery.ts).
   const wide = useMediaQuery(WIDE_QUERY);
   const welcome = useAccountHint(WELCOME_HINT);
-  // Dia e Semana não aparecem no celular: quem chega com uma delas guardada cai na mais próxima.
+  // Day and Week do not appear on mobile: whoever arrives with one of them stored lands on the closest.
   useEffect(() => {
     if (!wide && !NARROW_VIEWS.includes(view)) setView(view === "day" ? "list" : "threeDays");
   }, [wide, view]);
   const [panelOpen, setPanelOpen] = useState(false);
-  const [monthPickerOpen, setMonthPickerOpen] = useState(false); // AG9: título do mês → navegação
+  const [monthPickerOpen, setMonthPickerOpen] = useState(false); // AG9: month title → navigation
   const swipeFrom = useRef<{ x: number; y: number } | null>(null);
   const [transferOpen, setTransferOpen] = useState(false);
   const [managerOpen, setManagerOpen] = useState(false);
@@ -281,7 +283,7 @@ export function CalendarView({
     window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
   }, [googleResult]);
 
-  // Camadas: quais outras fontes têm dado datado — pela LENTE da rotina ativa (igual ao Hoje).
+  // Layers: which other sources have dated data, through the LENS of the active routine (same as Today).
   const activeScenario = useActiveScenario();
   const { data: allSources } = useSources();
   const datedSources = useMemo<SourceWithItems[]>(
@@ -321,7 +323,7 @@ export function CalendarView({
         try {
           localStorage.setItem(TASK_LAYERS_OFF_KEY, JSON.stringify([...next]));
         } catch {
-          /* sessão */
+          /* session */
         }
         return next;
       });
@@ -332,12 +334,12 @@ export function CalendarView({
       try {
         localStorage.setItem(LAYERS_ON_KEY, JSON.stringify([...next]));
       } catch {
-        /* sessão */
+        /* session */
       }
       return next;
     });
   };
-  // Páginas compartilhadas mostram um calendário só, sem camadas da rotina de quem abre.
+  // Shared pages show a single calendar, without the routine layers of whoever opens them.
   const layers = useMemo(
     () =>
       calendarSources
@@ -351,15 +353,15 @@ export function CalendarView({
     [calendarSources, datedSources, gradeSources, layersOn],
   );
 
-  // Na rota principal recebemos TODA a coleção própria, inclusive calendários ocultos para que
-  // possam voltar a ser mostrados. Páginas compartilhadas continuam com uma fonte só.
+  // On the main route we receive the WHOLE own collection, including hidden calendars so they can be shown again.
+  // Shared pages still have a single source.
   const calSource = useMemo(() => (allSources ?? []).find((s) => s.id === sourceId) ?? null, [allSources, sourceId]);
   const calendars = useMemo(
     () => (calendarSources ?? (calSource ? [calSource] : [])).slice().sort((a, b) => a.position - b.position),
     [calendarSources, calSource],
   );
-  // Filtros desta vista não gravam hidden na fonte nem mudam o Hoje de outra pessoa.
-  // Sem escolha local, respeitamos a preferência existente, inclusive a do gestor.
+  // Filters in this view do not write hidden on the source or change another person's Today. With no local choice,
+  // we respect the existing preference, including the manager's.
   const [calendarVisibility, setCalendarVisibility] = useState<Map<string, boolean>>(() => new Map());
   const visibleCalendars = useMemo(
     () =>
@@ -371,9 +373,9 @@ export function CalendarView({
     [calendarSources, calendars, calendarVisibility],
   );
   const visibleCalendarIds = useMemo(() => visibleCalendars.map((source) => source.id), [visibleCalendars]);
-  // Criar rápido nunca cai silenciosamente no calendário de outra pessoa só porque sua posição
-  // veio antes. O compartilhado continua disponível na escolha explícita do diálogo.
-  // Calendário assinado por link é somente leitura: nunca recebe evento novo nem importação (#75).
+  // Quick create never silently lands in someone else's calendar just because its position came first. The shared
+  // one remains available through explicit choice in the dialog. A calendar subscribed by link is read-only: it
+  // never receives a new event or an import (#75).
   const subscribedIds = useSubscribedCalendarIds();
   const writableCalendars = useMemo(
     () => calendars.filter((source) => !subscribedIds.has(source.id)),
@@ -398,8 +400,8 @@ export function CalendarView({
   );
 
   const pickView = (v: CalView) => {
-    // Lista = próximos dias a partir de hoje. Sem isso, um dia tocado no Mês (ex.: 25) virava o
-    // começo da Lista e pulava o hoje.
+    // List = upcoming days from today. Without this, a day tapped in Month (e.g. the 25th) became the start of the
+    // List and skipped today.
     if (v === "list") {
       setSelected(todayIso);
       setCursor(fromIso(todayIso));
@@ -410,23 +412,23 @@ export function CalendarView({
     try {
       localStorage.setItem(VIEW_KEY, v);
     } catch {
-      /* sessão */
+      /* session */
     }
   };
 
-  // A semana visual segue Ajustes (ou, no automático, a convenção do aparelho). O reset do Ritmo
-  // segue na segunda, independentemente da grade que a pessoa vê.
+  // The visual week follows Settings (or, on automatic, the device convention). The Rhythm reset stays on Monday,
+  // independently of the grid the person sees.
   const weekStart = useWeekStart();
   const weekdayOrder = useMemo(() => weekdayOrderFrom(weekStart), [weekStart]);
 
-  // ---- os dias da visão -----------------------------------------------------
+  // ---- the view's days ---
   const days = useMemo<Date[]>(
     () => viewDays(view, cursor, selected, weekStart),
     [view, selected, cursor.getTime(), weekStart],
   );
 
-  // grade acessível (role=grid): as células agrupam-se em LINHAS de 7 (role=row) — cada
-  // fatia é uma semana. display:contents mantém o layout do CSS grid intacto (E18/T8).
+  // accessible grid (role=grid): cells group into ROWS of 7 (role=row), each slice being a week. display:contents
+  // keeps the CSS grid layout intact (E18/T8).
   const weeks = useMemo<Date[][]>(() => {
     const out: Date[][] = [];
     for (let i = 0; i < days.length; i += 7) out.push(days.slice(i, i + 7));
@@ -436,11 +438,11 @@ export function CalendarView({
   const rangeFrom = isoDate(days[0]!);
   const rangeTo = isoDate(days[days.length - 1]!);
 
-  // A Agenda projeta compromissos no fuso da conta (Ajustes), o mesmo do Hoje e do Assistente.
+  // The Calendar projects appointments in the account's time zone (Settings), the same as Today and the Assistant.
   const deviceTimeZone = useAccountTimeZone();
 
-  // A consulta comum traz todos; a seleção desta vista recorta localmente, inclusive zero.
-  // O hook usa [] como busca completa, por isso não delegamos a ele a seleção vazia.
+  // The common query brings everything; this view's selection filters locally, including zero. The hook uses [] as
+  // a full fetch, so we do not delegate the empty selection to it.
   const { data: agendaOccurrences } = useCalendarAgenda([], previousDate(rangeFrom), rangeTo, deviceTimeZone);
   const occurrences = useMemo(
     () => filterCalendarSelection(agendaOccurrences ?? [], visibleCalendarIds),
@@ -479,8 +481,8 @@ export function CalendarView({
       const list = m.get(date) ?? [];
       list.push(o);
       m.set(date, list);
-      // Virada da meia-noite: a Semana já parte o bloco via layoutDay; Mês/Lista precisam do
-      // segundo dia também, senão 23h–1h some na sexta e só aparece na quinta.
+      // Crossing midnight: Week already splits the block via layoutDay; Month/List also need the second day,
+      // otherwise 23h–1h disappears on Friday and only appears on Thursday.
       const start = occurrenceViewStart(o);
       const end = occurrenceViewEnd(o);
       if (!o.all_day && crossesMidnight(start, end)) {
@@ -497,9 +499,9 @@ export function CalendarView({
   const eventColor = (sourceIdForEvent: string) =>
     sourceTone(displaySourceById.get(sourceIdForEvent) ?? eventSource ?? { color: null, position: 0 });
 
-  // ---- Google: ESTADO quieto, não botão ------------------------------------
-  // Quem já sincroniza quer saber, de relance, que está em dia. O estado mora no grupo Google de
-  // "Visões e calendários" e só SOBE pra faixa de aviso quando exige ação (reconectar).
+  // --- Google: quiet STATE, not a button ---
+  // Whoever already syncs wants to know at a glance that it is up to date. The state lives in the Google group of
+  // "Views and calendars" and only RISES to the notice bar when it requires action (reconnect).
   const google = googleStatus.data;
   const googleConnected = !!google?.connected;
   const googleSourceId = google?.source_id ?? null;
@@ -526,13 +528,13 @@ export function CalendarView({
       ? t("calendar.google.state.synced", { time: googleSyncedAt })
       : t(`calendar.google.state.${googleState}`);
 
-  // ---- título e navegação no passo da visão ---------------------------------
+  // ---- title and navigation in the view's step ---
   const fmtDay = (d: Date) => cap(formatCalendarDay(d, i18n.language, temporal));
   const fmtShort = (d: Date) => formatCalendarShort(d, i18n.language, temporal);
   const monthName = (d: Date) =>
     cap(new Intl.DateTimeFormat(localeForDevice(i18n.language), { month: "long" }).format(d));
 
-  // rótulos de leitor de tela (E18/T8): a data + o resumo do dia; o evento + seu tom
+  // screen reader labels (E18/T8): the date + the day's summary; the event + its tone
   const eventsPhrase = (n: number) =>
     n === 0 ? t("calendar.noEvents") : n === 1 ? t("calendar.oneEvent") : t("calendar.nEvents", { count: n });
   const dayCellLabel = (d: Date, n: number) => `${fmtDay(d)}, ${eventsPhrase(n)}`;
@@ -551,11 +553,11 @@ export function CalendarView({
     return parts.filter(Boolean).join(", ");
   };
 
-  // Título em duas partes, como o "Hoje": o nome grande e o contexto miúdo ao lado ou abaixo.
+  // Two-part title, like "Today": the big name and the small context beside or below.
   const selectedDate = fromIso(selected);
-  // No celular toda visão leva o nome do mês no título: as colunas e o cabeçalho do dia já dizem
-  // quais dias são. Um intervalo ("9 de out. – 11 de out.") era cortado pelos botões ao lado, e o
-  // título do dia em duas linhas fazia as visões pularem de altura ao trocar.
+  // On mobile every view carries the month name in the title: the columns and the day header already say which days
+  // they are. A range ("9 de out. – 11 de out.") was cut by the buttons beside it, and the day title in two lines
+  // made the views jump in height when switching.
   const rangeMonths = () => {
     const first = view === "day" || view === "list" ? selectedDate : days[0]!;
     const last = view === "day" || view === "list" ? selectedDate : days[days.length - 1]!;
@@ -579,7 +581,7 @@ export function CalendarView({
               ", " +
               selectedDate.getDate()
             : `${fmtShort(days[0]!)} – ${fmtShort(days[days.length - 1]!)}`;
-  // No celular o ano corrente sai do título, para o topo caber numa linha (como o Google Agenda).
+  // On mobile the current year leaves the title, so the top fits in one line (like Google Calendar).
   const titleNote =
     view === "month"
       ? !wide && cursor.getFullYear() === deviceToday.getFullYear()
@@ -588,7 +590,7 @@ export function CalendarView({
       : view === "day" && wide
         ? `${monthName(selectedDate).toLowerCase()} ${selectedDate.getFullYear()}`
         : wide && view !== "list"
-          ? "" // o intervalo do título largo já traz o ano
+          ? "" // the wide title's range already includes the year
           : !wide && selectedDate.getFullYear() === deviceToday.getFullYear()
             ? ""
             : String(selectedDate.getFullYear());
@@ -617,8 +619,8 @@ export function CalendarView({
     setSelected(todayIso);
   };
 
-  // AG9: o título do mês vira navegação — clicar abre dois selects discretos (mês/ano);
-  // escolher um já navega e fecha (mesma lógica de "onde pousa o selecionado" do `shift`).
+  // AG9: the month title becomes navigation: clicking opens two discreet selects (month/year); choosing one
+  // navigates and closes (same "where the selected day lands" logic as `shift`).
   const goToMonth = (year: number, month: number) => {
     const next = new Date(year, month, 1, 12);
     setCursor(next);
@@ -673,8 +675,10 @@ export function CalendarView({
       .join(" · ");
   };
 
-  /** Uma linha de compromisso, igual na lista, no dia aberto e no painel: a bolinha da cor do
-   *  calendário, o nome e o contexto, e a hora à direita. A cor nunca pinta o fundo. */
+  /**
+   * One appointment row, the same in the list, the open day and the panel: the calendar color dot, the name and
+   * context, and the time on the right. Color never paints the background.
+   */
   const occurrenceRow = (o: AgendaOccurrence, onPick: () => void) => {
     const done = doneKeys?.has(o.source_key) ?? false;
     const sub = occurrenceSub(o);
@@ -706,11 +710,11 @@ export function CalendarView({
     );
   };
 
-  // AG7: 2 linhas + "+N" cabem com folga na altura FIXA da célula do mês (calendar.module.css); mais
-  // que isso e a célula estourava, invadindo a semana de baixo.
+  // AG7: 2 rows + "+N" fit comfortably in the FIXED height of the month cell (calendar.module.css); more than that
+  // and the cell overflowed, invading the week below.
   const maxChips = 2;
 
-  // A consulta do dia só ocupa a tela quando solicitada e cede lugar a detalhes/edição.
+  // The day query only takes the screen when requested and yields to details/editing.
   const showDayPanel = dayOpen && !dialog && !details;
 
   const submitGrade = () => {
@@ -728,14 +732,14 @@ export function CalendarView({
         onSuccess: ({ source }) => {
           setGradeFormOpen(false);
           setGradeTitle("");
-          // Camadas nascem desligadas; ao criar, liga esta pra o slot Dom 8–9h já aparecer.
+          // Layers are born off; on create, turn this one on so the Sun 8–9h slot already appears.
           setLayersOn((current) => {
             const next = new Set(current);
             next.add(`grade:${source.id}`);
             try {
               localStorage.setItem(LAYERS_ON_KEY, JSON.stringify([...next]));
             } catch {
-              /* sessão */
+              /* session */
             }
             return next;
           });
@@ -745,9 +749,9 @@ export function CalendarView({
     );
   };
 
-  // ---- Visões e calendários --------------------------------------------------
-  // Os calendários se agrupam pela origem: os do eutimea, o que recebe o Google e os que outras
-  // pessoas compartilharam. Marcar mostra ou esconde só nesta tela.
+  // --- Views and calendars ---
+  // Calendars are grouped by origin: eutimea's, what receives Google and those other people shared. Checking shows
+  // or hides on this screen only.
   const calendarGroups = calendarSources
     ? [
         {
@@ -805,8 +809,8 @@ export function CalendarView({
       {children}
     </section>
   );
-  // As visões ficam sempre à mão, fora das configurações: uma barra sob o título no celular e no
-  // cabeçalho no largo. O painel guarda só calendários, camadas e ações.
+  // The views are always at hand, outside settings: a bar under the title on mobile and in the header on wide
+  // screens. The panel holds only calendars, layers and actions.
   const viewPicker = (
     <div className="eut-cal-viewseg" role="radiogroup" aria-label={t("calendar.viewLabel")}>
       {(wide ? VIEWS : NARROW_VIEWS).map((v) => (
@@ -873,8 +877,8 @@ export function CalendarView({
               const on = layersOn.has(key);
               const color = sourceTone(source);
               const name = t("calendar.layers.gradeOf", { name: source.title });
-              // Nome abre a grade; o anel liga/desliga a camada — o botão único só-toggle deixava
-              // a linha "não clicável" pra quem queria editar o Dom 8–9h.
+              // The name opens the timetable; the ring turns the layer on/off: the single toggle-only button left
+              // the row "not clickable" for whoever wanted to edit Sun 8–9h.
               return (
                 <div
                   key={key}
@@ -1072,8 +1076,8 @@ export function CalendarView({
       </button>
     );
 
-  // Lista: só os dias com algo, cada um com seu título; no de hoje, a linha de AGORA separa o
-  // que já passou do que vem.
+  // List: only days with something, each with its title; on today's, the NOW line separates what has passed from
+  // what is coming.
   const nowClock = `${String(new Date().getHours()).padStart(2, "0")}:${String(new Date().getMinutes()).padStart(2, "0")}`;
   const tomorrowIso = isoDate(addDays(fromIso(todayIso), 1));
   const listView = () => {
@@ -1162,7 +1166,7 @@ export function CalendarView({
             type="button"
             className="eut-cal-pill"
             onClick={() => {
-              // Conta também a grade ainda sem horário: quem acabou de criar uma precisa chegar nela.
+              // Also counts a timetable still without times: whoever just created one needs to reach it.
               const grades = (allSources ?? []).filter(
                 (source) =>
                   source.type === "timetable" &&
@@ -1181,8 +1185,8 @@ export function CalendarView({
             <span className="eut-cal-pill-label">{t("source.type.timetable")}</span>
           </button>
         )}
-        {/* No mês do celular, a grade ocupa a tela até o rodapé: o botão flutuante cobria os
-            últimos dias. A ação sobe para a barra, com o mesmo toque único. */}
+        {/* In the mobile month, the grid takes the screen down to the bottom: the floating button covered the
+           last days. The action moves up to the bar, with the same single tap. */}
         {!wide && view === "month" && (
           <button
             type="button"
@@ -1216,8 +1220,8 @@ export function CalendarView({
       </div>
       {!wide && viewPicker}
 
-      {/* Primeira abertura: a proposta da tela. O calendário que a pessoa já usa continua sendo o
-          principal; aqui ele aparece junto do dia. Some ao conectar, assinar ou dispensar. */}
+      {/* First open: the screen's proposal. The calendar the person already uses remains the main one; here it
+         appears alongside the day. Disappears on connecting, subscribing or dismissing. */}
       {!welcome.seen && !googleConnected && (calendarSources?.length ?? 1) <= 1 && (
         <section className="eut-cal-welcome" aria-label={t("calendar.welcome.title")}>
           <p className="eut-cal-welcome-title">{t("calendar.welcome.title")}</p>
@@ -1236,8 +1240,8 @@ export function CalendarView({
         </section>
       )}
 
-      {/* Só o que EXIGE ação sobe pra cá. "Não atualizou agora" se resolve sozinho e fica
-          quieto no grupo Google; reconectar depende da pessoa, então aparece. */}
+      {/* Only what REQUIRES action comes up here. "Did not update just now" resolves itself and stays quiet in
+         the Google group; reconnecting depends on the person, so it appears. */}
       {googleNeedsReconnect && (
         <p className="eut-cal-google-alert" role="status">
           <span>{t("calendar.google.reconnectRequired")}</span>
@@ -1257,8 +1261,8 @@ export function CalendarView({
         <div
           className="eut-cal-body"
           data-view={view}
-          // Arrastar para o lado troca o período, como as setas do largo.
-          // Onde o conteúdo rola para o lado (a semana em horas), o arraste é dessa rolagem.
+          // Swiping sideways changes the period, like the arrows on wide screens. Where the content scrolls
+          // sideways (the week in hours), the swipe belongs to that scroll.
           onTouchStart={(e) => {
             let scrollsSideways = false;
             for (let el = e.target as HTMLElement | null; el && el !== e.currentTarget; el = el.parentElement) {
@@ -1301,9 +1305,8 @@ export function CalendarView({
               />
             </div>
           ) : (
-            // grade acessível: role=grid > row(cabeçalho) + rowgroup > row(semana) > gridcell.
-            // Cada dia é um <button> (abre o dia); cada evento é um <button> (detalhes) —
-            // tudo operável por teclado, com aria-label (E18/T8).
+            // accessible grid: role=grid > row(header) + rowgroup > row(week) > gridcell. Each day is a <button>
+            // (opens the day); each event is a <button> (details): all keyboard operable, with aria-label (E18/T8).
             <div className="eut-cal-card eut-cal-gridwrap" role="grid" aria-label={t("calendar.gridLabel")}>
               <div className="eut-cal-weekdays" role="row">
                 {weekdayOrder.map((d) => (
@@ -1349,12 +1352,12 @@ export function CalendarView({
                           >
                             {d.getDate()}
                           </button>
-                          {/* No celular os itens do mês são só leitura: o dedo não acerta um nome de 50px,
-                              então o toque inteiro abre o dia, e dali se escolhe o compromisso (antes,
-                              tocar em cima de um item abria a fonte dele). */}
-                          {/* No celular o mês mostra pelo nome só os compromissos; as rotinas (camadas)
-                              viram bolinhas na cor da fonte, sem texto — com tudo escrito a célula
-                              de 50px ficava poluída. A folha do dia, ao tocar, mostra tudo. */}
+                          {/* On mobile the month items are read-only: a finger cannot hit a 50px name, so the
+                             whole tap opens the day, and from there you choose the appointment (before, tapping
+                             on an item opened its source). */}
+                          {/* On mobile the month shows only appointments by name; routines (layers) become dots
+                             in the source color, without text: with everything written the 50px cell was
+                             cluttered. The day sheet, on tap, shows everything. */}
                           {!wide &&
                             (() => {
                               const events = list.filter((o) => !isSourceOccurrence(o));
@@ -1468,7 +1471,7 @@ export function CalendarView({
         </CalendarOverlay>
       )}
 
-      {/* Consulta temporária do dia: folha no celular, janela no largo. */}
+      {/* Temporary day query: sheet on mobile, window on wide screens. */}
       {showDayPanel && (
         <CalendarOverlay title={fmtDay(fromIso(selected))} onClose={() => setDayOpen(false)} sheet={!wide}>
           <section className="eut-cal-daypopup">

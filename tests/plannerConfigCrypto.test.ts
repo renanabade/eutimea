@@ -6,7 +6,7 @@ import type { Env } from "../worker/env";
 import { makeHarness, type Harness } from "./helpers/worker";
 
 describe("mutatePlannerConfig", () => {
-  it("remove junto as aulas da matéria, sem criar itens ou presença", () => {
+  it("also removes the subject's classes, without creating items or attendance", () => {
     const result = mutatePlannerConfig(
       {
         disciplines: [
@@ -30,7 +30,7 @@ describe("mutatePlannerConfig", () => {
     expect(result.config).not.toHaveProperty("items");
   });
 
-  it("cria matéria e primeira aula como uma única intenção atômica", () => {
+  it("creates the subject and first class as a single atomic intent", () => {
     const result = mutatePlannerConfig(
       { disciplines: [], classes: [] },
       {
@@ -46,7 +46,7 @@ describe("mutatePlannerConfig", () => {
   });
 });
 
-describe("config do Estudos · cifra, concorrência e transporte", () => {
+describe("Studies config · encryption, concurrency and transport", () => {
   let h: Harness;
   const KEK = randomBytes(32).toString("base64");
   beforeAll(async () => {
@@ -56,7 +56,7 @@ describe("config do Estudos · cifra, concorrência e transporte", () => {
     await h.dispose();
   });
 
-  it("cifra texto pessoal, remonta na API/export e não perde mutações concorrentes", async () => {
+  it("encrypts personal text, reassembles it in the API/export and does not lose concurrent mutations", async () => {
     const owner = await h.createUser("Grade");
     const label = "ZZ-Grade-Biologia-7f2";
     const room = "ZZ-Sala-Laboratório-7f2";
@@ -130,17 +130,18 @@ describe("config do Estudos · cifra, concorrência e transporte", () => {
     expect(exportedConfig.study_unit_custom).toBe(unit);
   });
 
-  // SENTINELA (2026-08-26) — o export de LGPD entrega a GRADE legível, como entrega o Estudos.
+  // SENTINEL (2026-08-26): the data protection (LGPD) export delivers the TIMETABLE readable, as it delivers
+  // Studies.
   //
-  // O passo de decoração do export filtrava por tipo (`tasks`/`planner`) e esquecia `timetable` e a
-  // grade dentro de `cycle` — as duas gravam o sidecar cifrado igual. Resultado: a pessoa pedia os
-  // próprios dados e recebia a grade SEM `label` e SEM `detail`, com `planner_text_enc` cru numa
-  // coluna, porque decryptRowsForExport só sabe decifrar pares coluna-clara/coluna-cifrada.
+  // The export decoration step filtered by type (`tasks`/`planner`) and forgot `timetable` and the timetable inside
+  // `cycle`, which both write the same encrypted sidecar. Result: the person asked for their own data and received
+  // the timetable WITHOUT `label` and WITHOUT `detail`, with raw `planner_text_enc` in a column, because
+  // decryptRowsForExport only knows how to decrypt plaintext-column/encrypted-column pairs.
   //
-  // Num export legal, dado ilegível é dado não entregue. E o próprio comentário da rota já prometia
-  // "decoram igual à API (GET /sources)" enquanto o filtro fazia o contrário — o teste acima cobria
-  // só `planner`, e a promessa passou anos valendo pela metade sem ninguém ver.
-  it("export de LGPD: a grade sai legível, não só o Estudos", async () => {
+  // In a legal export, unreadable data is data not delivered. And the route's own comment already promised
+  // "decorate the same as the API (GET /sources)" while the filter did the opposite: the test above covered only
+  // `planner`, and the promise held only halfway for years without anyone seeing it.
+  it("data protection export: the timetable comes out readable, not only Studies", async () => {
     const owner = await h.createUser("Dona da grade solta");
     const label = "ZZ-Grade-Fisioterapia-9c1";
     const detail = "ZZ-Clínica-Sala-4-9c1";
@@ -155,7 +156,7 @@ describe("config do Estudos · cifra, concorrência e transporte", () => {
     expect(created.status).toBe(201);
     const sourceId = created.json.source.id as string;
 
-    // pré-condição: o texto pessoal foi mesmo pro sidecar cifrado, não ficou no config_json
+    // precondition: the personal text really did go to the encrypted sidecar, it did not stay in config_json
     const stored = await h.db
       .prepare("SELECT config_json, planner_conv, planner_enc, planner_text_enc FROM sources WHERE id = ?1")
       .bind(sourceId)
@@ -165,24 +166,24 @@ describe("config do Estudos · cifra, concorrência e transporte", () => {
     expect(stored?.config_json, "o rótulo não pode ficar em claro no config").not.toContain(label);
     expect(stored?.config_json).not.toContain(detail);
 
-    // controle: a API já lê certo — isso isola a falha no EXPORT, não na decifra
+    // control: the API already reads correctly, which isolates the failure to the EXPORT, not to decryption
     const read = await h.request(owner.token, "GET", "/api/sources?include_retired=1");
     const source = (read.json.sources as any[]).find((entry) => entry.id === sourceId);
     expect(source.config.timetable[0].label).toBe(label);
     expect(source.config.timetable[0].detail).toBe(detail);
 
-    // a sentinela: o export tem que entregar o mesmo que a API
+    // the sentinel: the export has to deliver the same as the API
     const exported = await h.request(owner.token, "GET", "/api/auth/export");
     const exportedRow = (exported.json.sources as any[]).find((entry) => entry.id === sourceId);
     const exportedConfig = JSON.parse(exportedRow.config_json);
     expect(exportedConfig.timetable[0].label, "a grade não pode sair sem rótulo no export").toBe(label);
     expect(exportedConfig.timetable[0].detail).toBe(detail);
-    // e sem rastro de cifra, como exportCrypto.test.ts exige das outras tabelas
+    // and no trace of encryption, as exportCrypto.test.ts requires of the other tables
     expect(exportedRow.planner_text_enc, "o sidecar cifrado não viaja junto do dado já remontado").toBeNull();
     expect(JSON.stringify(exportedRow)).not.toContain(stored!.planner_text_enc);
   });
 
-  it("membro só lê; cópia e transferência recifram para a nova linha ou novo dono", async () => {
+  it("a member only reads; copy and transfer re-encrypt for the new row or new owner", async () => {
     const owner = await h.createUser("Dona da grade");
     const member = await h.createUser("Pessoa convidada");
     const label = "Cálculo reservado";
@@ -237,7 +238,7 @@ describe("config do Estudos · cifra, concorrência e transporte", () => {
     expect(transferredRow?.planner_text_enc).not.toBe(before?.planner_text_enc);
   });
 
-  it("backfill separa e cifra texto de uma grade legada", async () => {
+  it("backfill separates and encrypts text of a legacy timetable", async () => {
     const owner = await h.createUser("Grade antiga");
     const sourceId = crypto.randomUUID();
     const marker = "ZZ-Grade-Legada-4d8";

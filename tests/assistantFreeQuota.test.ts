@@ -23,8 +23,8 @@ const counted = async (userId: string) =>
     .bind(userId)
     .first<{ n: number }>())!.n;
 
-describe("cota mensal do Assistente no Free", () => {
-  it("conta conversas e não mensagens, e a seguinte ao limite recebe 402 com a data da virada", async () => {
+describe("monthly Assistant quota on Free", () => {
+  it("counts conversations, not messages, and the one after the limit gets 402 with the rollover date", async () => {
     const { user } = await setup();
     const first = (await h.request(user.token, "POST", "/api/assistant/conversations", {})).json.conversation
       .id as string;
@@ -43,7 +43,7 @@ describe("cota mensal do Assistente no Free", () => {
     const third = await h.request(user.token, "POST", "/api/assistant/conversations", {});
     expect(third.status).toBe(402);
     expect(third.json).toEqual({ error: "quota_exceeded", reset_at: assistantQuotaPeriod().reset_at });
-    // As conversas que já contam seguem abertas, e o histórico continua legível.
+    // Conversations that already count stay open, and history remains readable.
     expect((await send(user.token, first, "Mais uma")).status).toBe(200);
     expect(
       (await h.request(user.token, "PATCH", `/api/assistant/conversations/${first}`, { title: "Tarde" })).status,
@@ -52,7 +52,7 @@ describe("cota mensal do Assistente no Free", () => {
     expect((await h.request(user.token, "GET", `/api/assistant/conversations/${first}`)).json.messages).toHaveLength(8);
   });
 
-  it("conversa de mês anterior volta a contar no mês novo, e a de outra conta não aparece", async () => {
+  it("a conversation from an earlier month counts again in the new month, and another account's does not show", async () => {
     const { user } = await setup("1");
     const other = await h.createUser();
     const old = crypto.randomUUID();
@@ -81,7 +81,7 @@ describe("cota mensal do Assistente no Free", () => {
     expect((await send(other.token, old)).status).toBe(404);
   });
 
-  it("o contador zera na virada do mês em UTC", async () => {
+  it("the counter resets at the UTC month rollover", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-10-31T23:59:00.000Z"));
     const { user } = await setup("1");
@@ -92,14 +92,14 @@ describe("cota mensal do Assistente no Free", () => {
     expect((await h.request(user.token, "POST", "/api/assistant/conversations", {})).status).toBe(201);
   });
 
-  it("apagar a conversa não devolve a vaga do mês", async () => {
+  it("deleting the conversation does not give back the month's slot", async () => {
     const { user } = await setup("1");
     const id = (await h.request(user.token, "POST", "/api/assistant/conversations", {})).json.conversation.id as string;
     expect((await h.request(user.token, "DELETE", `/api/assistant/conversations/${id}`)).status).toBe(204);
     expect((await h.request(user.token, "POST", "/api/assistant/conversations", {})).status).toBe(402);
   });
 
-  it("Free tem teto diário de neurons menor que o do assinante", async () => {
+  it("Free has a lower daily neuron ceiling than the subscriber", async () => {
     h = await makeHarness();
     const free = await h.createUser(),
       paid = await h.createUser();
@@ -119,7 +119,7 @@ describe("cota mensal do Assistente no Free", () => {
     await expect(reserveDatabaseBudget(env, crypto.randomUUID(), "neurons", 150, paid.id)).resolves.toBeUndefined();
   });
 
-  it("assinante não entra na cota", async () => {
+  it("subscriber does not enter the quota", async () => {
     const { user } = await setup("1");
     await h.db
       .prepare("INSERT INTO entitlements (id,user_id,key,source) VALUES (?1,?2,'ai:assistant','test')")

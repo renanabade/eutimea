@@ -1,31 +1,28 @@
-// worker/securityTxt.ts — /.well-known/security.txt (RFC 9116).
+// worker/securityTxt.ts: /.well-known/security.txt (RFC 9116).
 //
-// ┌──────────────────────────────────────────────────────────────────────────────────────────┐
-// │  ESTE ARQUIVO VENCE.  Expires: 2027-08-13                                                │
-// │                                                                                          │
-// │  COMO RENOVAR (3 passos, 2 minutos):                                                     │
-// │    1. troque a data do campo `Expires` abaixo por daqui a ~1 ano, no mesmo formato        │
-// │       ISO com Z no fim  →  AAAA-MM-DDT00:00:00.000Z                                      │
-// │    2. `npm test` (o guarda tests/securityTxt.test.ts tem que voltar verde)                │
-// │    3. `npm run deploy` — só o deploy publica; commitar não basta                          │
-// │                                                                                          │
-// │  POR QUE IMPORTA:  vencido, este arquivo diz "aqui ninguém cuida de segurança" no exato   │
-// │  endereço que pesquisador consulta primeiro. É PIOR do que não ter arquivo nenhum — vira  │
-// │  sinal de projeto abandonado, e quem acharia um buraco não escreve; publica.              │
-// │                                                                                          │
-// │  QUEM AVISA:  tests/securityTxt.test.ts falha 30 DIAS ANTES, com estes passos na          │
-// │  mensagem. Como `npm test` roda antes de todo commit, o aviso chega sozinho — você não    │
-// │  precisa lembrar desta data. Se o teste falhar por causa dela, é só fazer os 3 passos.    │
-// │  NÃO desligue nem afrouxe esse teste pra "resolver depois": ele é o único aviso que       │
-// │  existe, e sem ele o vencimento passa em silêncio.                                        │
-// └──────────────────────────────────────────────────────────────────────────────────────────┘
+// THIS FILE EXPIRES. Expires: 2027-08-13
 //
-// Por que o texto mora AQUI e não em `public/`: a camada de assets do Cloudflare não serve pasta
-// que começa com ponto. O arquivo existe no build (`dist/.well-known/security.txt`) e mesmo assim
-// a requisição volta **500** — não 404, e sem passar pelo `onError` do Worker, então nem log fica.
-// Medido: o MESMO arquivo em `/wellknown/` responde 200 e em `/.well-known/` responde 500. Servir
-// do Worker tira a dependência desse comportamento e é uma rota a menos pra descobrir quebrada
-// só quando um pesquisador de segurança não achar o endereço.
+// HOW TO RENEW (3 steps, 2 minutes):
+//   1. change the date of the `Expires` field below to ~1 year from now, in the same ISO format with Z at the end →
+//      YYYY-MM-DDT00:00:00.000Z
+//   2. `npm test` (the guard tests/securityTxt.test.ts must be green again)
+//   3. `npm run deploy`: only the deploy publishes; committing is not enough
+//
+// WHY IT MATTERS: once expired, this file says "nobody looks after security here" at the exact address a researcher
+// checks first. It is WORSE than having no file at all: it becomes a sign of an abandoned project, and whoever
+// would find a hole does not write; they publish.
+//
+// WHO WARNS: tests/securityTxt.test.ts fails 30 DAYS BEFORE, with these steps in the message. Since `npm test` runs
+// before every commit, the warning arrives on its own: you do not need to remember this date. If the test fails
+// because of it, just do the 3 steps. Do NOT disable or loosen that test to "deal with it later": it is the only
+// warning there is, and without it the expiry passes in silence.
+//
+// Why the text lives HERE and not in `public/`: Cloudflare's assets layer does not serve folders starting with a
+// dot. The file exists in the build (`dist/.well-known/security.txt`) and even so the request returns **500**, not
+// 404, and without going through the Worker's `onError`, so not even a log remains. Measured: the SAME file under
+// `/wellknown/` answers 200 and under `/.well-known/` answers 500. Serving it from the Worker removes the
+// dependency on that behavior and is one route fewer to discover broken only when a security researcher fails to
+// find the address.
 
 export const SECURITY_TXT = `# eutimea — como falar comigo sobre segurança (RFC 9116)
 #

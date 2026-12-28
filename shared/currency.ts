@@ -1,4 +1,4 @@
-// Moeda de exibição compartilhada entre perfil e Finanças; não converte valores gravados.
+// Display currency shared between profile and Finance; it does not convert stored values.
 import { z } from "zod";
 
 export const CURRENCY_CODES = [

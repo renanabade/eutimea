@@ -1,19 +1,18 @@
-// tests/dumpSemTextoClaro.test.ts — TESTE DE ACEITE (docs/ENCRYPTION.md): a tradução literal da
-// queixa que abriu tudo isto — o dono abriu o console do D1 e leu compromissos reais de usuários
-// reais. Aqui:
-//   1. povoa TODAS as tabelas de Classe C com marcadores únicos e reconhecíveis (via API — já
-//      nasce cifrado — e também via INSERT direto simulando linhas LEGADAS pré-cifra, pra provar
-//      que o backfill de fato converte, não só que a escrita nova já nasce cifrada);
-//   2. roda o backfill consolidado (POST /api/enc/backfill);
-//   3. VARRE O BANCO INTEIRO por INTROSPECÇÃO — sqlite_master lista as tabelas, PRAGMA table_info
-//      lista as colunas de cada uma — nunca uma lista fixa que envelhece — e afirma que NENHUM
-//      marcador aparece em texto claro em coluna nenhuma. A mensagem de falha nomeia tabela+coluna;
-//   4. confirma que a API continua devolvendo TODOS os textos originais (cifrar sem quebrar o
-//      produto é tão importante quanto não vazar — ENCRYPTION.md).
+// tests/dumpWithoutPlaintext.test.ts: ACCEPTANCE TEST (docs/ENCRYPTION.md): the literal translation of the complaint
+// that started all this, in which the owner opened the D1 console and read real users' real appointments. Here:
+//   1. populates ALL Class C tables with unique, recognizable markers (via API, so born encrypted, and also via
+//      direct INSERT simulating LEGACY pre-encryption rows, to prove the backfill really converts, not only that
+//      new writes are born encrypted);
+//   2. runs the consolidated backfill (POST /api/enc/backfill);
+//   3. SCANS THE WHOLE DATABASE by INTROSPECTION (sqlite_master lists the tables, PRAGMA table_info lists each
+//      one's columns, never a fixed list that ages) and asserts that NO marker appears in plaintext in any column.
+//      The failure message names table+column;
+//   4. confirms the API still returns ALL the original texts (encrypting without breaking the product is as
+//      important as not leaking, ENCRYPTION.md).
 //
-// As exceções históricas dentro de `sources.config_json` também entram na varredura: rótulos de
-// seções de Tarefas (0025) e textos da grade de Estudos (0041) são separados da estrutura antes
-// da gravação. O teste planta marcadores nos dois caminhos para impedir que voltem ao JSON claro.
+// The historical exceptions inside `sources.config_json` are also scanned: Tasks section labels (0025) and Studies
+// timetable texts (0041) are separated from the structure before writing. The test plants markers on both paths to
+// keep them from returning to plaintext JSON.
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { randomBytes } from "node:crypto";
@@ -22,11 +21,13 @@ import { makeHarness, type Harness } from "./helpers/worker";
 const KEK = randomBytes(32).toString("base64");
 const MARK = (suffix: string) => `ZZMARCA-${suffix}-8f2a`;
 
-/** Varre TODO o banco por introspecção (nunca lista fixa) e devolve as linhas onde algum dos
- *  `marks` aparece em texto claro — com tabela+coluna+trecho do valor, pra falha ser acionável. */
+/**
+ * Scans the WHOLE database by introspection (never a fixed list) and returns the rows where any of the `marks`
+ * appears in plaintext, with table+column+value excerpt, so the failure is actionable.
+ */
 async function scanForPlaintext(h: Harness, marks: string[]): Promise<string[]> {
   const tables = await h.db
-    // As tabelas `_cf_*` pertencem ao próprio D1 e não são legíveis pela aplicação.
+    // The `_cf_*` tables belong to D1 itself and are not readable by the application.
     .prepare(
       "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT GLOB '_cf_?*'",
     )
@@ -34,8 +35,8 @@ async function scanForPlaintext(h: Harness, marks: string[]): Promise<string[]> 
 
   const leaks: string[] = [];
   for (const { name: table } of tables.results) {
-    // `SELECT *` preserva as chaves de cada linha, então dispensa PRAGMA (bloqueado pelo
-    // D1 atual) sem deixar qualquer coluna fora da varredura.
+    // `SELECT *` preserves each row's keys, so no PRAGMA is needed (blocked by current D1) without leaving any
+    // column out of the scan.
     const quotedTable = `"${table.replaceAll('"', '""')}"`;
     const rows = await h.db.prepare(`SELECT * FROM ${quotedTable}`).all<Record<string, unknown>>();
     for (const row of rows.results) {
@@ -52,7 +53,7 @@ async function scanForPlaintext(h: Harness, marks: string[]): Promise<string[]> 
   return leaks;
 }
 
-describe("Teste de aceite · nenhum texto claro sobrevive no banco (docs/ENCRYPTION.md)", () => {
+describe("Acceptance test · no plaintext survives in the database (docs/ENCRYPTION.md)", () => {
   let h: Harness;
   beforeAll(async () => {
     h = await makeHarness({ CONTENT_KEK: KEK });
@@ -118,7 +119,7 @@ describe("Teste de aceite · nenhum texto claro sobrevive no banco (docs/ENCRYPT
   it("encrypts Notebook image chunks and lists them in the personal export", async () => {
     const user = await h.createUser("Imagens sintéticas");
     const page = (await h.request(user.token, "POST", "/api/writing", { kind: "page", title: "Álbum" })).json.page;
-    // O marcador vai dentro do próprio base64 (só letras e números, válido no schema).
+    // The marker goes inside the base64 itself (only letters and digits, valid in the schema).
     const mark = "ZZMARCAimagemCaderno8f2a";
     const up = await h.request(user.token, "POST", `/api/writing/${page.id}/images`, {
       mime: "image/png",
@@ -195,7 +196,7 @@ describe("Teste de aceite · nenhum texto claro sobrevive no banco (docs/ENCRYPT
     ).toBeNull();
   });
 
-  it("inclui título, fala pessoal e resposta persistida da Assistente na varredura do dump", async () => {
+  it("includes the Assistant's title, personal speech and persisted response in the dump scan", async () => {
     const user = await h.createUser("Conversa sintética");
     await h.db
       .prepare("INSERT INTO entitlements (id,user_id,key,source) VALUES (?1,?2,'ai:assistant','test')")
@@ -228,11 +229,11 @@ describe("Teste de aceite · nenhum texto claro sobrevive no banco (docs/ENCRYPT
   });
 
   it(
-    "povoa toda a Classe C (API + legado), roda o backfill, varre o banco inteiro — zero marcador em claro; API devolve tudo certo",
+    "populates all of Class C (API + legacy), runs the backfill, scans the whole database: zero plaintext markers; the API returns everything correctly",
     async () => {
       const user = await h.createUser("Marca");
 
-      // --- 1a) POVOA via API — já nasce cifrado, CONTENT_KEK ligado desde o início do harness ---
+      // --- 1a) POPULATE via API: born encrypted, CONTENT_KEK on since the harness started ---
       const note = await h.request(user.token, "POST", "/api/writing", {
         kind: "page",
         title: MARK("nota-titulo"),
@@ -292,10 +293,10 @@ describe("Teste de aceite · nenhum texto claro sobrevive no banco (docs/ENCRYPT
       expect(scenario.status).toBe(201);
       const scenarioId = scenario.json.scenario.id as string;
 
-      // 0025 (migrations/0025_tasks_section_id.sql): o NOME de seção de Tarefas era a ÚLTIMA
-      // exceção conhecida — worker/lib/sourceCrypto.ts explicava o porquê antes de fechada. Planta
-      // o marcador COMO NOME DE SEÇÃO (o cliente atualizado manda {id,label}) — a escrita cifra o
-      // rótulo na hora, `config_json` só guarda o id opaco.
+      // 0025 (migrations/0025_tasks_section_id.sql): the Tasks section NAME was the LAST known exception;
+      // worker/lib/sourceCrypto.ts explained why before it was closed. Plants the marker AS A SECTION NAME (the
+      // updated client sends {id,label}): the write encrypts the label on the spot, `config_json` stores only the
+      // opaque id.
       const tasksSrc = await h.request(user.token, "POST", "/api/sources", {
         type: "tasks",
         title: MARK("tarefas-fonte"),
@@ -315,8 +316,8 @@ describe("Teste de aceite · nenhum texto claro sobrevive no banco (docs/ENCRYPT
       expect(taskItem.status).toBe(201);
       const taskItemId = taskItem.json.item.id as string;
 
-      // 0041: a grade continua estrutural em config.classes, mas rótulo/sala e nomes personalizados
-      // são Classe C e saem de config_json antes da gravação.
+      // 0041: the timetable stays structural in config.classes, but label/room and custom names are Class C and
+      // leave config_json before writing.
       const plannerSrc = await h.request(user.token, "POST", "/api/sources", {
         type: "planner",
         title: MARK("estudos-fonte"),
@@ -343,11 +344,11 @@ describe("Teste de aceite · nenhum texto claro sobrevive no banco (docs/ENCRYPT
       expect(plannerSrc.status).toBe(201);
       const plannerSrcId = plannerSrc.json.source.id as string;
 
-      // marcadores que a ESCRITA (não o backfill) tem que já ter cifrado na hora — varre AQUI,
-      // ANTES de rodar o backfill: se essa varredura rodasse só depois do backfill, um regresso no
-      // caminho de ESCRITA (ex.: alguém tira o encryptName de uma rota) passaria despercebido —
-      // o backfill (que varre `WHERE enc = 0` da própria tabela) acabaria convertendo por trás e
-      // escondendo o bug. Isolar esta varredura ANTES prova que a escrita cifra por si só.
+      // markers that the WRITE (not the backfill) must already have encrypted on the spot: scan HERE, BEFORE
+      // running the backfill. If this scan ran only after the backfill, a regression on the WRITE path (e.g.
+      // someone removes encryptName from a route) would go unnoticed: the backfill (which sweeps `WHERE enc = 0` of
+      // its own table) would convert it behind and hide the bug. Isolating this scan BEFORE proves the write
+      // encrypts by itself.
       const liveMarks = [
         MARK("nota-titulo"),
         MARK("nota-corpo"),
@@ -374,9 +375,9 @@ describe("Teste de aceite · nenhum texto claro sobrevive no banco (docs/ENCRYPT
         `escrita NÃO cifrou na hora (antes de qualquer backfill):\n${leaksAntesDoBackfill.join("\n")}`,
       ).toEqual([]);
 
-      // --- 1b) SIMULA LINHAS LEGADAS (existiam ANTES de CONTENT_KEK ligar) para as 4 tabelas que
-      // esta fatia conectou — sem isto o teste só provaria "escrita nova nasce cifrada" (já coberto
-      // à parte pelos testes de cada rota); aqui prova que o BACKFILL de fato converte.
+      // --- 1b) SIMULATE LEGACY ROWS (existing BEFORE CONTENT_KEK was on) for the 4 tables this slice connected:
+      // without this the test would only prove "new writes are born encrypted" (already covered separately by each
+      // route's tests); here it proves the BACKFILL really converts.
       const legacySourceId = crypto.randomUUID();
       await h.db
         .prepare(
@@ -411,9 +412,9 @@ describe("Teste de aceite · nenhum texto claro sobrevive no banco (docs/ENCRYPT
         .bind(legacyScenId, user.id, MARK("rotina-legado"))
         .run();
 
-      // 0025 · fonte `tasks` LEGADA (como uma conta que nasceu ANTES desta migration): o NOME da
-      // seção mora DIRETO em `config.sections`/`section_links` e em `payload.section` do item — é
-      // exatamente o buraco que 0023 documentou e deixou pendente. Prova que o backfill fecha isto.
+      // 0025 · LEGACY `tasks` source (like an account born BEFORE this migration): the section NAME lives DIRECTLY
+      // in `config.sections`/`section_links` and in the item's `payload.section`, exactly the hole 0023 documented
+      // and left pending. Proves the backfill closes it.
       const legacyTasksSrcId = crypto.randomUUID();
       await h.db
         .prepare(
@@ -444,8 +445,8 @@ describe("Teste de aceite · nenhum texto claro sobrevive no banco (docs/ENCRYPT
       const backfill = await h.request(user.token, "POST", "/api/enc/backfill");
       expect(backfill.status).toBe(200);
       expect(backfill.json.remaining).toBe(0);
-      // as 4 linhas "legado" entram na contagem convertida (as demais já nasceram enc=1 — a guarda
-      // `WHERE enc = 0` do backfill não as encontra, e está certo que não as encontre).
+      // the 4 "legacy" rows enter the converted count (the others were born enc=1: the backfill's `WHERE enc = 0`
+      // guard does not find them, and rightly so).
       expect(backfill.json.by_table.converted.sources).toBeGreaterThanOrEqual(1);
       expect(backfill.json.by_table.converted.source_items).toBeGreaterThanOrEqual(1);
       expect(backfill.json.by_table.converted.categories).toBeGreaterThanOrEqual(1);
@@ -453,14 +454,14 @@ describe("Teste de aceite · nenhum texto claro sobrevive no banco (docs/ENCRYPT
       // 0025: a fonte `tasks` legada converteu sections/section_links de NOME pra ID
       expect(backfill.json.by_table.converted.tasks_sections).toBeGreaterThanOrEqual(1);
 
-      // idempotente: rodar de novo não acha mais nada
+      // idempotent: running again finds nothing more
       const second = await h.request(user.token, "POST", "/api/enc/backfill");
       expect(second.status).toBe(200);
       expect(second.json.converted).toBe(0);
       expect(second.json.remaining).toBe(0);
 
-      // confirma que as linhas "legado" REALMENTE viraram cifradas (senão a varredura abaixo não
-      // provaria nada sobre o backfill, só sobre a escrita nova)
+      // confirms the "legacy" rows REALLY became encrypted (otherwise the scan below would prove nothing about the
+      // backfill, only about new writes)
       const legacySrcRow = await h.db
         .prepare("SELECT enc, title FROM sources WHERE id = ?1")
         .bind(legacySourceId)
@@ -468,7 +469,7 @@ describe("Teste de aceite · nenhum texto claro sobrevive no banco (docs/ENCRYPT
       expect(legacySrcRow!.enc).toBe(1);
       expect(legacySrcRow!.title).toBe("");
 
-      // --- 3) VARREDURA por introspecção: TODA tabela, TODA coluna, sem lista fixa ------------
+      // --- 3) SCAN by introspection: EVERY table, EVERY column, no fixed list ------------
       const legacyMarks = [
         MARK("fonte-legado"),
         MARK("item-legado"),
@@ -481,7 +482,7 @@ describe("Teste de aceite · nenhum texto claro sobrevive no banco (docs/ENCRYPT
       const leaks = await scanForPlaintext(h, [...liveMarks, ...legacyMarks]);
       expect(leaks, `vazamento de Classe C em texto claro:\n${leaks.join("\n")}`).toEqual([]);
 
-      // --- 4) API continua devolvendo os textos originais (cifrar sem quebrar o produto) -------
+      // --- 4) API still returns the original texts (encrypt without breaking the product) -------
       const notes = await h.request(user.token, "GET", "/api/writing");
       const n = (notes.json.pages as any[]).find((p) => p.id === note.json.page.id);
       expect(n.title).toBe(MARK("nota-titulo"));
@@ -510,9 +511,9 @@ describe("Teste de aceite · nenhum texto claro sobrevive no banco (docs/ENCRYPT
       expect(legacyItem.title).toBe(MARK("item-legado"));
       expect(legacyItem.payload.note).toBe(MARK("item-legado-nota"));
 
-      // 0025: o NOME DE SEÇÃO continua legível pela API dos dois lados (a fonte nascida já cifrada
-      // e a legada convertida pelo backfill) — mesmo o valor em `payload.section` sendo agora um id,
-      // o RÓTULO em `config.sections[].label` é o texto original, decifrado.
+      // 0025: the SECTION NAME stays readable through the API on both sides (the source born encrypted and the
+      // legacy one converted by the backfill), even though the value in `payload.section` is now an id, the LABEL
+      // in `config.sections[].label` is the original, decrypted text.
       const gotTasksSrc = srcList.find((s) => s.id === tasksSrcId);
       expect(gotTasksSrc.config.sections.map((s: any) => s.label)).toEqual([MARK("secao")]);
       const gotTaskItem = gotTasksSrc.items.find((it: any) => it.id === taskItemId);
@@ -524,7 +525,7 @@ describe("Teste de aceite · nenhum texto claro sobrevive no banco (docs/ENCRYPT
       const legacyTaskItem = legacyTasksSrc.items.find((it: any) => it.id === legacyTaskItemId);
       expect(legacyTaskItem.title).toBe(MARK("tarefa-legado"));
       expect(legacyTaskItem.payload.section).toBe(legacyTasksSrc.config.sections[0].id);
-      // o vínculo por Área migrou de nome pra id, sem perder o alvo
+      // the Area link migrated from name to id, without losing the target
       expect(legacyTasksSrc.config.section_links[legacyTasksSrc.config.sections[0].id]).toBe(legacyCatId);
 
       const gotPlannerSrc = srcList.find((s) => s.id === plannerSrcId);
@@ -542,7 +543,7 @@ describe("Teste de aceite · nenhum texto claro sobrevive no banco (docs/ENCRYPT
       expect(scenList.find((s) => s.id === scenarioId)?.name).toBe(MARK("rotina"));
       expect(scenList.find((s) => s.id === legacyScenId)?.name).toBe(MARK("rotina-legado"));
 
-      // export (LGPD) também precisa continuar legível
+      // export (LGPD) must also stay readable
       const exported = await h.request(user.token, "GET", "/api/auth/export");
       expect(exported.status).toBe(200);
       expect((exported.json.notes as any[]).some((x: any) => x.title === MARK("nota-titulo"))).toBe(true);
@@ -551,9 +552,9 @@ describe("Teste de aceite · nenhum texto claro sobrevive no banco (docs/ENCRYPT
       expect((exported.json.items as any[]).some((x: any) => x.title === MARK("item-titulo"))).toBe(true);
       expect((exported.json.categories as any[]).some((x: any) => x.name === MARK("categoria"))).toBe(true);
       expect((exported.json.scenarios as any[]).some((x: any) => x.name === MARK("rotina"))).toBe(true);
-      // 0025: o export também decora sections[] com o rótulo legível (senão o JSON baixado pela
-      // pessoa mostraria só o id opaco "sec_..." — quebraria a promessa "seus dados saem legíveis"
-      // no exato dia em que a cifra ligasse, igual title/name já garantem).
+      // 0025: the export also decorates sections[] with the readable label (otherwise the JSON downloaded by the
+      // person would show only the opaque id "sec_...", breaking the promise "your data leaves readable" the very
+      // day encryption turned on, as title/name already guarantee).
       const exportedTasksSrc = (exported.json.sources as any[]).find((s: any) => s.id === tasksSrcId);
       const exportedTasksConfig = JSON.parse(exportedTasksSrc.config_json);
       expect(exportedTasksConfig.sections.map((s: any) => s.label)).toEqual([MARK("secao")]);
@@ -565,8 +566,8 @@ describe("Teste de aceite · nenhum texto claro sobrevive no banco (docs/ENCRYPT
       expect(exportedPlannerConfig.disciplines[0].label).toBe(MARK("disciplina"));
       expect(exportedPlannerConfig.classes[0].room).toBe(MARK("sala"));
       expect(exportedPlannerConfig.study_unit_custom).toBe(MARK("unidade"));
-      // O percurso inclui escritas, backfill, varredura e exportação. No Miniflare,
-      // as consultas cruzam processos e excedem 20s; a suíte SQLite mantém seu teto.
+      // The path includes writes, backfill, scan and export. On Miniflare, the queries cross processes and exceed
+      // 20s; the SQLite suite keeps its ceiling.
     },
     process.env.EUT_TEST_D1 === "miniflare" ? 60_000 : 20_000,
   );

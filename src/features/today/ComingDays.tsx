@@ -1,5 +1,5 @@
-// src/features/today/ComingDays.tsx — "Próximos dias": o que tem data marcada e pede preparo.
-// Só leitura: a linha abre a página de origem, onde se marca. Sem contagem regressiva nem vermelho.
+// src/features/today/ComingDays.tsx: "Coming days": what has a set date and calls for preparation. Read-only: the
+// row opens the source page, where it is checked. No countdown, no red.
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -14,7 +14,7 @@ import styles from "./comingDays.module.css";
 
 const VISIBLE = 3;
 
-/** Em Estudos, a disciplina diz mais que o nome da fonte. */
+/** In Studies, the subject says more than the source name. */
 function originOf(line: ComingLine, source: SourceWithItems): { label: string | null; color: string } {
   const key = source.items.find((item) => item.id === line.item_id)?.payload.discipline;
   const disciplines =
@@ -43,7 +43,7 @@ export function ComingDays({
   if (lines.length === 0) return null;
 
   const tomorrow = isoDate(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1));
-  // Um formato só na lista inteira: dia da semana e data, no formato da conta.
+  // One format for the whole list: weekday and date, in the account's format.
   const when = (iso: string) =>
     iso === tomorrow ? t("source.planner.dayTomorrow") : formatUpcomingDay(dateFromIso(iso), i18n.language, temporal);
 

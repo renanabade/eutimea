@@ -201,10 +201,9 @@ const visibleVersionsSql = `SELECT v.* FROM task_sync_versions v
     AND ((v.deleted=1 AND v.owner_id=?3) OR ${currentTaskAccessSql})`;
 
 async function resolveDocuments(env: Env, viewerId: string, rows: VersionRow[]) {
-  // A versão é um histórico global. O dono/membro gravado nela ajuda a ordenar o
-  // feed, mas não é autorização atual: uma transferência e uma revogação podem
-  // acontecer depois que a versão foi criada. Revalide a fonte antes de decifrar
-  // e materializar qualquer documento, inclusive nas continuações de snapshot.
+  // The version is a global history. The owner/member stored in it helps order the feed, but it is not current
+  // authorization: a transfer and a revocation can happen after the version was created. Revalidate the source
+  // before decrypting and materializing any document, including in snapshot continuations.
   const accessible = new Set(await accessibleTaskSourceIds(env.DB, viewerId));
   const resolved = await Promise.all(
     rows

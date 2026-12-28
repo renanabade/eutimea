@@ -17,10 +17,10 @@ function beforeBatch(db: D1Database, compete: () => Promise<void>): D1Database {
   });
 }
 
-describe("protocolo offline do Caderno", () => {
+describe("Notebook offline protocol", () => {
   let h: Harness;
 
-  it("preserva árvore, retry e as duas versões no conflito de texto", async () => {
+  it("preserves tree, retry and both versions on a text conflict", async () => {
     h = await makeHarness();
     const user = await h.createUser("Caderno sync");
     const headers = { "X-Writing-Account": user.id };

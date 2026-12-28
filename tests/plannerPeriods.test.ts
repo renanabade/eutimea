@@ -6,8 +6,8 @@ import type { Source, SourceItem } from "../shared/types";
 const p1 = { id: "p1", label: "2026.1", start: "2026-02-01", end: "2026-06-30" };
 const p2 = { id: "p2", label: "2026.2", start: "2026-08-01", end: "2026-12-15" };
 
-describe("semestres dentro de Estudos", () => {
-  it("o período em vigor segue a data, e nas férias fica o último já começado", () => {
+describe("terms inside Studies", () => {
+  it("the current term follows the date, and during vacation the last one already started remains", () => {
     const config = { periods: [p2, p1] };
     expect(activePlannerPeriod(config, "2026-03-10")?.id).toBe("p1");
     expect(activePlannerPeriod(config, "2026-07-15")?.id).toBe("p1");
@@ -16,7 +16,7 @@ describe("semestres dentro de Estudos", () => {
     expect(activePlannerPeriod({}, "2026-09-01")).toBeNull();
   });
 
-  it("o Hoje mostra só as atividades das disciplinas do período em vigor", () => {
+  it("Today shows only the activities of the current term's subjects", () => {
     let result = mutatePlannerConfig(
       { disciplines: [{ key: "calc", label: "Cálculo", color: "#111" }] },
       { op: "add_period", period: p1, adopt_unassigned: true },
@@ -56,7 +56,7 @@ describe("semestres dentro de Estudos", () => {
     ]);
   });
 
-  it("as aulas do dia são só das disciplinas do período em vigor", () => {
+  it("the classes of the day are only from the current term's subjects", () => {
     const config = {
       periods: [p1, p2],
       disciplines: [
@@ -72,7 +72,7 @@ describe("semestres dentro de Estudos", () => {
     expect(timetableForDate(config, new Date(2026, 8, 10))).toMatchObject([{ label: "Web", detail: "Lab 2" }]);
   });
 
-  it("recusa período que termina antes de começar", () => {
+  it("refuses a term that ends before it starts", () => {
     expect(mutatePlannerConfig({}, { op: "add_period", period: { ...p1, end: "2026-01-01" } })).toEqual({
       ok: false,
       error: "invalid_period",
@@ -80,8 +80,8 @@ describe("semestres dentro de Estudos", () => {
   });
 });
 
-describe("ficou para trás", () => {
-  it("junta tarefa vencida e atividade de Estudos recente do período em vigor, e ignora o resto", async () => {
+describe("left behind", () => {
+  it("gathers overdue task and recent Studies activity of the current term, and ignores the rest", async () => {
     const { behindCandidates } = await import("../shared/engines");
     const tasks = { id: "t", type: "tasks", hidden: false, config: {} } as unknown as Source;
     const planner = {
@@ -104,15 +104,15 @@ describe("ficou para trás", () => {
         tasks,
         [
           it("vencida", { date: "2026-09-08" }),
-          it("hoje", { date: "2026-09-10" }),
-          it("sem-data", {}),
+          it("today", { date: "2026-09-10" }),
+          it("undated", {}),
           it("lixeira", { date: "2026-09-01", state: "trashed" }),
           it("fixada", { date: "2026-09-07", today: true }),
         ],
         day,
       ).map((l) => l.item_id),
     ).toEqual(["vencida"]);
-    // A fixada no Hoje segue no bloco do dia em vez de "Ficou para trás".
+    // The one pinned to Today stays in the day block instead of "Left behind".
     expect(
       getItemsForDate(tasks, [it("fixada", { date: "2026-09-07", today: true })], day).map((l) => l.item_id),
     ).toEqual(["fixada"]);

@@ -1,13 +1,11 @@
-// tests/taskSections.test.ts — CONTRATO da conversão nome→id das seções de Tarefas
-// (migrations/0025_tasks_section_id.sql, docs/ENCRYPTION.md). A última tabela com texto claro:
-// `sources.config_json.sections`/`section_links` e `source_items.payload_json.section` guardavam
-// o NOME da seção como identificador — worker/lib/sourceCrypto.ts explica o porquê disso ter
-// ficado de fora de 0023. Este arquivo prova a REGRA DURA do produto: a conversão não muda NADA
-// pro usuário — mesmo quadro, mesmas seções, mesmos itens dentro, mesma ordem.
+// tests/taskSections.test.ts: CONTRACT of the name→id conversion of Tasks sections
+// (migrations/0025_tasks_section_id.sql, docs/ENCRYPTION.md). The last table with plaintext:
+// `sources.config_json.sections`/`section_links` and `source_items.payload_json.section` stored the section NAME as
+// identifier. worker/lib/sourceCrypto.ts explains why this was left out of 0023. This file proves the product's
+// HARD RULE: the conversion changes NOTHING for the user: same board, same sections, same items inside, same order.
 //
-// backfillUser é chamado como UNIDADE (sem HTTP) pra simular contas com dado LEGADO real (inserido
-// direto no D1, como uma conta que nasceu antes desta migration) — mesmo padrão de
-// tests/backfillUser.test.ts.
+// backfillUser is called as a UNIT (without HTTP) to simulate accounts with real LEGACY data (inserted directly
+// into D1, like an account born before this migration), same pattern as tests/backfillUser.test.ts.
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { randomBytes } from "node:crypto";
@@ -17,7 +15,7 @@ import type { Env } from "../worker/env";
 
 const KEK = randomBytes(32).toString("base64");
 
-describe("Tarefas · conversão de seção NOME→ID (0025)", () => {
+describe("Tasks · section conversion NAME→ID (0025)", () => {
   let h: Harness;
   beforeAll(async () => {
     h = await makeHarness({ CONTENT_KEK: KEK });
@@ -28,8 +26,10 @@ describe("Tarefas · conversão de seção NOME→ID (0025)", () => {
 
   const env = () => ({ CONTENT_KEK: KEK }) as Env;
 
-  /** Insere uma fonte `tasks` LEGADA (como uma conta que nasceu antes de 0025): sections[] são os
-   *  PRÓPRIOS nomes, section_links chaveado por nome, itens com payload.section = nome direto. */
+  /**
+   * Inserts a LEGACY `tasks` source (like an account born before 0025): sections[] are the names themselves,
+   * section_links keyed by name, items with payload.section = name directly.
+   */
   async function seedLegacyBoard(
     userId: string,
     opts: {
@@ -59,7 +59,7 @@ describe("Tarefas · conversão de seção NOME→ID (0025)", () => {
     return { srcId, itemIds };
   }
 
-  it("quadro com seções e itens: depois da conversão, cada item continua na MESMA seção, mesmo nome visível, mesma ordem", async () => {
+  it("board with sections and items: after the conversion, each item stays in the SAME section, same visible name, same order", async () => {
     const user = await h.createUser("Marina");
     const { srcId, itemIds } = await seedLegacyBoard(user.id, {
       sections: ["Casa", "Trabalho", "Recados"],
@@ -67,15 +67,15 @@ describe("Tarefas · conversão de seção NOME→ID (0025)", () => {
       items: [
         { title: "Lavar louça", section: "Casa", position: 0 },
         { title: "Relatório", section: "Trabalho", position: 1 },
-        { title: "Comprar pão", section: "", position: 2 }, // sem seção — precisa sobreviver também
+        { title: "Comprar pão", section: "", position: 2 }, // without a section: needs to survive too
         { title: "Ligar pro dentista", section: "Recados", position: 3 },
       ],
     });
 
     const before = await h.request(user.token, "GET", "/api/sources");
     const boardBefore = (before.json.sources as any[]).find((s) => s.id === srcId);
-    // ANTES do backfill: o leitor já sintetiza {id,label} com id === nome (formato legado) — o
-    // quadro do usuário já renderiza certo mesmo sem a conversão física ter rodado ainda.
+    // BEFORE the backfill: the reader already synthesizes {id,label} with id === name (legacy format), so the
+    // user's board already renders correctly even without the physical conversion having run yet.
     expect(boardBefore.config.sections.map((s: any) => s.label)).toEqual(["Casa", "Trabalho", "Recados"]);
 
     const result = await backfillUser(h.db, env(), user.id);
@@ -85,7 +85,7 @@ describe("Tarefas · conversão de seção NOME→ID (0025)", () => {
     const after = await h.request(user.token, "GET", "/api/sources");
     const board = (after.json.sources as any[]).find((s) => s.id === srcId);
 
-    // MESMOS rótulos, NA MESMA ORDEM — a régua "nada muda pro usuário"
+    // SAME labels, IN THE SAME ORDER: the "nothing changes for the user" yardstick
     const labels = (board.config.sections as { id: string; label: string }[]).map((s) => s.label);
     expect(labels).toEqual(["Casa", "Trabalho", "Recados"]);
 
@@ -94,20 +94,20 @@ describe("Tarefas · conversão de seção NOME→ID (0025)", () => {
     expect(items.map((it) => it.title)).toEqual(["Lavar louça", "Relatório", "Comprar pão", "Ligar pro dentista"]);
     expect(items[0].payload.section).toBe(idOf.get("Casa"));
     expect(items[1].payload.section).toBe(idOf.get("Trabalho"));
-    expect(items[2].payload.section).toBe(""); // sem seção continua sem seção
+    expect(items[2].payload.section).toBe(""); // without a section stays without a section
     expect(items[3].payload.section).toBe(idOf.get("Recados"));
 
-    // o vínculo por Área também migrou de nome pra id (mesmo mapa irmão de section_links)
+    // the link by Area also migrated from name to id (same sibling map as section_links)
     expect(board.config.section_links[idOf.get("Casa")!]).toBe("cat-casa-fake");
 
-    // nenhum item ficou ÓRFÃO: todo id em payload.section (não vazio) existe em config.sections
+    // no item was ORPHANED: every id in payload.section (non-empty) exists in config.sections
     const validIds = new Set(idOf.values());
     for (const it of items) {
       if (it.payload.section) expect(validIds.has(it.payload.section), `item "${it.title}" órfão`).toBe(true);
     }
   });
 
-  it("conversão é IDEMPOTENTE: rodar 2x não duplica seção nem órfã item", async () => {
+  it("conversion is IDEMPOTENT: running 2x does not duplicate a section or orphan an item", async () => {
     const user = await h.createUser("Duplicavel");
     const { srcId } = await seedLegacyBoard(user.id, {
       sections: ["Hoje", "Semana"],
@@ -129,7 +129,7 @@ describe("Tarefas · conversão de seção NOME→ID (0025)", () => {
       .map((it: any) => ({ title: it.title, section: it.payload.section }))
       .sort((a, b) => a.title.localeCompare(b.title));
 
-    // 2ª rodada: sections_conv já é 1 — a guarda WHERE sections_conv = 0 não acha mais a fonte
+    // 2nd run: sections_conv is already 1, so the WHERE sections_conv = 0 guard no longer finds the source
     const second = await backfillUser(h.db, env(), user.id);
     if ("disabled" in second) throw new Error("não deveria estar desabilitado");
     expect(second.by_table.converted.tasks_sections ?? 0).toBe(0);
@@ -137,7 +137,7 @@ describe("Tarefas · conversão de seção NOME→ID (0025)", () => {
 
     const afterSecond = await h.request(user.token, "GET", "/api/sources");
     const boardSecond = (afterSecond.json.sources as any[]).find((s) => s.id === srcId);
-    // exatamente as MESMAS 2 seções (mesmos ids, mesmos rótulos) — nada duplicou
+    // exactly the SAME 2 sections (same ids, same labels): nothing duplicated
     expect(boardSecond.config.sections).toEqual(sectionsFirst);
     const itemsSecond = (boardSecond.items as any[])
       .map((it: any) => ({ title: it.title, section: it.payload.section }))
@@ -151,7 +151,7 @@ describe("Tarefas · conversão de seção NOME→ID (0025)", () => {
     expect(srcRow!.n, "não duplicou a fonte").toBe(1);
   });
 
-  it("renomear uma seção (mesmo id, novo rótulo) continua funcionando e leva os itens junto", async () => {
+  it("renaming a section (same id, new label) keeps working and takes the items along", async () => {
     const user = await h.createUser("Renomeadora");
     const { srcId } = await seedLegacyBoard(user.id, {
       sections: ["Casa"],
@@ -160,13 +160,13 @@ describe("Tarefas · conversão de seção NOME→ID (0025)", () => {
         { title: "Passar roupa", section: "Casa", position: 1 },
       ],
     });
-    await backfillUser(h.db, env(), user.id); // converte pro formato novo
+    await backfillUser(h.db, env(), user.id); // converts to the new format
 
     const before = await h.request(user.token, "GET", "/api/sources");
     const boardBefore = (before.json.sources as any[]).find((s) => s.id === srcId);
     const sectionId = boardBefore.config.sections[0].id as string;
 
-    // renomeia MANTENDO o id — é assim que TasksBoard.tsx sempre manda (o id nunca muda)
+    // renames KEEPING the id: that is how TasksBoard.tsx always sends it (the id never changes)
     const ren = await h.request(user.token, "PATCH", `/api/sources/${srcId}`, {
       config: { ...boardBefore.config, sections: [{ id: sectionId, label: "Faxina" }] },
     });
@@ -175,16 +175,16 @@ describe("Tarefas · conversão de seção NOME→ID (0025)", () => {
     const after = await h.request(user.token, "GET", "/api/sources");
     const board = (after.json.sources as any[]).find((s) => s.id === srcId);
     expect(board.config.sections).toEqual([{ id: sectionId, label: "Faxina" }]);
-    // os DOIS itens continuam na mesma seção (mesmo id) — só o rótulo mudou
+    // BOTH items stay in the same section (same id); only the label changed
     for (const it of board.items as any[]) {
       expect(it.payload.section).toBe(sectionId);
     }
   });
 
-  it("estado misto: uma fonte JÁ convertida e outra ainda LEGADA coexistem e as duas funcionam", async () => {
+  it("mixed state: one source ALREADY converted and another still LEGACY coexist and both work", async () => {
     const user = await h.createUser("Mista");
 
-    // fonte A: passa pelo cliente atualizado (PATCH com {id,label}) — sections_conv=1 na hora
+    // source A: goes through the updated client (PATCH with {id,label}), sections_conv=1 immediately
     const boardA = await h.request(user.token, "POST", "/api/sources", {
       type: "tasks",
       title: "Quadro A",
@@ -201,7 +201,7 @@ describe("Tarefas · conversão de seção NOME→ID (0025)", () => {
       payload: { section: "sec_manual_a", state: "active" },
     });
 
-    // fonte B: nunca tocada — legada de verdade (inserida direto, como conta pré-0025)
+    // source B: never touched, truly legacy (inserted directly, like a pre-0025 account)
     const { srcId: srcB } = await seedLegacyBoard(user.id, {
       sections: ["Urgente"],
       items: [{ title: "Item B", section: "Urgente", position: 0 }],
@@ -218,7 +218,7 @@ describe("Tarefas · conversão de seção NOME→ID (0025)", () => {
     expect(b.config.sections.map((s: any) => s.label)).toEqual(["Urgente"]);
     expect(b.items[0].payload.section).toBe(b.config.sections[0].id);
 
-    // o backfill fecha a legada sem tocar na já convertida
+    // the backfill closes the legacy one without touching the already converted one
     const result = await backfillUser(h.db, env(), user.id);
     if ("disabled" in result) throw new Error("não deveria estar desabilitado");
     expect(result.by_table.converted.tasks_sections).toBeGreaterThanOrEqual(1);
@@ -226,9 +226,9 @@ describe("Tarefas · conversão de seção NOME→ID (0025)", () => {
     const listAfter = await h.request(user.token, "GET", "/api/sources");
     const aAfter = (listAfter.json.sources as any[]).find((s) => s.id === srcA);
     const bAfter = (listAfter.json.sources as any[]).find((s) => s.id === srcB);
-    // A não mudou (já estava convertida — a guarda `sections_conv=0` não a encontrou de novo)
+    // A did not change (it was already converted: the `sections_conv=0` guard did not find it again)
     expect(aAfter.config.sections).toEqual([{ id: "sec_manual_a", label: "Pessoal" }]);
-    // B convergiu pro mesmo formato, com o mesmo rótulo e o item ainda na seção certa
+    // B converged to the same format, with the same label and the item still in the right section
     expect(bAfter.config.sections.map((s: any) => s.label)).toEqual(["Urgente"]);
     expect(bAfter.items[0].payload.section).toBe(bAfter.config.sections[0].id);
   });

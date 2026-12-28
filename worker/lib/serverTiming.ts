@@ -1,16 +1,15 @@
-// worker/lib/serverTiming.ts — quanto de cada requisição foi D1, cifra e o resto (issue #47).
+// worker/lib/serverTiming.ts: how much of each request was D1, encryption and the rest (issue #47).
 //
-// Cada requisição da API ganha um acumulador próprio (AsyncLocalStorage, do nodejs_compat): o
-// isolate atende várias ao mesmo tempo, então nada aqui pode ser variável de módulo. A resposta
-// leva `Server-Timing` com tempos e a contagem de consultas, nunca SQL, tabela ou dado; uma
-// amostra vai para o Workers Logs com o padrão da rota (`/api/tasks/:id`), não o caminho real.
+// Each API request gets its own accumulator (AsyncLocalStorage, from nodejs_compat): the isolate serves several at
+// once, so nothing here can be a module variable. The response carries `Server-Timing` with times and the query
+// count, never SQL, table or data; a sample goes to Workers Logs with the route pattern (`/api/tasks/:id`), not the
+// real path.
 //
-// `db` é a SOMA das consultas: passa do `total` quando a rota consulta em paralelo, e fica perto
-// dele quando consulta em série, que é o que interessa achar.
+// `db` is the SUM of the queries: it exceeds `total` when the route queries in parallel, and stays close to it when
+// it queries serially, which is what we want to find.
 //
-// No Workers o relógio só anda em I/O: o tempo de D1 (rede) aparece inteiro, a cifra (CPU) pode
-// ler perto de zero em produção. Isso também é medida: se `decrypt` fica perto de zero, o gargalo
-// é o banco.
+// In Workers the clock only advances on I/O: D1 time (network) shows up in full, encryption (CPU) may read close to
+// zero in production. That is also a measurement: if `decrypt` stays near zero, the bottleneck is the database.
 
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { MiddlewareHandler } from "hono";
@@ -20,10 +19,10 @@ type Timing = { db: number; queries: number; decrypt: number };
 
 const store = new AsyncLocalStorage<Timing>();
 
-/** Fração das requisições que vira linha no log. O header vai em todas. */
+/** Fraction of requests that become a log line. The header goes on all of them. */
 export const SERVER_TIMING_LOG_RATE = 0.05;
 
-/** Soma a duração de `fn` no campo dado, se houver requisição medindo. */
+/** Adds the duration of `fn` to the given field, if there is a request being measured. */
 export async function timed<T>(field: "db" | "decrypt", fn: () => Promise<T>, counts = 0): Promise<T> {
   const timing = store.getStore();
   if (!timing) return fn();
@@ -36,7 +35,7 @@ export async function timed<T>(field: "db" | "decrypt", fn: () => Promise<T>, co
   }
 }
 
-// O batch real do D1 só aceita as declarações que ele mesmo criou: o embrulho guarda a original.
+// The real D1 batch only accepts statements it created itself: the wrapper keeps the original.
 const rawStatements = new WeakMap<D1PreparedStatement, D1PreparedStatement>();
 const wrappedDatabases = new WeakMap<D1Database, D1Database>();
 
@@ -56,7 +55,7 @@ function wrapStatement(raw: D1PreparedStatement): D1PreparedStatement {
   return wrapped;
 }
 
-/** O mesmo D1, com cada consulta somada ao acumulador da requisição. Mesma instância por banco. */
+/** The same D1, with each query added to the request accumulator. Same instance per database. */
 export function instrumentD1(db: D1Database): D1Database {
   const cached = wrappedDatabases.get(db);
   if (cached) return cached;
@@ -85,7 +84,7 @@ export function serverTimingHeader(timing: Timing, total: number): string {
   return `db;dur=${ms(timing.db)};desc="${timing.queries} queries, summed", decrypt;dur=${ms(timing.decrypt)}, total;dur=${ms(total)}`;
 }
 
-/** Middleware da API: mede a requisição inteira e escreve `Server-Timing` na resposta. */
+/** API middleware: measures the whole request and writes `Server-Timing` on the response. */
 export function serverTiming(logRate = SERVER_TIMING_LOG_RATE, random = Math.random): MiddlewareHandler<AppBindings> {
   return async (c, next) => {
     const timing: Timing = { db: 0, queries: 0, decrypt: 0 };

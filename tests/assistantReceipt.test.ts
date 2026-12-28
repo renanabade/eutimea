@@ -1,14 +1,13 @@
-// tests/assistantReceipt.test.ts — SUCESSO PARCIAL NÃO É SUCESSO, E RETRY NÃO DUPLICA.
+// tests/assistantReceipt.test.ts: PARTIAL SUCCESS IS NOT SUCCESS, AND RETRY DOES NOT DUPLICATE.
 //
-// O turno inteiro se resumia a `mutation_confirmed`, um booleano que nascia de "houve pelo menos um
-// efeito". Com ele, 15 de 15, 11 de 15 e "já estava aplicado" chegavam idênticos à pessoa — e um
-// lote que morresse no meio ainda podia terminar em "Pronto!".
+// The whole turn boiled down to `mutation_confirmed`, a boolean born from "there was at least one effect". With it,
+// 15 of 15, 11 of 15 and "was already applied" reached the person identically, and a batch that died midway could
+// still end in "Pronto!".
 //
-// A idempotência tinha o mesmo tipo de buraco: a chave era `request_id + ordinal da tool call`, e o
-// cliente gera um `request_id` NOVO a cada envio. Um retry do mesmo pedido chegava como turno
-// inédito e reaplicava tudo.
+// Idempotency had the same kind of hole: the key was `request_id + tool call ordinal`, and the client generates a
+// NEW `request_id` on each send. A retry of the same request arrived as a brand new turn and reapplied everything.
 //
-// Estes testes provam as duas coisas no banco, que é o único lugar onde elas são verdade.
+// These tests prove both things in the database, which is the only place where they are true.
 
 import { afterEach, describe, expect, it } from "vitest";
 import { AssistantExecutionLedger, assistantEffectId, assistantPlanId } from "../worker/lib/assistantReceipt";
@@ -21,8 +20,8 @@ afterEach(async () => {
   await aberto?.dispose();
 });
 
-describe("recibo de execução", () => {
-  it("distingue completo, parcial, nenhum e já aplicado", () => {
+describe("execution receipt", () => {
+  it("distinguishes complete, partial, none and already applied", () => {
     const completo = new AssistantExecutionLedger("p");
     completo.record({ id: "a", capability: "create_task", outcome: "applied" });
     completo.record({ id: "b", capability: "create_task", outcome: "applied" });
@@ -42,23 +41,23 @@ describe("recibo de execução", () => {
     expect(repetido.close()).toMatchObject({ outcome: "already_applied", succeeded: 1 });
   });
 
-  it("nunca rebaixa um efeito aplicado por uma tentativa posterior que falhou", () => {
+  it("never downgrades an applied effect because of a later attempt that failed", () => {
     const ledger = new AssistantExecutionLedger("p");
     ledger.record({ id: "a", capability: "create_task", outcome: "applied" });
     ledger.record({ id: "a", capability: "create_task", outcome: "failed", error: "not_found" });
     expect(ledger.close()).toMatchObject({ requested: 1, succeeded: 1, failed: 0 });
   });
 
-  // O id do envio é estável num retry de transporte e novo numa nova ação deliberada. Profundidade
-  // do histórico não serve: o cliente satura em oito turnos e conversas novas também começam igual.
-  it("dá o mesmo plano a um retry e um plano diferente a uma repetição legítima", async () => {
+  // The send id is stable on a transport retry and new on a new deliberate action. History depth does not work: the
+  // client saturates at eight turns and new conversations also start the same.
+  it("gives the same plan to a retry and a different plan to a legitimate repetition", async () => {
     const retry = await assistantPlanId("u1", "request-123");
     expect(await assistantPlanId("u1", "request-123")).toBe(retry);
     expect(await assistantPlanId("u1", "request-456")).not.toBe(retry);
     expect(await assistantPlanId("u2", "request-123")).not.toBe(retry);
   });
 
-  it("dá o mesmo id ao mesmo efeito, independentemente da ordem em que foi chamado", async () => {
+  it("gives the same id to the same effect, regardless of the order it was called in", async () => {
     const plano = "plan_x";
     const primeiro = await assistantEffectId(plano, "create_task", '{"title":"A"}');
     expect(await assistantEffectId(plano, "create_task", '{"title":"A"}')).toBe(primeiro);
@@ -82,8 +81,8 @@ async function contaPaga(harness: Harness) {
 }
 
 describe("recibo ponta a ponta", () => {
-  // CASO 9 do briefing: parte das operações falha. A resposta precisa dizer quantas de quantas.
-  it("reporta sucesso parcial como parcial, nunca como pronto", async () => {
+  // CASE 9 of the brief: part of the operations fail. The response must say how many of how many.
+  it("reports partial success as partial, never as done", async () => {
     let round = 0;
     h = await makeHarness({
       AI: {
@@ -110,7 +109,7 @@ describe("recibo ponta a ponta", () => {
                           arguments: JSON.stringify({ source_id: "tasks-1", title: "Pagar luz" }),
                         },
                       },
-                      // Fonte inexistente: uma falha real de tool, no meio de um lote que funcionou.
+                      // Nonexistent source: a real tool failure in the middle of a batch that worked.
                       {
                         id: "c3",
                         function: {
@@ -136,7 +135,7 @@ describe("recibo ponta a ponta", () => {
     });
     expect(result.status).toBe(200);
     expect(result.json.receipt).toMatchObject({ outcome: "partial", requested: 3, succeeded: 2, failed: 1 });
-    // O "Pronto, cadastrei tudo!" do modelo NÃO chega à pessoa quando o resultado foi parcial.
+    // The model's "Pronto, cadastrei tudo!" does NOT reach the person when the result was partial.
     expect(result.json.message).not.toContain("tudo");
     expect(result.json.message).toContain("2 de 3");
     expect(
@@ -147,8 +146,8 @@ describe("recibo ponta a ponta", () => {
     ).toEqual({ n: 2 });
   });
 
-  // Retry de transporte reapresenta o mesmo envio, portanto conserva request_id.
-  it("não duplica efeitos quando o mesmo envio é repetido", async () => {
+  // A transport retry re-presents the same send, so it keeps request_id.
+  it("does not duplicate effects when the same send is repeated", async () => {
     h = await makeHarness({
       AI: {
         run: async (_model: string, input: { messages?: Array<{ role: string }> }) => {
@@ -193,7 +192,7 @@ describe("recibo ponta a ponta", () => {
     ).toEqual({ n: 1 });
   });
 
-  it("um pedido novo não colide quando o histórico já saturou em oito turnos", async () => {
+  it("a new request does not collide when history has already saturated at eight turns", async () => {
     h = await makeHarness({
       AI: {
         run: async (_model: string, input: { messages?: Array<{ role: string }> }) => {

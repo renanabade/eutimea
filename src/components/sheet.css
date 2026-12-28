@@ -1,6 +1,6 @@
-/* sheet.css — a superfície de criação estruturada. Mobile: bottom-sheet (borda de baixo,
-   raio só em cima, respeita teclado e safe-area). Desktop (≥700px): painel ancorado na borda
-   direita, altura inteira, sem escurecer o mundo. */
+/* sheet.css: the structured creation surface. Mobile: bottom sheet (bottom edge, radius only at the top,
+   respects keyboard and safe area). Desktop (≥700px): panel anchored to the right edge, full height, without
+   darkening the world. */
 
 .eut-sheet-backdrop {
   position: fixed;
@@ -12,10 +12,10 @@
   background: color-mix(in srgb, var(--text) 14%, transparent);
 }
 
-/* fundo/cor-de-borda/blur vêm do retrofit Floating (app-surfaces-v2.css :where(), Fase 6) — já
-   estava listado lá mas as declarações próprias aqui sempre venciam por especificidade, retrofit
-   morto. A sombra direcional (empurra "de baixo"/"do lado", conforme o breakpoint) é própria desta
-   folha — soma em cima da sombra canônica, não substitui. */
+/* background/border color/blur come from the Floating retrofit (app-surfaces-v2.css :where()): it was already
+   listed there, but the local declarations here always won by specificity, a dead retrofit. The directional
+   shadow (pushing "from below"/"from the side", depending on the breakpoint) belongs to this sheet: it adds on
+   top of the canonical shadow, it does not replace it. */
 .eut-sheet {
   position: relative;
   max-height: min(88dvh, 100%);
@@ -29,7 +29,7 @@
     0 -18px 44px -24px rgba(0, 0, 0, 0.45);
   animation: eut-sheet-up 0.26s cubic-bezier(0.16, 0.84, 0.44, 1) both;
 }
-/* A barra visível tem 4px; a área de toque, 44px de altura, para tocar ou puxar e fechar. */
+/* The visible bar is 4px; the touch area is 44px tall, to tap or pull and close. */
 .eut-sheet-grip {
   width: 4.5rem;
   height: 4px;

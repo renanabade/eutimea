@@ -176,7 +176,7 @@ export async function openLibraryStore({
         check();
         await authenticate();
         await pull();
-        let pushed = false; // sem envio, o pull inicial basta (#90 B6)
+        let pushed = false; // with no push, the initial pull is enough (#90 B6)
         while (true) {
           check();
           const head = await lock(async () => {

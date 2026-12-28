@@ -1,4 +1,5 @@
-// tests/taskLater.test.ts — "Para depois" tira a tarefa do Hoje e de "Ficou para trás" sem mudar a data.
+// tests/taskLater.test.ts: "For later" removes the task from Today and from "Left behind" without changing the
+// date.
 import { describe, expect, it } from "vitest";
 import { behindCandidates, getItemsForDate } from "../shared/engines";
 import { groupByWhen } from "../src/features/tasks/when";
@@ -9,8 +10,8 @@ const item = (id: string, payload: Record<string, unknown>) =>
   ({ id, source_id: "s", title: id, payload, position: 0, hidden: false }) as unknown as SourceItem;
 const day = new Date(2026, 10, 4);
 
-describe("para depois", () => {
-  it("sai do Hoje e de Ficou para trás; fixada no Hoje volta", () => {
+describe("for later", () => {
+  it("leaves Today and Left behind; pinned to Today comes back", () => {
     const items = [
       item("a", {}),
       item("b", { later: true }),
@@ -22,7 +23,7 @@ describe("para depois", () => {
     expect(items[2]!.payload.date).toBe("2026-11-01");
   });
 
-  it("fica no último grupo da lente por data", () => {
+  it("lands in the last group of the by-date lens", () => {
     const groups = groupByWhen(
       [
         { position: 0, date: "2026-11-04" },
@@ -34,7 +35,7 @@ describe("para depois", () => {
     expect(groups.map((group) => group.key)).toEqual(["due", "someday", "later"]);
   });
 
-  it("prazo que chegou traz a tarefa para o Hoje, mesmo com data à frente ou para depois", () => {
+  it("a due date that arrived brings the task to Today, even with a future date or for later", () => {
     const items = [
       item("cedo", { date: "2026-11-20", deadline: "2026-11-04" }),
       item("depois", { later: true, deadline: "2026-11-03" }),

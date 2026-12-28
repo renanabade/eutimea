@@ -1,30 +1,28 @@
-// shared/reminder.ts — QUANDO um lembrete de evento vence. Puro, sem worker, sem e-mail.
+// shared/reminder.ts: WHEN an event reminder is due. Pure, no worker, no email.
 //
-// O pedido (2026-08-05): "seria daora marcar um item como importante no calendário e receber
-// notificação no e-mail... no dia manda um e-mail pro usuário... não sei se uma frequência de
-// aviso também seria bom, 2 dias antes avisar e etc".
+// The request (2026-08-05): mark a calendar item as important and get an email notification on the day, possibly
+// with a choice of how far ahead (e.g. 2 days before).
 //
-// A decisão de produto: UM lembrete por evento, escolhido por quem usa. Um evento marcado que
-// avisa uma vez é serviço; três avisos é ansiedade — e "avisar de novo, e de novo" é a porta de
-// entrada do app que cutuca, que este não é. O
-// formato guarda espaço pra mais de um no futuro sem quebrar dado: a antecedência é um número
-// de dias, igual ao TRIGGER do VALARM (RFC 5545), então virar uma lista é aditivo.
+// The product decision: ONE reminder per event, chosen by the user. A marked event that notifies once is a service;
+// three notices are anxiety, and "notify again, and again" is the doorway to the nagging app this one is not. The
+// format leaves room for more than one in the future without breaking data: the lead time is a number of days, like
+// the VALARM TRIGGER (RFC 5545), so turning it into a list is additive.
 //
-// A régua de tempo é a mesma da Agenda (CONTRACTS §7): tudo aqui é TEMPO DE PAREDE LOCAL
-// ('YYYY-MM-DD'), nunca instante UTC. Quem decide que dia é "hoje" pra uma conta é o
-// users.time_zone — este módulo só recebe o dia já resolvido.
+// The time ruler is the same as the Calendar's (CONTRACTS §7): everything here is LOCAL WALL TIME ('YYYY-MM-DD'),
+// never a UTC instant. What decides which day is "today" for an account is users.time_zone; this module only
+// receives the day already resolved.
 
-/** Antecedências oferecidas. 0 = no dia; 1 = um dia antes; 2 = dois dias antes. */
+/** Offered lead times. 0 = on the day; 1 = one day before; 2 = two days before. */
 export const REMIND_CHOICES = [0, 1, 2] as const;
 export type RemindDays = (typeof REMIND_CHOICES)[number];
 
-/** Aceita só o que a UI oferece; qualquer outra coisa (lixo, negativo, 7) = sem lembrete. */
+/** Accepts only what the UI offers; anything else (garbage, negative, 7) = no reminder. */
 export function parseRemindDays(v: unknown): RemindDays | null {
   if (typeof v !== "number" || !Number.isInteger(v)) return null;
   return (REMIND_CHOICES as readonly number[]).includes(v) ? (v as RemindDays) : null;
 }
 
-/** Soma dias a um 'YYYY-MM-DD' em UTC — imune a horário de verão (mesma técnica do when.ts). */
+/** Adds days to a 'YYYY-MM-DD' in UTC, immune to daylight saving time (same technique as when.ts). */
 export function shiftDay(iso: string, days: number): string {
   const [y, m, d] = iso.split("-").map(Number);
   if (!y || !m || !d) return "";
@@ -32,35 +30,34 @@ export function shiftDay(iso: string, days: number): string {
 }
 
 /**
- * O dia em que o lembrete de uma ocorrência deve sair.
- * Ocorrência 2026-08-10 com `remind_days` 2 → avisa em 2026-08-08.
+ * The day on which the reminder of an occurrence must go out.
+ * Occurrence 2026-08-10 with `remind_days` 2 → notifies on 2026-08-08.
  */
 export function reminderDay(occurrenceDate: string, remindDays: RemindDays): string {
   return shiftDay(occurrenceDate, -remindDays);
 }
 
 /**
- * A JANELA de ocorrências que interessa pra um dia de disparo: nenhum evento além de
- * `hoje + maior antecedência` pode vencer hoje. Serve pro cron expandir só o necessário em vez
- * de varrer a agenda inteira.
+ * The WINDOW of occurrences that matters for a given send day: no event beyond `today + largest lead time` can be
+ * due today. Lets the cron expand only what is needed instead of sweeping the whole calendar.
  */
 export function reminderWindow(today: string): { from: string; to: string } {
   return { from: today, to: shiftDay(today, Math.max(...REMIND_CHOICES)) };
 }
 
 export interface DueInput {
-  /** ocorrências já expandidas (CONTRACTS §7: expandidas em memória, nunca gravadas) */
+  /** occurrences already expanded (CONTRACTS §7: expanded in memory, never stored) */
   occurrences: readonly string[];
   remindDays: RemindDays;
 }
 
 /**
- * Quais ocorrências deste evento vencem HOJE. Devolve as datas das ocorrências (não do disparo)
- * porque é isso que o e-mail conta e o que a tabela de idempotência guarda.
+ * Which occurrences of this event are due TODAY. Returns the occurrence dates (not the send date) because that is
+ * what the email says and what the idempotency table stores.
  *
- * Passado nunca avisa: uma ocorrência que já foi não vira e-mail atrasado. Um evento criado
- * depois da hora do disparo simplesmente perde aquele dia — melhor calar do que chegar tarde
- * cobrando algo que já passou.
+ * The past never notifies: an occurrence that already happened does not become a late email. An event created after
+ * the send time simply loses that day: better to stay quiet than to arrive late about something that already
+ * passed.
  */
 export function dueOccurrences(today: string, { occurrences, remindDays }: DueInput): string[] {
   return occurrences.filter((occ) => occ >= today && reminderDay(occ, remindDays) === today);

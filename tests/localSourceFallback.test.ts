@@ -4,7 +4,8 @@ import { writeRhythmIfLocal } from "../src/lib/rhythm";
 import { writeListIfLocal } from "../src/lib/lists";
 import { writeWorkoutIfLocal } from "../src/lib/workout";
 
-// Réplica que não abriu: perguntar se a fonte é dela lança, como `store()` faz após falha de abertura.
+// Replica that did not open: asking whether the source belongs to it throws, as `store()` does after an open
+// failure.
 const broken = {
   isRhythmSource: async () => {
     throw new Error("unreadable_local_data");
@@ -20,7 +21,7 @@ const broken = {
   },
 } as never;
 
-it("réplica quebrada responde 'não é minha' e deixa a escrita seguir pela API", async () => {
+it("a broken replica answers 'not mine' and lets the write go through the API", async () => {
   const change = { type: "completion.set", id: "k", source_id: "s", data: { source_key: "k", done: true } } as never;
   await expect(writeRhythmIfLocal(broken, "s", change)).resolves.toBe(false);
   await expect(writeListIfLocal(broken, "s", change)).resolves.toBe(false);

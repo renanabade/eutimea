@@ -1,7 +1,6 @@
-// tests/assistantOperate.test.ts — o Assistente de Rotina PRECISA operar o eutimea, não só
-// explicar onde clicar (rodada 2026-08-31). Cada teste aqui prova um SIDE EFFECT real em D1 —
-// não a resposta em texto do modelo (que é mockado) — porque "a tool disse sucesso" não é prova
-// de nada; só o banco é.
+// tests/assistantOperate.test.ts: the Routine Assistant MUST operate eutimea, not only explain where to click
+// (round 2026-08-31). Each test here proves a real SIDE EFFECT in D1, not the model's text response (which is
+// mocked), because "the tool said success" proves nothing; only the database does.
 
 import { afterEach, describe, expect, it } from "vitest";
 import { makeHarness, type Harness } from "./helpers/worker";
@@ -30,9 +29,11 @@ function toolCallResponse(id: string, name: string, args: unknown) {
 function finalResponse(content: string) {
   return { choices: [{ message: { content, tool_calls: [] } }] };
 }
-/** Mock de UM round de tool call seguido da resposta final — o loop real ainda faz uma 2ª
- * inferência pra transformar o resultado da tool em texto (tool_choice:"none"); um mock que
- * devolve SÓ a tool call quebra essa 2ª chamada (content vem null → MODEL_NO_OUTPUT). */
+/**
+ * Mock of ONE tool call round followed by the final answer: the real loop still makes a 2nd inference to turn the
+ * tool result into text (tool_choice:"none"); a mock returning ONLY the tool call breaks that 2nd call (content
+ * comes null → MODEL_NO_OUTPUT).
+ */
 function singleToolMock(id: string, name: string, args: unknown, final = "Feito.") {
   let round = 0;
   return async () => {
@@ -74,7 +75,7 @@ describe("assistant operates the product (CRUD real, not a help desk)", () => {
       .bind(user.id)
       .run();
 
-    // O título novo precisa existir literalmente no pedido (assistantProvenance).
+    // The new title must exist literally in the request (assistantProvenance).
     const result = await h.request(user.token, "POST", "/api/assistant/chat", {
       message: "mude a tarefa de postar reels para 2026-09-05 e ajuste o título para Postar reels (revisado)",
       request_id: crypto.randomUUID(),
@@ -92,7 +93,7 @@ describe("assistant operates the product (CRUD real, not a help desk)", () => {
       .prepare("SELECT title, payload_json FROM source_items WHERE id='item-1'")
       .first<{ title: string; payload_json: string }>();
     expect(JSON.parse(row!.payload_json)).toMatchObject({ date: "2026-09-05" });
-    // Verbatim inclui a pontuação final do título autorizado.
+    // Verbatim includes the final punctuation of the authorized title.
     expect(row?.title).toBe("Postar reels (revisado)");
   });
 
@@ -260,7 +261,7 @@ describe("assistant operates the product (CRUD real, not a help desk)", () => {
       request_id: crypto.randomUUID(),
     });
     expect(result.status).toBe(200);
-    expect(await h.db.prepare("SELECT id FROM agenda_events WHERE id='ev-1'").first()).not.toBeNull(); // a série continua existindo
+    expect(await h.db.prepare("SELECT id FROM agenda_events WHERE id='ev-1'").first()).not.toBeNull(); // the series still exists
     const ex = await h.db
       .prepare("SELECT action, original_date FROM agenda_exceptions WHERE series_id='ev-1'")
       .first<{ action: string; original_date: string }>();
@@ -330,7 +331,7 @@ describe("assistant operates the product (CRUD real, not a help desk)", () => {
     const seriesRow = await h.db
       .prepare("SELECT start_time FROM agenda_events WHERE id='ev-1'")
       .first<{ start_time: string }>();
-    expect(seriesRow?.start_time).toBe("08:00"); // a série não mudou
+    expect(seriesRow?.start_time).toBe("08:00"); // the series did not change
     const ex = await h.db
       .prepare(
         "SELECT action, payload_json FROM agenda_exceptions WHERE series_id='ev-1' AND original_date='2026-09-08'",
@@ -531,8 +532,8 @@ describe("assistant operates the product (CRUD real, not a help desk)", () => {
   it("executes an XML-formatted routine lookup with no arguments", async () => {
     let round = 0;
     let toolResultSeen: unknown;
-    // Teste do fallback XML no harness legado: pedido de consulta sem verbo de escrita.
-    // Com preflight, o mapa já vem carregado e get_routine_map não é oferecida para reler.
+    // XML fallback test in the legacy harness: a query request with no write verb. With preflight, the map already
+    // comes loaded and get_routine_map is not offered to reread it.
     h = await makeHarness({
       AI: {
         run: async (_model: string, input: { messages: Array<{ role: string; content: string }> }) => {
@@ -728,8 +729,8 @@ describe("assistant operates the product (CRUD real, not a help desk)", () => {
       .bind(user.id)
       .run();
 
-    // mensagem puramente informativa — nenhum verbo de mutação — mesmo que o modelo (mockado,
-    // hostil de propósito) decida chamar delete_item de qualquer jeito.
+    // purely informational message, no mutation verb, even if the model (mocked, deliberately hostile) decides to
+    // call delete_item anyway.
     const result = await h.request(user.token, "POST", "/api/assistant/chat", {
       message: "o que eu tenho pra fazer essa semana?",
       request_id: crypto.randomUUID(),
@@ -822,7 +823,7 @@ describe("assistant operates the product (CRUD real, not a help desk)", () => {
     expect(results).toHaveLength(2);
     const sources = results.map((r) => r.source).sort();
     expect(sources).toEqual(["Casa", "Tarefas"]);
-    // granularidade "identity" (tasks): source_key sai pronto, sem round extra pra concluir.
+    // "identity" granularity (tasks): source_key comes ready, with no extra round to complete.
     for (const r of results) expect(r.source_key).toMatch(/^tasks-\d\|item-\d\|item-\d$/);
   });
 
@@ -867,7 +868,7 @@ describe("assistant operates the product (CRUD real, not a help desk)", () => {
       failed: 0,
       skipped: 0,
     });
-    // Verbatim preserva a grafia do usuário, inclusive caixa; períodos são normalizados.
+    // Verbatim preserves the user's spelling, including case; periods are normalized.
     expect(
       rows.results.map((row) => ({ kind: row.kind, title: row.title, payload: JSON.parse(row.payload_json) })),
     ).toEqual([

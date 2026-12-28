@@ -7,7 +7,7 @@ afterEach(async () => {
   h = undefined;
 });
 
-it("entrega todas as sessões e os exercícios da ficha, inclusive fora do Hoje", async () => {
+it("delivers all sessions and exercises of the workout plan, including those outside Today", async () => {
   let toolResult: unknown;
   h = await makeHarness({
     AI: {
@@ -86,7 +86,7 @@ it("entrega todas as sessões e os exercícios da ficha, inclusive fora do Hoje"
   });
 });
 
-it("responde a ficha completa mesmo quando o modelo tentaria concluir pelo resumo do Hoje", async () => {
+it("answers with the full plan even when the model would try to conclude from Today's summary", async () => {
   h = await makeHarness({
     AI: {
       run: async () => ({
@@ -131,7 +131,7 @@ it("responde a ficha completa mesmo quando o modelo tentaria concluir pelo resum
   expect((response.json as { message: string }).message).toContain("Agachamento");
 });
 
-it("não revela ficha de outra conta e informa quando a página não é a última", async () => {
+it("does not reveal another account's plan and tells when the page is not the last", async () => {
   const results: unknown[] = [];
   let call = 0;
   h = await makeHarness({
@@ -192,7 +192,7 @@ it("não revela ficha de outra conta e informa quando a página não é a últim
   expect(results[1]).toMatchObject({ ok: false, error: "not_found" });
 });
 
-it("adiciona exercício à sessão pedida sem substituir os exercícios existentes", async () => {
+it("adds an exercise to the requested session without replacing existing exercises", async () => {
   let round = 0;
   h = await makeHarness({
     AI: {
@@ -275,7 +275,7 @@ it.each([
     ],
   },
   { tool: "remove_workout_exercise", args: {}, expected: [{ id: "remada", name: "Remada", sets: 4 }] },
-])("$tool preserva os demais exercícios da sessão", async ({ tool, args, expected }) => {
+])("$tool preserves the other exercises in the session", async ({ tool, args, expected }) => {
   let round = 0;
   h = await makeHarness({
     AI: {
@@ -346,7 +346,7 @@ it.each([
   expect(JSON.parse(row!.payload_json).entries).toMatchObject(expected);
 });
 
-it("cria uma sessão de treino com foco e dias sem substituir a ficha", async () => {
+it("creates a workout session with focus and days without replacing the plan", async () => {
   let round = 0;
   h = await makeHarness({
     AI: {

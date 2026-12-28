@@ -1,4 +1,4 @@
-/* QuickAdd: estilos próprios; independentes da tela Hoje. */
+/* QuickAdd: its own styles; independent of the Today screen. */
 .eut-quickadd {
   display: inline-flex;
   align-items: center;
@@ -43,7 +43,7 @@
   padding: 0.5625rem 0.6875rem;
   color: var(--text);
   font-family: var(--font-body);
-  font-size: var(--fs-body); /* ≥16px: iOS não dá zoom no foco */
+  font-size: var(--fs-body); /* ≥16px: iOS does not zoom on focus */
 }
 .eut-quickadd-input:focus-visible {
   outline: none;

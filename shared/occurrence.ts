@@ -1,15 +1,15 @@
-// shared/occurrence.ts — granularidade da chave de ocorrência (CONTRACTS.md §3–4).
+// shared/occurrence.ts: granularity of the occurrence key (CONTRACTS.md §3–4).
 //
-// A granularidade vive em sources.config_json.occurrence_granularity e decide como o
-// occurrenceKey é derivado. RESET É DERIVADO DA CHAVE: nunca apagamos histórico — uma
-// segunda nova gera uma chave nova que ainda não tem linha → renderiza desmarcado.
+// Granularity lives in sources.config_json.occurrence_granularity and decides how the
+// occurrenceKey is derived. RESET IS DERIVED FROM THE KEY: we never delete history. A new
+// Monday produces a new key with no row yet → renders unchecked.
 //
-// Datas aqui são SEMPRE 'YYYY-MM-DD' em horário local do usuário. Não usamos Date.toISOString()
-// (que é UTC e causa o bug clássico de "vira o dia à meia-noite errada").
+// Dates here are ALWAYS 'YYYY-MM-DD' in the user's local time. We do not use Date.toISOString()
+// (which is UTC and causes the classic bug of "the day rolls over at the wrong midnight").
 
 export type OccurrenceGranularity = "date" | "week" | "identity";
 
-/** 'YYYY-MM-DD' no fuso local — a representação canônica de um dia no app. */
+/** 'YYYY-MM-DD' in the local time zone: the canonical representation of a day in the app. */
 export function isoDate(d: Date): string {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, "0");
@@ -17,47 +17,47 @@ export function isoDate(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
-/** Constrói um Date local a partir de 'YYYY-MM-DD' (meio-dia para fugir de DST nas bordas). */
+/** Builds a local Date from 'YYYY-MM-DD' (noon to avoid DST at the edges). */
 export function fromIso(iso: string): Date {
   const [y, m, d] = iso.split("-").map(Number);
   return new Date(y, (m ?? 1) - 1, d ?? 1, 12, 0, 0, 0);
 }
 
-/** 0=domingo … 6=sábado, igual a Date.getDay(). É o "dow N" das chaves de semana. */
+/** 0=Sunday … 6=Saturday, same as Date.getDay(). It is the "dow N" of the week keys. */
 export function dayOfWeek(d: Date): number {
   return d.getDay();
 }
 
-/** A segunda-feira (ISO) da semana que contém `d`. Segunda é o pivô do reset semanal. */
+/** The (ISO) Monday of the week containing `d`. Monday is the pivot of the weekly reset. */
 export function mondayOf(d: Date): string {
   const copy = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12, 0, 0, 0);
   const dow = copy.getDay(); // 0=dom
-  const diffToMonday = (dow + 6) % 7; // dom→6, seg→0, ter→1...
+  const diffToMonday = (dow + 6) % 7; // Sun→6, Mon→0, Tue→1...
   copy.setDate(copy.getDate() - diffToMonday);
   return isoDate(copy);
 }
 
-// --- occurrenceKey por granularidade -------------------------------------------------
+// --- occurrenceKey by granularity ---
 
-/** granularidade `date`: marca um dia específico (lista do dia, ciclo, planner). */
+/** `date` granularity: checks a specific day (day list, cycle, planner). */
 export function dateOccurrenceKey(d: Date): string {
   return isoDate(d);
 }
 
 /**
- * granularidade `week`: ritmo semanal. A chave embute a segunda + o dia-da-semana do slot,
- * então toda segunda gera um novo namespace de chaves → reset automático (CONTRACTS §3–4).
+ * `week` granularity: weekly rhythm. The key embeds the Monday + the slot's weekday,
+ * so every Monday creates a new key namespace → automatic reset (CONTRACTS §3–4).
  */
 export function weekOccurrenceKey(d: Date, dow: number = d.getDay()): string {
   return `week-${mondayOf(d)}-dow-${dow}`;
 }
 
-/** granularidade `identity`: item permanente (livro, âncora). Chave estável p/ sempre. */
+/** `identity` granularity: permanent item (book, anchor). Stable key forever. */
 export function identityOccurrenceKey(itemId: string): string {
   return itemId;
 }
 
-/** Despacho genérico usado pelos motores e pelo Today. */
+/** Generic dispatch used by the engines and by Today. */
 export function occurrenceKey(
   granularity: OccurrenceGranularity,
   opts: { date?: Date; dow?: number; itemId?: string },

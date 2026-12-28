@@ -1,41 +1,43 @@
-// src/lib/useLearned.ts — "a casa não etiqueta os móveis": o ensino de uma tela APOSENTA sozinho.
+// src/lib/useLearned.ts: "a house does not label its furniture": a screen's teaching RETIRES on its own.
 //
-// Conta as visitas a uma tela (localStorage, POR CONTA). Nas primeiras `after` visitas a tela está
-// em modo APRENDENDO (mostra as etiquetas: legendas, descritores, frase de ensino); depois disso
-// está EM CASA (as etiquetas se calam — só o conteúdo). O usuário pode reabrir o ensino a qualquer
-// momento (o "?") sem zerar o aprendizado — `reveal` — ou DISPENSAR de vez ("entendi") — `dismiss`.
+// Counts visits to a screen (localStorage, PER ACCOUNT). For the first `after` visits the screen is in LEARNING
+// mode (shows the labels: legends, descriptors, teaching sentence); after that it is AT HOME (the labels go quiet,
+// content only). The user can reopen the teaching at any time (the "?") without resetting the learning (`reveal`)
+// or DISMISS it for good ("got it"), `dismiss`.
 //
-// Teste geral 2026-07: a chave era por-NAVEGADOR (`eut:learned:<tela>`) → conta nova no mesmo
-// navegador herdava o "aprendido" da anterior e nunca via o ensino. Agora a chave carrega o id da
-// conta (mesmo pacto do OnboardingGate: `eut:onboarded:<uid>`). Chave antiga fica órfã, inofensiva.
+// General test 2026-07: the key was per BROWSER (`eut:learned:<tela>`), so a new account in the same browser
+// inherited the previous one's "learned" state and never saw the teaching. Now the key carries the account id (same
+// pact as OnboardingGate: `eut:onboarded:<uid>`). The old key stays orphaned, harmless.
 
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
 
 export interface Learned {
-  /** true = já aprendeu esta tela (modo "em casa"); false = ainda aprendendo. */
+  /** true = already learned this screen ("at home" mode); false = still learning. */
   learned: boolean;
-  /** o usuário reabriu o ensino manualmente (o "?"). */
+  /** the user reopened the teaching manually (the "?"). */
   reveal: boolean;
-  /** mostrar o ensino AGORA = ainda aprendendo OU reabriu. */
+  /** show the teaching NOW = still learning OR reopened. */
   teaching: boolean;
-  /** liga/desliga o reveal (o botão "?"). */
+  /** toggles the reveal (the "?" button). */
   toggleReveal: () => void;
-  /** dispensa o ensino de vez ("entendi") — marca como aprendido sem esperar as visitas. */
+  /** dismisses the teaching for good ("got it"): marks it as learned without waiting for the visits. */
   dismiss: () => void;
 }
 
-/** @param key  identificador da tela (ex.: "areas"). @param after  quantas visitas até "aprender".
- *  @param alreadyAtHome  a tela tem OUTRA prova de que a pessoa já entendeu — ex.: ela já criou
- *  áreas e fontes. Vale mais que a contagem de visitas, que é por DISPOSITIVO: trocar de celular
- *  ou limpar o navegador fazia uma conta cheia levar de novo a tela inteira de "onde eu boto
- *  isso?". Dado real não se apaga com o localStorage, então quem já mora aqui não reencontra as
- *  etiquetas nos móveis. O "?" continua reabrindo o ensino pra quem quiser. */
+/**
+ * @param key screen identifier (e.g. "areas"). @param after how many visits until "learned". @param alreadyAtHome
+ * the screen has ANOTHER proof that the person already understood, e.g. they already created areas and sources. It
+ * counts for more than the visit count, which is per DEVICE: changing phones or clearing the browser made a full
+ * account get the whole "where do I put this?" screen again. Real data is not erased with localStorage, so whoever
+ * already lives here does not meet the labels on the furniture again. The "?" still reopens the teaching for
+ * whoever wants it.
+ */
 export function useLearned(key: string, after = 3, alreadyAtHome = false): Learned {
-  // O hook só roda LOGADO (AuthGate) → o cache de /auth/me já está populado no 1º render.
+  // The hook only runs LOGGED IN (AuthGate) → the /auth/me cache is already populated on the 1st render.
   const { data: me } = useAuth();
   const storeKey = `eut:learned:${me?.id ?? "anon"}:${key}`;
-  // visitas ANTES desta (lidas uma vez no mount; estável na sessão).
+  // visits BEFORE this one (read once on mount; stable during the session).
   const [visits] = useState<number>(() => {
     try {
       const n = Number(localStorage.getItem(storeKey) ?? "0");
@@ -47,12 +49,12 @@ export function useLearned(key: string, after = 3, alreadyAtHome = false): Learn
   const [reveal, setReveal] = useState(false);
   const [dismissed, setDismissed] = useState(false);
 
-  // registra a visita atual (persiste pra próxima vez). Uma vez por montagem.
+  // records the current visit (persists for next time). Once per mount.
   useEffect(() => {
     try {
       localStorage.setItem(storeKey, String(visits + 1));
     } catch {
-      /* localStorage indisponível (modo privado/negado) → sem persistência, tudo bem */
+      /* localStorage unavailable (private/denied mode) → no persistence, that is fine */
     }
   }, [storeKey, visits]);
 
@@ -62,7 +64,7 @@ export function useLearned(key: string, after = 3, alreadyAtHome = false): Learn
     try {
       localStorage.setItem(storeKey, String(Math.max(after, visits + 1)));
     } catch {
-      /* sem persistência, o dismiss vale só nesta sessão */
+      /* without persistence, the dismiss applies only in this session */
     }
   };
 

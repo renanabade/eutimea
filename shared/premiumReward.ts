@@ -1,18 +1,20 @@
-// shared/premiumReward.ts — DIAS DE PREMIUM COMO RECOMPENSA (ARCHITECTURE.md §13), no padrão do
-// "teste reverso" e do Microsoft Rewards: a pessoa experimenta o pago por constância. Núcleo puro.
+// shared/premiumReward.ts: PREMIUM DAYS AS A REWARD (ARCHITECTURE.md §13), in the style of the
+// "reverse trial" and Microsoft Rewards: the person tries the paid tier through consistency. Pure core.
 //
-// A regra, inteira (decisão do autor de 2026-11-03):
+// The whole rule (2026-11-03 product decision):
 //
-//   • A cada 4 cartões da semana completos, uma recompensa.
-//   • Quem está no Free ganha 7 dias de Premium; quem já tem Premium ganha 2 congelamentos.
-//   • No máximo uma recompensa a cada 90 dias. Nada é vendido, e ao fim dos 7 dias nada se perde:
-//     só a prévia do Premium volta a ser limitada.
-//   • A medição (quem assinou até 30 dias depois) sai de premium_rewards.
+//   • Every 4 completed weekly cards, one reward.
+//   • Free users get 7 days of Premium; those who already have Premium get 2 freezes.
+//   • At most one reward every 90 days. Nothing is sold, and at the end of the 7 days nothing is lost:
+//     only the Premium preview becomes limited again.
+//   • The measurement (who subscribed within 30 days after) comes from premium_rewards.
 
-/** Desligado no lançamento da reforma (decisão de produto de 2026-11-10): Premium que expira é
- *  sentido como perda e fica perto demais do teste reverso. Com a chave desligada, a recompensa
- *  dos 4 cartões é a de congelamentos para todo mundo. Quem já ganhou dias de Premium mantém até a
- *  validade; a tabela e a regra ficam, para reavaliar com 30 dias de produção. */
+/**
+ * Turned off at the launch of the redesign (2026-11-10 product decision): expiring Premium is
+ *  felt as a loss and is too close to the reverse trial. With the flag off, the reward for the
+ *  4 cards is freezes for everyone. Whoever already earned Premium days keeps them until they
+ *  expire; the table and the rule stay, to reassess with 30 days of production.
+ */
 export const PREMIUM_DAYS_REWARD_ENABLED = false;
 
 export const CARDS_PER_REWARD = 4;
@@ -27,20 +29,20 @@ function shiftDay(day: string, amount: number): string {
 }
 
 export interface RewardState {
-  /** Cartões da semana completos, no total. */
+  /** Completed weekly cards, in total. */
   cards: number;
-  /** Recompensas já dadas (de qualquer tipo) e o dia da última. */
+  /** Rewards already given (of any type) and the day of the last one. */
   rewards: number;
   lastRewardOn: string | null;
   today: string;
 }
 
-/** Cartões que ainda faltam para a próxima recompensa (0 = ela já está liberada pelos cartões). */
+/** Cards still missing for the next reward (0 = the cards already unlock it). */
 export function cardsToNextReward(state: RewardState): number {
   return Math.max(0, (state.rewards + 1) * CARDS_PER_REWARD - state.cards);
 }
 
-/** Dia a partir do qual a próxima recompensa pode sair (null = sem espera). */
+/** Day from which the next reward can be given (null = no wait). */
 export function rewardCooldownUntil(state: RewardState): string | null {
   if (!state.lastRewardOn) return null;
   const until = shiftDay(state.lastRewardOn, REWARD_COOLDOWN_DAYS);
@@ -51,7 +53,7 @@ export function rewardDue(state: RewardState): boolean {
   return cardsToNextReward(state) === 0 && rewardCooldownUntil(state) === null;
 }
 
-/** Último dia (inclusive) dos dias de Premium dados hoje. */
+/** Last day (inclusive) of the Premium days granted today. */
 export function premiumRewardUntil(today: string): string {
   return shiftDay(today, REWARD_PREMIUM_DAYS - 1);
 }

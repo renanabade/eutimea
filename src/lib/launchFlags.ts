@@ -1,7 +1,10 @@
-// Interruptores de lançamento. Mudar aqui muda a landing, a página /app e os selos das lojas.
+// Launch switches. Changing here changes the landing page, the /app page and the store badges.
 
-/** Preços do Premium na landing: o manager autoriza ligar, no dia do lançamento, depois de confirmar os valores vigentes. */
+/**
+ * Premium prices on the landing page: the manager authorizes turning this on, on launch day, after confirming the
+ * current values.
+ */
 export const LANDING_SHOW_PRICES = true;
 
-/** Selo e texto "disponível" da App Store: o manager autoriza ligar depois da aprovação da Apple. */
+/** App Store "available" badge and text: the manager authorizes turning this on after Apple's approval. */
 export const APP_STORE_BADGE_VISIBLE = true;

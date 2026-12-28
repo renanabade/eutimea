@@ -84,7 +84,7 @@ export async function reserveDatabaseBudget(
   const ceiling = { neurons: 50_000_000, search: 1000, steps: 5_000_000 }[resource];
   const limit = Math.max(0, Math.min(ceiling, limits[resource]));
   const userResource = userId && resource === "neurons" ? `user_neurons:${userId}` : null;
-  // Free tem teto diário menor (#68); o assinante mantém o de sempre.
+  // Free has a lower daily cap (#68); subscribers keep the usual one.
   const perUser = Number(env.ASSISTANT_USER_DAILY_NEURONS ?? limit);
   const free =
     userResource && !(await hasPlan(env.DB, userId!))
@@ -159,9 +159,9 @@ export async function settleDatabaseBudget(
   if (!row || row.resource !== resource) throw new AssistantBudgetExhausted(resource);
   if (amount === row.amount) return;
   const delta = row.amount - amount;
-  // Troca condicional primeiro: dois acertos simultâneos leem o mesmo valor, e só o que de fato
-  // trocou a reserva desconta o orçamento. Se cair entre os dois passos, o orçamento fica a mais
-  // (conservador), nunca a menos.
+  // Conditional swap first: two simultaneous settlements read the same value, and only the one that actually
+  // swapped the reservation deducts the budget. If it fails between the two steps, the budget ends up higher
+  // (conservative), never lower.
   const swapped = await env.DB.prepare(
     "UPDATE assistant_budget_reservations SET amount=?1 WHERE id=?2 AND resource=?3 AND amount=?4",
   )

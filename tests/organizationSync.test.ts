@@ -2,9 +2,9 @@ import { afterAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { makeHarness, type Harness } from "./helpers/worker";
 
-describe("protocolo offline de organização", () => {
+describe("offline organization protocol", () => {
   let h: Harness;
-  it("sincroniza Área, perfil vazio e troca ativa com retry e conflito", async () => {
+  it("syncs Area, empty profile and active switch with retry and conflict", async () => {
     h = await makeHarness();
     const user = await h.createUser("Organização sync"),
       headers = { "X-Organization-Account": user.id };

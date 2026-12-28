@@ -1,16 +1,16 @@
-// tests/kekResgate.test.ts — a chave de RESGATE abre o conteúdo quando a operacional some.
+// tests/kekRescue.test.ts: the RESCUE key opens the content when the operational one disappears.
 //
-// Este arquivo é a razão de a feature existir. Um resgate que ninguém tentou usar é um arquivo,
-// não um resgate — foi exatamente o que aconteceu com o backup deste projeto (um .enc, feito à mão,
-// nenhum restore jamais ensaiado). Então a prova aqui é o percurso INTEIRO, não as peças:
+// This file is the reason the feature exists. A rescue nobody has tried to use is a file, not a rescue. That is
+// exactly what happened with this project's backup (an .enc, made by hand, with no restore ever rehearsed). So the
+// proof here is the WHOLE route, not the pieces:
 //
-//   gera o par → conta nasce com DOIS envelopes → escreve conteúdo cifrado →
-//   A KEK OPERACIONAL SOME → a privada do cofre reabre a DEK →
-//   re-embrulha com uma KEK NOVA → o conteúdo volta legível
+//   generate the pair → account is born with TWO envelopes → writes encrypted content →
+//   THE OPERATIONAL KEK DISAPPEARS → the vault's private key reopens the DEK →
+//   re-wraps with a NEW KEK → the content is readable again
 //
-// O passo de recuperação roda em Node puro, FORA do Worker, com a chave privada — que é como ele
-// aconteceria de verdade num dia ruim. Se este teste passar, existe um caminho de volta provado.
-// Se ele for apagado ou afrouxado, a rede de segurança some sem ninguém perceber.
+// The recovery step runs in plain Node, OUTSIDE the Worker, with the private key, which is how it would really
+// happen on a bad day. If this test passes, there is a proven way back. If it is deleted or loosened, the safety
+// net disappears without anyone noticing.
 
 import { describe, it, expect } from "vitest";
 import { webcrypto as nodeCrypto } from "node:crypto";
@@ -20,18 +20,21 @@ import { toB64u, fromB64u, fromB64 } from "../shared/fieldCrypto";
 
 const b64 = (buf: ArrayBuffer | Uint8Array) => Buffer.from(buf as ArrayBuffer).toString("base64");
 
-/** Mesmo cálculo do scripts/gerar-chave-resgate.mjs e do rescueFingerprint() do worker. Que os três
- *  concordem é parte do que este teste prova: impressão digital divergente entre gerador, runtime e
- *  procedimento de resgate seria um erro descoberto só na hora de usar. */
+/**
+ * Same calculation as scripts/generate-rescue-key.mjs and the worker's rescueFingerprint(). That all three agree is
+ * part of what this test proves: a fingerprint diverging between generator, runtime and rescue procedure would be
+ * an error discovered only at the moment of use.
+ */
 async function impressaoDigital(spkiB64: string): Promise<string> {
   const digest = await nodeCrypto.subtle.digest("SHA-256", Buffer.from(spkiB64, "base64"));
   return Buffer.from(digest).toString("hex").slice(0, 16);
 }
 
-/** O embrulho operacional, reproduzido FORA do Worker — `eutk1.<iv>.<ct>`, AES-GCM.
- *  O script de recuperação vai precisar exatamente disto: depois de reabrir a DEK com a privada,
- *  ele fecha de novo com a KEK nova. Reproduzir aqui prova que o formato é reconstruível de fora,
- *  o que é a diferença entre um resgate e uma promessa. */
+/**
+ * The operational wrapping, reproduced OUTSIDE the Worker: `eutk1.<iv>.<ct>`, AES-GCM. The recovery script will
+ * need exactly this: after reopening the DEK with the private key, it seals it again with the new KEK. Reproducing
+ * it here proves the format can be rebuilt from outside, which is the difference between a rescue and a promise.
+ */
 async function embrulhaComKek(dek: Uint8Array, kekB64: string): Promise<string> {
   const kek = await nodeCrypto.subtle.importKey("raw", fromB64(kekB64), { name: "AES-GCM" }, false, ["encrypt"]);
   const iv = nodeCrypto.getRandomValues(new Uint8Array(12));
@@ -39,16 +42,16 @@ async function embrulhaComKek(dek: Uint8Array, kekB64: string): Promise<string> 
   return `eutk1.${toB64u(iv)}.${toB64u(ct)}`;
 }
 
-/** O resgate propriamente dito: abre o envelope RSA-OAEP com a privada do cofre. */
+/** The rescue itself: opens the RSA-OAEP envelope with the vault's private key. */
 async function abreComPrivada(envelope: string, privada: CryptoKey): Promise<Uint8Array> {
   const [prefixo, ct] = envelope.split(".");
   expect(prefixo, "formato do envelope de resgate mudou sem este teste saber").toBe("eutr1");
   return new Uint8Array(await nodeCrypto.subtle.decrypt({ name: "RSA-OAEP" }, privada, fromB64u(ct!)));
 }
 
-describe("chave de resgate · a KEK operacional deixa de ser o único caminho", () => {
-  it("perde a KEK, recupera com a privada do cofre, e o conteúdo volta legível", async () => {
-    // ── o par de resgate, como o scripts/gerar-chave-resgate.mjs produziria ──
+describe("rescue key · the operational KEK stops being the only way", () => {
+  it("loses the KEK, recovers with the vault's private key, and the content is readable again", async () => {
+    // ── o par de resgate, como o scripts/generate-rescue-key.mjs produziria ──
     const par = await nodeCrypto.subtle.generateKey(
       { name: "RSA-OAEP", modulusLength: 3072, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
       true,
@@ -71,8 +74,8 @@ describe("chave de resgate · a KEK operacional deixa de ser o único caminho", 
     try {
       const cabecalhoAdmin = { "x-crypto-admin-secret": ADMIN, "CF-Connecting-IP": "10.0.0.77" };
 
-      // o selftest precisa aprovar o resgate ANTES de qualquer conta nascer — é o passo que pega
-      // uma pública trocada por engano, que de outra forma só falharia no dia do resgate.
+      // the selftest must approve the rescue BEFORE any account is born. It is the step that catches a public key
+      // swapped by mistake, which would otherwise only fail on rescue day.
       const selftest = await h.request(null, "POST", "/api/admin/crypto/selftest", undefined, cabecalhoAdmin);
       expect(
         selftest.status,
@@ -83,7 +86,7 @@ describe("chave de resgate · a KEK operacional deixa de ser o único caminho", 
 
       expect((await h.request(null, "POST", "/api/admin/crypto/activate", undefined, cabecalhoAdmin)).status).toBe(200);
 
-      // ── conteúdo de verdade, cifrado com a KEK antiga ──
+      // --- real content, encrypted with the old KEK ---
       const user = await h.createUser("Dona do cofre");
       const segredo = "consulta de terça, 14h — não contar pra ninguém 🔒";
       const pagina = await h.request(user.token, "POST", "/api/writing", {
@@ -108,12 +111,12 @@ describe("chave de resgate · a KEK operacional deixa de ser o único caminho", 
       expect(chave!.rescue_fp, "e com a impressão digital de quem o fechou").toBe(fp);
       expect(chave!.kek_version).toBe(1);
 
-      // ── O DIA RUIM: a KEK operacional some. Falha fechada, como projetado. ──
+      // --- THE BAD DAY: the operational KEK disappears. Fails closed, as designed. ---
       __resetCryptoCachesForTests();
       const semChave = await h.requestWithEnv({ CONTENT_KEK: undefined }, user.token, "GET", "/api/writing");
       expect(semChave.status, "sem a KEK, o app recusa — nunca devolve vazio").toBe(503);
 
-      // ── O RESGATE, em Node puro, fora do Worker, com a privada do cofre ──
+      // --- THE RESCUE, in plain Node, outside the Worker, with the vault's private key ---
       const dekCrua = await abreComPrivada(chave!.wrapped_key_rescue!, par.privateKey);
       expect(dekCrua.length, "a DEK são 32 bytes, e o envelope devolveu exatamente ela").toBe(32);
 
@@ -123,7 +126,7 @@ describe("chave de resgate · a KEK operacional deixa de ser o único caminho", 
         .bind(reembrulhada, user.id)
         .run();
 
-      // ── e o conteúdo volta, com uma chave operacional que NUNCA existiu antes do resgate ──
+      // --- and the content comes back, with an operational key that NEVER existed before the rescue ---
       __resetCryptoCachesForTests();
       const depois = await h.requestWithEnv({ CONTENT_KEK: KEK_NOVA }, user.token, "GET", "/api/writing");
       expect(depois.status).toBe(200);
@@ -131,7 +134,7 @@ describe("chave de resgate · a KEK operacional deixa de ser o único caminho", 
       expect(lida.body, "o resgate devolveu o conteúdo, não um vazio educado").toBe(segredo);
       expect(lida.title).toBe("Particular");
 
-      // e a KEK antiga, que "se perdeu", de fato não abre mais nada — o resgate trocou a fechadura
+      // and the old KEK, which was "lost", really no longer opens anything: the rescue changed the lock
       __resetCryptoCachesForTests();
       const comAntiga = await h.requestWithEnv({ CONTENT_KEK: KEK_ANTIGA }, user.token, "GET", "/api/writing");
       expect(comAntiga.status, "a chave velha não pode continuar valendo depois da troca").toBe(503);
@@ -140,13 +143,13 @@ describe("chave de resgate · a KEK operacional deixa de ser o único caminho", 
     }
   });
 
-  // As contas antigas nasceram antes da 0045 e têm wrapped_key_rescue NULL. Sem
-  // backfill, o resgate protegeria só quem chegasse depois — metade de uma rede de segurança.
+  // Old accounts were born before 0045 and have NULL wrapped_key_rescue. Without a backfill, the rescue would
+  // protect only those who arrived later: half a safety net.
   //
-  // A asserção que importa NÃO é "a coluna deixou de ser nula": é a PRIVADA abrir o que o backfill
-  // fechou. Um backfill que grava blob errado deixaria a coluna preenchida, o painel dizendo 0
-  // pendentes, e a descoberta ficaria pro dia do resgate.
-  it("backfill fecha o envelope das DEKs antigas, e a privada abre o que ele fechou", async () => {
+  // The assertion that matters is NOT "the column stopped being null": it is the PRIVATE key opening what the
+  // backfill sealed. A backfill that writes a wrong blob would leave the column filled, the panel saying 0 pending,
+  // and the discovery would wait for rescue day.
+  it("backfill seals the envelope of old DEKs, and the private key opens what it sealed", async () => {
     const par = await nodeCrypto.subtle.generateKey(
       { name: "RSA-OAEP", modulusLength: 3072, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
       true,
@@ -174,7 +177,7 @@ describe("chave de resgate · a KEK operacional deixa de ser o único caminho", 
         contas.push(u);
       }
 
-      // simula o estado pré-0045: DEK existe, envelope de resgate não
+      // simulates the pre-0045 state: the DEK exists, the rescue envelope does not
       await h.db.prepare("UPDATE content_keys SET wrapped_key_rescue = NULL, rescue_fp = NULL").run();
       const antes = await h.db
         .prepare("SELECT COUNT(*) AS n FROM content_keys WHERE wrapped_key_rescue IS NULL")
@@ -188,8 +191,8 @@ describe("chave de resgate · a KEK operacional deixa de ser o único caminho", 
       expect(backfill.json.unreadable, "nenhuma linha deveria ser ilegível neste cenário").toBe(0);
       expect(backfill.json.fingerprint).toBe(fp);
 
-      // A PROVA: cada envelope que o backfill fechou abre com a privada, e devolve a MESMA DEK que
-      // a KEK operacional devolve. Comparar as duas é o que separa "gravou algo" de "gravou certo".
+      // THE PROOF: each envelope the backfill sealed opens with the private key and returns the SAME DEK that the
+      // operational KEK returns. Comparing the two is what separates "wrote something" from "wrote it right".
       const linhas = (
         await h.db
           .prepare("SELECT user_id, wrapped_key, wrapped_key_rescue, rescue_fp FROM content_keys")
@@ -212,7 +215,7 @@ describe("chave de resgate · a KEK operacional deixa de ser o único caminho", 
         ).toBe(true);
       }
 
-      // rodar de novo não refaz trabalho nem estraga nada
+      // running again does not redo work or break anything
       const denovo = await h.request(null, "POST", "/api/admin/crypto/rescue-backfill", undefined, cabecalho);
       expect(denovo.json.processed, "idempotente: nada pendente, nada a fazer").toBe(0);
       expect(denovo.json.remaining).toBe(0);
@@ -221,7 +224,7 @@ describe("chave de resgate · a KEK operacional deixa de ser o único caminho", 
     }
   });
 
-  it("pública de resgate trocada por engano é pega no selftest, não no dia do resgate", async () => {
+  it("a rescue public key swapped by mistake is caught in the selftest, not on rescue day", async () => {
     const par = await nodeCrypto.subtle.generateKey(
       { name: "RSA-OAEP", modulusLength: 3072, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
       true,
@@ -230,9 +233,9 @@ describe("chave de resgate · a KEK operacional deixa de ser o único caminho", 
     const spki = b64(await nodeCrypto.subtle.exportKey("spki", par.publicKey));
     const ADMIN = "segredo-resgate-torto";
 
-    // a impressão digital declarada NÃO é a da pública que está no ar — o erro de configuração mais
-    // fácil de cometer (copiou a pública de um par e a digital de outro) e o mais caro de descobrir
-    // tarde: tudo continuaria cifrando lindamente, e o resgate falharia só quando fosse usado.
+    // the declared fingerprint is NOT that of the public key that is live: the easiest configuration mistake to
+    // make (copied the public key of one pair and the fingerprint of another) and the most expensive to discover
+    // late. Everything would keep encrypting beautifully, and the rescue would fail only when used.
     const h = await makeHarness({
       CONTENT_KEK: b64(nodeCrypto.getRandomValues(new Uint8Array(32))),
       CONTENT_KEK_RESCUE_PUB: spki,

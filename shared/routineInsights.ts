@@ -1,22 +1,21 @@
-// shared/routineInsights.ts — PADRÕES DA ROTINA (Insights determinísticos, sem IA). Núcleo puro: quem
-// lê o banco é o Worker (worker/lib/statistics.ts); aqui só entram os dias do Ritmo já no fuso da
-// conta, e sai o que cada cartão pode dizer.
+// shared/routineInsights.ts: ROUTINE PATTERNS (deterministic insights, no AI). Pure core: the Worker reads the
+// database (worker/lib/statistics.ts); only Rhythm days already in the account time zone come in here, and what
+// each card may say comes out.
 //
-// A regra, inteira:
+// The whole rule:
 //
-//   • Três padrões: melhor período do dia (#1), dia mais difícil da semana (#2) e o efeito de
-//     começar antes das 10h (#3). Para o Premium, uma linha extra compara os últimos 30 dias com os
-//     30 anteriores.
-//   • Tudo no fuso da conta. Dia em pausa (ou coberto pelo suporte) sai do numerador e do
-//     denominador. Dia anterior à primeira marca da conta também: antes disso a pessoa não usava o
-//     Ritmo, e contar esses dias como falha inventaria um padrão.
-//   • Hoje entra no #1 só com as práticas já feitas (a que ainda vai ser feita não pesa contra) e
-//     fica fora do #2, do #3 e do comparativo, porque o dia ainda não acabou.
-//   • Uma prática só é prevista num dia em que já existia e em que estava programada: é a mesma
-//     régua das Estatísticas (`rhythmLedger`), que lê a história da agenda.
-//   • Sem Premium, só o #1 sai calculado, na janela de 7 dias. Os outros vão apenas como metadados
-//     ({ id, locked, ready, minDays, observedDays }): nenhum valor real sai do servidor.
-//   • Nunca divide por zero: sem amostra, o valor é null e a tela diz que ainda está juntando dias.
+//   • Three patterns: best period of the day (#1), hardest weekday (#2) and the effect of starting before 10am
+//     (#3). For Premium, an extra line compares the last 30 days with the previous 30.
+//   • Everything in the account time zone. A paused day (or one covered by support) leaves both numerator and
+//     denominator. A day before the account's first check does too: before that the person was not using the
+//     Rhythm, and counting those days as misses would invent a pattern.
+//   • Today enters #1 only with practices already done (one still to be done does not count against) and stays out
+//     of #2, #3 and the comparison, because the day is not over.
+//   • A practice is only expected on a day when it already existed and was scheduled: the same rule as Statistics
+//     (`rhythmLedger`), which reads the schedule history.
+//   • Without Premium, only #1 is computed, over the 7-day window. The others are sent only as metadata ({ id,
+//     locked, ready, minDays, observedDays }): no real value leaves the server.
+//   • Never divides by zero: with no sample, the value is null and the screen says it is still collecting days.
 
 import {
   addDays,
@@ -33,7 +32,7 @@ export type InsightPeriod = "morning" | "afternoon" | "evening";
 export const INSIGHT_PERIODS: readonly InsightPeriod[] = ["morning", "afternoon", "evening"];
 export type InsightId = "best_period" | "hardest_weekday" | "early_start_impact" | "month_delta";
 
-/** Dias com marca no Ritmo que cada padrão pede antes de aparecer. */
+/** Days with a Rhythm check that each pattern requires before appearing. */
 export const INSIGHT_MIN_DAYS: Readonly<Record<InsightId, number>> = {
   best_period: 3,
   hardest_weekday: 14,
@@ -42,9 +41,9 @@ export const INSIGHT_MIN_DAYS: Readonly<Record<InsightId, number>> = {
 };
 export const FREE_INSIGHT_WINDOW = 7;
 export const PREMIUM_INSIGHT_WINDOW = 30;
-/** Hora local (exclusiva) até a qual o primeiro hábito do dia conta como "cedo". */
+/** Local hour (exclusive) before which the day's first habit counts as "early". */
 export const EARLY_HOUR = 10;
-/** Teto do multiplicador do #3: amostra pequena não vira "7× mais". */
+/** Ceiling of the #3 multiplier: a small sample does not become "7× more". */
 export const EARLY_MULT_CAP = 3;
 
 export type BestPeriodValue =
@@ -83,23 +82,23 @@ export type RoutineInsight = LockedInsight | OpenInsight;
 export interface RoutineInsightsResponse {
   premium: boolean;
   window: number;
-  /** Dias distintos com alguma prática do Ritmo feita, desde sempre. */
+  /** Distinct days with any Rhythm practice done, since ever. */
   observedDays: number;
   insights: RoutineInsight[];
 }
 
 export interface InsightDay {
   date: string;
-  /** Práticas previstas no dia e se foram feitas. */
+  /** Practices expected on the day and whether they were done. */
   items: { id: string; done: boolean }[];
-  /** Hora local (0–23) da primeira prática do Ritmo feita no próprio dia; null sem horário. */
+  /** Local hour (0–23) of the first Rhythm practice done on the day itself; null without a time. */
   firstHour: number | null;
 }
 
 export interface InsightInput {
   today: string;
   days: readonly InsightDay[];
-  /** Dias em pausa planejada (ou cobertos pelo suporte). */
+  /** Days in a planned pause (or covered by support). */
   paused: ReadonlySet<string>;
   periods: ReadonlyMap<string, InsightPeriod | null>;
   titles?: ReadonlyMap<string, string>;
@@ -121,10 +120,10 @@ function counted(input: InsightInput, from: string, to: string): InsightDay[] {
   );
 }
 
-/** #1. Melhor período do dia; sem período, a prática mais firme; sem amostra, null. */
+/** #1. Best period of the day; without a period, the most consistent practice; without a sample, null. */
 export function bestPeriod(input: InsightInput, window: number): BestPeriodValue | null {
   const days = counted(input, addDays(input.today, -(window - 1)), input.today)
-    // Hoje: só o que já foi feito entra (uma prática ainda por fazer não pesa contra).
+    // Today: only what was already done counts (a practice still to do does not count against).
     .map((day) => (day.date === input.today ? { ...day, items: day.items.filter((item) => item.done) } : day));
   if (days.filter((day) => day.items.some((item) => item.done)).length < 3) return null;
   const scheduled = new Map<InsightPeriod, number>(),
@@ -144,7 +143,7 @@ export function bestPeriod(input: InsightInput, window: number): BestPeriodValue
   const used = INSIGHT_PERIODS.filter((period) => (scheduled.get(period) ?? 0) > 0);
   const periodTotal = used.reduce((sum, period) => sum + scheduled.get(period)!, 0);
   if (used.length === 0) {
-    // Nenhuma prática com período: a mais consistente, com pelo menos 3 ocorrências previstas.
+    // No practice with a period: the most consistent one, with at least 3 expected occurrences.
     const minimum = 3;
     let best: { id: string; rate: number; done: number } | null = null;
     for (const [id, habit] of habits) {
@@ -182,7 +181,7 @@ export function bestPeriod(input: InsightInput, window: number): BestPeriodValue
   const minimum = window <= FREE_INSIGHT_WINDOW ? 2 : 3;
   const valid = used.filter((period) => scheduled.get(period)! >= minimum);
   if (valid.length < 2) return null;
-  // Maior taxa; empate no inteiro → mais feitas; depois manhã > tarde > noite (ordem de INSIGHT_PERIODS).
+  // Highest rate; integer tie → most done; then morning > afternoon > evening (order of INSIGHT_PERIODS).
   let winner = valid[0]!;
   for (const period of valid.slice(1)) {
     const a = pct(done.get(period) ?? 0, scheduled.get(period)!),
@@ -197,14 +196,14 @@ export function bestPeriod(input: InsightInput, window: number): BestPeriodValue
   };
 }
 
-/** Dias fechados da janela (hoje fica de fora) com alguma prática prevista. */
+/** Closed days in the window (today excluded) with at least one expected practice. */
 function closedDays(input: InsightInput, window: number): InsightDay[] {
   return counted(input, addDays(input.today, -(window - 1)), addDays(input.today, -1)).filter(
     (day) => day.items.length > 0,
   );
 }
 
-/** #2. Dia da semana com a menor taxa (0 = domingo); acima de 90% em todos, semana equilibrada. */
+/** #2. Weekday with the lowest rate (0 = Sunday); above 90% on all of them, a balanced week. */
 export function hardestWeekday(input: InsightInput, window: number): HardestWeekdayValue | null {
   const byDow = Array.from({ length: 7 }, () => ({ days: 0, scheduled: 0, done: 0 }));
   for (const day of closedDays(input, window)) {
@@ -225,7 +224,7 @@ export function hardestWeekday(input: InsightInput, window: number): HardestWeek
   return { kind: "hardest", weekday: worst.weekday, pct: pct(worst.done, worst.scheduled) };
 }
 
-/** #3. Dias Perfeitos quando o primeiro hábito sai antes das 10h, contra depois. */
+/** #3. Perfect Days when the first habit is done before 10am, versus after. */
 export function earlyStartImpact(input: InsightInput, window: number): EarlyStartValue | null {
   let early = 0,
     earlyPerfect = 0,
@@ -245,7 +244,7 @@ export function earlyStartImpact(input: InsightInput, window: number): EarlyStar
   if (early < 3 || late < 3) return null;
   const earlyPct = pct(earlyPerfect, early),
     latePct = pct(latePerfect, late);
-  // P_early ≥ P_late + 0,10, em inteiros (sem erro de ponto flutuante): 10·(Pe·Nl − Pl·Ne) ≥ Ne·Nl.
+  // P_early ≥ P_late + 0.10, in integers (no floating point error): 10·(Pe·Nl − Pl·Ne) ≥ Ne·Nl.
   const clearlyBetter = 10 * (earlyPerfect * late - latePerfect * early) >= early * late;
   if (!clearlyBetter) return { kind: "late", early_pct: earlyPct, late_pct: latePct };
   if (latePerfect > 0) {
@@ -261,7 +260,7 @@ export function earlyStartImpact(input: InsightInput, window: number): EarlyStar
   return { kind: "percent", early_pct: earlyPct, late_pct: latePct };
 }
 
-/** Comparativo do Premium: os 30 dias fechados mais recentes contra os 30 anteriores. */
+/** Premium comparison: the 30 most recent closed days against the previous 30. */
 export function monthDelta(input: InsightInput): MonthDeltaValue | null {
   const rate = (from: string, to: string) => {
     const days = counted(input, from, to).filter((day) => day.items.length > 0);
@@ -275,7 +274,7 @@ export function monthDelta(input: InsightInput): MonthDeltaValue | null {
   return { curr_pct: Math.round(current.rate * 100), delta_pp: Math.round((current.rate - previous.rate) * 100) };
 }
 
-/** O painel inteiro. Sem Premium, só o #1 (7 dias) sai com valor; o resto vai só como metadado. */
+/** The whole panel. Without Premium, only #1 (7 days) comes out with a value; the rest goes only as metadata. */
 export function routineInsights(input: InsightInput): RoutineInsightsResponse {
   const window = input.premium ? PREMIUM_INSIGHT_WINDOW : FREE_INSIGHT_WINDOW;
   const meta = <I extends InsightId>(id: I): InsightMeta<I> => ({
@@ -306,7 +305,10 @@ export function routineInsights(input: InsightInput): RoutineInsightsResponse {
 
 const MOMENT_PERIOD: Record<string, InsightPeriod> = { manha: "morning", tarde: "afternoon", noite: "evening" };
 
-/** Período do dia gravado na prática (`payload_json.moment`); null sem período ou payload inválido. */
+/**
+ * Period of the day stored on the practice (`payload_json.moment`); null without a period or with an invalid
+ * payload.
+ */
 export function periodFromPayload(payload: string | null | undefined): InsightPeriod | null {
   if (!payload) return null;
   try {
@@ -321,7 +323,7 @@ function normalizeInstant(value: string): Date {
   return new Date(/[zZ]|[+-]\d{2}:\d{2}$/.test(value) ? value : `${value.replace(" ", "T")}Z`);
 }
 
-/** Linhas do banco → dias do Ritmo no fuso da conta. Só o Ritmo conta nos padrões. */
+/** Database rows → Rhythm days in the account time zone. Only the Rhythm counts in the patterns. */
 export function insightInputFromRows(input: {
   today: string;
   timeZone: string;
@@ -347,7 +349,8 @@ export function insightInputFromRows(input: {
     if (!occurrence || occurrence > input.today) continue;
     marked.add(occurrence);
     const wall = instantToZonedWall(normalizeInstant(row.completed_at), input.timeZone);
-    // O horário só vale quando a marca foi feita no próprio dia (marcar ontem hoje não diz nada sobre ontem).
+    // The time only counts when the check was made on the day itself (checking yesterday today says nothing about
+    // yesterday).
     if (wall.date !== occurrence) continue;
     const hour = Number(wall.time.slice(0, 2));
     if (Number.isInteger(hour) && hour < (firstHour.get(occurrence) ?? 24)) firstHour.set(occurrence, hour);

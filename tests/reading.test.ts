@@ -1,9 +1,9 @@
-// tests/reading.test.ts — CONTRATO das leituras (reading_list, CONTRACTS §6): duas flags
-// ortogonais — lido (completion_log) e destaque/relendo (item_flags 'highlight') — combinadas
-// só na renderização. FL1: marcar "lido" tem que LIMPAR o destaque no SERVIDOR
-// (worker/routes/completion.ts /completion/toggle), pra valer venha do Today, da estante ou da
-// lista simples — todo mundo cai no MESMO endpoint. Sem isso o livro ficava riscado E aparecendo
-// em "Continuar" ao mesmo tempo, e desmarcar reaparecia como "· relendo" sem escolha da pessoa.
+// tests/reading.test.ts: CONTRACT of readings (reading_list, CONTRACTS §6): two orthogonal flags, read
+// (completion_log) and highlight/rereading (item_flags 'highlight'), combined only at render time. FL1: checking
+// "read" has to CLEAR the highlight on the SERVER (worker/routes/completion.ts /completion/toggle), so it holds
+// whether it comes from Today, the shelf or the plain list, since all land on the SAME endpoint. Without this the
+// book was crossed out AND showed under "Continue" at the same time, and unchecking reappeared as "· rereading"
+// without the person choosing it.
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { makeHarness, type Harness, type TestUser } from "./helpers/worker";
@@ -26,7 +26,7 @@ async function newBook(owner: TestUser, sid: string, title = "Duna") {
   expect(r.status).toBe(201);
   return r.json.item.id as string;
 }
-// reading_list: granularidade 'identity' → occurrenceKey = itemId (shared/keys.ts).
+// reading_list: 'identity' granularity → occurrenceKey = itemId (shared/keys.ts).
 const bookKey = (sid: string, itemId: string) => `${sid}|${itemId}|${itemId}`;
 
 async function isDone(token: string, key: string) {
@@ -42,47 +42,47 @@ async function hasHighlight(token: string, sid: string, key: string) {
   );
 }
 
-describe("FL1 · marcar 'lido' limpa o destaque (reading_list)", () => {
-  it("livro destacado (lendo agora) → marcar lido apaga o destaque na MESMA chamada", async () => {
+describe("marking 'read' clears the highlight (reading_list)", () => {
+  it("highlighted book (reading now) → checking read removes the highlight in the SAME call", async () => {
     const owner = await h.createUser("Leitora");
     const sid = await newSource(owner, "reading_list");
     const itemId = await newBook(owner, sid);
     const key = bookKey(sid, itemId);
 
-    // destaca (ex.: estrela da estante = "lendo agora")
+    // highlights (e.g. shelf star = "reading now")
     expect(
       (await h.request(owner.token, "POST", "/api/completion/flag", { source_key: key, flag: "highlight", value: "1" }))
         .status,
     ).toBe(200);
     expect(await hasHighlight(owner.token, sid, key)).toBe(true);
 
-    // marca "lido" — o MESMO /toggle que Today, estante e lista simples chamam
+    // checks "read": the SAME /toggle that Today, shelf and plain list call
     const toggled = await h.request(owner.token, "POST", "/api/completion/toggle", { source_key: key, done: true });
     expect(toggled.status).toBe(200);
 
-    // riscado E sem destaque ao mesmo tempo (antes: ficava riscado E em "Continuar")
+    // crossed out AND without highlight at the same time (before: it stayed crossed out AND under "Continue")
     expect(await isDone(owner.token, key)).toBe(true);
     expect(await hasHighlight(owner.token, sid, key)).toBe(false);
   });
 
-  it("desmarcar depois de lido NÃO reaparece como 'relendo' sem escolha da pessoa", async () => {
+  it("unchecking after read does NOT reappear as 'rereading' without the person choosing it", async () => {
     const owner = await h.createUser("Leitor");
     const sid = await newSource(owner, "reading_list");
     const itemId = await newBook(owner, sid, "Neuromancer");
     const key = bookKey(sid, itemId);
 
     await h.request(owner.token, "POST", "/api/completion/flag", { source_key: key, flag: "highlight", value: "1" });
-    await h.request(owner.token, "POST", "/api/completion/toggle", { source_key: key, done: true }); // limpa o destaque
+    await h.request(owner.token, "POST", "/api/completion/toggle", { source_key: key, done: true }); // clears the highlight
 
-    // desmarca "lido" (ex.: undo/engano) — done=false não mexe em flags
+    // unchecks "read" (e.g. undo/mistake): done=false does not touch flags
     const untoggled = await h.request(owner.token, "POST", "/api/completion/toggle", { source_key: key, done: false });
     expect(untoggled.status).toBe(200);
 
     expect(await isDone(owner.token, key)).toBe(false);
-    expect(await hasHighlight(owner.token, sid, key)).toBe(false); // não virou "relendo" sozinho
+    expect(await hasHighlight(owner.token, sid, key)).toBe(false); // did not become "rereading" on its own
   });
 
-  it("livro nunca destacado → marcar lido não erra (DELETE de flag inexistente é inerte)", async () => {
+  it("book never highlighted → checking read does not error (DELETE of a nonexistent flag is inert)", async () => {
     const owner = await h.createUser("Leitora2");
     const sid = await newSource(owner, "reading_list");
     const itemId = await newBook(owner, sid, "Livro simples");
@@ -93,18 +93,18 @@ describe("FL1 · marcar 'lido' limpa o destaque (reading_list)", () => {
     expect(await isDone(owner.token, key)).toBe(true);
   });
 
-  it("fluxo EXPLÍCITO de relendo continua funcionando (desmarcar + destacar de novo)", async () => {
+  it("the EXPLICIT rereading flow keeps working (uncheck + highlight again)", async () => {
     const owner = await h.createUser("Releitora");
     const sid = await newSource(owner, "reading_list");
     const itemId = await newBook(owner, sid, "Fundação");
     const key = bookKey(sid, itemId);
 
-    // termina o livro (sem destaque)
+    // finishes the book (no highlight)
     await h.request(owner.token, "POST", "/api/completion/toggle", { source_key: key, done: true });
     expect(await isDone(owner.token, key)).toBe(true);
 
-    // "marcar de novo sobre o riscado" (CONTRACTS §6) — a UI faz os DOIS passos: desmarca lido,
-    // e SÓ ENTÃO destaca de novo. done=false não mexe em flags, então o destaque pega.
+    // "check again over the crossed out" (CONTRACTS §6): the UI does BOTH steps: unchecks read, and ONLY THEN
+    // highlights again. done=false does not touch flags, so the highlight sticks.
     expect(
       (await h.request(owner.token, "POST", "/api/completion/toggle", { source_key: key, done: false })).status,
     ).toBe(200);
@@ -114,15 +114,15 @@ describe("FL1 · marcar 'lido' limpa o destaque (reading_list)", () => {
     ).toBe(200);
 
     expect(await isDone(owner.token, key)).toBe(false);
-    expect(await hasHighlight(owner.token, sid, key)).toBe(true); // relendo, agora por ESCOLHA
+    expect(await hasHighlight(owner.token, sid, key)).toBe(true); // rereading, now by CHOICE
   });
 
-  it("a regra é do TIPO reading_list, não de qualquer flag chamada 'highlight' noutra fonte", async () => {
+  it("the rule belongs to the reading_list TYPE, not to any flag called 'highlight' in another source", async () => {
     const owner = await h.createUser("Comprador");
     const sid = await newSource(owner, "list", "Compras");
     const r = await h.request(owner.token, "POST", `/api/sources/${sid}/items`, { title: "Arroz" });
     const itemId = r.json.item.id as string;
-    // list: granularidade 'date' → occurrenceKey é a data (não o itemId)
+    // list: granularity 'date' → occurrenceKey is the date (not the itemId)
     const key = `${sid}|2026-07-18|${itemId}`;
 
     expect(
@@ -133,11 +133,11 @@ describe("FL1 · marcar 'lido' limpa o destaque (reading_list)", () => {
       (await h.request(owner.token, "POST", "/api/completion/toggle", { source_key: key, done: true })).status,
     ).toBe(200);
 
-    // fonte NÃO é reading_list → done=true não mexe na flag
+    // source is NOT reading_list → done=true does not touch the flag
     expect(await hasHighlight(owner.token, sid, key)).toBe(true);
   });
 
-  it("fonte reading_list COMPARTILHADA: o membro marca lido e o destaque some pros DOIS", async () => {
+  it("SHARED reading_list source: the member checks read and the highlight disappears for BOTH", async () => {
     const owner = await h.createUser("Dono");
     const member = await h.createUser("Amiga");
     const sid = await newSource(owner, "reading_list", "Estante do casal");
@@ -148,7 +148,7 @@ describe("FL1 · marcar 'lido' limpa o destaque (reading_list)", () => {
     expect(inv.status).toBe(201);
     expect((await h.request(member.token, "POST", `/api/invites/${inv.json.token}/accept`)).status).toBe(201);
 
-    // o DONO destaca; o MEMBRO marca como lido (estado comum — sourceAccess)
+    // the OWNER highlights; the MEMBER marks as read (shared state, sourceAccess)
     await h.request(owner.token, "POST", "/api/completion/flag", { source_key: key, flag: "highlight", value: "1" });
     expect(
       (await h.request(member.token, "POST", "/api/completion/toggle", { source_key: key, done: true })).status,

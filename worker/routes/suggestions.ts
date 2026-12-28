@@ -1,6 +1,6 @@
-// worker/routes/suggestions.ts — canal de sugestões do beta (grava uma linha por envio).
-// Escopo user_id em TODO query (CONTRACTS §9): o user_id vem SEMPRE do contexto da sessão,
-// NUNCA do body. `text` é DADO do usuário — persiste verbatim, nunca vira chave i18n (§8).
+// worker/routes/suggestions.ts: beta suggestion channel (writes one row per submission). user_id scope on EVERY
+// query (CONTRACTS §9): user_id ALWAYS comes from the session context, NEVER from the body. `text` is user DATA:
+// persisted verbatim, never becomes an i18n key (§8).
 
 import { Hono } from "hono";
 import { zValidator } from "../lib/validator";
@@ -10,13 +10,13 @@ import { LIMITS } from "../../shared/limits";
 
 export const suggestionRoutes = new Hono<AppBindings>();
 
-// POST / — grava a sugestão do usuário logado.
+// POST /: saves the logged in user's suggestion.
 suggestionRoutes.post("/", zValidator("json", createSuggestionSchema), async (c) => {
   const userId = c.var.userId;
   const { text } = c.req.valid("json");
 
-  // Teto calmo por dia (janela de 24h): barra flood/bug em loop sem punir uso real.
-  // Escopado por user_id (§9) — nunca conta a sugestão de outra conta.
+  // Calm daily cap (24h window): stops flood or a looping bug without punishing real use. Scoped by user_id (§9):
+  // never counts another account's suggestion.
   const recent = await c.env.DB.prepare(
     "SELECT COUNT(*) AS n FROM suggestions WHERE user_id = ?1 AND created_at >= datetime('now', '-1 day')",
   )

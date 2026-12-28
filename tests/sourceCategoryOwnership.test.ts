@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { makeHarness, type Harness, type TestUser } from "./helpers/worker";
 
-// Uma fonte nova só entra em Áreas da própria conta. Um id de Área alheia (descoberto, adivinhado
-// ou vindo de uma réplica antiga) não pode pendurar a fonte na Área de outra pessoa.
+// A new source only goes into the account's own Areas. Someone else's Area id (discovered, guessed or coming from
+// an old replica) cannot hang the source on another person's Area.
 let h: Harness, owner: TestUser, other: TestUser, foreignArea: string, ownArea: string;
 beforeAll(async () => {
   h = await makeHarness();
@@ -23,7 +23,7 @@ const linked = async (sourceId: string) =>
       .all<{ category_id: string }>()
   ).results.map((row) => row.category_id);
 
-it("criar fonte ignora Área de outra conta e mantém a própria", async () => {
+it("creating a source ignores another account's Area and keeps one's own", async () => {
   const created = await h.request(owner.token, "POST", "/api/sources", {
     type: "list",
     title: "Lista",
@@ -33,7 +33,7 @@ it("criar fonte ignora Área de outra conta e mantém a própria", async () => {
   expect(await linked(created.json.source.id)).toEqual([ownArea]);
 });
 
-it("criar fonte a partir de modelo também ignora Área de outra conta", async () => {
+it("creating a source from a template also ignores another account's Area", async () => {
   const created = await h.request(owner.token, "POST", "/api/sources/from-template", {
     template_id: "home-cycle",
     title: "Casa",

@@ -1,30 +1,33 @@
-// worker/lib/assistantProvenance.ts — O TEXTO DA PESSOA É DELA.
+// worker/lib/assistantProvenance.ts: THE PERSON'S TEXT IS THEIRS.
 //
-// O caso que originou este arquivo é pequeno de descrever e grande de consequência: a pessoa
-// mandou "GEO" e o Assistente gravou "Geografia". A disciplina era Geologia. Duas falhas numa só —
-// o modelo expandiu uma sigla que não devia expandir, e expandiu errado.
+// The case that started this file is small to describe and large in consequence: the person sent "GEO" and the
+// Assistant saved "Geografia". The subject was Geology. Two failures in one: the model expanded an acronym it
+// should not expand, and expanded it wrong.
 //
-// A causa não é o modelo ser ruim nisso. É arquitetural: hoje TODO título persistido é uma string
-// que o modelo REEMITIU. Entre o que a pessoa escreveu e o que foi para o banco existe uma
-// passagem por um gerador de texto, e um gerador de texto normaliza, traduz, completa e corrige —
-// é literalmente o trabalho dele. Nada no caminho conferia se o que chegou ao banco ainda era o
-// que a pessoa tinha escrito.
+// The cause is not that the model is bad at this. It is architectural: today EVERY persisted title is a string the
+// model RE-EMITTED. Between what the person wrote and what went to the database there is a pass through a text
+// generator, and a text generator normalizes, translates, completes and corrects; that is literally its job.
+// Nothing along the way checked whether what reached the database was still what the person had written.
 //
-// A regra é uma só: campos que a PESSOA nomeia são copiados do turno dela, nunca aceitos como
-// reescrita. Este módulo não tenta adivinhar semântica — ele só devolve ao texto a grafia que a
-// pessoa usou, quando ela existe no turno.
+// There is only one rule: fields the PERSON names are copied from their turn, never accepted as a rewrite. This
+// module does not try to guess semantics: it only gives the text back the spelling the person used, when it exists
+// in the turn.
 
-/** Classes de texto (§26 do briefing). Só `verbatim` tem regra própria aqui; `normalized` é o que
- *  os validadores canônicos já tratam (data, hora, dia da semana) e `generated` é o que o produto
- *  nomeia sozinho, com nome canônico localizado. */
+/**
+ * Text classes (§26 of the briefing). Only `verbatim` has its own rule here; `normalized` is what the canonical
+ * validators already handle (date, time, weekday) and `generated` is what the product names on its own, with a
+ * localized canonical name.
+ */
 export type AssistantTextClass = "verbatim" | "normalized" | "generated";
 
-/** Caminhos simples dentro dos argumentos de uma capability:
- *    "title"          campo string
- *    "books[]"        array de string
- *    "items[].title"  array de objeto, um campo dele
- *  Deliberadamente pobre: um seletor genérico seria mais poder do que a política precisa, e mais
- *  chance de aplicar a regra onde ela não vale. */
+/**
+ * Simple paths inside a capability's arguments:
+ *    "title" string field
+ *    "books[]" array of strings
+ *    "items[].title" array of objects, one field of it
+ *  Deliberately poor: a generic selector would be more power than the policy needs, and more chance of applying the
+ *  rule where it does not hold.
+ */
 export type AssistantTextPolicy = Record<string, AssistantTextClass>;
 
 function fold(value: string): string {
@@ -35,15 +38,14 @@ function fold(value: string): string {
 }
 
 /**
- * Token "de código": sigla, abreviação ou identificador — a classe de texto que NUNCA pode ser
- * expandida, porque a expansão é um palpite sobre o que a pessoa quis dizer.
+ * "Code" token: acronym, abbreviation or identifier, the class of text that can NEVER be expanded, because the
+ * expansion is a guess about what the person meant.
  *
- * Dois formatos, e os dois vêm de exemplos reais do briefing:
- *   GEO, POOA, BD, CS50X   maiúsculas (2 a 10 letras)
- *   MATH-101, B-02, BRA2E19, CS50x   letras com dígito ou hífen no meio
+ * Two formats, both from real examples in the briefing:
+ *   GEO, POOA, BD, CS50X uppercase (2 to 10 letters)
+ *   MATH-101, B-02, BRA2E19, CS50x letters with a digit or hyphen inside
  *
- * "Prova", "Segunda" e qualquer palavra comum capitalizada ficam de fora: a primeira letra
- * maiúscula não faz sigla.
+ * "Prova", "Segunda" and any common capitalized word are left out: a capital first letter does not make an acronym.
  */
 export function isCodeLikeToken(token: string): boolean {
   if (token.length < 2 || token.length > 12) return false;
@@ -56,27 +58,25 @@ function tokensOf(message: string): string[] {
 }
 
 /**
- * Devolve ao valor a grafia que a PESSOA usou.
+ * Gives the value back the spelling the PERSON used.
  *
- * Palavra por palavra: se a palavra que o modelo escreveu não aparece no turno, mas existe no turno
- * um token de código do qual ela é a expansão (o token é prefixo dela), a palavra volta a ser o
- * token. É assim que "Geografia" e "Geologia" voltam a ser "GEO" — e é assim que o conserto vale
- * para a expansão CERTA também, porque expandir já era o erro.
+ * Word by word: if the word the model wrote does not appear in the turn, but the turn has a code token of which it
+ * is the expansion (the token is its prefix), the word goes back to being the token. That is how "Geografia" and
+ * "Geologia" go back to "GEO", and how the fix also applies to the RIGHT expansion, because expanding was already
+ * the error.
  *
- * O que este código NUNCA faz: inventar. Ele só usa texto que está no turno. Um título que a pessoa
- * escreveu por extenso continua por extenso; um título que o modelo montou sem nenhuma sigla
- * correspondente no turno passa intacto.
+ * What this code NEVER does: invent. It only uses text that is in the turn. A title the person wrote out in full
+ * stays in full; a title the model assembled with no matching acronym in the turn passes through intact.
  */
 export function preserveUserSpelling(message: string, value: string): string {
   const codeTokens = tokensOf(message).filter(isCodeLikeToken);
   if (codeTokens.length === 0) return value;
   const inMessage = new Set(tokensOf(message).map(fold));
 
-  // SIGLA ABERTA POR EXTENSO. "POOA" → "Programação Orientada a Objetos" não é uma expansão por
-  // prefixo, é um acrônimo aberto — e a regra palavra a palavra abaixo não o alcança. Aqui as
-  // iniciais das palavras de verdade (as de 2+ letras; "a", "de" e "e" não contam) são comparadas
-  // com os tokens de código do turno. Só troca quando o valor INTEIRO é a abertura do token e o
-  // token não aparece nele.
+  // ACRONYM SPELLED OUT. "POOA" → "Programação Orientada a Objetos" is not a prefix expansion, it is an opened
+  // acronym, and the word-by-word rule below does not reach it. Here the initials of the real words (those with 2+
+  // letters; "a", "de" and "e" do not count) are compared with the turn's code tokens. It only swaps when the WHOLE
+  // value is the expansion of the token and the token does not appear in it.
   const words = value
     .split(/\s+/)
     .map((word) => word.replace(/[^\p{L}\p{N}]/gu, ""))
@@ -89,9 +89,9 @@ export function preserveUserSpelling(message: string, value: string): string {
     if (initials.length >= 2) {
       const acronym = codeTokens.find((token) => {
         const folded = fold(token);
-        // Distância de no máximo uma letra: "pooa" abre em "poo" (a conectiva "a" não conta) e
-        // "bd" em "bd". Sem esse limite, uma palavra inteira gritada em maiúsculas no turno
-        // ("GEOGRAFIA") engoliria qualquer valor de duas palavras que começasse com G e E.
+        // A distance of at most one letter: "pooa" opens to "poo" (the connective "a" does not count) and "bd" to
+        // "bd". Without this limit, a whole word shouted in capitals in the turn ("GEOGRAFIA") would swallow any
+        // two-word value starting with G and E.
         if (Math.abs(folded.length - initials.length) > 1) return false;
         return folded === initials || folded.startsWith(initials) || initials.startsWith(folded);
       });
@@ -107,7 +107,7 @@ export function preserveUserSpelling(message: string, value: string): string {
       const core = word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
       if (!core) return word;
       const folded = fold(core);
-      // A palavra existe no turno tal como está: nada a consertar.
+      // The word exists in the turn as is: nothing to fix.
       if (inMessage.has(folded)) return word;
       const source = codeTokens.find((token) => {
         const foldedToken = fold(token);
@@ -123,8 +123,10 @@ export function preserveUserSpelling(message: string, value: string): string {
 
 type TextSpan = { value: string; start: number; end: number };
 
-/** Tokens com posição no texto original. A comparação ignora caixa/acento, mas o retorno é sempre
- *  o span literal escrito pela pessoa — inclusive pontuação interna, @ de username e hífen. */
+/**
+ * Tokens with their position in the original text. Comparison ignores case/accents, but the return is always the
+ * literal span the person wrote, including internal punctuation, the @ of a username and hyphens.
+ */
 function textSpans(text: string): TextSpan[] {
   const spans: TextSpan[] = [];
   const pattern = /[@#]?[\p{L}\p{N}](?:[\p{L}\p{N}_.’'-]*[\p{L}\p{N}])?/gu;
@@ -175,8 +177,10 @@ function verbatimValue(message: string, value: string): string {
   return span;
 }
 
-/** Aplica a política de texto de uma capability sobre os argumentos já validados pelo schema.
- *  Devolve uma cópia — os argumentos originais continuam disponíveis para o trace. */
+/**
+ * Applies a capability's text policy to the arguments already validated by the schema. Returns a copy: the original
+ * arguments remain available for the trace.
+ */
 export function applyTextPolicy<T>(args: T, policy: AssistantTextPolicy | undefined, message: string): T {
   if (!policy) return args;
   const next = structuredClone(args) as Record<string, unknown>;

@@ -1,7 +1,7 @@
-// src/features/areas/ScenarioBar.tsx — o seletor de ROTINAS (perfis de rotina), no cabeçalho de Áreas.
-// Calmo e discreto: com UMA rotina (nenhuma extra) só aparece no modo Editar (pra criar a 2ª). Com
-// 2+ rotinas, mostra as chips pra trocar. Criar/renomear/apagar vivem atrás do Editar. Trocar é uma
-// lente — nada de fonte se move; o Hoje re-renderiza filtrado.
+// src/features/areas/ScenarioBar.tsx: the ROUTINES selector (routine profiles), in the Areas header. Calm and
+// discreet: with ONE routine (no extras) it only appears in Edit mode (to create the 2nd). With 2+ routines, it
+// shows chips to switch. Create/rename/delete live behind Edit. Switching is a lens: no source moves; Today
+// re-renders filtered.
 
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -18,10 +18,11 @@ import {
   useDeleteScenario,
 } from "@/lib/scenarios";
 
-/** Move uma fonte entre ROTINAS (no "⋯" da fonte): select compacto Rotina 1 + extras. Só aparece
- *  quando há rotina extra; globais (calendar/note) e compartilhadas não movem (são globais).
- *  `labeled` embrulha numa linha de menu com rótulo (o painel do ⋯ tem dois selects — sem
- *  rótulo eles viram dois dropdowns anônimos). */
+/**
+ * Moves a source between ROUTINES (in the source's "⋯"): compact select Routine 1 + extras. Only appears when there
+ * is an extra routine; global (calendar/note) and shared sources do not move (they are global). `labeled` wraps it
+ * in a labeled menu row (the ⋯ panel has two selects; without a label they become two anonymous dropdowns).
+ */
 export function RoutineMover({ source, labeled = false }: { source: SourceWithItems; labeled?: boolean }) {
   const { t } = useTranslation();
   const { data: scenarios } = useScenarios();
@@ -55,19 +56,18 @@ export function ScenarioBar({ learned = false }: { learned?: boolean }) {
   const deleteScenario = useDeleteScenario();
   const { data: sources } = useSources();
 
-  // títulos das fontes COMPARTILHADAS (eu sou dono) que saem de vista ao trocar de rotina — o
-  // convidado continua vendo normalmente (o estado no banco é igual pros dois, só a visibilidade
-  // diverge). Único caso onde alguém pode achar que perdeu dado de verdade — avisa, calmo.
+  // titles of the SHARED sources (I am the owner) that go out of sight when switching routines: the guest still
+  // sees them normally (the database state is the same for both, only visibility differs). The only case where
+  // someone may think they really lost data: warn, calmly.
   const [justHidden, setJustHidden] = useState<string[] | null>(null);
 
   const list = scenarios ?? [];
-  // A BARRA SÓ EXISTE QUANDO HÁ O QUE TROCAR (2026-09-08). Ela era "sempre visível no topo de
-  // Áreas" (Direção A), e para a maioria das contas — que tem uma rotina só — isso significava um
-  // rótulo "Rotina", uma pastilha "Rotina 1" que não leva a lugar nenhum e um "+ Nova rotina"
-  // permanente, tudo ACIMA do próprio título da página. Um conceito inteiro pedindo atenção antes
-  // de existir motivo, com criação visível no uso comum.
-  // Criar mudou de casa (Ajustes, ScenarioCreate); trocar é uso comum e fica aqui, a partir da
-  // segunda rotina. Renomear/apagar seguem no "⋯" da rotina ativa, onde a gestão do objeto mora.
+  // THE BAR ONLY EXISTS WHEN THERE IS SOMETHING TO SWITCH (2026-09-08). It was "always visible at the top of Areas"
+  // (Direction A), and for most accounts, which have only one routine, that meant a "Routine" label, a "Routine 1"
+  // pill that leads nowhere and a permanent "+ New routine", all ABOVE the page's own title. A whole concept asking
+  // for attention before there was a reason, with creation visible in common use. Creating moved (Settings,
+  // ScenarioCreate); switching is common use and stays here, from the second routine on. Rename/delete stay in the
+  // active routine's "⋯", where object management lives.
   if (list.length === 0) return null;
 
   const switchTo = (target: string | null) => {
@@ -86,7 +86,7 @@ export function ScenarioBar({ learned = false }: { learned?: boolean }) {
     <div className="eut-scen">
       <span className="eut-scen-label">{t("scenario.label")}</span>
       <div className="eut-scen-chips">
-        {/* Rotina 1 = a base implícita (active null) */}
+        {/* Routine 1 = the implicit base (active null) */}
         <button
           type="button"
           className="eut-scen-chip"
@@ -129,11 +129,11 @@ export function ScenarioBar({ learned = false }: { learned?: boolean }) {
           </span>
         ))}
       </div>
-      {/* "trocar a rotina troca o dia inteiro" — etiqueta de ensino: some quando você já aprendeu */}
+      {/* "switching the routine switches the whole day": teaching label, disappears once you have learned */}
       {!learned && <p className="eut-scen-note">{t("scenario.switch")}</p>}
 
-      {/* fonte compartilhada saiu da rotina ativa: o convidado continua vendo normal — só avisa,
-          sem alarme (informação, não erro). Some ao dispensar ou na próxima troca. */}
+      {/* shared source left the active routine: the guest still sees it normally; just warn, without alarm
+         (information, not an error). Disappears on dismiss or on the next switch. */}
       {justHidden && justHidden.length > 0 && (
         <div className="eut-scen-sharedgone" role="note">
           <p className="eut-scen-sharedgone-text">

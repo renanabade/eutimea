@@ -1,4 +1,4 @@
-// Tutorial rápido em cinco passos, disponível em Ajustes → Ajuda.
+// Quick five-step tutorial, available in Settings → Help.
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import styles from "./reformNotice.module.css";

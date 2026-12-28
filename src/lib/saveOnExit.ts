@@ -1,38 +1,43 @@
-// src/lib/saveOnExit.ts — "nunca se perde texto" também quando a página some sem avisar.
+// src/lib/saveOnExit.ts: "text is never lost" also when the page goes away without warning.
 //
-// O autosave do app espera 700ms depois da última tecla antes de gravar. Sair pela navegação
-// normal é seguro (o cleanup do componente grava o que estiver pendente), mas RECARREGAR ou
-// FECHAR A ABA dentro dessa janela não passava por lugar nenhum: o React não desmonta, o `fetch`
-// morre com o documento, e o último trecho digitado sumia. Medido em 2026-08-19.
+// The app's autosave waits 700ms after the last keystroke before saving. Leaving via normal navigation is safe (the
+// component cleanup saves whatever is pending), but RELOADING or CLOSING THE TAB within that window went through
+// nothing: React does not unmount, the `fetch` dies with the document, and the last typed bit vanished. Measured on
+// 2026-08-19.
 //
-// `beforeunload` só protege uma saída explícita com edição ainda não confirmada; no iOS ele
-// simplesmente não dispara na maioria dos casos (fechar a aba, trocar de app, o sistema recolher
-// memória), que é justamente onde mais se perde texto num
-// celular. `pagehide` cobre esses casos E o bfcache. `visibilitychange` cobre o caso mais comum de
-// todos — trocar de aba ou mandar o app pro fundo — e tem uma vantagem decisiva: dispara ANTES do
-// fechamento, com a página ainda viva, então um envio COMUM ainda tem tempo de completar. Por isso
-// os dois modos são distintos aqui: quem chama grava do jeito bom no `background` e só usa o
-// recurso de despedida (limitado a ~64KB) no `unload`.
+// `beforeunload` only protects an explicit exit with an edit not yet confirmed; on iOS it simply does not fire in
+// most cases (closing the tab, switching apps, the system reclaiming memory), which is exactly where text gets lost
+// most on a phone. `pagehide` covers these cases AND the bfcache. `visibilitychange` covers the most common case of
+// all, switching tabs or sending the app to the background, and has a decisive advantage: it fires BEFORE closing,
+// with the page still alive, so a NORMAL request still has time to complete. That is why the two modes are distinct
+// here: the caller saves the proper way on `background` and only uses the farewell resource (limited to ~64KB) on
+// `unload`.
 
 import { useEffect, useRef } from "react";
 
 export type ModoDeSaida =
-  /** A página saiu de vista mas continua viva (trocou de aba, app foi pro fundo). Ainda dá pra
-   *  gravar do jeito normal, com resposta e tratamento de erro. */
+  /**
+   * The page left view but is still alive (switched tabs, app went to the background). It can still save the normal
+   * way, with a response and error handling.
+   */
   | "background"
-  /** A página está indo embora agora (F5, aba fechando, navegação pra fora). Só sobrevive um
-   *  envio com `keepalive` — ver `patchOnExit` em api.ts. */
+  /**
+   * The page is going away now (F5, tab closing, navigating out). Only a request with `keepalive` survives: see
+   * `patchOnExit` in api.ts.
+   */
   | "unload";
 
-/** Registra os ouvintes de saída e devolve como soltá-los. Fora do React de propósito: a escolha de
- *  QUAIS eventos ouvir é a parte que importa e a que já foi errada em muito app — separada assim,
- *  ela se testa sozinha, sem renderizador. */
+/**
+ * Registers the exit listeners and returns how to remove them. Outside React on purpose: choosing WHICH events to
+ * listen to is the part that matters and the one that many apps got wrong; separated like this, it tests itself,
+ * without a renderer.
+ */
 export function registrarSaidaDaPagina(
   salvar: (modo: ModoDeSaida) => void,
   temEdicaoNaoSalva?: () => boolean,
 ): () => void {
   const aoEsconder = () => {
-    // O mesmo evento dispara na VOLTA (a aba reaparecendo). Gravar ali seria escrita à toa.
+    // The same event fires on the RETURN (the tab reappearing). Saving there would be a pointless write.
     if (document.visibilityState === "hidden") salvar("background");
   };
   const aoSair = () => salvar("unload");
@@ -55,9 +60,11 @@ export function registrarSaidaDaPagina(
   };
 }
 
-/** Chama `salvar` quando a página sai de vista ou morre. O callback é lido por ref: sem isso o
- *  ouvinte ficaria preso no callback da MONTAGEM e gravaria o texto de quando a tela abriu —
- *  perder o que veio depois é exatamente o defeito que este gancho existe pra impedir. */
+/**
+ * Calls `salvar` when the page leaves view or dies. The callback is read through a ref: without it the listener
+ * would be stuck with the MOUNT callback and would save the text from when the screen opened, and losing what came
+ * after is exactly the defect this hook exists to prevent.
+ */
 export function useSaveOnExit(salvar: (modo: ModoDeSaida) => void, temEdicaoNaoSalva?: () => boolean): void {
   const ref = useRef({ salvar, temEdicaoNaoSalva });
   ref.current = { salvar, temEdicaoNaoSalva };

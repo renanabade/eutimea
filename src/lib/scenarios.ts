@@ -1,6 +1,6 @@
-// src/lib/scenarios.ts — ROTINAS TROCÁVEIS (perfis de rotina) no cliente.
-// A "Rotina 1" é IMPLÍCITA (active = null); useScenarios lista só as EXTRAS. Trocar de rotina é uma
-// LENTE: o filtro matchScenario mora na camada de coleta (Hoje/Áreas), o motor não muda.
+// src/lib/scenarios.ts: SWAPPABLE ROUTINES (routine profiles) on the client. "Routine 1" is IMPLICIT (active =
+// null); useScenarios lists only the EXTRAS. Switching routine is a LENS: the matchScenario filter lives in the
+// collection layer (Today/Areas), the engine does not change.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
@@ -29,7 +29,7 @@ export function useScenarios() {
   return remote;
 }
 
-/** A rotina ATIVA do usuário (null = Rotina 1 implícita). */
+/** The user's ACTIVE routine (null = implicit Routine 1). */
 export function useActiveScenario(): string | null {
   const { data: user } = useAuth();
   const local = useLocalOrganization();
@@ -127,8 +127,10 @@ export function useSetActiveScenario() {
   });
 }
 
-/** Uma fonte casa com a rotina ATIVA? Compartilhada e globais (calendar/note) aparecem sempre;
- *  senão a etiqueta da fonte tem que bater com a rotina ativa (null = Rotina 1). */
+/**
+ * Does a source match the ACTIVE routine? Shared and global ones (calendar/note) always show; otherwise the
+ * source's label must match the active routine (null = Routine 1).
+ */
 export function matchScenario(
   s: { scenario_id: string | null; type: SourceType; shared_role?: "owner" | "member" },
   active: string | null,

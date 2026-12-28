@@ -1,8 +1,7 @@
-/* workout.css — Academia (tipo `workout`), port do "Academia v3" do protótipo.
-   Toggle Sequência/Dias-fixos; PRÓXIMO em destaque marcável; rotação; semana fixa; gerenciador.
-   Cor da fonte via --wkt-color (inline no TSX). PISO 14px em texto; selos de status e legendas
-   de coluna usam 12px (mesma exceção documentada das legendas de tab — o contexto carrega o
-   significado). Fonte visual: referencias/…/eutimea Academia v3.dc.html. */
+/* workout.css: gym (type `workout`), port of the prototype's "Academia v3". Sequence/Fixed-days toggle; NEXT
+   highlighted and checkable; rotation; fixed week; manager. Source color via --wkt-color (inline in the TSX).
+   14px FLOOR for text; status badges and column legends use 12px (same documented exception as tab legends:
+   context carries the meaning). Visual source: referencias/…/eutimea Academia v3.dc.html. */
 
 .wkt {
   display: flex;
@@ -10,8 +9,8 @@
   gap: 1.125rem;
 }
 
-/* o trilho de pílulas com o ativo em preto sólido saiu (2026-09-01): era o terceiro sistema de
-   botão da mesma tela. Duas escolhas em texto, o ativo sublinhado — a régua do rodízio. */
+/* the pill track with the active one in solid black is gone (2026-09-01): it was the third button system on the
+   same screen. Two text choices, the active one underlined: the rotation rule. */
 .wkt-modes {
   display: inline-flex;
   gap: 1.5rem;
@@ -54,7 +53,7 @@
   padding: 0.25rem 0;
 }
 
-/* setup guiado "como você treina?" (modalidade → divisão) — recebe o treino recém-nascido */
+/* guided setup "how do you train?" (modality → split): greets the newborn workout */
 .wkt-setup {
   display: flex;
   flex-direction: column;
@@ -68,7 +67,7 @@
   color: var(--text-bright);
   font-weight: var(--fw-heading);
 }
-/* subtítulo editorial: Garamond itálico, na voz do Hoje (ref refino) */
+/* editorial subtitle: Garamond italic, in the voice of Today (refinement ref) */
 .wkt-setup-sub {
   margin: 0 0 0.5rem;
   font-family: var(--font-reading);
@@ -94,7 +93,7 @@
   color: var(--wkt-color, var(--accent));
 }
 
-/* modalidade: cards calmos empilhados */
+/* sport: calm stacked cards */
 .wkt-setup-cards,
 .wkt-setup-list {
   display: flex;
@@ -145,7 +144,7 @@
   padding: 0.5rem 0;
 }
 
-/* Mudar divisão (N28) — reabre a escada do setup dentro do Editar, calmo e recolhido por padrão. */
+/* Change split (N28): reopens the setup ladder inside Editar, calm and collapsed by default. */
 .wkt-divchg {
   margin-bottom: 0.25rem;
 }
@@ -180,7 +179,7 @@
   color: var(--text-muted);
   max-width: var(--measure);
 }
-/* a divisão atual: régua na cor + marcador quieto "· atual" (nunca placar, só orientação) */
+/* the current split: rule in color + quiet "· atual" marker (never a scoreboard, only orientation) */
 .wkt-divchg .wkt-setup-opt[data-current="1"] {
   border-color: var(--wkt-color, var(--accent));
   background: color-mix(in srgb, var(--wkt-color, var(--accent)) 8%, var(--surface));
@@ -220,7 +219,7 @@
   cursor: default;
 }
 
-/* letra do treino (A, B, C…) */
+/* workout letter (A, B, C…) */
 .wkt-letter {
   flex: none;
   display: grid;
@@ -255,7 +254,7 @@
   margin-top: 1px;
 }
 
-/* legenda de seção (Rotação / A semana) */
+/* section legend (Rotation / The week) */
 .wkt-sec-cap {
   font-family: var(--font-label);
   font-size: var(--fs-caption);
@@ -272,7 +271,7 @@
   background: var(--divider);
 }
 
-/* sessões anteriores (read-only) — calmo, factual, sem placar */
+/* previous sessions (read-only): calm, factual, no scoreboard */
 .wkt-past {
   margin-top: 0.75rem;
 }
@@ -324,7 +323,7 @@
   color: var(--text-muted);
 }
 
-/* retro-marcação — "esqueci de marcar um dia": últimos 7 dias marcáveis, calmo e factual */
+/* retro-checking, "I forgot to check a day": last 7 days checkable, calm and factual */
 .wkt-retro {
   margin-top: 0.25rem;
 }
@@ -394,7 +393,7 @@
   font-size: var(--fs-caption);
   color: var(--text-muted);
 }
-/* só a inicial em maiúscula ("Ter., 7 de jul.") — capitalize palavra a palavra viraria "De Jul." */
+/* only the first letter capitalized ("Ter., 7 de jul."): word by word capitalize would give "De Jul." */
 .wkt-retro-day::first-letter {
   text-transform: uppercase;
 }
@@ -434,7 +433,7 @@
   background: color-mix(in srgb, currentColor 22%, transparent);
 }
 
-/* banda "sem dia ainda" (modo dias fixos) — sessões sem dia; nada some ao trocar de modo */
+/* "no day yet" band (fixed days mode): sessions without a day; nothing vanishes when switching mode */
 .wkt-nodays {
   display: flex;
   flex-direction: column;
@@ -464,7 +463,7 @@
   color: var(--text-muted);
 }
 
-/* semana (modo dias fixos) */
+/* week (fixed-days mode) */
 .wkt-week {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -496,7 +495,7 @@
 }
 .wkt-week-day {
   font-family: var(--font-label);
-  font-size: var(--fs-caption); /* legenda de coluna */
+  font-size: var(--fs-caption); /* column legend */
   color: var(--text-muted);
 }
 .wkt-week-col[data-today="1"] .wkt-week-day {
@@ -507,7 +506,7 @@
   flex-direction: column;
   gap: 0.3125rem;
 }
-/* dia de DESCANSO declarado (nenhum treino no dia) — texto quieto, nunca um "·" que vira buraco. */
+/* declared REST day (no workout that day): quiet text, never a "·" that looks like a hole. */
 .wkt-week-rest {
   font-family: var(--font-reading);
   font-style: italic;
@@ -542,7 +541,7 @@
   text-decoration-thickness: 1px;
 }
 
-/* gerenciador (modo edição) */
+/* manager (edit mode) */
 .wkt-manage {
   display: flex;
   flex-direction: column;
@@ -627,7 +626,7 @@
   color: var(--tone-urgente);
   background: var(--tone-urgente-bg);
 }
-/* corpo da sessão vira botão de editar (rename/foco/dias) — sem virar link visual */
+/* the session body becomes an edit button (rename/focus/days) without looking like a link */
 .wkt-mi-bodybtn {
   background: none;
   border: none;
@@ -651,7 +650,7 @@
 .wkt-mi-edit:hover {
   color: var(--accent-ink);
 }
-/* reordenar sessões (↑/↓) — a letra A→B→C segue a ordem */
+/* reorder sessions (↑/↓): the letter A→B→C follows the order */
 .wkt-mi-reorder {
   display: inline-flex;
   flex-direction: column;
@@ -679,7 +678,7 @@
   opacity: 0.3;
   cursor: default;
 }
-/* sessão em edição: form empilhado ocupa a linha */
+/* session being edited: stacked form takes the row */
 .wkt-mi--edit {
   align-items: flex-start;
   background: var(--surface);
@@ -769,21 +768,19 @@
   cursor: default;
 }
 
-/* ══════════════════════════════════════════════════════════════════════════════
-   FLAGSHIP · "Ficha Viva" (Fase B) — a sessão aberta com exercícios, séries-quadrado,
-   carga, descanso/timer. Cor do treino: var(--wkt-color) (set no wrapper). Porta do
-   mockup direction-t-a, vestida nos tokens do eutimea.
-   ══════════════════════════════════════════════════════════════════════════════ */
+/* --- FLAGSHIP · "Living Plan" (Phase B): the open session with exercises, set squares, load, rest/timer.
+   Workout color: var(--wkt-color) (set on the wrapper). Port of the direction-t-a mockup, dressed in eutimea
+   tokens. --- */
 .wkt-flag {
   --wkt-c: var(--wkt-color, var(--accent));
   padding-bottom: 2rem;
 }
 
-/* 2b · UM cabeçalho de sessão (colapso do strip do revezamento + abas + nome). Nomeia a sessão
-   ativa + relativo ("· hoje/na volta"); a sequência tem o "depois vem o próximo →" e o "?" da nota;
-   o foco (grupos) vem embaixo. Modo fixo com +1 sessão hoje ganha abas compactas. */
-/* o respiro do bloco já vem do gap da página de fonte — 1.75rem por cima abria uma faixa
-   morta de ~100px entre a fila de destinos e o nome da sessão (medido 2026-09-01). */
+/* 2b · ONE session header (collapse of the rotation strip + tabs + name). Names the active session + relative
+   ("· hoje/na volta"); the sequence has "depois vem o próximo →" and the note's "?"; the focus (groups) comes
+   below. Fixed mode with more than 1 session today gets compact tabs. */
+/* the block spacing already comes from the source page gap: 1.75rem on top opened a dead band of ~100px between
+   the destination row and the session name (measured 2026-09-01). */
 .wkt-block {
   margin-top: 0;
 }
@@ -793,8 +790,8 @@
   gap: 0.5rem 0.75rem;
   flex-wrap: wrap;
 }
-/* a letra do treino era uma BOLHA com borda — a mesma gramática ponto+ícone que saiu do
-   cabeçalho da fonte. Vira prefixo na cor, colado no nome, que é o que ela sempre foi. */
+/* the workout letter was a BUBBLE with a border, the same dot+icon grammar that left the source header. It
+   becomes a colored prefix, glued to the name, which is what it always was. */
 .wkt-block-k {
   flex: none;
   display: inline-flex;
@@ -804,8 +801,8 @@
   font-weight: var(--fw-display);
   font-size: 1rem;
 }
-/* nome da sessão ("Treino A — Superior"): título de objeto, não rótulo — Literata, caixa
-   natural (ETAPA 3.1/3.2/3.3, era Cinzel versalete). */
+/* session name ("Treino A — Superior"): object title, not a label: Literata, natural case (STEP 3.1/3.2/3.3, was
+   Cinzel small caps). */
 .wkt-block-name {
   font-family: var(--font-display);
   font-weight: var(--fw-heading);
@@ -848,7 +845,7 @@
   font-size: var(--fs-body);
   color: var(--text-muted);
 }
-/* voz que ENSINA (frase inteira) = tamanho de leitura, sem escurecimento duplo (refino legibilidade) */
+/* the voice that TEACHES (a full sentence) = reading size, without double darkening (legibility refinement) */
 .wkt-block-teach {
   margin: 0.5rem 0 0;
   font-family: var(--font-reading);
@@ -864,8 +861,8 @@
   gap: 0.375rem;
   margin-top: 0.75rem;
 }
-/* rodízio: escolha de LEITURA, não fileira de botões. Texto quieto; o ativo é sublinhado pela
-   cor da fonte (o mesmo filete que marca o momento atual no Hoje). */
+/* rotation: a READING choice, not a row of buttons. Quiet text; the active one is underlined in the source color
+   (the same hairline that marks the current period on Today). */
 .wkt-block-tab {
   display: inline-flex;
   align-items: center;
@@ -899,7 +896,7 @@
   font-size: var(--fs-caption);
   opacity: 0.8;
 }
-/* marcador "· agora" dentro da aba ativa — orientação na cor, nunca placar (piso 14) */
+/* "· agora" marker inside the active tab: orientation in color, never a scoreboard (floor 14) */
 .wkt-block-tab-turn {
   font-family: var(--font-label);
   font-size: var(--fs-caption);
@@ -912,7 +909,7 @@
   flex-wrap: wrap;
   margin-top: 0.625rem;
 }
-/* gesto raro e quieto: linha de texto sublinhada, não a única cápsula da tela */
+/* rare and quiet gesture: an underlined text line, not the only capsule on the screen */
 .wkt-change-current,
 .wkt-current-cancel {
   min-height: var(--touch-min);
@@ -979,10 +976,10 @@
 .wkt-current-cancel {
   color: var(--text-muted);
 }
-/* G1 (refino): .wkt-prog (barra de progresso) e .wkt-sess-count (contador de séries) removidos —
-   placar viola a alma (marcar = informação, nunca placar). */
+/* G1 (refinement): .wkt-prog (progress bar) and .wkt-sess-count (set counter) removed: a scoreboard violates the
+   soul (checking = information, never a scoreboard). */
 
-/* cabeça da sessão: 2b moveu nome+foco pro cabeçalho único (.wkt-block); sobra só a ficha. */
+/* session head: 2b moved name+focus to the single header (.wkt-block); only the plan is left. */
 .wkt-sess {
   margin-top: 1rem;
 }
@@ -1067,10 +1064,10 @@
 .wkt-ex[data-done="1"] .wkt-ex-rule {
   background: var(--divider);
 }
-/* ── UMA LINHA POR SÉRIE (substitui os quadrados .wkt-sq + o campo único .wkt-load): peso × reps
-   registrados série a série. Alvos de 44px e gap de 8px (o de 6px entre quadrados errava o toque
-   com a mão suada); os campos cabem "102,5" (o antigo 3.5ch cortava). Valor sugerido é
-   PLACEHOLDER — o cinza do fantasma, nunca um valor já gravado. */
+/* ── ONE ROW PER SET (replaces the .wkt-sq squares + the single .wkt-load field): weight × reps recorded set by
+   set. 44px targets and 8px gap (the 6px between squares missed taps with a sweaty hand); the fields fit "102,5"
+   (the old 3.5ch cut it off). The suggested value is a PLACEHOLDER: the ghost's gray, never an already saved
+   value. */
 .wkt-setlist {
   list-style: none;
   margin: 0;
@@ -1162,7 +1159,7 @@
 .wkt-setrow[data-done="1"] .wkt-cell {
   border-color: color-mix(in srgb, var(--wkt-c) 30%, var(--border));
 }
-/* 2b: descanso + RIR viram TEXTO (não pills). "descanso 1:30 · RIR 2" em Garamond itálico quieto. */
+/* 2b: rest + RIR become TEXT (not pills). "descanso 1:30 · RIR 2" in quiet Garamond italic. */
 .wkt-ex-meta {
   display: inline-flex;
   align-items: baseline;
@@ -1237,7 +1234,7 @@
   color: var(--tone-urgente);
 }
 
-/* add exercício (Editar) */
+/* add exercise (Editar) */
 .wkt-ex-addform {
   display: flex;
   gap: 0.5rem;
@@ -1270,7 +1267,7 @@
   cursor: default;
 }
 
-/* concluir treino */
+/* finish workout */
 .wkt-sess-foot {
   text-align: center;
   margin: 1.5rem 0 1rem;
@@ -1299,9 +1296,9 @@
   color: var(--text-muted);
 }
 
-/* "antes" — as últimas sessões deste exercício em TEXTO, recolhidas. INFORMAÇÃO, nunca meta: sem
-   gráfico, sem seta de subiu/desceu, sem cor de progresso, sem recorde. O gatilho já mostra a
-   última linha (botão nunca oco); o toque abre as 5. */
+/* "before": the last sessions of this exercise as TEXT, collapsed. INFORMATION, never a goal: no chart, no
+   up/down arrow, no progress color, no record. The trigger already shows the last line (never a hollow button);
+   the tap opens the 5. */
 .wkt-before {
   margin: 0.625rem 0 0;
 }
@@ -1317,8 +1314,8 @@
   padding: 0.25rem 0;
   text-align: left;
   min-height: var(--touch-min);
-  /* é uma AÇÃO (disclosure) — itálico sai daqui (ETAPA 3.4), fica só onde é nota/voz de
-     conteúdo de verdade. */
+  /* it is an ACTION (disclosure): italics go away here (STEP 3.4), kept only where it is real content
+     note/voice. */
   font-family: var(--font-body);
   font-size: var(--fs-caption);
   color: var(--text-muted);
@@ -1379,8 +1376,8 @@
   gap: 0.5rem;
 }
 
-/* resumo do treino concluído — o que ficou registrado, exercício por exercício. Sem tonelagem,
-   sem contagem, sem duração, sem comparação. Sem registro = travessão quieto (nunca "0"). */
+/* completed workout summary: what was recorded, exercise by exercise. No tonnage, no count, no duration, no
+   comparison. No record = quiet dash (never "0"). */
 .wkt-summary {
   margin: 1.25rem auto 0;
   max-width: var(--measure);
@@ -1418,9 +1415,9 @@
   color: var(--text-muted);
 }
 
-/* cronômetro de descanso — contador regressivo DISCRETO, inline no exercício (não é barra nem
-   alarme). Aparece ao marcar uma série; some quieto no zero; tocar pula o descanso. O ponto respira
-   por padrão — SEM pulso em prefers-reduced-motion. */
+/* rest timer: DISCREET countdown, inline on the exercise (not a bar or an alarm). Appears when checking a set;
+   disappears quietly at zero; tapping skips the rest. The dot breathes by default, NO pulse under
+   prefers-reduced-motion. */
 .wkt-resttimer {
   display: flex;
   align-items: center;
@@ -1441,7 +1438,7 @@
   font-size: var(--fs-caption);
   color: var(--text-muted);
 }
-/* +15s: o descanso que a série pediu. Informação, não penalidade — sem alerta, sem cor de erro. */
+/* +15s: the rest the set asked for. Information, not a penalty: no alert, no error color. */
 .wkt-resttimer-plus {
   flex: none;
   cursor: pointer;
@@ -1502,7 +1499,7 @@
     gap: 0.625rem;
   }
 }
-/* ajuste de fonte na disclosure (ex.: cronômetro de descanso ligado/desligado) */
+/* source setting in the disclosure (e.g. rest timer on/off) */
 .wkt-setting {
   display: flex;
   align-items: center;
@@ -1522,7 +1519,7 @@
   color: var(--text-muted);
 }
 
-/* editar exercício (D6) — só no Editar */
+/* edit exercise (D6): only in Editar */
 .wkt-ex-edittools {
   display: flex;
   gap: 1rem;
@@ -1616,7 +1613,7 @@
   min-height: var(--touch-min);
 }
 
-/* CORRIDA — registro adaptado (D7): distância × tempo × ritmo, sem séries/carga */
+/* RUNNING: adapted logging (D7): distance × time × pace, no sets/load */
 .wkt-run {
   padding-bottom: 2rem;
 }
@@ -1627,8 +1624,8 @@
   color: var(--text-muted);
   margin: 0.5rem 0 1.25rem;
 }
-/* fundo/borda vêm do retrofit Surface (app-surfaces-v2.css :where(), Fase 5) — já estava listado
-   lá mas as declarações próprias aqui sempre venciam por especificidade, retrofit morto. */
+/* background/border come from the Surface retrofit (app-surfaces-v2.css :where(), Phase 5). It was already
+   listed there, but the declarations here always won by specificity, a dead retrofit. */
 .wkt-run-card {
   position: relative;
   border: 1px solid color-mix(in srgb, var(--material-border) 72%, transparent);
@@ -1649,8 +1646,7 @@
   align-items: baseline;
   gap: 0.75rem;
 }
-/* nome da sessão de corrida — mesmo tratamento do bloco de força (título de objeto, Literata,
-   caixa natural). */
+/* running session name: same treatment as the strength block (object title, Literata, natural case). */
 .wkt-run-name {
   margin: 0;
   flex: 1;
@@ -1755,7 +1751,7 @@
   padding: 0.5rem 0.625rem;
 }
 
-/* sugestões-fantasma pra sessão vazia (padrão autocomplete: aceita por cima ou digita o seu) */
+/* ghost suggestions for an empty session (autocomplete pattern: accept over it or type your own) */
 .wkt-sess-suggest {
   margin: 0.25rem 0 1rem;
 }
@@ -1796,7 +1792,7 @@
   font-weight: 300;
   opacity: 0.7;
 }
-/* 2b: a nota do RIR se aposenta e volta pelo "?" (mesmo padrão de ensino-que-cala do refino) */
+/* 2b: the RIR note retires and comes back via "?" (same teach-then-hush pattern of the refinement) */
 .wkt-legend-row {
   display: flex;
   align-items: baseline;
@@ -1835,7 +1831,7 @@
 }
 
 @media (hover: none) {
-  /* 2.25rem (36px) ficava abaixo do piso de toque — sobe pro --touch-min como o resto da casa */
+  /* 2.25rem (36px) was below the touch floor: raised to --touch-min like the rest of the house */
   .wkt-mi-move {
     min-width: var(--touch-min);
     min-height: var(--touch-min);
@@ -1883,8 +1879,8 @@
     flex: 1 1 8rem;
     min-width: 0;
   }
-  /* celular na mão, entre séries: a linha inteira vira alvo confortável e o ✓ nunca encosta nos
-     campos. Os campos mantêm 16px (o piso que evita o zoom do iOS). */
+  /* phone in hand, between sets: the whole row becomes a comfortable target and ✓ never touches the fields. The
+     fields keep 16px (the floor that avoids iOS zoom). */
   .wkt-cell-in {
     min-height: var(--touch-min);
   }
@@ -1904,11 +1900,11 @@
   }
 }
 
-/* Aparelho estreito (≤360px — o Android comum, e o piso de 320px do reflow WCAG): a linha da série
-   é número + carga + × + reps + ✓ de 44px, tudo com largura fixa. Somado, passava da tela e o ✓
-   ficava cortado na borda — 6px de rolagem horizontal em 320px, medido pela varredura. Os campos
-   cedem um caractere cada (a carga real tem 3 dígitos, não 5) e o padding aperta; o alvo de toque
-   do ✓ fica intacto, que é o que a mão usa entre séries. */
+/* Narrow device (≤360px, the common Android, and the 320px floor of WCAG reflow): the set row is number + load +
+   × + reps + 44px ✓, all fixed width. Summed, it exceeded the screen and ✓ was cut at the edge (6px of
+   horizontal scroll at 320px, measured by the sweep). The fields give up one character each (a real load has 3
+   digits, not 5) and the padding tightens; the ✓ touch target stays intact, which is what the hand uses between
+   sets. */
 @media (max-width: 22.5rem) {
   .wkt-cell {
     padding: 0.375rem 0.375rem;

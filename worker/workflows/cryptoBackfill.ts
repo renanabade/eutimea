@@ -1,48 +1,45 @@
-// worker/workflows/cryptoBackfill.ts — CryptoBackfillWorkflow: converte pra cifrado TODA a Classe
-// C ainda em claro, de TODAS as contas (docs/ENCRYPTION.md, item D da revisão de segurança
-// pré-produção).
+// worker/workflows/cryptoBackfill.ts: CryptoBackfillWorkflow: encrypts ALL Class C data still plaintext, of ALL
+// accounts (docs/ENCRYPTION.md, pre-production security review).
 //
-// Por que um Workflow e não uma rota administrativa: `POST /api/enc/backfill` (worker/routes/
-// encBackfill.ts) é escopada à conta LOGADA — ninguém a chama por contas que nunca voltam a logar,
-// então o dado LEGADO dessas contas nunca converteria (a queixa original é exatamente sobre o dado
-// que JÁ EXISTE). Uma rota administrativa que converte o banco inteiro deixaria um endpoint
-// poderoso — alguém precisaria lembrar de proteger e depois de REMOVER. Um Workflow:
-//   • não tem superfície HTTP pública nenhuma — dispara só via `wrangler workflows trigger`
-//     (CLI, exige as credenciais da conta Cloudflare) ou pelo painel;
-//   • cada CONTA é um `step` — retomável e com retry individual: se a conta 42 falhar (KEK
-//     indisponível, erro de rede), as contas 1–41 já convertidas não são refeitas, e o motor de
-//     Workflows tenta de novo só o passo 42;
-//   • paginação de `users` também em `step`, então uma instância que morre no meio retoma da
-//     última página processada, não do zero.
+// Why a Workflow and not an admin route: `POST /api/enc/backfill` (worker/routes/encBackfill.ts) is scoped to the
+// LOGGED-IN account: nobody calls it for accounts that never log in again, so the LEGACY data of those accounts
+// would never convert (the original complaint is precisely about the data that ALREADY EXISTS). An admin route that
+// converts the whole database would leave a powerful endpoint that someone would need to remember to protect and
+// later REMOVE. A Workflow:
+//   • has no public HTTP surface at all: triggered only via `wrangler workflows trigger` (CLI, requires the
+//     Cloudflare account credentials) or the dashboard;
+//   • each ACCOUNT is a `step`: resumable and with individual retry: if account 42 fails (KEK unavailable, network
+//     error), accounts 1–41 already converted are not redone, and the Workflows engine retries only step 42;
+//   • `users` pagination is also in a `step`, so an instance that dies midway resumes from the last processed page,
+//     not from zero.
 //
-// Lotes pequenos de propósito (D1: 30s por query; Worker: teto de CPU por invocação) — cada
-// `backfillUser` já processa em lotes de 50 linhas por tabela (worker/lib/backfill.ts); aqui
-// resta só limitar quantas CONTAS entram por página de listagem (não o volume de linhas).
+// Small batches on purpose (D1: 30s per query; Worker: CPU cap per invocation): each `backfillUser` already
+// processes batches of 50 rows per table (worker/lib/backfill.ts); what remains here is only limiting how many
+// ACCOUNTS go in per listing page (not the row volume).
 //
-// COMO DISPARAR (produção, depois do passo "backup" + "KEK configurada" do runbook,
-// docs/ENCRYPTION.md):
+// HOW TO TRIGGER (production, after the "backup" + "KEK configured" steps of the runbook, docs/ENCRYPTION.md):
 //   wrangler workflows trigger eutimea-crypto-backfill
-// COMO ACOMPANHAR:
+// HOW TO FOLLOW:
 //   wrangler workflows instances list eutimea-crypto-backfill
 //   wrangler workflows instances describe eutimea-crypto-backfill <instance-id>
-// (o `describe` mostra step a step — inclusive qual conta está em andamento/falhou — sem precisar
-// abrir o D1). NUNCA disparado por este agente contra a conta real (regra dura desta rodada).
+// (`describe` shows step by step, including which account is in progress/failed, without needing to open D1).
 
 import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from "cloudflare:workers";
 import type { Env } from "../env";
 import { backfillUser } from "../lib/backfill";
 
 export interface CryptoBackfillParams {
-  /** Quantas contas listar por página (default 20) — só afeta a paginação, não o tamanho dos
-   *  lotes por tabela (esse já é fixo em worker/lib/backfill.ts). */
+  /**
+   * How many accounts to list per page (default 20): affects only pagination, not the size of the per-table batches
+   * (that is fixed in worker/lib/backfill.ts).
+   */
   pageSize?: number;
 }
 
-// Teto de segurança por conta: `backfillUser` converte um LOTE (até 50 linhas por tabela) por
-// chamada — uma conta com mais dado que isso precisa de várias chamadas seguidas até `remaining`
-// zerar. 200 rodadas cobrem até 10 mil linhas por tabela pra uma única conta (o banco INTEIRO hoje
-// tem 432 KB, dezenas de usuários — nenhuma conta real chega perto disso); o teto existe só pra
-// nunca girar pra sempre se algo ficar preso.
+// Safety cap per account: `backfillUser` converts one BATCH (up to 50 rows per table) per call, so an account with
+// more data than that needs several calls in a row until `remaining` reaches zero. 200 rounds cover up to 10
+// thousand rows per table for a single account (the WHOLE database today is 432 KB, dozens of users: no real
+// account comes near); the cap exists only so it never spins forever if something gets stuck.
 const MAX_ROUNDS_PER_USER = 200;
 
 export class CryptoBackfillWorkflow extends WorkflowEntrypoint<Env, CryptoBackfillParams> {
@@ -58,8 +55,8 @@ export class CryptoBackfillWorkflow extends WorkflowEntrypoint<Env, CryptoBackfi
     let page = 0;
 
     for (;;) {
-      // 1 step por PÁGINA de contas: se a instância morrer/retomar aqui, não relista do zero —
-      // volta a partir do último cursor já processado.
+      // 1 step per PAGE of accounts: if the instance dies/resumes here, it does not relist from zero: it goes on
+      // from the last cursor already processed.
       const userIds: string[] = await step.do(`listar-contas-pagina-${page}`, async () => {
         const rows = cursor
           ? await this.env.DB.prepare("SELECT id FROM users WHERE id > ?1 ORDER BY id LIMIT ?2")
@@ -74,18 +71,17 @@ export class CryptoBackfillWorkflow extends WorkflowEntrypoint<Env, CryptoBackfi
       page++;
 
       for (const userId of userIds) {
-        // 1 step por RODADA (não por conta): um `step` é UMA invocação do Worker, e cada invocação
-        // tem teto próprio de subrequisições — cada linha convertida é um UPDATE, ou seja, uma
-        // subrequisição. Com o loop DENTRO de um step só, uma conta grande somava as rodadas todas
-        // no mesmo orçamento e estourava com "Too many API requests by single Worker invocation"
-        // (aconteceu no cutover real, 2026-08-01). Fora do step, cada rodada ganha invocação e
-        // orçamento limpos — e de quebra vira ponto de retomada individual.
+        // 1 step per ROUND (not per account): a `step` is ONE Worker invocation, and each invocation has its own
+        // subrequest cap; each converted row is an UPDATE, that is, one subrequest. With the loop INSIDE a single
+        // step, a large account added all rounds into the same budget and blew up with "Too many API requests by
+        // single Worker invocation" (it happened in the real cutover, 2026-08-01). Outside the step, each round
+        // gets a clean invocation and budget, and as a bonus becomes an individual resume point.
         for (let round = 0; round < MAX_ROUNDS_PER_USER; round++) {
           const result: { converted: number; remaining: number } = await step.do(
             `backfill-conta-${userId}-r${round}`,
             async () => {
               const r = await backfillUser(this.env.DB, this.env, userId);
-              // sem CONTENT_KEK não é erro: nada a fazer, encerra a conta sem tentar de novo
+              // no CONTENT_KEK is not an error: nothing to do, finish the account without retrying
               if ("disabled" in r) return { converted: 0, remaining: 0 };
               return { converted: r.converted, remaining: r.remaining };
             },
@@ -96,7 +92,7 @@ export class CryptoBackfillWorkflow extends WorkflowEntrypoint<Env, CryptoBackfi
         totalUsers++;
       }
 
-      if (userIds.length < pageSize) break; // última página
+      if (userIds.length < pageSize) break; // last page
     }
 
     return { users: totalUsers, converted: totalConverted };

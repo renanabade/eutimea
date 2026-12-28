@@ -1,15 +1,14 @@
-// tests/sourceLinks.test.ts — CONTRATO do vínculo por FONTE (migrations/0020).
+// tests/sourceLinks.test.ts: CONTRACT of linking by SOURCE (migrations/0020).
 //
-// Decisão do autor (2026-07-26): o Caderno e as Tarefas deixam de se vincular à ÁREA e passam a
-// se vincular à FONTE — "só na fonte mesmo, vai ficar com opção demais". Uma PASTA do Caderno
-// aponta pra uma fonte via note_pages.source_id; a SEÇÃO das Tarefas via
-// sources.config.section_source_links (JSON, sem migração). Fala HTTP de verdade com o Worker
-// sobre um D1 efêmero (as MESMAS migrations do repo), então prova:
-//   • vínculo CRIADO e devolvido no GET;
-//   • posse da fonte conferida (§9) — não dá pra vincular à fonte de outra conta;
-//   • cascade CALMO: apagar a FONTE não leva a pasta junto (o vínculo fica órfão e resolve pra
-//     nada no leitor — o texto do usuário nunca some por tabela);
-//   • o vínculo por ÁREA (0017) continua de pé — quem já tinha não perdeu nada.
+// Product decision (2026-07-26): the Notebook and Tasks stop linking to the AREA and link to the SOURCE instead
+// ("only at the source, otherwise there are too many options"). A Notebook FOLDER points to a source via
+// note_pages.source_id; the Tasks SECTION via sources.config.section_source_links (JSON, no migration). Speaks real
+// HTTP with the Worker on an ephemeral D1 (the SAME repo migrations), so it proves:
+//   • link CREATED and returned on GET;
+//   • ownership of the source checked (§9): cannot link to another account's source;
+//   • CALM cascade: deleting the SOURCE does not take the folder along (the link is orphaned and resolves to
+//     nothing in the reader; the user's text never disappears as a side effect);
+//   • the link by AREA (0017) still stands: whoever had it lost nothing.
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { makeHarness, type Harness, type TestUser } from "./helpers/worker";
@@ -34,8 +33,8 @@ async function tree(token: string) {
 }
 const find = (pages: any[], id: string) => pages.find((p) => p.id === id);
 
-describe("Caderno · pasta vinculada a uma FONTE (note_pages.source_id)", () => {
-  it("cria a pasta JÁ vinculada e o GET devolve o source_id", async () => {
+describe("Notebook · folder linked to a SOURCE (note_pages.source_id)", () => {
+  it("creates the folder ALREADY linked and GET returns the source_id", async () => {
     const user = await h.createUser("Ana");
     const srcId = await mkSource(user, "Academia");
 
@@ -52,7 +51,7 @@ describe("Caderno · pasta vinculada a uma FONTE (note_pages.source_id)", () => 
     expect(folder.source_id).toBe(srcId);
   });
 
-  it("§9 · não vincula à fonte de OUTRA conta nem a uma inexistente (422, nada criado)", async () => {
+  it("§9 · does not link to ANOTHER account's source or a nonexistent one (422, nothing created)", async () => {
     const ana = await h.createUser("Ana");
     const beto = await h.createUser("Beto");
     const betoSrc = await mkSource(beto, "Academia do Beto");
@@ -76,7 +75,7 @@ describe("Caderno · pasta vinculada a uma FONTE (note_pages.source_id)", () => 
     expect(await tree(ana.token)).toHaveLength(0);
   });
 
-  it("cascade CALMO · apagar a FONTE não leva a pasta nem o texto junto", async () => {
+  it("CALM cascade · deleting the SOURCE takes neither the folder nor the text along", async () => {
     const user = await h.createUser("Ana");
     const srcId = await mkSource(user, "Academia");
     const created = await h.request(user.token, "POST", "/api/writing", {
@@ -101,7 +100,7 @@ describe("Caderno · pasta vinculada a uma FONTE (note_pages.source_id)", () => 
     expect(find(pages, page.json.page.id).body).toBe("agachamento");
   });
 
-  it("os dois vínculos convivem: o de ÁREA (0017) continua sendo aceito e devolvido", async () => {
+  it("the two links coexist: the AREA one (0017) is still accepted and returned", async () => {
     const user = await h.createUser("Ana");
     const cat = await h.request(user.token, "POST", "/api/categories", { name: "Corpo" });
     expect(cat.status).toBe(201);
@@ -119,12 +118,12 @@ describe("Caderno · pasta vinculada a uma FONTE (note_pages.source_id)", () => 
   });
 });
 
-describe("Tarefas · seção vinculada a uma FONTE (config.section_source_links)", () => {
-  // 0025 (docs/ENCRYPTION.md): sections passou de string[] (o NOME é o id) pra [{id,label}] — o
-  // rótulo vira Classe C, cifrado à parte; o PATCH aqui manda o formato LEGADO (string solta) de
-  // propósito, pra provar que uma chamada direta à API (sem passar pelo cliente atualizado) ainda
-  // funciona: o servidor converte na hora (mint de id + mapa irmão remapeado pra chave nova).
-  it("grava e devolve o mapa irmão remapeado por ID, sem tocar no section_links por área", async () => {
+describe("Tasks · section linked to a SOURCE (config.section_source_links)", () => {
+  // 0025 (docs/ENCRYPTION.md): sections went from string[] (the NAME is the id) to [{id,label}]: the label becomes
+  // Class C, encrypted separately. The PATCH here sends the LEGACY format (loose string) on purpose, to prove that
+  // a direct API call (without the updated client) still works: the server converts on the spot (mints an id +
+  // sibling map remapped to the new key).
+  it("writes and returns the sibling map remapped by ID, without touching section_links by area", async () => {
     const user = await h.createUser("Ana");
     const boardId = await mkSource(user, "A fazer", "tasks");
     const srcId = await mkSource(user, "Academia");
@@ -139,17 +138,17 @@ describe("Tarefas · seção vinculada a uma FONTE (config.section_source_links)
 
     const list = await h.request(user.token, "GET", "/api/sources");
     const board = (list.json.sources as any[]).find((s) => s.id === boardId);
-    // sections vira [{id,label}] — o rótulo continua "Academia", legível (a cifra é transparente
-    // pro cliente); o id é opaco, gerado pelo servidor na conversão.
+    // sections becomes [{id,label}]: the label stays "Academia", readable (encryption is transparent to the
+    // client); the id is opaque, generated by the server in the conversion.
     expect(board.config.sections).toHaveLength(1);
     expect(board.config.sections[0].label).toBe("Academia");
     const sectionId = board.config.sections[0].id as string;
     expect(typeof sectionId).toBe("string");
-    // section_source_links segue a MESMA chave (id) — nunca mais o nome "Academia".
+    // section_source_links follows the SAME key (id), never again the name "Academia".
     expect(board.config.section_source_links).toEqual({ [sectionId]: srcId });
   });
 
-  it("renomear a fonte NÃO órfã o vínculo (a busca é por id, não por nome)", async () => {
+  it("renaming the source does NOT orphan the link (the lookup is by id, not by name)", async () => {
     const user = await h.createUser("Ana");
     const boardId = await mkSource(user, "A fazer", "tasks");
     const srcId = await mkSource(user, "Academia");
@@ -162,14 +161,14 @@ describe("Tarefas · seção vinculada a uma FONTE (config.section_source_links)
 
     const list = await h.request(user.token, "GET", "/api/sources");
     const board = (list.json.sources as any[]).find((s) => s.id === boardId);
-    // o VALOR (id) é o que amarra — o nome de batismo da seção fica, o vínculo continua achável
+    // the VALUE (id) is what ties: the section's original name stays, the link stays findable
     expect(Object.values(board.config.section_source_links)).toContain(srcId);
   });
 
-  it("renomear a SEÇÃO (mesmo id, novo label) não órfã os itens dela", async () => {
+  it("renaming the SECTION (same id, new label) does not orphan its items", async () => {
     const user = await h.createUser("Ana");
     const boardId = await mkSource(user, "A fazer", "tasks");
-    // 1ª conversão: nasce com uma seção "Academia" (formato legado na entrada, novo na saída)
+    // 1st conversion: born with an "Academia" section (legacy format in, new format out)
     const up = await h.request(user.token, "PATCH", `/api/sources/${boardId}`, {
       config: { sections: ["Academia"] },
     });
@@ -182,7 +181,7 @@ describe("Tarefas · seção vinculada a uma FONTE (config.section_source_links)
     });
     expect(item.status).toBe(201);
 
-    // renomeia a seção MANTENDO o id (o cliente sempre manda o id de volta — TasksBoard.tsx)
+    // renames the section KEEPING the id (the client always sends the id back: TasksBoard.tsx)
     const ren = await h.request(user.token, "PATCH", `/api/sources/${boardId}`, {
       config: { sections: [{ id: sectionId, label: "Musculação" }] },
     });
@@ -192,7 +191,7 @@ describe("Tarefas · seção vinculada a uma FONTE (config.section_source_links)
     const list = await h.request(user.token, "GET", "/api/sources");
     const board = (list.json.sources as any[]).find((s) => s.id === boardId);
     const gotItem = board.items.find((it: any) => it.id === item.json.item.id);
-    // o item continua na MESMA seção (mesmo id) — só o rótulo mudou
+    // the item stays in the SAME section (same id); only the label changed
     expect(gotItem.payload.section).toBe(sectionId);
     expect(board.config.sections).toEqual([{ id: sectionId, label: "Musculação" }]);
   });

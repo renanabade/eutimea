@@ -46,8 +46,8 @@ async function subscriber() {
   return user;
 }
 
-describe("Finanças sem contexto HTTP", () => {
-  it("confirma uma cobrança sem conta nem movimentação", async () => {
+describe("Finance without HTTP context", () => {
+  it("confirms a charge with no account or transaction", async () => {
     const user = await subscriber();
     const ctx = context(user);
     const sub = await createSubscription(ctx, {
@@ -72,7 +72,7 @@ describe("Finanças sem contexto HTTP", () => {
     expect(count?.n).toBe(0);
   });
 
-  it("opera sobre os mesmos dados cifrados e retorna o mesmo panorama da API", async () => {
+  it("operates on the same encrypted data and returns the same overview as the API", async () => {
     const user = await subscriber();
     const ctx = context(user);
     const book = await createBook(ctx, { name: "Viagem", currency: "BRL" });
@@ -129,7 +129,7 @@ describe("Finanças sem contexto HTTP", () => {
     expect(stored?.party_enc).toMatch(/^eutc/);
     expect(stored?.note_enc).toMatch(/^eutc/);
 
-    // Simula outra instância/deploy: nenhuma DEK ainda está carregada em memória.
+    // Simulates another instance/deploy: no DEK is loaded in memory yet.
     __resetCryptoCachesForTests();
     const unavailable = await h.requestWithEnv(
       { CONTENT_KEK: undefined },
@@ -150,11 +150,11 @@ describe("Finanças sem contexto HTTP", () => {
     expect(await listSubscriptions(ctx)).toEqual([]);
   });
 
-  it("sem plano, o núcleo aplica a prévia do mês corrente antes de criar ou alterar dados", async () => {
+  it("without a plan, the core applies the current month preview before creating or changing data", async () => {
     const user = await h.createUser("Sem direito financeiro");
     const ctx = context(user);
     const id = randomUUID();
-    // Fora da prévia: outro livro e lançamento de outro mês param antes de qualquer escrita.
+    // Outside the preview: another book and an entry of another month stop before any write.
     await expect(createBook(ctx, { name: "Livro", currency: "BRL" })).rejects.toMatchObject({
       code: "preview_limit",
       details: { feature: "finance", limit: "finance_books" },
@@ -169,7 +169,7 @@ describe("Finanças sem contexto HTTP", () => {
       }),
     ).rejects.toMatchObject({ code: "preview_limit", details: { feature: "finance", limit: "finance_month" } });
     await expect(getOverview(context(user), { month: "2020-09" })).rejects.toMatchObject({ code: "preview_limit" });
-    // Dentro dela, as leituras respondem com a conta da sessão.
+    // Inside it, reads answer with the session's account.
     expect(await listSubscriptions(context(user))).toEqual([]);
     expect(await listBooks(context(user))).toHaveLength(1);
     for (const table of ["finance_accounts", "finance_transactions", "finance_subscriptions"]) {
@@ -181,7 +181,7 @@ describe("Finanças sem contexto HTTP", () => {
     }
   });
 
-  it("chamar o núcleo diretamente não permite consultar ou alterar recursos de outro usuário", async () => {
+  it("calling the core directly does not allow querying or changing another user's resources", async () => {
     const owner = context(await subscriber());
     const other = context(await subscriber());
     const book = await createBook(owner, { name: "Privado", currency: "BRL" });
@@ -220,7 +220,7 @@ describe("Finanças sem contexto HTTP", () => {
     expect(await listSubscriptions(other)).toEqual([]);
   });
 
-  it("mantém a adoção legada, o limite da leitura sem mês e o saldo de todo o histórico", async () => {
+  it("keeps the legacy adoption, the read limit without a month and the balance of the whole history", async () => {
     const user = await subscriber();
     const ctx = context(user);
     const legacyId = randomUUID();
@@ -230,8 +230,8 @@ describe("Finanças sem contexto HTTP", () => {
       )
       .bind(legacyId, user.id)
       .run();
-    // A leitura não cria o livro padrão: ele nasce na primeira escrita, e a adoção da assinatura
-    // legada (book_id NULL) acontece na leitura seguinte.
+    // The read does not create the default book: it is born on the first write, and the adoption of the legacy
+    // subscription (book_id NULL) happens on the next read.
     await livroPadrao(ctx);
     const first = await getOverview(ctx, {});
     expect(first.book.is_default).toBe(true);
@@ -255,7 +255,7 @@ describe("Finanças sem contexto HTTP", () => {
     expect(month.accounts[0]?.balance_cents).toBe(20200);
   });
 
-  it("preserva a precedência da validação e os erros de domínio no adaptador HTTP", async () => {
+  it("preserves validation precedence and domain errors in the HTTP adapter", async () => {
     const free = await h.createUser("Validação antes do plano");
     const invalid = await h.request(free.token, "POST", "/api/finance/books", {});
     expect(invalid.status).toBe(400);

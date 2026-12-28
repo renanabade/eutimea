@@ -1,5 +1,5 @@
-// Feedback de conexão no topo do app (#90 B4, B5). Só informa: a fila offline e o
-// "último a salvar vence" continuam como estão.
+// Connection feedback at the top of the app. It only informs: the offline queue and "last write wins" stay as they
+// are.
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { OfflineAssetsNotice } from "./OfflineAssetsBar";

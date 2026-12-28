@@ -1,31 +1,33 @@
-// shared/themes.ts — QUEM É LIVRE E QUEM É PREMIUM. Uma lista só, worker e cliente.
+// shared/themes.ts: WHAT IS FREE AND WHAT IS PREMIUM. A single list, worker and client.
 //
-// As CHAVES são internas e históricas; os RÓTULOS visíveis vivem no i18n (settings.theme.*). Não
-// renomear token — vale desde sempre (DESIGN_HOOKS), e é por isso que "Jade" é `firelink` e
-// "Ametista" é `cosmos`: os nomes de tela mudaram, os identificadores ficaram.
+// The KEYS are internal and historical; the visible LABELS live in i18n (settings.theme.*). Do not rename tokens, a
+// rule in force since always (DESIGN_HOOKS), which is why "Jade" is `firelink` and "Ametista" is `cosmos`: the
+// screen names changed, the identifiers stayed.
 //
-// Esta lista mora em shared/ porque as duas pontas precisam dela e por motivos DIFERENTES:
-//   • o worker AUTORIZA com ela (PATCH /me recusa tema Premium sem direito) — é o gate real;
-//   • o cliente DESENHA com ela (selo, prévia em vez de aplicar) — e desenhar não protege nada.
-// Se as duas divergirem, a tela oferece o que o servidor recusa. Uma lista, dois consumidores.
+// This list lives in shared/ because both ends need it, for DIFFERENT reasons:
+//   • the worker AUTHORIZES with it (PATCH /me rejects a Premium theme without entitlement): the real gate;
+//   • the client DRAWS with it (badge, preview instead of applying), and drawing protects nothing.
+// If the two diverge, the screen offers what the server rejects. One list, two consumers.
 
-/** Livre pra qualquer conta. `tinta` é o padrão da marca (ver DEFAULT_THEME). `neutro` (Linho) e
- *  `nord` voltaram a ser livres em 2026-10-31 (#90, prévia grátis dos temas): três temas para
- *  experimentar antes do premium. */
+/**
+ * Free for any account. `tinta` is the brand default (see DEFAULT_THEME). `neutro` (Linho) and `nord` became free
+ * again on 2026-10-31 (#90, free theme preview): three themes to try before premium.
+ */
 export const FREE_THEMES = ["tinta", "neutro", "nord"] as const;
 
-/** Premium. `firelink` (Abissal) e `cosmos` (Ametista) NASCERAM livres e viraram pagos em
- *  2026-09-03; `neutro` (Linho) fez a mesma transição em 2026-09-22. Quem já usava esses temas
- *  tem claim permanente e não perde nada (migrations/0049 e 0076).
+/**
+ * Premium. `firelink` (Abissal) and `cosmos` (Ametista) STARTED free and became paid on 2026-09-03; `neutro`
+ * (Linho) made the same transition on 2026-09-22. Whoever already used these themes has a permanent claim and loses
+ * nothing (migrations/0049 and 0076).
  *
- *  A curadoria de 2026-09-03 tirou `papel` (livre) e `safira`/`granada`/`musgo` (pagos) do
- *  catálogo: eram variação de matiz sobre a mesma composição. Quem estiver num deles cai no
- *  DEFAULT_THEME pela normalizeTheme — tema removido é "desconhecido", que é o caso que ela já
- *  tratava desde o schema inicial. Não há migration: nenhuma linha de `users` precisa mudar, e
- *  os claims que sobrarem em theme_claims são inertes (canUseTheme só olha tema conhecido).
+ * The 2026-09-03 curation removed `papel` (free) and `safira`/`granada`/`musgo` (paid) from the catalog: they were
+ * hue variations over the same composition. Whoever is on one of them falls to DEFAULT_THEME through
+ * normalizeTheme: a removed theme is "unknown", the case it already handled since the initial schema. There is no
+ * migration: no `users` row needs to change, and leftover claims in theme_claims are inert (canUseTheme only looks
+ * at known themes).
  *
- *  Temas v3 (2026-10-01): entram `aurora` e `terracota` e sai `caderno`, pela mesma regra. O
- *  Caderno sempre foi Premium e nunca teve claim, então ninguém perde direito adquirido.
+ * v3 themes (2026-10-01): `aurora` and `terracota` come in and `caderno` goes out, by the same rule. Caderno was
+ * always Premium and never had a claim, so nobody loses an acquired right.
  */
 export const PREMIUM_THEMES = [
   "cosmos",
@@ -53,15 +55,15 @@ export function isPremiumTheme(theme: string | null | undefined): boolean {
 }
 
 /**
- * A conta pode USAR este tema?
+ * Can the account USE this theme?
  *
- * Duas portas, e a diferença entre elas é o coração desta rodada:
+ * Two doors, and the difference between them is the heart of this:
  *
- *   • CLAIM = desbloqueio PERMANENTE. É o direito adquirido de quem usava Jade/Ametista antes de
- *     eles virarem pagos. Não depende de plano, não expira, não é revogável.
- *   • FEATURE = acesso ENQUANTO o plano estiver de pé. Cancelar o plano fecha a porta — e
- *     selecionar um tema durante a assinatura NÃO cria claim, senão um mês de plano viraria
- *     direito eterno sobre o catálogo inteiro.
+ *   • CLAIM = PERMANENT unlock. It is the acquired right of whoever used Jade/Ametista before they became paid.
+ *     Does not depend on a plan, does not expire, cannot be revoked.
+ *   • FEATURE = access WHILE the plan stands. Cancelling the plan closes the door, and selecting a theme during the
+ *     subscription does NOT create a claim, otherwise one month of a plan would become a permanent right to the
+ *     whole catalog.
  */
 export function canUseTheme(theme: string, opts: { claims: readonly string[]; premiumThemes: boolean }): boolean {
   if (!isKnownTheme(theme)) return false;

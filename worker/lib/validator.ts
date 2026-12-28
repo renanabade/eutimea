@@ -1,6 +1,6 @@
-// worker/lib/validator.ts — o zValidator das rotas, com o corpo de 400 de sempre.
-// No zod 4 `issues` deixou de ser enumerável, então o ZodError serializado chegaria sem ele. O
-// cliente (inclusive apps instalados) lê o código em error.issues[0].message (src/lib/api.ts).
+// worker/lib/validator.ts: the routes' zValidator, with the usual 400 body. In zod 4 `issues` is no longer
+// enumerable, so the serialized ZodError would arrive without it. The client (including installed apps) reads the
+// code in error.issues[0].message (src/lib/api.ts).
 import { zValidator as honoZodValidator } from "@hono/zod-validator";
 import type { ValidationTargets } from "hono";
 import type { z } from "zod";

@@ -1,11 +1,11 @@
-// worker/lib/calendarFeeds.ts — link de assinatura dos calendários do eutimea (#75).
+// worker/lib/calendarFeeds.ts: subscription link for eutimea calendars (#75).
 //
-// Outro app (Google Agenda, Apple Calendar, Outlook) assina o link e lê os eventos; nada volta.
-// O token tem 256 bits e só o hash dele fica no banco: o link inteiro aparece uma vez, quando é
-// gerado. "Gerar novo link" troca o token na hora e o antigo passa a responder 404.
+// Another app (Google Calendar, Apple Calendar, Outlook) subscribes to the link and reads the events; nothing comes
+// back. The token has 256 bits and only its hash is stored in the database: the full link appears once, when
+// generated. "Generate new link" swaps the token immediately and the old one starts answering 404.
 //
-// Só entram calendários que a conta POSSUI (os próprios, o do Google e as assinaturas por link);
-// os compartilhados por outras pessoas ficam fora, porque o dado é do dono deles.
+// Only calendars the account OWNS are included (its own, the Google one and link subscriptions); those shared by
+// other people are left out, because the data belongs to their owner.
 
 import type { Env } from "../env";
 import type { IcsExportEvent } from "../../shared/ics";
@@ -60,7 +60,7 @@ export function feedUrl(env: Env, token: string): string {
   return `${(env.APP_URL ?? "http://localhost:8787").replace(/\/$/, "")}/api/calendar-feed/${token}.ics`;
 }
 
-/** Calendários que a conta possui (sem os compartilhados por outras pessoas). */
+/** Calendars the account owns (without those shared by other people). */
 export async function ownedCalendarIds(env: Env, userId: string): Promise<string[]> {
   const rows = await env.DB.prepare("SELECT id FROM sources WHERE user_id = ?1 AND type = 'calendar' ORDER BY position")
     .bind(userId)
@@ -92,7 +92,7 @@ export async function listFeeds(env: Env, userId: string): Promise<CalendarFeedV
   }));
 }
 
-/** O conteúdo do feed, ou null quando o token não existe ou foi revogado. */
+/** The feed content, or null when the token does not exist or has been revoked. */
 export async function renderFeed(env: Env, token: string): Promise<{ body: string; etag: string } | null> {
   const feed = await env.DB.prepare(
     `SELECT f.id, f.user_id, f.scope, f.source_id, f.hide_details, f.last_accessed_on, u.locale
@@ -123,11 +123,11 @@ export async function renderFeed(env: Env, token: string): Promise<{ body: strin
   const items = await loadExportItems(env, feed.user_id, sourceIds);
   const events: IcsExportEvent[] = items.map((item) => ({
     ...item.ics,
-    // No feed combinado o mesmo UID pode vir de dois calendários (duas assinaturas da mesma
-    // origem): o id do calendário entra no UID para cada evento continuar único.
+    // In the combined feed the same UID can come from two calendars (two subscriptions to the same origin): the
+    // calendar id goes into the UID so each event stays unique.
     uid:
       feed.scope === "all" && !item.ics.uid.endsWith("@eutimea") ? `${item.source_id}.${item.ics.uid}` : item.ics.uid,
-    // Um app de fora não tem por que disparar lembrete daqui: só a pessoa liga aviso.
+    // An outside app has no reason to fire reminders from here: only the person turns alerts on.
     remind_days: null,
     ...(hide
       ? {

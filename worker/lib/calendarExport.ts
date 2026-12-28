@@ -1,6 +1,6 @@
-// worker/lib/calendarExport.ts — os eventos de calendários do dono no formato do ICS de saída.
-// Serve ao download único (POST /agenda/ics/export) e aos links de assinatura (#75): os dois
-// decifram no servidor com a DEK do dono e saem pelo mesmo `serializeIcs`.
+// worker/lib/calendarExport.ts: the events of the owner's calendars in the outgoing ICS format. It serves the
+// one-off download (POST /agenda/ics/export) and the subscription links (#75): both decrypt on the server with the
+// owner's DEK and go out through the same `serializeIcs`.
 
 import type { Env } from "../env";
 import type { IcsExportEvent } from "../../shared/ics";
@@ -24,7 +24,7 @@ export interface ExportItem {
   id: string;
   source_id: string;
   ics: IcsExportEvent;
-  /** As exceções no formato da expansão, para filtrar por período. */
+  /** The exceptions in the expansion format, to filter by period. */
   ruleExceptions: RecurrenceException[];
 }
 
@@ -37,7 +37,7 @@ const safeParse = (s: string | null): Record<string, unknown> => {
   }
 };
 
-/** Eventos dos calendários `sourceIds` do dono, decifrados. Quem chama já conferiu o acesso. */
+/** Events of the owner's `sourceIds` calendars, decrypted. The caller has already checked access. */
 export async function loadExportItems(env: Env, ownerId: string, sourceIds: string[]): Promise<ExportItem[]> {
   if (sourceIds.length === 0) return [];
   const dek = await getOrCreateDek(env.DB, env, ownerId);
@@ -112,10 +112,10 @@ export async function loadExportItems(env: Env, ownerId: string, sourceIds: stri
         recurrence: event.recurrence as IcsExportEvent["recurrence"],
         exclusions,
         modifications,
-        // o lembrete viaja como VALARM — sai daqui e chega no Google/Apple, e volta no import
+        // the reminder travels as a VALARM: it leaves here, reaches Google/Apple, and comes back on import
         remind_days: event.remind_days,
-        // o fuso em que a hora foi escrita: sem ele o arquivo sai como hora flutuante e o
-        // compromisso muda de horário no calendário de quem abre do outro lado do mundo
+        // the time zone the time was written in: without it the file goes out as floating time and the appointment
+        // changes time in the calendar of someone opening it on the other side of the world
         time_zone: event.time_zone,
       },
     });

@@ -1,4 +1,4 @@
-/* Aviso do Assistente com o painel fechado: discreto, no rodapé, acima da barra do celular. */
+/* Assistant notice with the panel closed: discreet, at the bottom, above the mobile bar. */
 .notice {
   position: fixed;
   left: 50%;
@@ -30,7 +30,7 @@
   }
 }
 @media (max-width: 760px) {
-  /* acima da barra de navegação inferior */
+  /* above the bottom navigation bar */
   .notice {
     bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
   }

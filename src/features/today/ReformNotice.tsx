@@ -1,9 +1,9 @@
-// src/features/today/ReformNotice.tsx — aviso da reforma de 2026-11 para quem tem dado guardado numa
-// ferramenta que saiu (Caderno, Financeiro, Leitura, Treino…). No Hoje é uma janela por cima da
-// tela: diz o que saiu, até quando os dados ficam guardados e baixa a cópia ali mesmo. O botão de
-// fechar só libera depois de alguns segundos, para a pessoa ler. Dispensar grava na conta
-// (hints_seen) e vale em todo aparelho. Nos Ajustes (`inline`) o mesmo texto fica fixo, junto da
-// exportação, até a data passar. Conta sem esses dados não vê nada.
+// src/features/today/ReformNotice.tsx: 2026-11 redesign notice for those who have data stored in a removed tool
+// (Notebook, Finance, Reading, Workout…). In Today it is a window over the screen: it says what was removed, until
+// when the data is kept and downloads the copy right there. The close button only unlocks after a few seconds, so
+// the person reads. Dismissing records on the account (hints_seen) and applies on every device. In Settings
+// (`inline`) the same text stays fixed, next to the export, until the date passes. An account without that data
+// sees nothing.
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -34,7 +34,7 @@ export function ReformNotice({ inline = false }: { inline?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [left, setLeft] = useState(WAIT_SECONDS);
   const wanted = !!user && (inline || !hint.seen);
-  // Só pergunta ao servidor enquanto o aviso pode aparecer; a resposta é um sim ou não.
+  // Only asks the server while the notice can appear; the answer is a yes or no.
   const retired = useRetiredDataQuery(user?.id, wanted);
   const open = wanted && !!retired.data?.has;
   const modal = open && !inline;
@@ -100,7 +100,7 @@ export function ReformNotice({ inline = false }: { inline?: boolean }) {
       ref={dialog}
       className={styles.dialog}
       aria-labelledby="reform-notice-title"
-      // Esc só fecha depois do tempo de leitura; fechar por Esc também grava a dispensa.
+      // Esc only closes after the reading time; closing via Esc also records the dismissal.
       onCancel={(event) => {
         event.preventDefault();
         if (left === 0) close();

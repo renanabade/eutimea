@@ -9,7 +9,7 @@ function deferred() {
   return { promise, resolve };
 }
 
-it("volta antes da puxada e puxa de novo se uma já estava no ar", async () => {
+it("returns before the pull, and pulls again if one was already in flight", async () => {
   const first = deferred();
   const calls: string[] = [];
   const replica: ReplicaRefresh = {
@@ -29,7 +29,7 @@ it("volta antes da puxada e puxa de novo se uma já estava no ar", async () => {
   expect(calls).toEqual(["sync", "sync"]);
 });
 
-it("puxa uma vez quando nada está sincronizando", async () => {
+it("pulls once when nothing is syncing", async () => {
   const calls: string[] = [];
   const replica: ReplicaRefresh = {
     snapshot: () => ({ syncing: false }),

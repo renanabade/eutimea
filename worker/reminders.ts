@@ -1,20 +1,19 @@
-// worker/reminders.ts — o cron que manda o lembrete de evento por e-mail.
+// worker/reminders.ts: the cron that sends event reminders by email.
 //
-// Roda de hora em hora (wrangler.toml · [triggers]) e, pra cada conta, só age quando SÃO ~8h NO
-// FUSO DELA. É assim porque a Agenda é TEMPO DE PAREDE LOCAL (CONTRACTS §7): "o dia do evento"
-// só existe em relação ao `users.time_zone`, e um disparo em UTC mandaria o aviso de manhã pra
-// uns e de madrugada pra outros.
+// Runs hourly (wrangler.toml · [triggers]) and, for each account, only acts when it IS ~8am IN ITS TIME ZONE. It
+// works this way because the Calendar is LOCAL WALL TIME (CONTRACTS §7): "the day of the event" only exists
+// relative to `users.time_zone`, and a UTC trigger would send the notice in the morning to some and in the middle
+// of the night to others.
 //
-// O que este arquivo NÃO faz, de propósito:
-//   • não materializa ocorrência nenhuma (CONTRACTS §7) — expande a série em memória, igual às
-//     rotas de leitura;
-//   • não insiste. UM lembrete por (evento, ocorrência), garantido pela PK de
-//     agenda_reminders_sent. Rodar duas vezes na mesma hora não manda dois e-mails;
-//   • não avisa o que já passou: ocorrência anterior a hoje nunca vira e-mail atrasado.
+// What this file does NOT do, on purpose:
+//   • does not materialize any occurrence (CONTRACTS §7): expands the series in memory, like the read routes;
+//   • does not insist. ONE reminder per (event, occurrence), guaranteed by the PK of agenda_reminders_sent. Running
+//     twice in the same hour does not send two emails;
+//   • does not announce what has passed: an occurrence before today never becomes a late email.
 //
-// Cifra: o título é Classe C e vive cifrado (docs/ENCRYPTION.md, regime 'server'). O cron
-// consegue decifrar porque a KEK é do Worker — foi essa escolha (não-E2E, consciente) que tornou
-// este lembrete possível. Com E2E, ninguém além do navegador da pessoa poderia montar o e-mail.
+// Encryption: the title is Class C and lives encrypted (docs/ENCRYPTION.md, 'server' regime). The cron can decrypt
+// it because the KEK belongs to the Worker: that choice (deliberately not E2E) is what made this reminder possible.
+// With E2E, nobody but the person's browser could build the email.
 
 import type { Env } from "./env";
 import { exceptionMovedTo, expandSeries, type Recurrence, type RecurrenceException } from "../shared/recurrence";
@@ -31,7 +30,7 @@ import { getOrCreateDek, decryptField } from "./lib/contentCrypto";
 import { sendEmail, reminderEmail } from "./lib/email";
 import { recordProductMetric } from "./lib/productMetrics";
 
-/** Hora local (no fuso da conta) em que o lembrete sai. De manhã, uma vez. */
+/** Local time (in the account's time zone) at which the reminder goes out. In the morning, once. */
 const SEND_HOUR = 8;
 
 interface EventRow {
@@ -48,14 +47,14 @@ interface EventRow {
 }
 
 /**
- * Que horas são AGORA no fuso de uma conta, e que dia é lá.
- * Usa Intl (existe no workerd) em vez de conta de offset: pega horário de verão de graça.
+ * What time it is NOW in an account's time zone, and which day it is there. Uses Intl (available in workerd)
+ * instead of offset arithmetic: gets daylight saving for free.
  *
- * Sem fuso confiável, devolve `null` — e quem chama NÃO manda o e-mail. O default antigo era
- * UTC, e UTC aqui não é um palpite conservador: é a hora errada disfarçada de fato. Pra uma conta
- * brasileira, "8h UTC" é 5h da manhã. Um lembrete que chega de madrugada é pior que lembrete
- * nenhum, e a RFC 5545 §3.3.5 diz o contrário do que fazíamos — hora sem fuso se lê no fuso do
- * OBSERVADOR, não em UTC. Silêncio > acordar alguém na hora errada.
+ * Without a reliable time zone, returns `null`, and the caller does NOT send the email. The old default was UTC,
+ * and UTC here is not a conservative guess: it is the wrong time disguised as fact. For a Brazilian account, "8am
+ * UTC" is 5am. A reminder that arrives in the middle of the night is worse than no reminder, and RFC 5545 §3.3.5
+ * says the opposite of what we did: a time without a zone is read in the OBSERVER's zone, not in UTC. Silence >
+ * waking someone at the wrong time.
  */
 export function localNow(now: Date, timeZone: string | null): { day: string; hour: number } | null {
   if (!timeZone) return null;
@@ -70,35 +69,34 @@ export function localNow(now: Date, timeZone: string | null): { day: string; hou
       hour12: false,
     }).formatToParts(now);
   } catch {
-    return null; // fuso salvo é lixo: é corrupção de dado, não ausência — ver o log em runReminders
+    return null; // stored time zone is garbage: data corruption, not absence. See the log in runReminders
   }
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
-  // "24" aparece em algumas implementações pra meia-noite com hour12:false
+  // "24" shows up in some implementations for midnight with hour12:false
   const hour = Number(get("hour")) % 24;
   return { day: `${get("year")}-${get("month")}-${get("day")}`, hour };
 }
 
 /**
- * Uma rodada do cron. Devolve quantos e-mails saíram — usado pelo teste e pelo log.
+ * One cron run. Returns how many emails went out, used by the test and the log.
  *
- * `now` é injetável pra o teste poder ser determinístico sem esperar as 8 da manhã.
+ * `now` is injectable so the test can be deterministic without waiting for 8am.
  */
 export async function runReminders(
   env: Env,
   now = new Date(),
 ): Promise<{ sent: number; failed: number; skipped: { missingZone: number; invalidZone: number } }> {
-  // Só as contas que TÊM lembrete configurado entram na conta. O índice parcial da 0030 faz
-  // essa varredura ler só as linhas que pediram — não a agenda inteira da base.
-  // O endereço não mora em `users`: vem da identidade de senha (provider_uid) ou, em conta só
-  // Google, do e-mail que o Google confirmou. Uma linha por pessoa, mesmo com as duas identidades,
-  // para nunca mandar o mesmo aviso duas vezes.
+  // Only accounts that HAVE a reminder configured are considered. The partial index from 0030 makes this scan read
+  // only the rows that asked for it, not the calendar of the whole user base. The address does not live in `users`:
+  // it comes from the password identity (provider_uid) or, in a Google-only account, from the email Google
+  // confirmed. One row per person, even with both identities, so the same notice is never sent twice.
   //
-  // E-MAIL CONFIRMADO É OBRIGATÓRIO AQUI, e não é sobre custo de servidor: sem essa cláusula,
-  // qualquer um cadastra o endereço de OUTRA pessoa, nunca confirma, cria um evento com lembrete
-  // — e o eutimea passa a mandar mensagem toda manhã, do nosso domínio remetente, pra um estranho
-  // que nunca pediu nada. Isso queima reputação de envio (o domínio vira spam pra todo mundo) e
-  // é comunicação a titular sem base legal. O cron é o único lugar do produto que escreve pra
-  // fora por iniciativa própria; ele só fala com quem provou ser dono da caixa.
+  // A CONFIRMED EMAIL IS MANDATORY HERE, and it is not about server cost: without this clause, anyone could
+  // register SOMEONE ELSE's address, never confirm it, create an event with a reminder, and eutimea would start
+  // messaging a stranger who never asked for anything, every morning, from our sender domain. That burns sending
+  // reputation (the domain becomes spam for everyone) and is communication to a data subject without a legal basis.
+  // The cron is the only place in the product that writes outward on its own initiative; it only talks to people
+  // who proved they own the inbox.
   const users = (
     await env.DB.prepare(
       `SELECT u.id, u.locale, u.time_zone, COALESCE(
@@ -112,13 +110,13 @@ export async function runReminders(
   ).results;
 
   let sent = 0;
-  // Contas puladas por não ter fuso confiável. A contagem é AGREGADA e sem id de ninguém: serve
-  // pra responder "por que não saiu e-mail nenhum hoje?" sem virar rastro de usuário (Nível A).
-  // Ausente e inválido contam separado de propósito — o segundo é dado corrompido, não lacuna.
+  // Accounts skipped for lack of a reliable time zone. The count is AGGREGATE and carries nobody's id: it answers
+  // "why did no email go out today?" without becoming a user trail (Level A). Absent and invalid are counted
+  // separately on purpose: the second is corrupted data, not a gap.
   let missingZone = 0;
   let invalidZone = 0;
-  // Uma conta com dado ruim (recorrência corrompida, cifra indisponível) não pode calar as outras.
-  // A falha é contada sem id, como os pulos acima.
+  // An account with bad data (corrupted recurrence, encryption unavailable) must not silence the others. The
+  // failure is counted without an id, like the skips above.
   let failed = 0;
   for (const user of users) {
     try {
@@ -136,13 +134,13 @@ export async function runReminders(
   if (failed) console.error("reminders_user_failed", { failed });
 
   if (missingZone || invalidZone) {
-    // `console` é o que o cron tem: o retorno é descartado por quem chama (worker/index.ts).
+    // `console` is what the cron has: the return value is discarded by the caller (worker/index.ts).
     console.warn("reminders_skipped_no_time_zone", { missingZone, invalidZone });
   }
   return { sent, failed, skipped: { missingZone, invalidZone } };
 }
 
-/** Os lembretes de UMA pessoa nesta rodada. Devolve quantos e-mails saíram. */
+/** ONE person's reminders in this run. Returns how many emails went out. */
 async function remindUser(
   env: Env,
   now: Date,
@@ -151,20 +149,20 @@ async function remindUser(
   onInvalidZone: () => void,
 ): Promise<number> {
   let sent = 0;
-  if (!user.email) return 0; // conta sem endereço não tem pra onde mandar
+  if (!user.email) return 0; // account without an address has nowhere to send
   const local = localNow(now, user.time_zone);
   if (!local) {
-    // Sem fuso confiável não existe "8h dela" — e inventar uma é o bug que este conserto mata.
+    // Without a reliable time zone there is no "their 8am", and inventing one is the bug this fix kills.
     if (user.time_zone) onInvalidZone();
     else onMissingZone();
     return 0;
   }
   const { day: today, hour } = local;
-  if (hour !== SEND_HOUR) return 0; // ainda não é a hora DELA
+  if (hour !== SEND_HOUR) return 0; // not THEIR time yet
 
   const { from, to } = reminderWindow(today);
 
-  // CONTRACTS §9: todo query escopado por user_id, inclusive aqui dentro do cron.
+  // CONTRACTS §9: every query is scoped by user_id, including here inside the cron.
   const events = (
     await env.DB.prepare("SELECT * FROM agenda_events WHERE user_id = ?1 AND remind_days IS NOT NULL")
       .bind(user.id)
@@ -181,7 +179,7 @@ async function remindUser(
       .all<{ series_id: string; original_date: string; action: string; payload_json: string | null }>()
   ).results;
 
-  // já avisados nesta janela — uma leitura só, em vez de um SELECT por ocorrência
+  // already notified in this window: a single read instead of one SELECT per occurrence
   const already = new Set(
     (
       await env.DB.prepare(
@@ -210,7 +208,7 @@ async function remindUser(
     const due = dueOccurrences(today, { occurrences, remindDays }).filter((occ) => !already.has(`${ev.id}|${occ}`));
     if (due.length === 0) continue;
 
-    // a DEK só é pedida quando há e-mail pra mandar (cache por isolate em contentCrypto.ts)
+    // the DEK is only requested when there is an email to send (per-isolate cache in contentCrypto.ts)
     if (dek === null) dek = await getOrCreateDek(env.DB, env, user.id);
     let title = ev.title;
     if (ev.enc === 1 && ev.title_enc && dek) {
@@ -218,16 +216,16 @@ async function remindUser(
     }
 
     for (const occ of due) {
-      // MARCA ANTES DE MANDAR. Se o e-mail falhar, a pessoa fica sem o aviso daquele dia — o
-      // contrário (mandar, falhar ao gravar, e o próximo cron mandar de novo) é um app que
-      // repete o mesmo aviso, que é justamente o que não queremos ser. Silêncio > insistência.
+      // MARK BEFORE SENDING. If the email fails, the person misses that day's notice. The opposite (send, fail to
+      // record, and the next cron sends again) is an app that repeats the same notice, which is exactly what we do
+      // not want to be. Silence > insistence.
       const claim = await env.DB.prepare(
         `INSERT OR IGNORE INTO agenda_reminders_sent (event_id, user_id, occurrence_date)
          VALUES (?1, ?2, ?3)`,
       )
         .bind(ev.id, user.id, occ)
         .run();
-      if (!claim.meta.changes) continue; // outra rodada pegou primeiro
+      if (!claim.meta.changes) continue; // another run got it first
 
       const mail = reminderEmail(
         { title, date: occ, time: ev.all_day === 1 ? null : ev.start_time, daysAhead: remindDays },

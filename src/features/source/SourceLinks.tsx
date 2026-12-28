@@ -1,17 +1,16 @@
-// SourceLinks — os dois vínculos da FONTE: Caderno e Tarefas.
+// SourceLinks: the two links of a SOURCE: Notebook and Tasks.
 //
-// Decisão do autor (2026-07-26): "se eu clico dentro de academia, deveria ter um ícone de tarefa
-// e um de caderno caso eu queira vincular aquilo" — e, quando perguntado se a Área também podia
-// ter os dela: "só na fonte mesmo... quero reduzir a quantidade de opções, o usuário não quer
-// ter que ficar pensando e escolher". Então a porta de CRIAR vive AQUI e só aqui.
+// Product decision (2026-07-26): clicking into a source such as Workout should show a task icon and a notebook icon
+// to link them; Areas do not get their own, only the source, to reduce the number of options and avoid making the
+// user stop and choose. So the CREATE door lives HERE and only here.
 //
-// Dois estados, um toque cada:
-//   sem vínculo → botão quieto. Clicou: cria (pasta de Caderno / seção de Tarefas com o nome da
-//                 fonte), vincula e LEVA pra lá. Sem formulário, sem "vincular a qual?".
-//   com vínculo → o mesmo botão vira o atalho (ativo, com ↗). Idempotente: nunca cria duas.
+// Two states, one tap each:
+//   no link → quiet button. Tap: creates (Notebook folder / Tasks section named after the source), links it and
+//   TAKES you there. No form, no "link to which?".
+//   linked → the same button becomes the shortcut (active, with ↗). Idempotent: never creates two.
 //
-// Não é ação-de-estado como "No Hoje"/"No topo" (que ficam no cabeçalho): estes são LUGARES.
-// Por isso moram em fila própria, logo abaixo — gramática diferente, linha diferente.
+// It is not a state action like "In Today"/"Pin to top" (which stay in the header): these are PLACES. That is why
+// they live in their own row right below: different grammar, different line.
 
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -31,10 +30,12 @@ import { useActiveScenario } from "@/lib/scenarios";
 
 type LinkableSource = { id: string; title: string; type: string; shared_role?: string };
 
-/** Acha os vínculos DESTA fonte. Caderno: coluna `source_id` (0020). Tarefas: mapa irmão
- *  `config.section_source_links[<id da seção>] = <source_id>` (JSON, sem migração; 0025: chave
- *  por ID — antes era por nome) — a busca é por VALOR (id), então renomear a fonte não órfã o
- *  vínculo (mesma guarda do vínculo por área). */
+/**
+ * Finds the links of THIS source. Notebook: `source_id` column (0020). Tasks: sibling map
+ * `config.section_source_links[<section id>] = <source_id>` (JSON, no migration; 0025: keyed by ID, it used to be
+ * by name). The lookup is by VALUE (id), so renaming the source does not orphan the link (same guard as the area
+ * link).
+ */
 export function useSourceLinks(source: LinkableSource) {
   const notePages = useNotePages();
   const sources = useSources();
@@ -48,9 +49,9 @@ export function useSourceLinks(source: LinkableSource) {
         p.shared_role !== "member",
     ) ?? null;
 
-  // o quadro PRIMÁRIO — o mesmo que /tasks acha-ou-cria (a regra mora em features/tasks/primary.ts).
-  // Tem que ser o da rotina ATIVA: vincular uma fonte criava a seção no quadro da Rotina 1 mesmo
-  // com outra rotina no ar, e a pessoa era levada pra uma seção que não existia na vista dela.
+  // the PRIMARY board: the same one /tasks finds or creates (the rule lives in features/tasks/primary.ts). It must
+  // be the ACTIVE routine's: linking a source created the section in Routine 1's board even with another routine
+  // active, and the person was taken to a section that did not exist in their view.
   const taskSource = primaryTaskSource(sources.data, activeScenario);
   const links = (taskSource?.config.section_source_links ?? {}) as Record<string, string>;
   const sections: TaskSection[] = Array.isArray(taskSource?.config.sections)
@@ -58,7 +59,7 @@ export function useSourceLinks(source: LinkableSource) {
         (s): s is TaskSection => !!s && typeof s === "object" && typeof (s as TaskSection).id === "string",
       )
     : [];
-  // linkedSectionId é o ID (nunca exibido) — só usado pra persistir o filtro do quadro (abaixo).
+  // linkedSectionId is the ID (never shown): only used to persist the board filter (below).
   const linkedSectionId =
     Object.keys(links).find((id) => links[id] === source.id && sections.some((s) => s.id === id)) ?? null;
 
@@ -75,11 +76,11 @@ export function SourceLinks({ source }: { source: LinkableSource }) {
   const { linkedFolder, linkedSectionId, taskSource } = useSourceLinks(source);
   const [busy, setBusy] = useState(false);
 
-  // um galho de outra conta não é meu pra vincular (o vínculo apontaria pra fora)
+  // a branch from another account is not mine to link (the link would point outside)
   if (source.shared_role === "member") return null;
-  // vincular a fonte a ela mesma não quer dizer nada: o quadro não linka Tarefas, o caderno de
-  // texto não linka Caderno. Some o botão em vez de mostrá-lo inerte.
-  // O Caderno saiu na reforma (shared/retiredTools.ts): só o vínculo com Tarefas continua.
+  // linking a source to itself means nothing: the board does not link Tasks, the text notebook does not link
+  // Notebook. The button disappears instead of showing inert. The Notebook was removed in the redesign
+  // (shared/retiredTools.ts): only the Tasks link remains.
   const showCaderno = false;
   const showTarefas = source.type !== "tasks";
   if (!showCaderno && !showTarefas) return null;
@@ -92,8 +93,8 @@ export function SourceLinks({ source }: { source: LinkableSource }) {
     }
     setBusy(true);
     try {
-      // nome da pasta = nome da fonte (dado do usuário, nunca t()). O vínculo viaja no corpo cru
-      // e o worker confere a posse da fonte (§9).
+      // folder name = source name (user data, never t()). The link travels in the raw body and the worker checks
+      // ownership of the source (§9).
       const res = await api.post<{ page: NotePage }>("/writing", {
         kind: "folder",
         title: source.title,
@@ -109,13 +110,13 @@ export function SourceLinks({ source }: { source: LinkableSource }) {
   const goTarefas = async () => {
     if (busy) return;
     const openBoard = (sectionId: string) => {
-      // abre JÁ filtrado na seção — "abre direto a lista dela", não o quadro inteiro.
-      // Mesma chave do usePersistedChoice em TasksBoard (eut:<chave>:<conta>). 0025: o valor
-      // persistido é o ID (payload.section/sectionFilter passaram a ser id, nunca o nome).
+      // opens ALREADY filtered on the section: "opens straight into its list", not the whole board. Same key as
+      // usePersistedChoice in TasksBoard (eut:<key>:<account>). 0025: the persisted value is the ID
+      // (payload.section/sectionFilter became ids, never names).
       try {
         localStorage.setItem(`eut:tasks_section_filter:${me?.id ?? "anon"}`, sectionId);
       } catch {
-        /* modo privado */
+        /* private mode */
       }
       void navigate({ to: "/tasks" });
     };
@@ -141,7 +142,7 @@ export function SourceLinks({ source }: { source: LinkableSource }) {
             (s): s is TaskSection => !!s && typeof s === "object" && typeof (s as TaskSection).id === "string",
           )
         : [];
-      const name = source.title; // dado do usuário — nunca i18n
+      const name = source.title; // user data, never i18n
       const existing = secs.find((s) => s.label === name);
       const sectionId = existing?.id ?? newClientSectionId();
       await updateSource.mutateAsync({

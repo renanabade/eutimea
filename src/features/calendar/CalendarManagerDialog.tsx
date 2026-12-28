@@ -27,7 +27,7 @@ import {
 const COLORS = SOURCE_COLORS;
 const TITLE_ID = "eut-calendar-manager-title";
 
-/** Estado de uma assinatura por link: quando atualizou, o que falhou e o que ficou de fora. */
+/** State of a link subscription: when it updated, what failed and what was left out. */
 function SubscriptionLine({ subscription }: { subscription: CalendarSubscriptionStatus }) {
   const { t, i18n } = useTranslation();
   const temporal = useAccountTemporal();
@@ -77,8 +77,8 @@ function CalendarRow({
   const remove = useDeleteSource();
   const [name, setName] = useState(source.title);
   const [shareOpen, setShareOpen] = useState(false);
-  // Só o dono compartilha; calendário recebido por convite não gera link novo daqui.
-  // Assinatura por link não se compartilha nesta versão: o link é segredo de quem assinou.
+  // Only the owner shares; a calendar received by invitation does not generate a new link from here. A link
+  // subscription is not shared in this version: the link is the subscriber's secret.
   const canShare = source.shared_role !== "member" && !subscription;
 
   const saveName = () => {
@@ -90,9 +90,9 @@ function CalendarRow({
     if (next !== source.title) update.mutate({ id: source.id, title: next });
   };
 
-  // A cor EFETIVA, não a gravada: um calendário sem `color` já aparece colorido na grade (o
-  // padrão por posição), e comparar contra `source.color` cru deixava as sete bolinhas sem
-  // nenhuma marcada — o seletor escondia justamente a cor em uso.
+  // The EFFECTIVE color, not the stored one: a calendar without `color` already shows colored in the grid (the
+  // default by position), and comparing against raw `source.color` left all seven dots unselected: the picker hid
+  // precisely the color in use.
   const current = sourceColor(source);
 
   return (
@@ -135,7 +135,7 @@ function CalendarRow({
       </div>
       {googleSourceId === source.id && <span className="eut-cal-manager-google">Google</span>}
       {subscription && <span className="eut-cal-manager-google">{t("calendar.subscription.short")}</span>}
-      {/* apagar sai do primeiro nível: destruir não pode ter o mesmo peso de renomear */}
+      {/* delete leaves the first level: destroying cannot have the same weight as renaming */}
       <ObjectMenu ariaLabel={t("calendar.calendars.rowActions", { name: displaySourceTitle(source, t) })}>
         {(close) => (
           <>

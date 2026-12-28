@@ -1,7 +1,7 @@
-// src/features/today/WhatsNewNotice.tsx — novidades da versão para contas já existentes.
-// Quem vê e quando: whatsNewGate.ts (conta antiga e com hábito; criada depois do lançamento grava o
-// marco em silêncio). Janela única de 3 passos, sempre depois do ReformNotice e nunca por cima de
-// outra janela aberta. O voltar do Android fecha a janela, não a tela.
+// src/features/today/WhatsNewNotice.tsx: what's new in this version, for existing accounts. Who sees it and when:
+// whatsNewGate.ts (old account with a habit; one created after the launch records the milestone silently). A single
+// 3-step window, always after ReformNotice and never on top of another open window. Android back closes the window,
+// not the screen.
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -33,7 +33,7 @@ export function WhatsNewNotice({ hasRhythmItem }: { hasRhythmItem: boolean }) {
     : "wait";
   const isReturning = decision === "show";
 
-  // Marca silenciosamente contas novas (ou criadas depois do lançamento) para nunca abrir novidades.
+  // Silently marks new accounts (or ones created after the launch) so what's new never opens.
   useEffect(() => {
     if (!user || decision !== "silent" || hint.seen) return;
     if (dismissedFresh.current === user.id) return;
@@ -45,7 +45,7 @@ export function WhatsNewNotice({ hasRhythmItem }: { hasRhythmItem: boolean }) {
   const retired = useRetiredDataQuery(user?.id, waitReformCheck);
   const blockedByReform = waitReformCheck && (retired.isPending || !!retired.data?.has);
   const wanted = isReturning && !hint.seen && !blockedByReform;
-  // Outra janela aberta na hora em que esta abriria: fica para o próximo carregamento.
+  // Another window open at the moment this one would open: leave it for the next load.
   useEffect(() => {
     if (wanted && overlayOpen && !dialog.current?.open) setDeferred(true);
   }, [wanted, overlayOpen]);
@@ -63,7 +63,7 @@ export function WhatsNewNotice({ hasRhythmItem }: { hasRhythmItem: boolean }) {
     const node = dialog.current;
     if (open && node && !node.open) node.showModal();
   }, [open]);
-  // Voltar do Android com a janela aberta fecha a janela (F-07).
+  // Android back with the window open closes the window (F-07).
   useEffect(() => (open ? pushBackLayer(() => closeRef.current()) : undefined), [open]);
 
   if (!open) return null;

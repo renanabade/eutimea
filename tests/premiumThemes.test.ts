@@ -1,18 +1,18 @@
-// tests/temasPremium.test.ts — O DIREITO ADQUIRIDO, e o gate que faz o paywall existir.
+// tests/premiumThemes.test.ts: VESTED RIGHTS, and the gate that makes the paywall exist.
 //
-// Duas coisas nascem juntas em 2026-09-03 e só fazem sentido uma com a outra:
+// Two things were born together on 2026-09-03 and only make sense with each other:
 //
-//   1. Jade (`firelink`) e Ametista (`cosmos`) viraram pagos. Quem já os usava NÃO pode perder o
-//      acesso — é a promessa escrita em migrations/0018 desde que theme_claims existe.
-//   2. O `PATCH /me` passou a validar o tema. Antes ele aceitava QUALQUER string, inclusive uma
-//      que não existe: com tema pago, isso faria o paywall ser só CSS — bastaria um PATCH.
+//   1. Jade (`firelink`) and Amethyst (`cosmos`) became paid. Whoever already used them must NOT lose access: it is
+//      the promise written in migrations/0018 ever since theme_claims exists.
+//   2. `PATCH /me` started validating the theme. Before, it accepted ANY string, including one that does not exist:
+//      with a paid theme, that would make the paywall CSS only, since a PATCH would be enough.
 //
-// A matriz aqui é a do produto, não a do código: conta nova grátis, conta antiga com claim de
-// Jade, conta antiga com claim de Ametista, conta Premium, e conta que ERA Premium.
+// The matrix here is the product's, not the code's: new free account, old account with a Jade claim, old account
+// with an Amethyst claim, Premium account, and an account that WAS Premium.
 //
-// Sobre a migration 0049: o harness sobe D1 VAZIO, então ela roda sobre zero linhas e passaria
-// verde sem provar nada. Por isso o caso do backfill SEMEIA a conta antes — é a única forma de
-// exercitar o que ela faz de verdade.
+// About migration 0049: the harness brings up an EMPTY D1, so it runs over zero rows and would pass green without
+// proving anything. That is why the backfill case SEEDS the account first: it is the only way to exercise what it
+// really does.
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
@@ -53,14 +53,14 @@ async function darClaim(userId: string, theme: string) {
     .run();
 }
 
-describe("temas · conta GRÁTIS nova", () => {
-  it("Tinta, Linho e Nord livres; os outros oito no catálogo Premium (#90)", () => {
+describe("themes · new FREE account", () => {
+  it("Tinta, Linho and Nord free; the other eight in the Premium catalog (#90)", () => {
     expect(FREE_THEMES).toEqual(["tinta", "neutro", "nord"]);
     expect(PREMIUM_THEMES).toHaveLength(8);
     expect(PREMIUM_THEMES).not.toContain("neutro");
   });
 
-  it("usa os livres à vontade", async () => {
+  it("uses the free ones at will", async () => {
     const u = await h.createUser("Grátis");
     for (const th of FREE_THEMES) {
       const r = await setTema(u.token, th);
@@ -69,7 +69,7 @@ describe("temas · conta GRÁTIS nova", () => {
     }
   });
 
-  it("é barrada em TODO tema Premium — inclusive Jade e Ametista, que já foram livres", async () => {
+  it("is blocked from EVERY Premium theme, including Jade and Amethyst, which used to be free", async () => {
     const u = await h.createUser("Grátis2");
     const temaAntes = (await h.request(u.token, "GET", "/api/auth/me")).json.user.theme as string;
     for (const th of PREMIUM_THEMES) {
@@ -77,22 +77,22 @@ describe("temas · conta GRÁTIS nova", () => {
       expect(r.status, `${th} deveria ser recusado`).toBe(402);
       expect(r.json.error).toBe("premium_required");
     }
-    // e o tema da conta NÃO mudou por causa da tentativa. (Compara com o valor de ANTES em vez
-    // de fixar "tinta": h.createUser insere direto na tabela e herda o default do schema, que é o
-    // placeholder 'base-dark' — quem grava 'tinta' é a rota de cadastro, exercitada em
-    // tests/seed.test.ts. O que importa aqui é que nenhum 402 mexeu no dado.)
+    // and the account theme did NOT change because of the attempt. (It compares with the value from BEFORE instead
+    // of pinning "tinta": h.createUser inserts straight into the table and inherits the schema default, which is
+    // the 'base-dark' placeholder. The one that writes 'tinta' is the sign-up route, exercised in
+    // tests/seed.test.ts. What matters here is that no 402 touched the data.)
     const me = await h.request(u.token, "GET", "/api/auth/me");
     expect(me.json.user.theme).toBe(temaAntes);
   });
 
-  it("tema inexistente é 422, não 402 — não é paywall, é dado inválido", async () => {
+  it("a nonexistent theme is 422, not 402: not a paywall, it is invalid data", async () => {
     const u = await h.createUser("Grátis3");
-    const r = await setTema(u.token, "ametista"); // rótulo de tela, nunca foi chave
+    const r = await setTema(u.token, "ametista"); // screen label, was never a key
     expect(r.status).toBe(422);
     expect(r.json.error).toBe("unknown_theme");
   });
 
-  it("checar acesso NÃO destrava: um 402 não pode deixar claim pra trás", async () => {
+  it("checking access does NOT unlock: a 402 cannot leave a claim behind", async () => {
     const u = await h.createUser("Grátis4");
     await setTema(u.token, "cosmos");
     await setTema(u.token, "cosmos");
@@ -100,8 +100,8 @@ describe("temas · conta GRÁTIS nova", () => {
   });
 });
 
-describe("temas · DIREITO ADQUIRIDO (o que a migration 0049 congela)", () => {
-  it("a 0049 dá claim a quem usava Jade ou Ametista, e ignora o resto", async () => {
+describe("themes · VESTED RIGHTS (what migration 0049 freezes)", () => {
+  it("0049 gives a claim to whoever used Jade or Amethyst, and ignores the rest", async () => {
     const jade = await h.createUser("Antiga Jade");
     const ametista = await h.createUser("Antiga Ametista");
     const livre = await h.createUser("Antiga Papel");
@@ -111,7 +111,7 @@ describe("temas · DIREITO ADQUIRIDO (o que a migration 0049 congela)", () => {
       h.db.prepare("UPDATE users SET theme = 'papel' WHERE id = ?1").bind(livre.id),
     ]);
 
-    // o corpo da migration, rodado sobre dados de verdade (o harness sobe o banco vazio)
+    // the migration body, run over real data (the harness brings up an empty database)
     const corpo = claimSql
       .split("\n")
       .filter((l) => !l.trim().startsWith("--") && !l.includes("PRAGMA"))
@@ -122,12 +122,12 @@ describe("temas · DIREITO ADQUIRIDO (o que a migration 0049 congela)", () => {
     expect(await claimsDe(ametista.id)).toContain("cosmos");
     expect(await claimsDe(livre.id), "tema livre não precisa de claim").toEqual([]);
 
-    // IDEMPOTENTE: rodar de novo não duplica (UNIQUE(user_id, theme) + INSERT OR IGNORE)
+    // IDEMPOTENT: running again does not duplicate (UNIQUE(user_id, theme) + INSERT OR IGNORE)
     await h.db.prepare(corpo).run();
     expect(await claimsDe(jade.id)).toEqual(["firelink"]);
   });
 
-  it("conta GRÁTIS com claim do Abissal: usa, troca, e VOLTA — sem pagar nada", async () => {
+  it("FREE account with an Abissal claim: uses it, switches, and COMES BACK, paying nothing", async () => {
     const u = await h.createUser("Legado Abissal");
     await darClaim(u.id, "firelink");
 
@@ -137,18 +137,18 @@ describe("temas · DIREITO ADQUIRIDO (o que a migration 0049 congela)", () => {
     expect(volta.status, "voltar ao tema de direito adquirido tem que funcionar").toBe(200);
     expect(volta.json.user.theme).toBe("firelink");
 
-    // e o claim NÃO se espalha: ter o Abissal não abre o catálogo Premium
+    // and the claim does NOT spread: having Abissal does not open the Premium catalog
     expect((await setTema(u.token, "mono")).status).toBe(402);
   });
 
-  it("conta GRÁTIS com claim de Ametista: mesma garantia", async () => {
+  it("FREE account with an Amethyst claim: same guarantee", async () => {
     const u = await h.createUser("Legado Ametista");
     await darClaim(u.id, "cosmos");
     expect((await setTema(u.token, "cosmos")).status).toBe(200);
     expect((await setTema(u.token, "firelink")).status).toBe(402);
   });
 
-  it("a 0076 continua gravando o claim de Linho, e Linho agora é livre para todos", async () => {
+  it("0076 keeps writing the Linho claim, and Linho is now free for everyone", async () => {
     const antiga = await h.createUser("Antiga Linho");
     const nova = await h.createUser("Nova Tinta");
     await h.db.prepare("UPDATE users SET theme = 'neutro' WHERE id = ?1").bind(antiga.id).run();
@@ -169,8 +169,8 @@ describe("temas · DIREITO ADQUIRIDO (o que a migration 0049 congela)", () => {
   });
 });
 
-describe("temas · conta PREMIUM e o que acontece depois", () => {
-  it("com o plano de pé, usa qualquer tema Premium", async () => {
+describe("themes · PREMIUM account and what happens afterwards", () => {
+  it("with the plan active, uses any Premium theme", async () => {
     const u = await h.createUser("Assinante");
     await darPlano(u.id);
     for (const th of PREMIUM_THEMES) {
@@ -180,17 +180,17 @@ describe("temas · conta PREMIUM e o que acontece depois", () => {
     }
   });
 
-  it("usar um tema Premium durante a assinatura NÃO vira direito eterno", async () => {
-    // o caso que a decisão de produto proíbe: assinar um mês, passear pelo catálogo e sair dono
+  it("using a Premium theme during the subscription does NOT become a permanent right", async () => {
+    // the case the product decision forbids: subscribe for a month, browse the catalog and leave owning it
     const u = await h.createUser("Passeadora");
     await darPlano(u.id);
     for (const th of PREMIUM_THEMES) await setTema(u.token, th);
     expect(await claimsDe(u.id), "nenhum tema pago pode ter virado claim").toEqual([]);
   });
 
-  it("plano cancelado: o catálogo Premium fecha, e um claim legado sobrevive", async () => {
+  it("plan canceled: the Premium catalog closes, and a legacy claim survives", async () => {
     const u = await h.createUser("Cancelada");
-    await darClaim(u.id, "cosmos"); // ela já tinha Ametista de antes
+    await darClaim(u.id, "cosmos"); // already had Amethyst from before
     await darPlano(u.id);
     expect((await setTema(u.token, "mono")).status).toBe(200);
 
@@ -204,8 +204,8 @@ describe("temas · conta PREMIUM e o que acontece depois", () => {
   });
 });
 
-describe("temas · a regra pura bate com o servidor", () => {
-  it("canUseTheme responde o mesmo que a rota, nos quatro casos", () => {
+describe("themes · the pure rule matches the server", () => {
+  it("canUseTheme answers the same as the route, in all four cases", () => {
     expect(canUseTheme("tinta", { claims: [], premiumThemes: false })).toBe(true);
     expect(canUseTheme("neutro", { claims: [], premiumThemes: false })).toBe(true);
     expect(canUseTheme("aurora", { claims: [], premiumThemes: false })).toBe(false);

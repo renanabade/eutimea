@@ -1,16 +1,16 @@
-// tests/finance.test.ts — FINANCEIRO V1: assinaturas recorrentes.
+// tests/finance.test.ts: FINANCE V1: recurring subscriptions.
 //
-// O que este arquivo garante, além do CRUD:
+// What this file guarantees, beyond CRUD:
 //
-//   • o acesso é por FEATURE, não pela chave do plano — sem plano, a prévia gratuita do mês
-//     corrente (#90 A7); fora dela, o limite (o Assistente e outro livro seguem só com o plano);
-//   • PERDER O PLANO NÃO APAGA NADA. É a promessa mais fácil de quebrar sem querer, porque o
-//     caminho preguiçoso seria limpar a tabela no cancelamento. Reativar devolve tudo intacto;
-//   • os três textos (nome, apelido do cartão, observação) são conteúdo do usuário e nascem
-//     cifrados — o dump não pode ter o nome do serviço em claro (docs/ENCRYPTION.md);
-//   • escopo por conta (CONTRACTS §9);
-//   • o dinheiro é INTEIRO em centavos. Ponto flutuante soma errado, e soma de dinheiro é
-//     justamente o número que a pessoa confere.
+// • access is by FEATURE, not by the plan key: without a plan, the free preview of the current month (#90 A7);
+//   outside it, the limit (the Assistant and another book remain plan-only);
+// • LOSING THE PLAN DELETES NOTHING. It is the easiest promise to break by accident, because the lazy path would be
+//   to clear the table on cancellation. Reactivating brings everything back intact;
+// • the three texts (name, card nickname, note) are user content and are born encrypted: the dump must not contain
+//   the service name in plaintext (docs/ENCRYPTION.md);
+// • per-account scope (CONTRACTS §9);
+// • money is an INTEGER in cents. Floating point sums wrong, and a sum of money is precisely the number the person
+//   checks.
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -20,7 +20,7 @@ import { PLAN_KEY } from "../worker/lib/entitlements";
 import { localDay } from "../shared/statistics";
 import { shiftMonth } from "../shared/finance/month";
 
-/** Mês corrente no fuso da conta, o mesmo que o servidor usa para a prévia. */
+/** Current month in the account's time zone, the same the server uses for the preview. */
 async function mesDaConta(userId: string): Promise<string> {
   const row = await h.db
     .prepare("SELECT time_zone FROM users WHERE id=?1")
@@ -58,8 +58,8 @@ const NOVA = {
   note: "renova sozinho",
 };
 
-describe("Financeiro · CRUD", () => {
-  it("cria, lê, edita e apaga uma assinatura", async () => {
+describe("Finance · CRUD", () => {
+  it("creates, reads, edits and deletes a subscription", async () => {
     const u = await comPlano("Assinante");
 
     const criada = await h.request(u.token, "POST", "/api/finance/subscriptions", NOVA);
@@ -93,7 +93,7 @@ describe("Financeiro · CRUD", () => {
     expect((await h.request(u.token, "GET", "/api/finance/subscriptions")).json.subscriptions).toHaveLength(0);
   });
 
-  it("assinatura sem data de cobrança é caso REAL, não erro", async () => {
+  it("a subscription without a charge date is a REAL case, not an error", async () => {
     const u = await comPlano("SemData");
     const r = await h.request(u.token, "POST", "/api/finance/subscriptions", {
       name: "Serviço",
@@ -106,7 +106,7 @@ describe("Financeiro · CRUD", () => {
     expect(r.json.subscription.next_charge).toBeNull();
   });
 
-  it("a lista põe quem cobra antes primeiro, e quem não tem data no fim", async () => {
+  it("the list puts whoever charges first at the top, and undated ones at the end", async () => {
     const u = await comPlano("Ordem");
     for (const [nome, data] of [
       ["C", null],
@@ -127,15 +127,15 @@ describe("Financeiro · CRUD", () => {
     expect(nomes).toEqual(["A", "B", "C"]);
   });
 
-  it("o valor é inteiro em centavos — nada de float", async () => {
+  it("the amount is an integer in cents, no floats", async () => {
     const u = await comPlano("Centavos");
     const quebrado = await h.request(u.token, "POST", "/api/finance/subscriptions", { ...NOVA, amount_cents: 109.9 });
     expect(quebrado.status).toBe(400);
   });
 });
 
-describe("Financeiro · o acesso é por feature, e o dado sobrevive a ele", () => {
-  it("sem plano, a prévia gratuita: recorrentes funcionam; o livro extra é o limite", async () => {
+describe("Finance · access is by feature, and the data survives it", () => {
+  it("without a plan, the free preview: recurring charges work; the extra book is the limit", async () => {
     const u = await h.createUser("Grátis");
     expect((await h.request(u.token, "GET", "/api/finance/subscriptions")).status).toBe(200);
     expect((await h.request(u.token, "POST", "/api/finance/subscriptions", NOVA)).status).toBe(201);
@@ -144,7 +144,7 @@ describe("Financeiro · o acesso é por feature, e o dado sobrevive a ele", () =
     expect(livro.json).toMatchObject({ error: "preview_limit", feature: "finance", limit: "finance_books" });
   });
 
-  it("PERDER O PLANO NÃO APAGA NADA — e reativar devolve tudo", async () => {
+  it("LOSING THE PLAN DELETES NOTHING, and reactivating brings everything back", async () => {
     const u = await comPlano("Cancelada");
     await h.request(u.token, "POST", "/api/finance/subscriptions", NOVA);
     await h.request(u.token, "POST", "/api/finance/subscriptions", {
@@ -157,7 +157,7 @@ describe("Financeiro · o acesso é por feature, e o dado sobrevive a ele", () =
     await tirarPlano(u.id);
     expect((await h.request(u.token, "GET", "/api/finance/subscriptions")).status).toBe(200);
 
-    // as linhas continuam lá — o gate é de ACESSO, não de destruição
+    // the rows are still there: the gate is about ACCESS, not destruction
     const guardadas = await h.db
       .prepare("SELECT COUNT(*) AS n FROM finance_subscriptions WHERE user_id = ?1")
       .bind(u.id)
@@ -175,7 +175,7 @@ describe("Financeiro · o acesso é por feature, e o dado sobrevive a ele", () =
     expect(volta.json.subscriptions.map((s: { name: string }) => s.name).sort()).toEqual(["ChatGPT Plus", "Domínio"]);
   });
 
-  it("§9 · a assinatura de uma conta não aparece nem se altera pela outra", async () => {
+  it("§9 · one account's subscription does not show up or change through another", async () => {
     const dona = await comPlano("Dona");
     const outra = await comPlano("Outra");
     const id = (await h.request(dona.token, "POST", "/api/finance/subscriptions", NOVA)).json.subscription.id;
@@ -191,8 +191,8 @@ describe("Financeiro · o acesso é por feature, e o dado sobrevive a ele", () =
   });
 });
 
-describe("Financeiro · cifra em repouso (docs/ENCRYPTION.md)", () => {
-  it("nome, apelido do cartão e observação NÃO ficam em claro no banco", async () => {
+describe("Finance · encryption at rest (docs/ENCRYPTION.md)", () => {
+  it("name, card nickname and note do NOT stay in plaintext in the database", async () => {
     const u = await comPlano("Cifrada");
     const marca = `SEGREDO-${randomUUID()}`;
     await h.request(u.token, "POST", "/api/finance/subscriptions", {
@@ -215,15 +215,15 @@ describe("Financeiro · cifra em repouso (docs/ENCRYPTION.md)", () => {
       expect(String(linha![col]), `${col} vazou em claro`).not.toContain(marca);
     }
 
-    // e volta inteiro pela rota
+    // and comes back whole through the route
     const lida = (await h.request(u.token, "GET", "/api/finance/subscriptions")).json.subscriptions[0];
     expect(lida.name).toBe(`${marca}-nome`);
     expect(lida.card_label).toBe(`${marca}-cartao`);
     expect(lida.note).toBe(`${marca}-nota`);
   });
 
-  it("editar só o nome não corrompe os outros dois campos cifrados", async () => {
-    // a armadilha: gravar um campo novo e deixar `enc` mentindo sobre os vizinhos
+  it("editing only the name does not corrupt the other two encrypted fields", async () => {
+    // the trap: writing a new field and leaving `enc` lying about its neighbors
     const u = await comPlano("Reedita");
     const id = (await h.request(u.token, "POST", "/api/finance/subscriptions", NOVA)).json.subscription.id;
     const r = await h.request(u.token, "PATCH", `/api/finance/subscriptions/${id}`, { name: "Claude" });
@@ -234,12 +234,12 @@ describe("Financeiro · cifra em repouso (docs/ENCRYPTION.md)", () => {
   });
 });
 
-describe("Financeiro · autenticação antes de autorização", () => {
-  // Ao montar a rota eu esqueci o requireAuth e TODA chamada virou 500 — o bind estourava com
-  // `userId` indefinido. O sintoma escondeu a causa: o gate de plano parecia estar funcionando
-  // (nada passava), mas a porta de autenticação não existia. São duas camadas, nesta ordem, e a
-  // de feature nunca pode ser a única.
-  it("o grupo /finance tem requireAuth, e ele vem ANTES do route", () => {
+describe("Finance · authentication before authorization", () => {
+  // When mounting the route, requireAuth was forgotten and EVERY call became a 500: the bind blew up with `userId`
+  // undefined. The symptom hid the cause: the plan gate seemed to be working (nothing got through), but the
+  // authentication door did not exist. They are two layers, in this order, and the feature one can never be the
+  // only one.
+  it("the /finance group has requireAuth, and it comes BEFORE route", () => {
     const index = readFileSync("worker/index.ts", "utf8");
     const usa = index.indexOf('api.use("/finance/*", requireAuth);');
     const monta = index.indexOf('api.route("/finance", financeRoutes);');
@@ -249,20 +249,19 @@ describe("Financeiro · autenticação antes de autorização", () => {
   });
 });
 
-// ── V3 · o livro, as contas e as movimentações ──────────────────────────────────────
+// ── V3 · the book, accounts and transactions ──
 //
-// O que este bloco garante, e por que cada coisa importa:
+// What this block guarantees, and why each thing matters:
 //
-//   • TRANSFERÊNCIA NÃO É GASTO. Pagar a fatura do cartão move dinheiro de lugar; o gasto foi a
-//     compra, no dia em que aconteceu. Se um dia alguém "simplificar" a transferência para um par
-//     de linhas (saída aqui, entrada ali), o mês passa a contar o mesmo dinheiro duas vezes —
-//     em silêncio, e num número que a pessoa confere.
-//   • O SALDO É DERIVADO, nunca um campo que alguém atualiza. Saldo gravado é saldo que diverge.
-//   • Escopo por conta (CONTRACTS §9) nas três tabelas novas.
-//   • Cifra em repouso nas três (docs/ENCRYPTION.md) e export legível (LGPD).
-//   • O livro é um universo FECHADO: conta de um livro não entra em movimentação de outro.
+// • A TRANSFER IS NOT SPENDING. Paying the card statement moves money from one place to another; the spending was
+//   the purchase, on the day it happened. If someone ever "simplifies" the transfer into a pair of rows (out here,
+//   in there), the month starts counting the same money twice, silently, in a number the person checks.
+// • THE BALANCE IS DERIVED, never a field someone updates. A stored balance is a balance that drifts.
+// • Per-account scope (CONTRACTS §9) on the three new tables.
+// • Encryption at rest on all three (docs/ENCRYPTION.md) and readable export (LGPD).
+// • The book is a CLOSED universe: an account of one book does not enter a transaction of another.
 
-const LIVRO_PADRAO = undefined as unknown as string; // "sem book" = o padrão, criado sob demanda
+const LIVRO_PADRAO = undefined as unknown as string; // "no book" = the default one, created on demand
 
 async function abrirFinanceiro(u: TestUser, mes = "2026-09") {
   return h.request(u.token, "GET", `/api/finance/overview?month=${mes}`);
@@ -278,11 +277,11 @@ async function lancar(u: TestUser, bookId: string, corpo: Record<string, unknown
   return h.request(u.token, "POST", "/api/finance/transactions", { book_id: bookId, ...corpo });
 }
 
-describe("Financeiro V3 · o livro padrão nasce sozinho e adota o passado", () => {
-  it("a primeira leitura cria o livro, e a assinatura de 0050 entra nele", async () => {
+describe("Finance V3 · the default book is born on its own and adopts the past", () => {
+  it("the first read creates the book, and the 0050 subscription goes into it", async () => {
     const u = await comPlano("Dono do livro");
 
-    // uma assinatura criada ANTES de existir livro nenhum (o caso de quem já usava a V1)
+    // a subscription created BEFORE any book existed (the case of whoever already used V1)
     const antes = await h.request(u.token, "POST", "/api/finance/subscriptions", NOVA);
     expect(antes.status).toBe(201);
     await h.db.prepare("UPDATE finance_subscriptions SET book_id = NULL WHERE user_id = ?1").bind(u.id).run();
@@ -290,7 +289,7 @@ describe("Financeiro V3 · o livro padrão nasce sozinho e adota o passado", () 
     const ov = await abrirFinanceiro(u);
     expect(ov.status).toBe(200);
     expect(ov.json.book.is_default).toBe(true);
-    // o nome fica VAZIO de propósito: quem chama de "Pessoal" é a tela, no idioma de quem lê
+    // the name is EMPTY on purpose: the screen is what calls it "Personal", in the reader's language
     expect(ov.json.book.name).toBe("");
     expect(ov.json.subscriptions).toHaveLength(1);
 
@@ -301,7 +300,7 @@ describe("Financeiro V3 · o livro padrão nasce sozinho e adota o passado", () 
     expect(adotada?.book_id, "a assinatura de 0050 ficou órfã").toBe(ov.json.book.id);
   });
 
-  it("o ÚLTIMO livro não se apaga — conta sem livro nenhum não é um estado, é uma tela que some", async () => {
+  it("the LAST book is not deleted: an account with no book at all is not a state, it is a screen that disappears", async () => {
     const u = await comPlano("Dono do único livro");
     const ov = await abrirFinanceiro(u);
     const apagar = await h.request(u.token, "DELETE", `/api/finance/books/${ov.json.book.id}`);
@@ -309,7 +308,7 @@ describe("Financeiro V3 · o livro padrão nasce sozinho e adota o passado", () 
     expect(apagar.json.error).toBe("last_book");
   });
 
-  it("a MOEDA é do livro, e trocá-la não converte nem toca em valor gravado", async () => {
+  it("the CURRENCY belongs to the book, and changing it neither converts nor touches a stored amount", async () => {
     const u = await comPlano("Viajante");
     const ov = await abrirFinanceiro(u);
     const conta = await criarConta(u, ov.json.book.id, { kind: "checking", name: "Corrente", opening_cents: 100_00 });
@@ -327,14 +326,14 @@ describe("Financeiro V3 · o livro padrão nasce sozinho e adota o passado", () 
 
     const depois = await abrirFinanceiro(u);
     expect(depois.json.book.currency).toBe("EUR");
-    // o número é o MESMO: trocar a moeda é máscara. Converter sem cotação seria inventar um valor.
+    // the number is the SAME: changing currency is a mask. Converting without a rate would be inventing a value.
     expect(depois.json.transactions[0].amount_cents).toBe(25_00);
     expect(depois.json.accounts[0].balance_cents).toBe(75_00);
   });
 });
 
-describe("Financeiro V3 · a matemática do dinheiro", () => {
-  it("o saldo é DERIVADO: abertura + entradas − saídas − enviadas + recebidas", async () => {
+describe("Finance V3 · the math of money", () => {
+  it("the balance is DERIVED: opening + income − expenses − sent + received", async () => {
     const u = await comPlano("Contador");
     const ov = await abrirFinanceiro(u);
     const livro = ov.json.book.id as string;
@@ -369,17 +368,17 @@ describe("Financeiro V3 · a matemática do dinheiro", () => {
     expect(saldo(corrente.id)).toBe(1000_00 + 4200_00 - 180_00 - 500_00);
     expect(saldo(poupanca.id)).toBe(500_00);
 
-    // e nenhuma coluna guarda saldo: saldo gravado é saldo que diverge do histórico
+    // and no column stores the balance: a stored balance drifts from the history
     const colunas = await h.db.prepare("PRAGMA table_info(finance_accounts)").all<{ name: string }>();
     const nomes = colunas.results.map((c) => c.name);
     expect(nomes).toContain("opening_cents");
     expect(nomes, "nasceu uma coluna de saldo — ela vai divergir do histórico").not.toContain("balance_cents");
   });
 
-  it("PAGAR A FATURA baixa o cartão sem contar o gasto de novo", async () => {
-    // O erro que este teste existe pra impedir: a compra no crédito já contou como gasto no dia
-    // em que aconteceu. Se pagar a fatura também contar, o mês inteiro fica com o dobro do gasto
-    // — e a pessoa só descobre conferindo à mão, que é justamente o que ela veio evitar aqui.
+  it("PAYING THE STATEMENT lowers the card without counting the spending again", async () => {
+    // The error this test exists to prevent: the credit purchase already counted as spending on the day it
+    // happened. If paying the statement also counts, the whole month shows double the spending, and the person only
+    // finds out by checking by hand, which is precisely what they came here to avoid.
     const u = await comPlano("Dono do cartão");
     const ov = await abrirFinanceiro(u);
     const livro = ov.json.book.id as string;
@@ -412,10 +411,10 @@ describe("Financeiro V3 · a matemática do dinheiro", () => {
     const comFatura = await abrirFinanceiro(u);
     const cartaoAgora = (comFatura.json.accounts as any[]).find((a) => a.id === cartao.id);
     expect(cartaoAgora.invoice_cents).toBe(184_90 + 109_90);
-    // limite de crédito NÃO é dinheiro: o cartão não entra no saldo disponível
+    // credit limit is NOT money: the card does not enter the available balance
     expect(cartaoAgora.balance_cents).toBeNull();
 
-    // paga a fatura: transferência da corrente PARA o cartão
+    // pays the statement: a transfer from checking TO the card
     await lancar(u, livro, {
       kind: "transfer",
       amount_cents: 294_80,
@@ -429,21 +428,20 @@ describe("Financeiro V3 · a matemática do dinheiro", () => {
     expect(contas.find((a) => a.id === cartao.id).invoice_cents, "a fatura não zerou ao ser paga").toBe(0);
     expect(contas.find((a) => a.id === corrente.id).balance_cents).toBe(2000_00 - 294_80);
 
-    // e o GASTO do mês continua sendo só as duas compras — o pagamento não é gasto novo
+    // and the month's SPENDING remains only the two purchases: the payment is not new spending
     const gastos = (pago.json.transactions as any[]).filter((t) => t.kind === "expense");
     expect(gastos.reduce((n, t) => n + t.amount_cents, 0)).toBe(184_90 + 109_90);
   });
 
-  it("transferência não ganha categoria, e não pode ir pra própria conta nem pra outro livro", async () => {
+  it("a transfer gets no category, and cannot go to the same account or to another book", async () => {
     const u = await comPlano("Transferidor");
     const ov = await abrirFinanceiro(u);
     const livro = ov.json.book.id as string;
     const a = await criarConta(u, livro, { kind: "checking", name: "A" });
     const b = await criarConta(u, livro, { kind: "savings", name: "B" });
 
-    // categoria mandada numa transferência é DESCARTADA: transferência não é gasto, então não
-    // tem "onde o dinheiro foi" — deixá-la entrar poluiria a barra de gastos com dinheiro que
-    // não saiu de lugar nenhum.
+    // a category sent on a transfer is DISCARDED: a transfer is not spending, so it has no "where the money went";
+    // letting it in would pollute the spending bar with money that did not leave anywhere.
     const ok = await lancar(u, livro, {
       kind: "transfer",
       amount_cents: 10_00,
@@ -472,7 +470,7 @@ describe("Financeiro V3 · a matemática do dinheiro", () => {
     });
     expect(semDestino.status).toBe(422);
 
-    // outro livro: o universo é fechado
+    // another book: the universe is closed
     const outro = await h.request(u.token, "POST", "/api/finance/books", { name: "Empresa", currency: "BRL" });
     expect(outro.status).toBe(201);
     const cruzada = await lancar(u, outro.json.book.id, {
@@ -486,7 +484,7 @@ describe("Financeiro V3 · a matemática do dinheiro", () => {
     expect(cruzada.json.error).toBe("account_not_found");
   });
 
-  it("apagar a conta leva as movimentações dela e solta quem apontava pra ela", async () => {
+  it("deleting the account takes its transactions with it and releases whatever pointed to it", async () => {
     const u = await comPlano("Faxineiro");
     const ov = await abrirFinanceiro(u);
     const livro = ov.json.book.id as string;
@@ -517,8 +515,8 @@ describe("Financeiro V3 · a matemática do dinheiro", () => {
   });
 });
 
-describe("Financeiro V3 · escopo por conta (CONTRACTS §9)", () => {
-  it("nem o livro, nem a conta, nem a movimentação do vizinho aparecem ou se alteram", async () => {
+describe("Finance V3 · per-account scope (CONTRACTS §9)", () => {
+  it("neither the neighbor's book, account nor transaction shows up or changes", async () => {
     const dono = await comPlano("Dono V3");
     const vizinho = await comPlano("Vizinho V3");
 
@@ -534,11 +532,11 @@ describe("Financeiro V3 · escopo por conta (CONTRACTS §9)", () => {
     });
     expect(tx.status).toBe(201);
 
-    // o vizinho não lê o meu livro nem por id
+    // the neighbor does not read my book even by id
     const espiar = await h.request(vizinho.token, "GET", `/api/finance/overview?book=${livro}&month=2026-09`);
     expect(espiar.status).toBe(404);
 
-    // nem altera nem apaga o que é meu
+    // nor changes or deletes what is mine
     expect(
       (await h.request(vizinho.token, "PATCH", `/api/finance/accounts/${conta.id}`, { name: "roubada" })).status,
     ).toBe(404);
@@ -557,7 +555,7 @@ describe("Financeiro V3 · escopo por conta (CONTRACTS §9)", () => {
     expect(intacta.json.transactions[0].amount_cents).toBe(30_00);
   });
 
-  it("sem plano, só o mês corrente: outro mês é o limite no servidor — e o dado sobrevive", async () => {
+  it("without a plan, only the current month: another month is the limit on the server, and the data survives", async () => {
     const u = await comPlano("Assinante V3");
     const ov = await abrirFinanceiro(u);
     const livro = ov.json.book.id as string;
@@ -573,13 +571,14 @@ describe("Financeiro V3 · escopo por conta (CONTRACTS §9)", () => {
 
     await tirarPlano(u.id);
     const limite = { error: "preview_limit", feature: "finance", limit: "finance_month", month: mes };
-    // Leitura: o panorama sem mês é o do mês corrente; outro mês é o limite.
+    // Reading: the overview without a month is the current month's; another month is the limit.
     const corrente = await h.request(u.token, "GET", "/api/finance/overview");
     expect(corrente.status).toBe(200);
     expect(corrente.json).toMatchObject({ month: mes, transactions: [] });
     expect((await abrirFinanceiro(u)).json).toMatchObject(limite);
     expect((await h.request(u.token, "GET", "/api/finance/books")).status).toBe(200);
-    // Escrita: no mês corrente vale; fora dele (criar, mover, editar ou apagar o antigo) não.
+    // Writing: in the current month it works; outside it (creating, moving, editing or deleting the old one) it
+    // does not.
     const novo = await lancar(u, livro, {
       kind: "expense",
       amount_cents: 5_00,
@@ -622,7 +621,7 @@ describe("Financeiro V3 · escopo por conta (CONTRACTS §9)", () => {
       (await h.request(u.token, "POST", "/api/finance/accounts", { book_id: livro, kind: "cash", name: "x" })).status,
     ).toBe(201);
 
-    // PERDER O PLANO NÃO APAGA NADA
+    // LOSING THE PLAN DELETES NOTHING
     await h.db
       .prepare("INSERT INTO entitlements (id, user_id, key, source) VALUES (?1, ?2, ?3, 'test')")
       .bind(randomUUID(), u.id, PLAN_KEY)
@@ -634,8 +633,8 @@ describe("Financeiro V3 · escopo por conta (CONTRACTS §9)", () => {
   });
 });
 
-describe("Financeiro V3 · cifra em repouso e export (docs/ENCRYPTION.md, LGPD)", () => {
-  it("nome do livro, nome/instituição da conta e contraparte/observação da movimentação não ficam em claro", async () => {
+describe("Finance V3 · encryption at rest and export (docs/ENCRYPTION.md, LGPD)", () => {
+  it("book name, account name/institution and transaction counterparty/note do not stay in plaintext", async () => {
     const u = await comPlano("Dono cifrado");
     const marca = randomUUID().slice(0, 8);
 
@@ -674,7 +673,7 @@ describe("Financeiro V3 · cifra em repouso e export (docs/ENCRYPTION.md, LGPD)"
       expect(dumpLivro + dumpConta + dumpTx, `"${texto}" ficou em claro no banco`).not.toContain(texto);
     }
 
-    // e volta legível pela API
+    // and comes back readable through the API
     const ov = await h.request(u.token, "GET", `/api/finance/overview?book=${livro}&month=2026-09`);
     expect(ov.json.book.name).toBe(`Livro-${marca}`);
     expect(ov.json.accounts[0].name).toBe(`Conta-${marca}`);
@@ -683,7 +682,7 @@ describe("Financeiro V3 · cifra em repouso e export (docs/ENCRYPTION.md, LGPD)"
     expect(ov.json.transactions[0].note).toBe(`Nota-${marca}`);
   });
 
-  it("o export leva livros, contas e movimentações — legíveis, e sem o vizinho", async () => {
+  it("the export includes books, accounts and transactions, readable and without the neighbor's", async () => {
     const dono = await comPlano("Dono do export V3");
     const vizinho = await comPlano("Vizinho do export V3");
     const marca = randomUUID().slice(0, 8);
@@ -716,7 +715,7 @@ describe("Financeiro V3 · cifra em repouso e export (docs/ENCRYPTION.md, LGPD)"
     expect(JSON.stringify(exp.json)).not.toContain("NAO DEVE APARECER V3");
   });
 
-  it("apagar a conta do usuário não deixa livro, conta nem movimentação para trás", async () => {
+  it("deleting the user account leaves no book, account or transaction behind", async () => {
     const u = await comPlano("Quem vai embora");
     const ov = await abrirFinanceiro(u);
     const conta = await criarConta(u, ov.json.book.id, { kind: "checking", name: "Some junto" });
@@ -746,12 +745,12 @@ describe("Financeiro V3 · cifra em repouso e export (docs/ENCRYPTION.md, LGPD)"
   });
 });
 
-// ── export (LGPD) ───────────────────────────────────────────────────────────────────────────
-describe("Financeiro · o export leva as assinaturas junto", () => {
-  it("sai legível em GET /auth/export, com a cifra ligada e sem vazar o vizinho", async () => {
-    // O botão saiu de Ajustes em 2026-09-03; a ROTA ficou, e com ela a promessa de que o export
-    // traz tudo o que é da pessoa. Tabela nova de fora do export não some do arquivo: some do
-    // direito de levar os próprios dados embora — e some em SILÊNCIO, que é o pior jeito.
+// ── export (LGPD) ──
+describe("Finance · the export includes the subscriptions too", () => {
+  it("comes out readable in GET /auth/export, with encryption on and without leaking the neighbor", async () => {
+    // The button left Settings on 2026-09-03; the ROUTE stayed, and with it the promise that the export brings
+    // everything that belongs to the person. A new table left out of the export does not vanish from the file: it
+    // vanishes from the right to take one's own data away, and it vanishes SILENTLY, which is the worst way.
     const dono = await comPlano("Dona do export");
     const vizinho = await comPlano("Outra conta");
 
@@ -765,8 +764,8 @@ describe("Financeiro · o export leva as assinaturas junto", () => {
     expect(criada.status).toBe(201);
     await h.request(vizinho.token, "POST", "/api/finance/subscriptions", { ...NOVA, name: "NAO DEVE APARECER" });
 
-    // a cifra está mesmo ligada (CONTENT_KEK no harness): sem isto o teste passaria por acidente
-    // sobre texto claro e não provaria nada sobre decifrar no export.
+    // encryption really is on (CONTENT_KEK in the harness): without this the test would pass by accident over
+    // plaintext and prove nothing about decrypting on export.
     const linha = await h.db
       .prepare("SELECT name, name_enc, enc FROM finance_subscriptions WHERE user_id = ?1")
       .bind(dono.id)
@@ -785,15 +784,15 @@ describe("Financeiro · o export leva as assinaturas junto", () => {
     expect(a!.name, "o nome saiu ilegível — num export de LGPD, dado ilegível é dado não entregue").toBe(unico);
     expect(a!.card_label).toBe("Cartão do export");
     expect(a!.note).toBe("observação do export");
-    // ciphertext não pode ficar NO LUGAR do conteúdo claro
+    // ciphertext must not sit IN PLACE of the plaintext content
     for (const campo of ["name", "card_label", "note"] as const) {
       expect(String(a![campo]), `${campo} saiu como ciphertext`).not.toMatch(/^eutc1/);
     }
-    // e o valor/estado estrutural veio junto
+    // and the structural value/state came along
     expect(a!.amount_cents).toBe(10990);
     expect(a!.period).toBe("monthly");
 
-    // CONTRACTS §9: nada da outra conta atravessa
+    // CONTRACTS §9: nothing from the other account crosses over
     expect(JSON.stringify(exp.json)).not.toContain("NAO DEVE APARECER");
   });
 });

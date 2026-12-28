@@ -1,11 +1,11 @@
-// Histórico do concluído: sem Premium a janela é a dos últimos 7 dias no fuso da conta, por mais que
-// o cliente peça; com Premium vai até 365. Os dias do cliente são os da conta, não os do aparelho.
+// Completed history: without Premium the window is the last 7 days in the account's time zone, however much the
+// client asks; with Premium it goes up to 365. The client's days are the account's, not the device's.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { makeHarness, type Harness } from "./helpers/worker";
 import { groupHistoryByDay, relativeHistoryDay } from "../src/features/history/historyDays";
 
-describe("rota do histórico", () => {
+describe("history route", () => {
   let h: Harness;
   beforeAll(async () => {
     h = await makeHarness();
@@ -14,7 +14,7 @@ describe("rota do histórico", () => {
     await h.dispose();
   });
 
-  /** Uma tarefa concluída `ago` dias atrás no calendário de São Paulo (UTC-3), ao meio-dia de lá. */
+  /** A task completed `ago` days back on the São Paulo calendar (UTC-3), at noon there. */
   async function doneDaysAgo(userId: string, sourceId: string, ago: number) {
     const itemId = randomUUID();
     const at = new Date(Date.now() - 3 * 3_600_000 - ago * 86_400_000);
@@ -51,7 +51,7 @@ describe("rota do histórico", () => {
   }
   const titles = (json: { entries: { title: string }[] }) => json.entries.map((entry) => entry.title);
 
-  it("conta grátis pedindo 365 dias recebe só os últimos 7 do fuso da conta", async () => {
+  it("a free account asking for 365 days gets only the last 7 of the account's time zone", async () => {
     const user = await account(false);
     const res = await h.request(user.token, "GET", "/api/completion/history?days=365");
     expect(res.status).toBe(200);
@@ -59,7 +59,7 @@ describe("rota do histórico", () => {
     expect(titles(res.json)).toEqual(["Feito há 1", "Feito há 3", "Feito há 6"]);
   });
 
-  it("premium recebe até 365 dias", async () => {
+  it("premium gets up to 365 days", async () => {
     const user = await account(true);
     const year = await h.request(user.token, "GET", "/api/completion/history?days=365");
     expect(year.json).toMatchObject({ days: 365, limited: false });
@@ -77,9 +77,9 @@ describe("rota do histórico", () => {
   });
 });
 
-describe("dias do histórico", () => {
-  it("agrupa pelo dia da conta e diz hoje e ontem por ele, não pelo aparelho", () => {
-    // 01:30 UTC de 11/12 ainda é 10/12 em São Paulo; 23:00 UTC de 10/12 já é 11/12 em Tóquio.
+describe("history days", () => {
+  it("groups by the account's day and says today and yesterday by it, not by the device", () => {
+    // 01:30 UTC on 12/11 is still 12/10 in São Paulo; 23:00 UTC on 12/10 is already 12/11 in Tokyo.
     const entries = [
       { completed_at: "2026-12-11T01:30:00Z", title: "noite" },
       { completed_at: "2026-12-10 23:00:00", title: "SQLite em UTC" },

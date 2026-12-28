@@ -1,5 +1,5 @@
-// src/lib/agenda.ts — calendário (agenda_events) via TanStack Query.
-// As ocorrências são expandidas no servidor a partir da recorrência (CONTRACTS §7).
+// src/lib/agenda.ts: calendar (agenda_events) via TanStack Query. Occurrences are expanded on the server from the
+// recurrence (CONTRACTS §7).
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
@@ -147,8 +147,8 @@ export function useSyncGoogleCalendar() {
         "/google-calendar/sync",
         options ?? {},
       ),
-    // ["agenda", sourceId] era a chave do hook que morreu — sincronizar com o Google trazia os
-    // eventos e a tela continuava a mesma até o F5.
+    // ["agenda", sourceId] was the key of the hook that died: syncing with Google brought the events and the screen
+    // stayed the same until F5.
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["agenda-calendars"] }),
     onSettled: () => void qc.invalidateQueries({ queryKey: GOOGLE_STATUS_KEY }),
   });
@@ -158,8 +158,8 @@ const AUTO_SYNC_AFTER_MS = 5 * 60_000;
 const AUTO_SYNC_DEBOUNCE_MS = 15_000;
 
 /**
- * Ponte global da conta conectada. Vive na shell autenticada, então voltar à aba ou ficar no Hoje
- * também traz mudanças do Google; a pessoa não precisa visitar a Agenda para a integração existir.
+ * Global bridge of the connected account. Lives in the authenticated shell, so returning to the tab or staying on
+ * Today also brings Google changes; the person does not need to visit the Calendar for the integration to exist.
  */
 export function useGoogleCalendarAutoSync(): void {
   const status = useGoogleCalendarStatus();
@@ -204,23 +204,27 @@ export function useDisconnectGoogleCalendar() {
   });
 }
 
-/** Ocorrências de TODOS os calendários da pessoa na faixa, numa requisição só. Quem decide o
- *  escopo é o worker (`scope=calendars`), e a autorização é subconsulta dentro da leitura: fonte
- *  que não é minha não volta.
+/**
+ * Occurrences from ALL of the person's calendars in the range, in a single request. The worker decides the scope
+ * (`scope=calendars`), and authorization is a subquery inside the read: a source that is not mine does not come
+ * back.
  *
- *  Era uma requisição POR calendário, e ela só podia sair DEPOIS que /sources dissesse os ids —
- *  uma requisição inteira de espera no caminho crítico. Medido em produção (2026-08-12): uma ida
- *  ao D1 custa ~130ms do Brasil, e cada chamada de agenda pagava quatro em fila. Sem depender da
- *  lista, a página dispara a busca junto com /sources em vez de depois dela.
+ * It used to be one request PER calendar, and it could only go out AFTER /sources said the ids: a whole request of
+ * waiting on the critical path. Measured in production (2026-08-12): a round trip to D1 costs ~130ms from Brazil,
+ * and each calendar call paid four in line. Without depending on the list, the page fires the fetch along with
+ * /sources instead of after it.
  *
- *  Traz também os calendários OCULTOS: esconder é escolha de vista, e filtrar em memória faz o
- *  botão responder na hora em vez de disparar rede. */
+ * It also brings HIDDEN calendars: hiding is a view choice, and filtering in memory makes the button respond
+ * immediately instead of firing network.
+ */
 export function useCalendarAgenda(
   sourceIds: string[],
   from: string,
   to: string,
-  /** Fuso do dispositivo ativo para projetar esta leitura, sem gravar uma preferência manual.
-   * Entra na chave porque muda a RESPOSTA — a mesma faixa lida de Lisboa não é a mesma coisa. */
+  /**
+   * Active device time zone to project this read, without saving a manual preference. It goes into the key because
+   * it changes the RESPONSE: the same range read from Lisbon is not the same thing.
+   */
   viewerTz?: string | null,
 ) {
   const { runtime, state, userId } = useAgendaConnection();
@@ -235,11 +239,11 @@ export function useCalendarAgenda(
     enabled: Boolean(from && to),
     networkMode: "always",
     queryFn: async () => {
-      // Decide pela réplica na hora da busca, depois de ela abrir: o `state.ready` do render
-      // ainda é falso no primeiro render e mandava a leitura offline para a API.
-      // Com a réplica falhando ao sincronizar (ou sem abrir), ler dela deixava o calendário vazio
-      // ou parado numa versão velha — o evento ia para o servidor, aparecia na web e nunca no
-      // celular. Online, só confia nela sem erro; sem rede, ela é o que há.
+      // Decides by the replica at fetch time, after it opens: the render's `state.ready` is still false on the
+      // first render and sent the offline read to the API. With the replica failing to sync (or not opening),
+      // reading from it left the calendar empty or stuck on an old version: the event went to the server, appeared
+      // on the web and never on the phone. Online, only trusts it without error; without network, it is what there
+      // is.
       if (runtime) {
         await runtime.start();
         const local = runtime.snapshot();
@@ -256,22 +260,22 @@ export function useCalendarAgenda(
       );
       return response.occurrences;
     },
-    // O RECORTE MORA AQUI, não em quem chama. A resposta traz todos os calendários (é o que
-    // permite pedir sem esperar a lista), mas cada tela mostra os seus: a Agenda esconde os
-    // desmarcados, o Hoje ignora os ocultos, os fora do cenário e os que pediram pra não aparecer
-    // lá. Filtrar dentro do hook faz o `ids` continuar valendo como escopo — quem chamar sem
-    // filtrar não existe. Passar `[]` significa "só quero disparar a busca", como a página faz.
+    // THE FILTERING LIVES HERE, not in the caller. The response carries all calendars (that is what allows asking
+    // without waiting for the list), but each screen shows its own: the Calendar hides the unchecked ones, Today
+    // ignores hidden ones, those outside the scenario and those that asked not to appear there. Filtering inside
+    // the hook keeps `ids` valid as scope: nobody calls without filtering. Passing `[]` means "I only want to fire
+    // the fetch", as the page does.
     select: (todas) => (ids.length === 0 ? todas : todas.filter((o) => ids.includes(o.source_id))),
-    staleTime: 10_000, // evento que o par criou no calendário de casa
+    staleTime: 10_000, // event the peer created in the shared Home calendar
   });
 }
 
-// A ÚNICA chave que a agenda lê hoje é ["agenda-calendars", from, to] (useCalendarAgenda). Isto
-// aqui invalidava ["agenda", sourceId] e ["agenda-many"] — as duas do hook ANTERIOR, que morreu na
-// troca de 2026-08-12 e ficou pra trás. `invalidateQueries` casa por PREFIXO e não reclama de
-// chave inexistente: as duas chamadas passavam verdes acertando ZERO query. Era esse o "mexer no
-// calendário não dá em nada, tenho que apertar F5". Sem o `sourceId`: a resposta traz todos os
-// calendários numa requisição só, então o recorte por fonte não existe mais nesta camada.
+// The ONLY key the calendar reads today is ["agenda-calendars", from, to] (useCalendarAgenda). This used to
+// invalidate ["agenda", sourceId] and ["agenda-many"], both from the PREVIOUS hook, which died in the 2026-08-12
+// switch and was left behind. `invalidateQueries` matches by PREFIX and does not complain about a nonexistent key:
+// both calls passed green while hitting ZERO queries. That was the "changing the calendar does nothing, I have to
+// press F5". Without `sourceId`: the response carries all calendars in a single request, so the per-source
+// filtering no longer exists at this layer.
 function useAgendaInvalidate() {
   const qc = useQueryClient();
   return () => qc.invalidateQueries({ queryKey: ["agenda-calendars"] });
@@ -313,7 +317,7 @@ export function useCreateEvent() {
       return api.post<{ event: AgendaEvent }>("/agenda/events", body);
     },
     onSuccess: () => {
-      // Se a gravação foi direto ao servidor (réplica sem a fonte), a réplica precisa puxar o evento.
+      // If the write went straight to the server (replica without the source), the replica needs to pull the event.
       void invalidate();
       syncIfConnected(qc);
       void runtime?.synchronize();
@@ -427,7 +431,7 @@ export function useCreateException() {
   });
 }
 
-/** Remove uma exceção (desfaz um "cancelar/modificar só este dia" — a ocorrência volta à série). */
+/** Removes an exception (undoes a "cancel/modify only this day": the occurrence returns to the series). */
 export function useDeleteException() {
   const { runtime } = useAgendaConnection();
   const invalidate = useAgendaInvalidate();
@@ -468,9 +472,9 @@ export function usePreviewAgendaIcs(sourceId: string) {
 }
 
 /**
- * Busca o calendário pelo link público e já devolve o preview — o mesmo do arquivo, com o
- * `content` junto para o import reler. O crivo do endereço roda TAMBÉM aqui, antes da rede:
- * quem colou o link errado descobre na hora, sem esperar uma ida ao servidor.
+ * Fetches the calendar by the public link and already returns the preview: the same as for a file, with the
+ * `content` along for the import to reread. The address check ALSO runs here, before the network: whoever pasted
+ * the wrong link finds out immediately, without waiting for a server round trip.
  */
 export function useFetchAgendaIcs(sourceId: string) {
   return useMutation({
@@ -519,7 +523,7 @@ export async function exportAgendaIcs(
   return api.postText("/agenda/ics/export", { source_id: sourceId, ...options });
 }
 
-// --- Calendários assinados por link iCal (#75) ---
+// --- Calendars subscribed by iCal link (#75) ---
 
 export interface CalendarSubscriptionStatus {
   source_id: string;
@@ -547,13 +551,13 @@ export function useCalendarSubscriptions() {
   });
 }
 
-/** Ids dos calendários assinados: somente leitura na interface (o servidor também recusa). */
+/** Ids of subscribed calendars: read-only in the interface (the server also refuses). */
 export function useSubscribedCalendarIds(): Set<string> {
   const { data } = useCalendarSubscriptions();
   return useMemo(() => new Set((data?.subscriptions ?? []).map((row) => row.source_id)), [data]);
 }
 
-/** O servidor gravou os eventos da assinatura: a réplica local puxa agora, sem esperar o foco. */
+/** The server saved the subscription's events: the local replica pulls now, without waiting for focus. */
 function usePullAgendaNow() {
   const { data: user } = useAuth();
   return () => {
@@ -599,7 +603,7 @@ export function useRefreshCalendarSubscription() {
   });
 }
 
-// --- Links de assinatura dos calendários do eutimea (#75) ---
+// --- Subscription links of eutimea calendars (#75) ---
 
 export interface CalendarFeed {
   id: string;
@@ -616,7 +620,7 @@ export function useCalendarFeeds() {
   return useQuery({ queryKey: FEEDS_KEY, queryFn: () => api.get<{ feeds: CalendarFeed[] }>("/calendar-feeds") });
 }
 
-/** Criar e gerar novo link devolvem o endereço UMA vez; o servidor só guarda o hash. */
+/** Creating and generating a new link return the address ONCE; the server stores only the hash. */
 export function useCalendarFeedMutations() {
   const qc = useQueryClient();
   const settle = () => void qc.invalidateQueries({ queryKey: FEEDS_KEY });

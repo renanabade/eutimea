@@ -7,8 +7,10 @@ export interface AccountMovement {
   recebeu: number;
 }
 
-/** Histórico integral: pagar cartão é transferência recebida, sem contar gasto duas vezes.
- * Preserva a regra atual da fatura: receitas e transferências de saída não a alteram. */
+/**
+ * Full history: paying a card is a transfer received, without counting the expense twice.
+ * Preserves the current statement rule: income and outgoing transfers do not change it.
+ */
 export function accountBalance(
   opening: number,
   kind: FinanceAccountKind,

@@ -1,6 +1,6 @@
-// src/components/PeriodIcon.tsx — ícones de LINHA (1 traço, herdam currentColor) para os três
-// períodos do dia no Ritmo. Substituem os glifos Unicode (☼ ☀ ☾), que renderizavam diferente por
-// SO/fonte e nunca chegavam no nível dos mockups aprovados. Mesma família visual do SourceIcon.
+// src/components/PeriodIcon.tsx: LINE icons (1 stroke, inherit currentColor) for the three periods of the day in
+// Rhythm. They replace the Unicode glyphs (☼ ☀ ☾), which rendered differently per OS/font and never reached the
+// level of the approved mockups. Same visual family as SourceIcon.
 
 import type { SVGProps } from "react";
 
@@ -17,7 +17,7 @@ export function PeriodIcon({ moment, size = 15 }: { moment: "manha" | "tarde" | 
     "aria-hidden": true,
   };
   switch (moment) {
-    case "manha": // nascer do sol — meio-disco + horizonte + raios
+    case "manha": // sunrise: half disc + horizon + rays
       return (
         <svg {...p}>
           <path d="M12 3v4" />
@@ -28,7 +28,7 @@ export function PeriodIcon({ moment, size = 15 }: { moment: "manha" | "tarde" | 
           <path d="M5 18h14" />
         </svg>
       );
-    case "tarde": // sol pleno — disco + raios ao redor
+    case "tarde": // full sun: disc + rays around
       return (
         <svg {...p}>
           <circle cx="12" cy="12" r="4" />
@@ -42,7 +42,7 @@ export function PeriodIcon({ moment, size = 15 }: { moment: "manha" | "tarde" | 
           <path d="M17.9 6.1l1.7-1.7" />
         </svg>
       );
-    case "noite": // lua crescente
+    case "noite": // crescent moon
       return (
         <svg {...p}>
           <path d="M19.5 14.3A8 8 0 1 1 10.2 4.6a6.3 6.3 0 0 0 9.3 9.7Z" />

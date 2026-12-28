@@ -1,19 +1,19 @@
-// src/features/onboarding/onboardingRecipes.ts — o que o onboarding MONTA de verdade.
+// src/features/onboarding/onboardingRecipes.ts: what onboarding actually BUILDS.
 //
-// Cada escolha vira estrutura real pelas mesmas operações do app (Área, modelo da galeria, Ritmo,
-// Tarefas). Títulos são DADO da pessoa a partir do momento em que gravam (CONTRACTS §8): nascem
-// no idioma dela e nunca passam por t() depois. Por isso moram aqui, e não em chaves de tradução.
+// Each choice becomes real structure through the same app operations (Area, gallery template, Rhythm, Tasks).
+// Titles are the person's DATA from the moment they are written (CONTRACTS §8): they are born in their language and
+// never go through t() afterwards. That is why they live here and not in translation keys.
 
 import type { Locale, SourceType } from "@shared/types";
 import type { Moment } from "@shared/engines";
 
 export type LifeAreaId = "shopping" | "studies" | "health" | "reading" | "work";
 export type ToolRecipe = { id: string; type: SourceType; template?: string; config?: Record<string, unknown> };
-/** `makesArea: false` = só a ferramenta, solta (a pessoa põe numa Área depois, se quiser). */
+/** `makesArea: false` = just the tool, standalone (the person can put it in an Area later, if they want). */
 export type LifeArea = { id: LifeAreaId; makesArea: boolean; tools: ToolRecipe[]; presets: string[] };
 
-// Poucas escolhas, cada uma com o que realmente nasce. Ferramentas globais (Hoje, Calendário,
-// Tarefas, Caderno) existem para todo mundo e não entram aqui.
+// Few choices, each with what really gets created. Global tools (Today, Calendar, Tasks, Notebook) exist for
+// everyone and are not listed here.
 export const LIFE_AREAS: LifeArea[] = [
   {
     id: "shopping",
@@ -58,9 +58,9 @@ const TOOL_NAME: Record<Locale, Record<string, string>> = {
   it: { compras: "Spesa", estudos: "Piano di studio", treino: "Allenamento", leituras: "Letture" },
   de: { compras: "Einkauf", estudos: "Lernplan", treino: "Training", leituras: "Leseliste" },
 };
-// A Rotina (motor `cycle`) é genérica: um ciclo de semanas que a pessoa nomeia. Casa é UMA das
-// aplicações, nunca a definição. Cada escolha vira uma Rotina própria, dentro da Área que combina
-// com ela quando essa Área também foi escolhida.
+// The Routine (`cycle` engine) is generic: a cycle of weeks the person names. Home is ONE of the applications,
+// never the definition. Each choice becomes its own Routine, inside the matching Area when that Area was also
+// chosen.
 export type RoutineFlavor = { id: string; area: LifeAreaId | null };
 export const ROUTINE_FLAVORS: RoutineFlavor[] = [
   { id: "home", area: null },
@@ -199,14 +199,14 @@ export const areaName = (lang: Locale, id: LifeAreaId) => AREA_NAME[lang][id];
 export const toolName = (lang: Locale, id: string) => TOOL_NAME[lang][id];
 export const presetTitle = (lang: Locale, id: string) => PRESET_TITLE[lang][id];
 
-/** Sugestões na ordem do que a pessoa escolheu organizar; o resto vem depois. */
+/** Suggestions in the order of what the person chose to organize; the rest comes after. */
 export function orderedPresets(areas: readonly LifeAreaId[]): Preset[] {
   const first = LIFE_AREAS.filter((a) => areas.includes(a.id)).flatMap((a) => a.presets);
   return [...PRESETS].sort(
     (a, b) => (first.includes(a.id) ? first.indexOf(a.id) : 99) - (first.includes(b.id) ? first.indexOf(b.id) : 99),
   );
 }
-/** "Sugerir por mim": duas ou três atividades coerentes com as áreas escolhidas. */
+/** "Suggest for me": two or three activities consistent with the chosen areas. */
 export function suggestedPresets(areas: readonly LifeAreaId[]): Preset[] {
   const ids = LIFE_AREAS.filter((a) => areas.includes(a.id)).map((a) => a.presets[0]);
   const picked = ids.length ? ids : ["walk", "read", "plan"];

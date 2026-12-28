@@ -21,7 +21,7 @@ beforeAll(async () => {
   });
   itemId = item.json.item.id;
   key = `${sourceId}|${itemId}|${itemId}`;
-  // Semeada direto: a rota de hoje grava também em tabelas posteriores à 0054.
+  // Seeded directly: the Today route also writes to tables created after 0054.
   await h.db
     .prepare(
       `INSERT INTO completion_log (source_key, user_id, source_id, scope_key, done, completed_at, updated_at)
@@ -50,8 +50,8 @@ beforeAll(async () => {
 });
 afterAll(async () => h?.dispose());
 
-describe("0055 sobre usuários ativos", () => {
-  it("não regrava dados existentes e os inclui na primeira réplica", async () => {
+describe("0055 over active users", () => {
+  it("does not rewrite existing data and includes it in the first replica", async () => {
     expect((await h.db.prepare("SELECT * FROM sources WHERE id=?1").bind(sourceId).all()).results).toEqual(
       beforeSources,
     );
@@ -80,7 +80,7 @@ describe("0055 sobre usuários ativos", () => {
     );
   });
 
-  it("0056 preserva preferências e membros existentes e passa a versionar a escolha do Hoje", async () => {
+  it("0056 preserves existing preferences and members and starts versioning the Today choice", async () => {
     const upgraded = await makeHarness({}, { migrationThrough: 55 });
     try {
       const owner = await upgraded.createUser("Dona antes da 0056");

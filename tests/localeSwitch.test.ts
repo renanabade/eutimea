@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
-// tests/localeSwitch.test.ts — idioma aplicado × pedido × falho (#178 P1). `eut:locale`, `<html lang>`
-// e o idioma do store só mudam quando o catálogo carregou; falha permite repetir o mesmo idioma;
-// pedido antigo lento não passa por cima do mais novo; a conta só recebe o idioma confirmado aqui.
+// tests/localeSwitch.test.ts: applied × requested × failed language (#178 P1). `eut:locale`, `<html lang>` and the
+// store language only change when the catalog has loaded; a failure allows repeating the same language; a slow old
+// request does not override the newer one; the account only receives the language confirmed here.
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -51,8 +51,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("troca de idioma", () => {
-  it("falha do catálogo mantém o idioma aplicado e o eut:locale, e permite repetir o mesmo idioma", async () => {
+describe("language switching", () => {
+  it("catalog failure keeps the applied language and eut:locale, and allows repeating the same language", async () => {
     const { useUIStore } = await boot("pt");
     expect(useUIStore.getState().locale).toBe("pt");
     expect(document.documentElement.lang).toBe("pt");
@@ -63,7 +63,7 @@ describe("troca de idioma", () => {
     expect(localStorage.getItem("eut:locale")).toBe("pt");
     expect(document.documentElement.lang).toBe("pt");
 
-    // de novo o MESMO idioma, sem passar por um terceiro, agora com a rede de volta
+    // the SAME language again, without going through a third one, now with the network back
     replies.it = ok;
     expect(await useUIStore.getState().setLocale("it")).toBe(true);
     expect(useUIStore.getState()).toMatchObject({ locale: "it", pendingLocale: null, localeError: null });
@@ -71,7 +71,7 @@ describe("troca de idioma", () => {
     expect(document.documentElement.lang).toBe("it");
   });
 
-  it("a nova tentativa do aviso repete o idioma que falhou", async () => {
+  it("the retry from the notice repeats the language that failed", async () => {
     const { useUIStore } = await boot("en");
     replies.de = unavailable;
     await useUIStore.getState().setLocale("de");
@@ -81,7 +81,7 @@ describe("troca de idioma", () => {
     expect(localStorage.getItem("eut:locale")).toBe("de");
   });
 
-  it("enquanto carrega, mostra o pedido como pendente sem trocar o idioma aplicado", async () => {
+  it("while loading, shows the request as pending without changing the applied language", async () => {
     const { useUIStore } = await boot("pt");
     const slow = deferred();
     replies.fr = slow.reply;
@@ -97,7 +97,7 @@ describe("troca de idioma", () => {
   it.each([
     ["sucesso", ok],
     ["falha", unavailable],
-  ] as const)("pedido antigo lento (de, %s) não sobrescreve a escolha mais nova (fr)", async (_label, late) => {
+  ] as const)("a slow old request (de, %s) does not overwrite the newer choice (fr)", async (_label, late) => {
     const { useUIStore } = await boot("pt");
     const slow = deferred();
     replies.de = slow.reply;
@@ -110,7 +110,7 @@ describe("troca de idioma", () => {
     expect(document.documentElement.lang).toBe("fr");
   });
 
-  it("rota /en exibe a landing em inglês sem apagar a escolha salva", async () => {
+  it("route /en shows the landing page in English without erasing the saved choice", async () => {
     window.history.replaceState({}, "", "/en");
     try {
       const { useUIStore } = await boot("de");
@@ -122,7 +122,7 @@ describe("troca de idioma", () => {
   });
 });
 
-describe("sincronização com a conta (/auth/me)", () => {
+describe("sync with the account (/auth/me)", () => {
   const user = { id: "conta-sintetica", locale: "pt", theme: "tinta", color_mode: "auto" } as unknown as User;
 
   async function mountSync() {
@@ -139,7 +139,7 @@ describe("sincronização com a conta (/auth/me)", () => {
     };
   }
 
-  it("não envia à conta um idioma cujo catálogo não carregou e guarda a pendência", async () => {
+  it("does not send to the account a language whose catalog did not load, and keeps the pending state", async () => {
     const { useUIStore } = await boot("pt");
     localStorage.setItem("eut:locale-pending", "it");
     replies.it = unavailable;
@@ -151,7 +151,7 @@ describe("sincronização com a conta (/auth/me)", () => {
     await unmount();
   });
 
-  it("envia só depois de aplicar o catálogo e limpa a pendência quando a conta confirma", async () => {
+  it("sends only after applying the catalog and clears the pending state when the account confirms", async () => {
     const { useUIStore } = await boot("pt");
     localStorage.setItem("eut:locale-pending", "it");
     const slow = deferred();
@@ -166,7 +166,7 @@ describe("sincronização com a conta (/auth/me)", () => {
     await unmount();
   });
 
-  it("falha no PATCH preserva a pendência e o idioma escolhido", async () => {
+  it("a PATCH failure preserves the pending state and the chosen language", async () => {
     const { useUIStore } = await boot("pt");
     localStorage.setItem("eut:locale-pending", "fr");
     patch.mockRejectedValue(new Error("offline"));

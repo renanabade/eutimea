@@ -1,7 +1,7 @@
 import { firstActionWritten } from "./firstAction";
 import { scheduleReplicaRefresh } from "./replicaRefresh";
 import type { User } from "@shared/types";
-// src/lib/sources.ts — fontes do usuário (com itens): CRUD via TanStack Query.
+// src/lib/sources.ts: the user's sources (with items): CRUD via TanStack Query.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
@@ -30,7 +30,7 @@ import { useAgendaConnection, writeAgendaIfLocal } from "./agenda";
 
 export type SourceWithItems = Source & { items: SourceItem[] };
 
-/** As 7 cores de identidade de fonte, na ordem em que a paleta as expõe (tokens `--cat-N`). */
+/** The 7 source identity colors, in the order the palette exposes them (`--cat-N` tokens). */
 export const SOURCE_COLORS = [
   "var(--cat-1)",
   "var(--cat-2)",
@@ -41,10 +41,11 @@ export const SOURCE_COLORS = [
   "var(--cat-7)",
 ] as const;
 
-/** A cor EFETIVA da fonte: a escolhida ou, na falta dela, o padrão pela posição.
- *  Existe porque uma fonte sem `color` já aparece colorida na tela (o padrão por posição) —
- *  quem for DESENHAR a escolha precisa da mesma conta, senão mostra sete opções e nenhuma
- *  marcada, escondendo justamente a que está valendo. */
+/**
+ * The EFFECTIVE color of the source: the chosen one or, failing that, the default by position. It exists because a
+ * source without `color` already shows colored on screen (the default by position): whoever DRAWS the choice needs
+ * the same calculation, otherwise it shows seven options and none selected, hiding exactly the one in effect.
+ */
 export function sourceColor(s: { color: string | null; position: number }): string {
   return s.color || SOURCE_COLORS[s.position % SOURCE_COLORS.length]!;
 }
@@ -99,8 +100,8 @@ export function useSources({ refetchOnMount = true }: { refetchOnMount?: boolean
     queryFn: () => api.get<{ sources: SourceWithItems[] }>("/sources"),
     select: (d) => d.sources,
     refetchOnMount,
-    // 10s (e não os 30 do padrão): é a lista que o par mexe do outro lado da casa — item novo na
-    // compra tem que estar lá quando eu volto pra aba, não meia janela depois.
+    // 10s (not the default 30): it is the list the partner changes from the other side of the house. A new shopping
+    // item must be there when I come back to the tab, not half a window later.
     staleTime: 10_000,
   });
   const nonTasks = (remote.data ?? []).filter(
@@ -128,9 +129,9 @@ export function useSources({ refetchOnMount = true }: { refetchOnMount?: boolean
   const localAcademicById = new Map((localAcademic.data ?? []).map((source) => [source.id, source]));
   const localNoteById = new Map((localNote.data ?? []).map((source) => [source.id, source]));
   const localAgendaById = new Map((localAgenda.data ?? []).map((source) => [source.id, source]));
-  // Sem resposta remota (API fora do ar), a réplica local é a única fonte disponível e precisa
-  // continuar abrindo /tasks depois de um reload offline. Quando há resposta, porém, a lista
-  // remota é autoridade sobre existência/metadados: uma exclusão não pode ressuscitar do vault.
+  // Without a remote response (API down), the local replica is the only available source and must keep opening
+  // /tasks after an offline reload. When there is a response, however, the remote list is the authority on
+  // existence/metadata: a deletion must not resurrect from the vault.
   const tasks =
     remote.data === undefined
       ? (local.data ?? [])
@@ -234,10 +235,10 @@ export function useSources({ refetchOnMount = true }: { refetchOnMount?: boolean
     ...notes,
     ...calendars,
   ].sort((a, b) => a.position - b.position);
-  // Lista vazia só é resposta quando algo respondeu. Com a busca remota em andamento e nenhuma
-  // réplica local aberta ainda, o vazio é "carregando": tratá-lo como conta nova fazia o Hoje em
-  // branco (e o onboarding, em navegador sem a marca) piscar a cada abertura. Offline a busca fica
-  // pausada, não "fetching", e a réplica local continua abrindo o app.
+  // An empty list is only an answer when something answered. With the remote fetch in progress and no local replica
+  // open yet, empty means "loading": treating it as a new account made the blank Today (and onboarding, in a
+  // browser without the mark) flash on every open. Offline the fetch is paused, not "fetching", and the local
+  // replica keeps opening the app.
   const missing = remote.data === undefined && data.length === 0;
   const waiting = missing && remote.fetchStatus === "fetching";
   const isUnavailable = missing && (remote.failureCount > 0 || remote.fetchStatus === "paused");
@@ -282,7 +283,7 @@ export function useCreateSource() {
   });
 }
 
-/** Cria uma fonte já estruturada a partir de um template (galeria). */
+/** Creates a source already structured from a template (gallery). */
 export function useCreateFromTemplate() {
   const qc = useQueryClient();
   return useMutation({
@@ -519,8 +520,10 @@ export function useMutateTimetableConfig(sourceId: string) {
   });
 }
 
-/** Toggle POR PESSOA "aparece no Hoje" (0013) — vale pra fonte própria E compartilhada;
- *  a escolha do membro não mexe no Hoje do dono. */
+/**
+ * PER-PERSON toggle "shows on Today" (0013): applies to own AND shared sources; a member's choice does not affect
+ * the owner's Today.
+ */
 export function useSetSourceToday() {
   const qc = useQueryClient();
   return useMutation({
@@ -554,7 +557,7 @@ export function useDeleteSource() {
   });
 }
 
-/** Cria uma fonte independente a partir do que a pessoa vê, sem marcas nem compartilhamento. */
+/** Creates an independent source from what the person sees, without checks or sharing. */
 export function useCopySource() {
   const qc = useQueryClient();
   return useMutation({
@@ -570,11 +573,13 @@ export function useCopySource() {
   });
 }
 
-/** Atualiza um item do Ritmo na réplica local. O primeiro hábito nasce pelo servidor (a fonte acabou
- *  de ser criada) e a réplica só o conhece depois da próxima puxada: quem tocava em "Ativar" o
- *  lembrete logo em seguida recebia `not_found` e o horário não era salvo. Nesse caso espera a
- *  sincronização em curso e mais uma, e tenta de novo uma vez, sempre pela réplica: um item apagado
- *  aqui e ainda não enviado continua apagado. Sem rede o erro sobe para a tela. */
+/**
+ * Updates a Rhythm item in the local replica. The first habit is born on the server (the source was just created)
+ * and the replica only knows it after the next pull: whoever tapped "Ativar" on the reminder right afterwards got
+ * `not_found` and the time was not saved. In that case, waits for the sync in progress plus one more and tries
+ * again once, always through the replica: an item deleted here and not yet sent stays deleted. Without network the
+ * error goes up to the screen.
+ */
 async function updateRhythmItemLocally(
   runtime: ReturnType<typeof useRhythmConnection>["runtime"],
   sourceId: string,
@@ -781,7 +786,7 @@ export function useUpdateItem(defaultSourceId: string) {
   });
 }
 
-// remove itens do cache ["sources"] na hora (otimista) — apagar deixa de ter delay (Ryan).
+// removes items from the ["sources"] cache right away (optimistic): deleting no longer has a delay.
 function dropItems(qc: ReturnType<typeof useQueryClient>, sourceId: string, ids: Set<string>) {
   updateSourcesCache(qc, (sources) =>
     sources.map((source) =>
@@ -900,8 +905,10 @@ export function useDeleteItem(sourceId: string) {
   });
 }
 
-/** Apaga VÁRIOS itens de uma vez (ex.: "esvaziar" a lista de compras). Reusa a rota DELETE por
- * item (mutação estreita, CONTRACTS §10) em paralelo e invalida as fontes UMA vez só ao fim. */
+/**
+ * Deletes SEVERAL items at once (e.g. "empty" the shopping list). Reuses the per-item DELETE route (narrow
+ * mutation, CONTRACTS §10) in parallel and invalidates sources only ONCE at the end.
+ */
 export function useDeleteItems(sourceId: string) {
   const qc = useQueryClient();
   return useMutation({
@@ -920,8 +927,10 @@ export function useDeleteItems(sourceId: string) {
   });
 }
 
-/** Semeia o treino recém-criado (setup guiado) numa transação ATÔMICA + IDEMPOTENTE no worker:
- *  todas as sessões + a config final de uma vez. Repetir (retry/duplo-clique) não duplica. */
+/**
+ * Seeds the newly created workout (guided setup) in an ATOMIC + IDEMPOTENT transaction in the worker: all sessions
+ * + the final config at once. Repeating (retry/double click) does not duplicate.
+ */
 export function useSeedWorkout(sourceId: string) {
   const qc = useQueryClient();
   const { runtime: workoutRuntime } = useWorkoutConnection();
@@ -929,15 +938,15 @@ export function useSeedWorkout(sourceId: string) {
     mutationFn: (body: SeedWorkout) => api.post<{ source: SourceWithItems }>(`/sources/${sourceId}/seed-workout`, body),
     onSuccess: async ({ source }) => {
       replaceSource(qc, source);
-      // A tela do Treino lê a réplica local; sem puxar o que o servidor acabou de semear, ela
-      // mostrava o estado vazio até a próxima sincronia (ou recarregar a página).
+      // The Workout screen reads the local replica; without pulling what the server just seeded, it showed the
+      // empty state until the next sync (or a page reload).
       await workoutRuntime?.synchronize();
       return qc.invalidateQueries({ queryKey: ["sources"] });
     },
   });
 }
 
-/** "+ adicionar" do híbrido: append de item numa fonte; invalida as fontes p/ refletir no Today. */
+/** The hybrid's "+ add": appends an item to a source; invalidates sources so Today reflects it. */
 export function useAddItem(sourceId: string) {
   const qc = useQueryClient();
   const { runtime } = useTaskConnection();

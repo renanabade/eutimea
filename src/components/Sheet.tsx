@@ -1,16 +1,17 @@
-// src/components/Sheet.tsx — superfície própria pra criação ESTRUTURADA (veredito da mesa
-// 2026-07-26: um campo escreve no lugar; três ou mais ganham superfície). No toque ela vem da
-// borda de BAIXO (onde o polegar está, acima do teclado); no desktop ancora na borda direita
-// como painel. Scrim leve — a lista de referência continua visível atrás.
+// src/components/Sheet.tsx: dedicated surface for STRUCTURED creation (one field is written in place; three or more
+// get a surface). On touch it comes from the BOTTOM edge (where the thumb is, above the keyboard); on desktop it
+// anchors to the right edge as a panel. Light scrim: the reference list stays visible behind.
 
 import { useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useModalA11y } from "@/lib/useModalA11y";
 import "./sheet.css";
 
-/** `className` existe para quem escopa seus estilos por CSS Module: a folha fica presa a uma raiz,
- *  e a Sheet vai para `document.body` — fora dela. Sem repassar a classe do módulo aqui, o conteúdo
- *  da folha abre sem estilo, em silêncio. Opcional de propósito: quem não escopa não precisa saber. */
+/**
+ * `className` exists for those who scope their styles with CSS Modules: the sheet is tied to a root, and Sheet goes
+ * to `document.body`, outside it. Without forwarding the module class here, the sheet content opens unstyled,
+ * silently. Optional on purpose: those who do not scope need not know.
+ */
 export function Sheet({
   label,
   onClose,
@@ -23,13 +24,13 @@ export function Sheet({
   className?: string;
 }) {
   const ref = useModalA11y<HTMLDivElement>(onClose);
-  // A alça fecha: tocar nela ou puxá-la para baixo, como nas folhas do sistema.
+  // The handle closes: tapping it or pulling it down, as in system sheets.
   const drag = useRef<number | null>(null);
   const move = (dy: number) => {
     if (ref.current) ref.current.style.transform = dy > 0 ? `translateY(${dy}px)` : "";
   };
-  // portal: ancestrais com transform/animação criariam contexto de empilhamento e prenderiam
-  // o backdrop atrás da navegação — no body, o z-index vale de verdade
+  // portal: ancestors with transform/animation would create a stacking context and trap the backdrop behind the
+  // navigation; in body, z-index actually works
   return createPortal(
     <div className="eut-sheet-backdrop" onClick={onClose}>
       <div

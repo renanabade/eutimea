@@ -14,8 +14,8 @@ afterAll(async () => {
   await h?.dispose();
 });
 
-describe("sincronização offline de Tarefas e Hoje", () => {
-  it("entrega somente fontes de tarefas com itens e conclusões numa fotografia versionada", async () => {
+describe("offline sync of Tasks and Today", () => {
+  it("delivers only task sources with items and completions in one versioned snapshot", async () => {
     const tasks = await h.request(owner.token, "POST", "/api/sources", {
       type: "tasks",
       title: "Tarefas",
@@ -62,13 +62,13 @@ describe("sincronização offline de Tarefas e Hoje", () => {
     expect(response.json.documents.every((doc: { version: number }) => doc.version > 0)).toBe(true);
   });
 
-  it("reaplicar a mesma operação usa o recibo e não duplica a tarefa", async () => {
+  it("reapplying the same operation uses the receipt and does not duplicate the task", async () => {
     const source = await h.request(owner.token, "POST", "/api/sources", {
       type: "tasks",
       title: `Tarefas ${randomUUID()}`,
       category_ids: [],
     });
-    // Tarefas é singleton: a API devolve a fonte já existente.
+    // Tasks is a singleton: the API returns the existing source.
     const operation = {
       type: "item.create",
       operation_id: randomUUID(),
@@ -90,7 +90,7 @@ describe("sincronização offline de Tarefas e Hoje", () => {
     expect(rows?.n).toBe(1);
   });
 
-  it("membro edita e conclui a tarefa compartilhada; revogação remove a fonte do manifesto", async () => {
+  it("a member edits and completes the shared task; revocation removes the source from the manifest", async () => {
     const member = await h.createUser("Pessoa convidada");
     const snapshot = await h.request(owner.token, "POST", "/api/tasks/sync/pull", {});
     const source = snapshot.json.documents.find((doc: any) => doc.resource === "source" && !doc.deleted);
@@ -144,7 +144,7 @@ describe("sincronização offline de Tarefas e Hoje", () => {
     expect(denied.status).toBe(404);
   });
 
-  it("não entrega alterações posteriores ao antigo dono depois de transferir e revogar o acesso", async () => {
+  it("does not deliver later changes to the former owner after transferring and revoking access", async () => {
     const former = await h.createUser("Antigo dono sintético");
     const current = await h.createUser("Novo dono sintético");
     const created = await h.request(former.token, "POST", "/api/sources", {
@@ -182,7 +182,7 @@ describe("sincronização offline de Tarefas e Hoje", () => {
     expect(pulled.json.documents.filter((doc: any) => doc.source_id === sourceId && !doc.deleted)).toEqual([]);
   });
 
-  it("novo dono recebe o estado inicial e alterações posteriores, inclusive continuando o snapshot", async () => {
+  it("the new owner receives the initial state and later changes, including when continuing the snapshot", async () => {
     const former = await h.createUser("Dono anterior do snapshot");
     const current = await h.createUser("Dono atual do snapshot");
     const created = await h.request(former.token, "POST", "/api/sources", {
@@ -250,7 +250,7 @@ describe("sincronização offline de Tarefas e Hoje", () => {
     );
   });
 
-  it("dono altera seções com conflito por versão e reabre uma conclusão", async () => {
+  it("the owner changes sections with version conflict handling and reopens a completion", async () => {
     const initial = await h.request(owner.token, "POST", "/api/tasks/sync/pull", {});
     const source = initial.json.documents.find((doc: any) => doc.resource === "source" && !doc.deleted);
     const changed = await h.request(owner.token, "POST", "/api/tasks/sync/push", {
@@ -294,7 +294,7 @@ describe("sincronização offline de Tarefas e Hoje", () => {
     });
   });
 
-  it("não mistura a réplica quando a sessão muda de conta durante um envio", async () => {
+  it("does not mix replicas when the session switches account during a send", async () => {
     const other = await h.createUser("Outra conta");
     const response = await h.request(other.token, "POST", "/api/tasks/sync/pull", {}, { "X-Tasks-Account": owner.id });
     expect(response.status).toBe(409);

@@ -1,20 +1,19 @@
-// tests/dekNoCadastro.test.ts — A CHAVE DA CONTA NASCE COM A CONTA, NÃO COM O CONTEÚDO.
+// tests/dekNoCadastro.test.ts: THE ACCOUNT KEY IS BORN WITH THE ACCOUNT, NOT WITH CONTENT.
 //
-// Até 2026-09-02 a DEK de cada conta era criada por CARONA: o cadastro semeava cinco pastas padrão
-// e cifrar o nome delas chamava `getOrCreateDek` de passagem. Nunca foi decisão — foi efeito
-// colateral. Quando as pastas padrão saíram (a conta passou a nascer vazia), a chave passaria a
-// nascer só no primeiro conteúdo que a pessoa criasse.
+// Until 2026-09-02 each account's DEK was created by PIGGYBACK: signup seeded five default folders, and encrypting
+// their names called `getOrCreateDek` in passing. It was never a decision, it was a side effect. When the default
+// folders were removed (the account started being born empty), the key would be born only with the first content
+// the person created.
 //
-// Por que isso importa mais do que parece: o caminho de criar a DEK tem uma ORDEM CRÍTICA — ele
-// grava em `content_keys`, cuja user_id tem FK pra `users`. Chamá-lo antes do INSERT do usuário
-// devolvia "D1_ERROR: FOREIGN KEY constraint failed", e isso já derrubou TODO cadastro novo em
-// produção com 500 (2026-08-05). Enquanto a criação da chave acontece NO CADASTRO, esse erro
-// aparece na porta, alto, no primeiro teste de fumaça. Movido para "a primeira vez que a pessoa
-// criar qualquer coisa", ele vira um erro silencioso no meio do uso — e numa conta que já entrou.
+// Why this matters more than it seems: the path that creates the DEK has a CRITICAL ORDER: it writes to
+// `content_keys`, whose user_id has an FK to `users`. Calling it before the user INSERT returned "D1_ERROR: FOREIGN
+// KEY constraint failed", which already took down EVERY new signup in production with a 500 (2026-08-05). While key
+// creation happens AT SIGNUP, that error shows at the door, loudly, in the first smoke test. Moved to "the first
+// time the person creates anything", it becomes a silent error in the middle of use, on an account already in.
 //
-// Este arquivo existe pra impedir estruturalmente que a existência da chave volte a depender de
-// algum conteúdo inicial ser criado. Cobre os DOIS caminhos de criação de conta (senha e Google),
-// porque os dois semeavam as pastas e os dois herdavam a carona.
+// This file exists to structurally prevent the key's existence from depending on some initial content being created
+// again. It covers BOTH account creation paths (password and Google), because both seeded the folders and both
+// inherited the piggyback.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
@@ -38,8 +37,10 @@ function googleTokenInfo(sub: string, email: string) {
   };
 }
 
-/** A prova completa: a conta tem chave E não tem nada dentro. As duas metades juntas, senão o
- *  teste passaria numa conta que voltou a ganhar a chave de carona em algum conteúdo semeado. */
+/**
+ * The full proof: the account has a key AND has nothing inside. Both halves together, otherwise the test would pass
+ * on an account that got the key by piggyback on some seeded content again.
+ */
 async function contaComChaveESemConteudo(h: Awaited<ReturnType<typeof makeHarness>>, userId: string, caminho: string) {
   const chave = await h.db
     .prepare("SELECT COUNT(*) AS n FROM content_keys WHERE user_id = ?1 AND scope = 'server'")
@@ -58,8 +59,8 @@ async function contaComChaveESemConteudo(h: Awaited<ReturnType<typeof makeHarnes
   }
 }
 
-describe("CONTRATO · a DEK nasce no cadastro, sem depender de conteúdo inicial", () => {
-  it("cadastro por SENHA: conta com zero categorias e zero fontes já tem a própria chave", async () => {
+describe("CONTRACT · the DEK is born at signup, without depending on initial content", () => {
+  it("PASSWORD signup: an account with zero categories and zero sources already has its own key", async () => {
     const h = await makeHarness({ CONTENT_KEK: KEK });
     try {
       const email = `dek-senha-${Date.now()}@exemplo.com`;
@@ -69,14 +70,14 @@ describe("CONTRATO · a DEK nasce no cadastro, sem depender de conteúdo inicial
         display_name: "Sem Conteúdo",
         locale: "pt",
       });
-      expect(r.status).toBe(201); // era 500 quando a ordem cifra→INSERT estava trocada
+      expect(r.status).toBe(201); // was a 500 when the encrypt→INSERT order was swapped
       await contaComChaveESemConteudo(h, (await registeredUser(h, email)).id, "senha");
     } finally {
       await h.dispose();
     }
   });
 
-  it("cadastro pelo GOOGLE: mesma garantia — ele semeava as mesmas pastas e herdava a mesma carona", async () => {
+  it("GOOGLE signup: same guarantee; it seeded the same folders and inherited the same piggyback", async () => {
     const h = await makeHarness({ CONTENT_KEK: KEK, GOOGLE_CLIENT_ID: "google-client-dek" });
     vi.stubGlobal(
       "fetch",
@@ -95,7 +96,7 @@ describe("CONTRATO · a DEK nasce no cadastro, sem depender de conteúdo inicial
     }
   });
 
-  it("cada conta ganha a PRÓPRIA chave, nunca a da outra (CONTRACTS §9)", async () => {
+  it("each account gets its OWN key, never another's (CONTRACTS §9)", async () => {
     const h = await makeHarness({ CONTENT_KEK: KEK });
     try {
       const ids: string[] = [];
@@ -122,11 +123,11 @@ describe("CONTRATO · a DEK nasce no cadastro, sem depender de conteúdo inicial
     }
   });
 
-  // A guarda ESTRUTURAL. As três acima provam o resultado; esta prova a CAUSA — que a chave é
-  // criada de propósito, por uma chamada explícita, e não como efeito de cifrar algo. Sem ela,
-  // alguém pode reintroduzir uma semeadura qualquer, apagar a chamada explícita, e os testes de
-  // resultado seguiriam verdes até o dia em que essa semeadura também sair.
-  it("os dois caminhos chamam getOrCreateDek EXPLICITAMENTE (a chave não é efeito colateral)", () => {
+  // The STRUCTURAL guard. The three above prove the result; this one proves the CAUSE: the key is created on
+  // purpose, by an explicit call, and not as a side effect of encrypting something. Without it, someone could
+  // reintroduce some seeding, delete the explicit call, and the result tests would stay green until the day that
+  // seeding is also removed.
+  it("both paths call getOrCreateDek EXPLICITLY (the key is not a side effect)", () => {
     const auth = readFileSync("worker/routes/auth.ts", "utf8");
     const chamadas = auth.match(/await getOrCreateDek\(/g) ?? [];
     expect(chamadas.length, "esperado uma chamada explícita em /register e outra no cadastro Google").toBe(2);

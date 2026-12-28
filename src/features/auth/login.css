@@ -1,11 +1,11 @@
 @import "../../theme/publicSurfaces.css";
 
-/* login.css — gate de auth (login/cadastro/esqueci a senha/verificação). Mesmo refino editorial da
-   landing (serifa Literata na prosa, versalete Cinzel nos rótulos/botões, ação em tinta), mesma
-   paleta --lp-* (publicSurfaces.css) escalada por [data-mode] — nunca pelos 5 temas do app. */
+/* login.css: auth gate (login/sign-up/forgot password/verification). Same editorial refinement as the landing
+   (Literata serif in prose, Cinzel small caps on labels/buttons, action in ink), same --lp-* palette
+   (publicSurfaces.css) scaled by [data-mode], never by the app's 5 themes. */
 
-/* saída pra landing (ou pra prévia do convite) — canto superior esquerdo, discreta, alvo de toque. */
-/* ETAPA 3.1/3.2: Cinzel e versalete ficam só no wordmark — "← Voltar" é navegação, não marca. */
+/* way out to the landing (or the invite preview): top left corner, discreet, touch target. */
+/* Cinzel and small caps stay only in the wordmark: "← Back" is navigation, not brand. */
 .eut-login-back {
   position: absolute;
   top: 1rem;
@@ -15,7 +15,7 @@
   border: none;
   cursor: pointer;
   font-family: var(--font-body);
-  font-size: var(--fs-caption); /* piso de 14px (ETAPA 2.3) — era .7rem/11.2px */
+  font-size: var(--fs-caption); /* 14px floor (was .7rem/11.2px) */
   font-weight: 600;
   color: var(--lp-muted);
   min-height: var(--touch-min);
@@ -32,10 +32,10 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  /* `safe center`: centra o card; se ele for MAIS ALTO que a tela (cadastro + Turnstile em
-     viewport curto/celular), ancora no topo em vez de estourar os dois lados — aí o overflow-y
-     rola até o começo, em vez de cortar. padding-top garante espaço pro "← Voltar" (que é
-     absolute no topo) — antes o card crescia e subia POR BAIXO dele. */
+  /* `safe center`: centers the card; if it is TALLER than the screen (sign-up + Turnstile on a short/mobile
+     viewport), it anchors at the top instead of overflowing both sides, and overflow-y scrolls to the start
+     instead of cutting. padding-top guarantees room for "← Back" (which is absolute at the top): before, the
+     card grew and slid UNDER it. */
   justify-content: safe center;
   padding: clamp(1.25rem, 4vw, 3rem) var(--layout-gutter);
   padding-top: max(clamp(1.25rem, 4vw, 3rem), 4rem);
@@ -65,14 +65,14 @@
   border-radius: var(--radius-card);
   padding: clamp(2rem, 5vw, 3.5rem);
   box-shadow: 0 28px 70px -52px color-mix(in srgb, var(--lp-ink) 40%, transparent);
-  /* #178: nenhum texto passa da borda em 320px com fonte a 200% (de/fr têm palavras longas).
-     Quebra na hifenização do idioma (<html lang>) e, se não houver, entre palavras. */
+  /* #178: no text crosses the edge at 320px with 200% font (de/fr have long words). Breaks by the language's
+     hyphenation (<html lang>) and, if there is none, between words. */
   min-width: 0;
   max-width: 100%;
   overflow-wrap: break-word;
   hyphens: auto;
 }
-/* filhos de flex/grid encolhem até a largura útil em vez de esticar o card pela palavra mais longa */
+/* flex/grid children shrink to the usable width instead of stretching the card by the longest word */
 .eut-login-card > *,
 .eut-login-heading > *,
 .eut-login-fields > *,
@@ -100,7 +100,7 @@
   font-family: var(--font-brand);
   font-weight: 400;
   letter-spacing: -0.01em;
-  font-variation-settings: "opsz" 144; /* wordmark: corte de título da Fraunces (identidade) */
+  font-variation-settings: "opsz" 144; /* wordmark: Fraunces title cut (identity) */
   font-size: clamp(1.45rem, 5vw, 1.7rem);
   line-height: 1;
   color: var(--lp-ink);
@@ -114,14 +114,14 @@
   gap: 0.875rem;
 }
 
-/* campo com rótulo VISÍVEL acima (Cinzel versalete), não só placeholder */
+/* field with a VISIBLE label above (Cinzel small caps), not only a placeholder */
 .eut-login-field {
   display: flex;
   flex-direction: column;
   gap: 0.375rem;
   text-align: left;
 }
-/* ETAPA 3.1/3.2/2.3: rótulo de campo não é o wordmark — volta a sans, caixa-baixa, piso de 14px. */
+/* a field label is not the wordmark: back to sans, lowercase, 14px floor. */
 .eut-login-label {
   font-family: var(--font-body);
   font-size: var(--fs-caption);
@@ -137,7 +137,7 @@
   padding: 0.75rem 0.875rem;
   color: var(--lp-ink);
   font-family: var(--font-body);
-  font-size: max(16px, 1rem); /* >=16px em px: sem zoom no iOS na 1a tela (CRITERIOS §3) */
+  font-size: max(16px, 1rem); /* >=16px in px: no iOS zoom on the 1st screen (CRITERIOS §3) */
   width: 100%;
   box-sizing: border-box;
   transition: border-color var(--dur-fast) var(--ease-soft);
@@ -150,12 +150,12 @@
   color: var(--lp-muted);
 }
 
-/* título de contexto (só nas telas do fluxo de reset; o gate vive só do wordmark) */
+/* context title (only on reset flow screens; the gate lives on the wordmark alone) */
 .eut-login-title {
   font-family: var(--font-display);
   font-weight: var(--fw-heading);
-  /* teto em vw: com a fonte do sistema a 200%, "Anmelden" a 64px não cabia em 320px; 13vw ainda
-     dá ~42px nessa tela e não altera a escala padrão (2rem já é menor que 13vw a partir de 250px). */
+  /* vw ceiling: with the system font at 200%, "Anmelden" at 64px did not fit in 320px; 13vw still gives ~42px on
+     that screen and does not change the default scale (2rem is already smaller than 13vw from 250px up). */
   font-size: min(clamp(2rem, 5vw, 2.75rem), 13vw);
   line-height: 1.05;
   letter-spacing: -0.035em;
@@ -172,7 +172,7 @@
   color: var(--lp-muted);
 }
 
-/* mensagem informacional calma (link enviado, senha redefinida, token vencido) */
+/* calm informational message (link sent, password reset, expired token) */
 .eut-login-note {
   font-family: var(--font-reading);
   font-size: 1rem;
@@ -185,7 +185,7 @@
   color: var(--lp-ink);
 }
 
-/* campo de senha com mostrar/ocultar — botão dentro do input, alvo >=44px */
+/* password field with show/hide: button inside the input, target >=44px */
 .eut-login-pwwrap {
   position: relative;
 }
@@ -203,7 +203,7 @@
   border: none;
   color: var(--lp-muted);
   font-family: var(--font-body);
-  font-size: var(--fs-caption); /* piso de 14px — era .64rem/10.24px */
+  font-size: var(--fs-caption); /* 14px floor (was .64rem/10.24px) */
   font-weight: 600;
   cursor: pointer;
 }
@@ -215,16 +215,16 @@
   border-radius: var(--lp-radius-btn);
 }
 
-/* dica inline de campo (e-mail no blur) — informação quieta, não erro */
+/* inline field hint (email on blur): quiet information, not an error */
 .eut-login-hint {
   font-family: var(--font-body);
-  font-size: var(--fs-caption); /* piso de 14px — era .8rem/12.8px */
+  font-size: var(--fs-caption); /* 14px floor (was .8rem/12.8px) */
   color: var(--lp-muted);
   margin: 0;
   padding: 0 var(--space-1);
 }
 
-/* medidor de força (registro e /reset-password) — informação calma, nunca vermelho */
+/* strength meter (sign-up and /reset-password): calm information, never red */
 .eut-pwmeter {
   display: flex;
   align-items: center;
@@ -248,11 +248,11 @@
 }
 .eut-pwmeter-text {
   font-family: var(--font-body);
-  font-size: var(--fs-caption); /* piso de 14px — era .8rem/12.8px */
+  font-size: var(--fs-caption); /* 14px floor (was .8rem/12.8px) */
   color: var(--lp-muted);
 }
 
-/* widget do Turnstile (registro, só com site key no build) — centrado, sem empurrar o card */
+/* Turnstile widget (sign-up, only with a site key in the build): centered, without pushing the card */
 .eut-login-turnstile {
   display: flex;
   justify-content: center;
@@ -272,7 +272,7 @@
   pointer-events: none;
   opacity: 0.55;
 }
-/* Sign in with Apple como as diretrizes da Apple desenham: logo e rótulo, preto no claro, branco no escuro. */
+/* Sign in with Apple as Apple's guidelines draw it: logo and label, black on light, white on dark. */
 .eut-login-apple {
   min-height: 2.75rem;
   display: flex;
@@ -302,7 +302,7 @@
   gap: var(--space-3);
   color: var(--lp-muted);
   font-family: var(--font-body);
-  font-size: var(--fs-caption); /* piso de 14px — era .64rem/10.24px */
+  font-size: var(--fs-caption); /* 14px floor (was .64rem/10.24px) */
   font-weight: 600;
 }
 .eut-login-divider span {
@@ -317,15 +317,15 @@
   background: var(--lp-hair);
 }
 
-/* sub-formulário (pedir outro link dentro de /reset-password) herda o respiro do card */
+/* subform (request another link inside /reset-password) inherits the card's breathing room */
 .eut-login-subform {
   display: flex;
   flex-direction: column;
   gap: 0.875rem;
 }
 
-/* passo do recovery code (CHECKLIST_CIFRA, Fatia A): separador sutil — sinaliza uma ETAPA NOVA
-   que a cifra pede, não um erro solto empilhado no formulário. */
+/* recovery code step (CHECKLIST_CIFRA, Slice A): subtle separator, signaling a NEW STEP that encryption asks
+   for, not a stray error stacked on the form. */
 .eut-login-recovery {
   display: flex;
   flex-direction: column;
@@ -342,7 +342,7 @@
   margin: 0;
   text-align: center;
 }
-/* atalho embutido no erro (ex.: "e-mail já cadastrado" → ir pro login sem retypar nada) */
+/* shortcut embedded in the error (e.g. "email already registered" → go to login without retyping anything) */
 .eut-login-inline-link {
   background: none;
   border: none;
@@ -355,15 +355,15 @@
   cursor: pointer;
 }
 
-/* ETAPA 7 (cheio): ação principal do gate. Cinzel/versalete saíram — texto de botão é sans,
-   caixa-baixa, 44px de alvo (2.9rem já cobria; o piso de fonte evita o corpo de 12.5px de antes). */
+/* "Filled" weight: the gate's main action. Cinzel/small caps removed: button text is sans, lowercase, 44px
+   target (2.9rem already covered it; the font floor avoids the former 12.5px body). */
 .eut-login-submit {
   background: var(--lp-accent);
   color: var(--lp-accent-in);
   border: 1px solid var(--lp-accent);
   border-radius: var(--radius-action);
   min-height: var(--touch-min);
-  /* lateral com teto em vw: a 200% o 1.5rem virava 48px de cada lado e partia "Anmelden" ao meio */
+  /* side padding with vw ceiling: at 200% the 1.5rem became 48px on each side and split "Anmelden" in half */
   padding: 0.75rem min(1.5rem, 4vw);
   font-family: var(--font-body);
   font-weight: 600;
@@ -383,10 +383,10 @@
   cursor: default;
 }
 
-/* consentimento sob o botão de cadastro — quieto, informacional, nunca confirmshaming */
+/* consent under the sign-up button: quiet, informational, never confirmshaming */
 .eut-login-consent {
   font-family: var(--font-body);
-  font-size: var(--fs-caption); /* piso de 14px — era .8rem/12.8px */
+  font-size: var(--fs-caption); /* 14px floor (was .8rem/12.8px) */
   line-height: 1.5;
   color: var(--lp-muted);
   text-align: center;
@@ -398,8 +398,8 @@
   justify-content: center;
   min-width: var(--touch-min);
   min-height: var(--touch-min);
-  /* inline-flex é uma caixa só: sem isto "Nutzungsbedingungen" a 200% vazava 10px. `anywhere` só
-     corta dentro da palavra quando nem a hifenização cabe. */
+  /* inline-flex is a single box: without this "Nutzungsbedingungen" at 200% leaked 10px. `anywhere` only cuts
+     inside the word when not even hyphenation fits. */
   max-width: 100%;
   overflow-wrap: anywhere;
   color: var(--lp-ink-2);
@@ -407,8 +407,8 @@
   text-underline-offset: 2px;
 }
 
-/* pilha dos links de navegação do gate (trocar de modo / esqueci a senha):
-   gap explícito ≥8px entre os dois alvos empilhados (CRITERIOS §3, pisos de toque) */
+/* stack of the gate's navigation links (switch mode / forgot password): explicit gap ≥8px between the two
+   stacked targets (CRITERIOS §3, touch floors) */
 .eut-login-links {
   display: flex;
   flex-direction: column;
@@ -424,7 +424,7 @@
   cursor: pointer;
   text-align: center;
   padding: 0.25rem 0;
-  min-height: var(--touch-min); /* alvo de toque ≥44px */
+  min-height: var(--touch-min); /* touch target ≥44px */
   opacity: 0.85;
   transition: opacity var(--dur-fast);
 }
@@ -432,7 +432,7 @@
   opacity: 1;
 }
 
-/* variantes de navegação do fluxo de reset: âncoras usam as mesmas classes dos botões */
+/* reset flow navigation variants: anchors use the same classes as the buttons */
 a.eut-login-submit {
   display: block;
   text-align: center;
@@ -440,23 +440,23 @@ a.eut-login-submit {
   box-sizing: border-box;
 }
 a.eut-login-toggle {
-  display: flex; /* âncora não centra conteúdo sozinha como o button — o flex garante */
+  display: flex; /* an anchor does not center content by itself like a button: flex ensures it */
   align-items: center;
   justify-content: center;
   text-decoration: none;
 }
 
-/* "esqueci a senha": presente, mas mais quieto que o toggle de registro */
+/* "forgot password": present, but quieter than the sign-up toggle */
 .eut-login-forgot {
   background: none;
   border: none;
   color: var(--lp-muted);
   font-family: var(--font-body);
-  font-size: var(--fs-caption); /* piso de 14px — era .8rem/12.8px */
+  font-size: var(--fs-caption); /* 14px floor (was .8rem/12.8px) */
   cursor: pointer;
   text-align: center;
   padding: 0.25rem 0;
-  min-height: var(--touch-min); /* alvo de toque ≥44px */
+  min-height: var(--touch-min); /* touch target ≥44px */
   transition: color var(--dur-fast);
 }
 .eut-login-forgot:hover {

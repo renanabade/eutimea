@@ -1,32 +1,31 @@
-// worker/lib/email.ts — envio transacional pelo binding do Cloudflare Email Service.
+// worker/lib/email.ts: transactional sending through the Cloudflare Email Service binding.
 //
-// Sem SDK ou chave externa: o Worker usa o binding EMAIL.
-// Sem binding EMAIL (dev local), o e-mail vira console.log e a chamada "dá certo":
-// o fluxo de reset continua testável de ponta a ponta copiando o link do terminal.
-// i18n: não há i18next no worker — os textos moram num dicionário simples por locale
-// aqui embaixo (pt/en/es), mesmo tom calmo, sem urgência fabricada, sem coach. O locale
-// vem da tabela users (u.locale) no call site; desconhecido/ausente → pt (base).
+// No SDK or external key: the Worker uses the EMAIL binding. Without the EMAIL binding (local dev), the email
+// becomes a console.log and the call "succeeds": the reset flow stays testable end to end by copying the link from
+// the terminal. i18n: there is no i18next in the worker; the texts live in a simple per-locale dictionary below
+// (pt/en/es), same calm tone, no manufactured urgency, no coaching. The locale comes from the users table
+// (u.locale) at the call site; unknown/absent → pt (base).
 
 import type { Env } from "../env";
 import { AUTH_CODE_TTL_MINUTES } from "../../shared/authCodes";
 
-// Os idiomas da casa. Mantém paridade com o front (src/i18n · APP_LOCALES).
+// The product's languages. Keeps parity with the front end (src/i18n · APP_LOCALES).
 export type EmailLocale = "pt" | "en" | "es" | "fr" | "it" | "de";
 const EMAIL_LOCALES: readonly EmailLocale[] = ["pt", "en", "es", "fr", "it", "de"];
 
 /**
- * Normaliza o locale da conta. Idioma que não temos (ou ausente) cai em INGLÊS.
+ * Normalizes the account locale. A language we do not have (or absent) falls back to ENGLISH.
  *
- * Antes caía em português, o que deixava o worker fora de passo com o front, que já usa
- * `fallbackLng: "en"` (src/i18n/index.ts). Quem chega de um idioma que não falamos tem mais
- * chance de ler inglês do que português, e a decisão é do autor (2026-08-05): idioma
- * indisponível joga pro inglês, em todo lugar.
+ * It used to fall back to Portuguese, which left the worker out of step with the front end, which already uses
+ * `fallbackLng: "en"` (src/i18n/index.ts). Someone arriving from a language we do not speak is more likely to read
+ * English than Portuguese, and it is a product decision (2026-08-05): an unavailable language falls back to
+ * English, everywhere.
  */
 function normLocale(locale?: string | null): EmailLocale {
   return EMAIL_LOCALES.includes(locale as EmailLocale) ? (locale as EmailLocale) : "en";
 }
 
-/** Assunto + corpo já resolvidos num locale — a forma que o sendEmail consome (menos o `to`). */
+/** Subject + body already resolved in a locale: the shape sendEmail consumes (minus `to`). */
 export interface LocalizedEmail {
   subject: string;
   text: string;
@@ -67,15 +66,17 @@ interface SendArgs {
   to: string;
   subject: string;
   text: string;
-  /** Remetente fixo (e-mails de marketing saem sempre de no-reply@eutimea.com). */
+  /** Fixed sender (marketing emails always go out from no-reply@eutimea.com). */
   from?: string;
   replyTo?: string;
-  /** Cabeçalhos extras (ex.: List-Unsubscribe). */
+  /** Extra headers (e.g. List-Unsubscribe). */
   headers?: Record<string, string>;
 }
 
-/** Envia (ou loga, em dev). Nunca lança: falha de e-mail não pode derrubar a rota que
- * chamou — quem chama decide o que fazer com o `false` (em geral, nada: anti-enumeração). */
+/**
+ * Sends (or logs, in dev). Never throws: an email failure cannot take down the route that called it; the caller
+ * decides what to do with `false` (usually nothing: anti-enumeration).
+ */
 export async function sendEmail(env: Env, { to, subject, text, from, replyTo, headers }: SendArgs): Promise<boolean> {
   if (!env.EMAIL) {
     if (env.APP_ENV !== "development" && env.APP_ENV !== "test") {
@@ -101,20 +102,20 @@ export async function sendEmail(env: Env, { to, subject, text, from, replyTo, he
     }
     return true;
   } catch {
-    // Erros do provedor podem conter destinatário ou conteúdo; registre só o evento.
+    // Provider errors may contain the recipient or content; log only the event.
     console.error("email_send_error");
     return false;
   }
 }
 
-// Um template por texto: assunto fixo + corpo que interpola só o link (dado nosso, não do
-// usuário — nada de conteúdo de usuário em posição de HTML/código; e-mail segue sendo text puro).
+// One template per text: fixed subject + body that interpolates only the link (our data, not the user's: no user
+// content in an HTML/code position; the email stays plain text).
 interface EmailTemplate {
   subject: string;
   body: (link: string) => string[];
 }
 
-/** Redefinição de senha — calmo, direto, sem urgência fabricada. Link vale 30 min. */
+/** Password reset: calm, direct, no manufactured urgency. The link is valid for 30 min. */
 const RESET: Record<EmailLocale, EmailTemplate> = {
   pt: {
     subject: "Redefinir sua senha — eutimea",
@@ -208,7 +209,7 @@ const RESET: Record<EmailLocale, EmailTemplate> = {
   },
 };
 
-/** Confirmação de endereço — sem urgência; a conta já funciona sem isto. Link vale 24 h. */
+/** Address confirmation, without urgency; the account already works without it. The link is valid for 24 h. */
 const VERIFY: Record<EmailLocale, EmailTemplate> = {
   pt: {
     subject: "Confirme seu e-mail — eutimea",
@@ -308,29 +309,27 @@ const VERIFY: Record<EmailLocale, EmailTemplate> = {
   },
 };
 
-// ---------------------------------------------------------------------------
-// LEMBRETE DE EVENTO — o único e-mail que carrega CONTEÚDO do usuário.
+// EVENT REMINDER: the only email that carries user CONTENT.
 //
-// CONTRACTS §8: o título vai VERBATIM, nunca traduzido, nunca reformulado. Só a moldura (o
-// assunto e a linha de contexto) fala o idioma da conta. E-mail é texto puro, então o título não
-// tem posição de HTML/código — o mesmo cuidado dos templates acima.
+// CONTRACTS §8: the title goes VERBATIM, never translated, never reworded. Only the frame (the subject and the
+// context line) speaks the account language. The email is plain text, so the title has no HTML/code position: same
+// care as the templates above.
 //
-// Tom: informa e sai. Sem "não perca", sem contagem regressiva, sem cobrança pelo que ficou pra
-// trás. A pessoa pediu para ser avisada uma vez; o e-mail faz isso e cala a boca.
-// ---------------------------------------------------------------------------
+// Tone: inform and leave. No "don't miss it", no countdown, no nagging about what was left behind. The person asked
+// to be told once; the email does that and shuts up.
 
 export interface ReminderContext {
-  title: string; // dado do usuário — verbatim (§8)
-  date: string; // 'YYYY-MM-DD' da ocorrência
-  time: string | null; // 'HH:MM' ou null (dia inteiro / sem hora)
+  title: string; // user data, verbatim (§8)
+  date: string; // 'YYYY-MM-DD' of the occurrence
+  time: string | null; // 'HH:MM' or null (all day / no time)
   daysAhead: 0 | 1 | 2;
 }
 
 interface ReminderStrings {
   subject: (title: string) => string;
-  /** a linha que situa no tempo: hoje / amanhã / em dois dias */
+  /** the line that places it in time: today / tomorrow / in two days */
   when: [today: string, tomorrow: string, inTwoDays: string];
-  at: (time: string) => string; // "às 14:30"
+  at: (time: string) => string; // "at 14:30"
   allDay: string;
   closing: string;
 }
@@ -383,7 +382,7 @@ const REMINDER: Record<EmailLocale, ReminderStrings> = {
   },
 };
 
-/** Lembrete de um evento no idioma da conta; o TÍTULO nunca é traduzido (§8). */
+/** Event reminder in the account language; the TITLE is never translated (§8). */
 export function reminderEmail(ctx: ReminderContext, locale?: string | null): LocalizedEmail {
   const s = REMINDER[normLocale(locale)];
   const clock = ctx.time ? s.at(ctx.time) : s.allDay;
@@ -398,17 +397,17 @@ function resolve(table: Record<EmailLocale, EmailTemplate>, link: string, locale
   return { subject: tpl.subject, text: tpl.body(link).join("\n") };
 }
 
-/** E-mail de redefinição de senha no idioma do usuário (fallback pt). */
+/** Password reset email in the user's language (fallback pt). */
 export function resetEmail(link: string, locale?: string | null): LocalizedEmail {
   return resolve(RESET, link, locale);
 }
 
-/** E-mail de confirmação de endereço no idioma do usuário (fallback pt). */
+/** Address confirmation email in the user's language (fallback pt). */
 export function verifyEmail(link: string, locale?: string | null): LocalizedEmail {
   return resolve(VERIFY, link, locale);
 }
 
-/** Validade do código, no mesmo valor que o app mostra (shared/authCodes.ts). */
+/** Code validity, the same value the app shows (shared/authCodes.ts). */
 function codeValidity(locale: EmailLocale): string {
   const minutes = AUTH_CODE_TTL_MINUTES;
   const lines: Record<EmailLocale, string> = {
@@ -436,8 +435,10 @@ function codeEmail(
   };
 }
 
-/** Código de entrada do cadastro por senha. Diferente do link de ajustes, este é curto e
- * serve só para provar o endereço ANTES de qualquer sessão ser emitida. */
+/**
+ * Entry code for password sign-up. Unlike the settings link, this one is short and only serves to prove the address
+ * BEFORE any session is issued.
+ */
 export function verifySignupEmail(code: string, locale?: string | null): LocalizedEmail {
   return codeEmail(
     {
@@ -468,8 +469,10 @@ export function verifySignupEmail(code: string, locale?: string | null): Localiz
   );
 }
 
-/** Código de desbloqueio depois de várias senhas erradas. Quem não tentou entrar pode ignorar:
- *  a conta segue protegida e a senha não mudou. */
+/**
+ * Unlock code after several wrong passwords. Someone who did not try to sign in can ignore it: the account stays
+ * protected and the password has not changed.
+ */
 export function unlockEmail(code: string, locale?: string | null): LocalizedEmail {
   return codeEmail(
     {
@@ -509,8 +512,10 @@ export function unlockEmail(code: string, locale?: string | null): LocalizedEmai
   );
 }
 
-/** Código para redefinir a senha no app (lá dentro substitui o link; a web segue com o link).
- *  Também serve para quem só entrava com Google ou Apple criar uma senha. */
+/**
+ * Code to reset the password in the app (there it replaces the link; the web keeps the link). Also serves someone
+ * who only signed in with Google or Apple to create a password.
+ */
 export function resetCodeEmail(code: string, locale?: string | null): LocalizedEmail {
   return codeEmail(
     {
@@ -550,7 +555,7 @@ export function resetCodeEmail(code: string, locale?: string | null): LocalizedE
   );
 }
 
-/** Resposta enviada manualmente pelo suporte a partir do painel /mod (em texto simples, sem vazamento entre contas). */
+/** Reply sent manually by support from the /mod panel (plain text, no leaking between accounts). */
 export function supportTicketReplyEmail(
   locale: string | null | undefined,
   {

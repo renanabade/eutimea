@@ -1,5 +1,5 @@
-/* Prioridades do dia no Hoje (CONTRACTS §18): até três, escolhidas pela pessoa. Ações sempre
-   visíveis e com alvo de toque; nada depende de hover. */
+/* Day priorities on Today (CONTRACTS §18): up to three, picked by the person. Actions are always visible and
+   have a touch target; nothing depends on hover. */
 .box {
   margin: 0 0 1rem;
   border: 1px solid var(--material-border);

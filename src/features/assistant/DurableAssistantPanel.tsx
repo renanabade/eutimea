@@ -92,7 +92,7 @@ const ChevronGlyph = () => (
 
 const isActive = (run: AssistantRun) => run.status === "queued" || run.status === "running";
 
-/** Motivo da pausa em linguagem de pessoa; `null` quando não há o que explicar além das pendências. */
+/** Reason for the pause in human language; `null` when there is nothing to explain beyond the pending items. */
 function pauseCopy(reason: string | undefined): { key: string; resumable: boolean } | null {
   if (reason === "budget_user_neurons") return { key: "assistant.run.dailyBudget", resumable: false };
   if (reason?.startsWith("budget_") && reason !== "budget_steps")
@@ -106,7 +106,7 @@ function pauseCopy(reason: string | undefined): { key: string; resumable: boolea
   return null;
 }
 
-/** Mostra "pode sair" só quando a espera já passou de alguns segundos. */
+/** Shows "you can leave" only once the wait has passed a few seconds. */
 function useLongWait(active: boolean) {
   const [long, setLong] = useState(false);
   useEffect(() => {
@@ -213,7 +213,7 @@ export function DurableAssistantPanel({ intro }: { intro?: ReactNode }) {
   } | null>(null);
   const notified = useRef(new Set<string>()),
     looked = useRef(new Set<string>());
-  // Trava síncrona: dois toques rápidos não podem virar dois pedidos (o estado `busy` chega tarde).
+  // Synchronous lock: two quick taps must not become two requests (the `busy` state arrives late).
   const sending = useRef(false);
   const text = state.drafts[state.activeId ?? "new"] ?? "";
   const runs = useQuery({
@@ -232,7 +232,8 @@ export function DurableAssistantPanel({ intro }: { intro?: ReactNode }) {
     looked.current.add(id);
     if (announce) dispatchAssistantMutationConfirmed(undefined, announce);
   }, [runs.data, state.activeId]);
-  // Como num chat: acompanha a resposta enquanto a pessoa está no fim; se ela subiu para reler, não puxa de volta.
+  // As in a chat: follows the reply while the person is at the end; if they scrolled up to reread, does not pull
+  // them back.
   useLayoutEffect(() => {
     const feed = feedRef.current;
     if (feed && pinned.current) feed.scrollTop = feed.scrollHeight;
@@ -285,7 +286,7 @@ export function DurableAssistantPanel({ intro }: { intro?: ReactNode }) {
   };
   const send = async () => {
     if (!text.trim()) return;
-    // Um segundo envio enquanto o primeiro sai não some: o texto fica na caixa, com aviso (A9).
+    // A second send while the first is going out does not vanish: the text stays in the box, with a notice (A9).
     if (busy || sending.current) {
       setWaitHint(true);
       return;
@@ -300,8 +301,8 @@ export function DurableAssistantPanel({ intro }: { intro?: ReactNode }) {
     try {
       const document = await documentForPrompt();
       const waiting = runs.data?.runs.find((r) => r.status === "waiting");
-      // A resposta vai para a execução que espera, inclusive um "confirmo" no lugar do botão; uma
-      // execução nova não saberia a pergunta pendente.
+      // The reply goes to the run that is waiting, including a "confirmo" instead of the button; a new run would
+      // not know the pending question.
       if (waiting) {
         const attempt =
           retry.current?.message === text &&
@@ -335,7 +336,7 @@ export function DurableAssistantPanel({ intro }: { intro?: ReactNode }) {
           document,
         });
         if (runtime.getSnapshot().activeId === originalId) await runtime.select(conversation);
-        // O título da conversa nasce da primeira mensagem; a lista precisa saber na hora.
+        // The conversation title is born from the first message; the list needs to know right away.
         await runtime.refreshList();
       }
       const watched = runtime.getSnapshot().activeId ?? waiting?.conversation_id;
@@ -343,7 +344,7 @@ export function DurableAssistantPanel({ intro }: { intro?: ReactNode }) {
       retry.current = null;
       inspected.current = null;
       setFile(null);
-      // Só sai da caixa o texto que foi enviado; o que a pessoa escreveu enquanto isso fica.
+      // Only the text that was sent leaves the box; what the person typed meanwhile stays.
       const typed = runtime.getSnapshot().drafts[originalId ?? "new"] ?? "";
       runtime.setDraft(typed !== sent ? typed : "");
       setWaitHint(false);
@@ -357,7 +358,7 @@ export function DurableAssistantPanel({ intro }: { intro?: ReactNode }) {
       setBusy(false);
     }
   };
-  // Enquanto uma execução trabalha e não há texto novo, o botão de enviar vira o de parar (como nos outros chats).
+  // While a run is working and there is no new text, the send button becomes the stop button (as in other chats).
   const stopping = !!running && !text.trim();
   return (
     <section className={styles.panel}>
@@ -507,7 +508,7 @@ export function DurableAssistantPanel({ intro }: { intro?: ReactNode }) {
                       <button
                         className={styles.secondary}
                         onClick={() => {
-                          // Devolve o pedido para a caixa de texto: a pessoa revisa e envia de novo.
+                          // Puts the request back in the text box: the person reviews and sends again.
                           const last = [...visibleRunTurns(run)].reverse().find((turn) => turn.role === "user");
                           if (last) runtime.setDraft(last.content);
                           composeRef.current?.focus();

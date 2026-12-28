@@ -1,12 +1,11 @@
-// worker/lib/calendarFetch.ts — a busca de um calendário por link, para a importação única
-// (POST /agenda/ics/fetch) e para as assinaturas (#75).
+// worker/lib/calendarFetch.ts: fetches a calendar by link, for the one-off import (POST /agenda/ics/fetch) and for
+// subscriptions (#75).
 //
-// É o único ponto do produto em que o servidor busca um endereço escolhido de fora. O cerco:
-// crivo do texto (shared/calendarLink.ts), o host do próprio app recusado, o nome resolvido por
-// DNS-over-HTTPS antes do fetch e recusado se cair em faixa interna, cada redirecionamento
-// passando pelo mesmo crivo, prazo curto, teto de bytes lido em pedaços e o corpo tendo que ser
-// um calendário. O link pode ser segredo (o endereço secreto do Google dá acesso à agenda
-// inteira): nada aqui o escreve em log ou erro.
+// It is the only point in the product where the server fetches an address chosen from outside. The containment:
+// text screening (shared/calendarLink.ts), the app's own host refused, the name resolved through DNS-over-HTTPS
+// before the fetch and refused if it falls in an internal range, every redirect going through the same screening, a
+// short timeout, a byte cap read in chunks and the body having to be a calendar. The link may be secret (Google's
+// secret address gives access to the whole calendar): nothing here writes it to a log or error.
 
 import type { Env } from "../env";
 import {
@@ -18,7 +17,7 @@ import {
 } from "../../shared/calendarLink";
 
 export const ICS_FETCH_TIMEOUT_MS = 10_000;
-export const ICS_FETCH_MAX_BYTES = 2_000_000; // o mesmo teto do agendaIcsPreviewSchema
+export const ICS_FETCH_MAX_BYTES = 2_000_000; // same cap as agendaIcsPreviewSchema
 const ICS_FETCH_MAX_REDIRECTS = 3;
 const DOH_URL = "https://cloudflare-dns.com/dns-query";
 
@@ -35,8 +34,8 @@ export type CalendarFetchResult =
   | { ok: true; notModified: true }
   | { ok: false; error: CalendarFetchError; status: 400 | 502 };
 
-// Lê em PEDAÇOS e desiste no primeiro byte acima do teto. O `content-length` é opcional e quem
-// declara é o outro lado: confiar nele traria a resposta inteira para a memória antes de comparar.
+// Reads in CHUNKS and gives up at the first byte above the cap. `content-length` is optional and declared by the
+// other side: trusting it would bring the whole response into memory before comparing.
 async function readCappedText(response: Response): Promise<string | null> {
   const declared = Number(response.headers.get("content-length"));
   if (Number.isFinite(declared) && declared > ICS_FETCH_MAX_BYTES) return null;
@@ -67,7 +66,7 @@ async function readCappedText(response: Response): Promise<string | null> {
   return new TextDecoder("utf-8").decode(buffer);
 }
 
-/** O próprio app (APP_URL) nunca é alvo: buscar a si mesmo abriria um laço. */
+/** The app itself (APP_URL) is never a target: fetching itself would open a loop. */
 function ownHost(env: Env, hostname: string): boolean {
   try {
     return !!env.APP_URL && new URL(env.APP_URL).hostname === hostname;
@@ -76,7 +75,7 @@ function ownHost(env: Env, hostname: string): boolean {
   }
 }
 
-/** Resolve A e AAAA por DNS-over-HTTPS; recusa se não houver endereço ou se algum for interno. */
+/** Resolves A and AAAA through DNS-over-HTTPS; refuses if there is no address or if any is internal. */
 async function hostResolvesPublic(hostname: string): Promise<boolean> {
   const answers: string[] = [];
   for (const type of ["A", "AAAA"]) {
@@ -91,7 +90,7 @@ async function hostResolvesPublic(hostname: string): Promise<boolean> {
   return answers.length > 0 && !answers.some(addressBlocked);
 }
 
-/** Intervalo pedido pelo próprio feed (REFRESH-INTERVAL / X-PUBLISHED-TTL), em minutos. */
+/** Interval requested by the feed itself (REFRESH-INTERVAL / X-PUBLISHED-TTL), in minutes. */
 export function feedRefreshMinutes(content: string): number | null {
   const match = /^(?:REFRESH-INTERVAL[^:]*|X-PUBLISHED-TTL):P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?/im.exec(
     content.slice(0, 8192),
@@ -142,8 +141,8 @@ export async function fetchCalendarLink(
       continue;
     }
     if (response.status === 401 || response.status === 403) return { ok: false, error: "link_private", status: 400 };
-    // Link torto, truncado ou já desligado é a falha mais comum, e é permanente. O iCloud devolve
-    // 400 para um id publicado que não existe, então os três dão o mesmo recado.
+    // A broken, truncated or already disabled link is the most common failure, and it is permanent. iCloud returns
+    // 400 for a published id that does not exist, so all three give the same message.
     if (response.status === 400 || response.status === 404 || response.status === 410) {
       return { ok: false, error: "link_not_found", status: 400 };
     }

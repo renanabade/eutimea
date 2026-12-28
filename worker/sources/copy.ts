@@ -363,12 +363,12 @@ export async function prepareSourceCopy(db: D1Database, env: Env, input: CopySou
     delete config.section_source_links;
   }
 
-  // AAD inclui o id da fonte e a DEK pertence ao dono: texto de Estudos sempre precisa ser
-  // decifrado na origem e recifrado para a nova linha, mesmo numa cópia dentro da mesma conta.
+  // The AAD includes the source id and the DEK belongs to the owner: Studies text always has to be decrypted at the
+  // origin and re-encrypted for the new row, even in a copy within the same account.
   if (source.type === "planner" || source.type === "timetable" || source.planner_conv === 1) {
     const decorated = await decoratePlannerForClient(db, env, "sources", source, rawConfig);
-    // `config` pode já conter ids de seção remapeados. Recoloca nele apenas os campos do sidecar
-    // estruturado para uma cifra não desfazer o trabalho anterior nem reintroduzir ids da origem.
+    // `config` may already contain remapped section ids. Put back into it only the fields of the structured
+    // sidecar, so encrypting does not undo the previous work or reintroduce ids from the origin.
     const combined = { ...config };
     for (const key of ["disciplines", "classes", "timetable", "study_unit_custom", "study_period_custom"] as const) {
       if (Object.prototype.hasOwnProperty.call(decorated, key)) combined[key] = decorated[key];
@@ -439,8 +439,8 @@ export async function prepareSourceCopy(db: D1Database, env: Env, input: CopySou
 
   const copiedItems: SourceItem[] = [];
   const itemRows: Record<string, unknown>[] = [];
-  // Uma fonte pode ter centenas de itens. Resolver as duas chaves uma vez evita uma leitura D1
-  // por item quando a cifra está desligada e reutiliza a mesma CryptoKey quando está ligada.
+  // A source can have hundreds of items. Resolving the two keys once avoids one D1 read per item when encryption is
+  // off and reuses the same CryptoKey when it is on.
   const fromDek = await getOrCreateDek(db, env, source.user_id);
   const toDek = toUserId === source.user_id ? fromDek : await getOrCreateDek(db, env, toUserId);
   for (const item of input.items) {
@@ -525,7 +525,7 @@ export async function prepareSourceCopy(db: D1Database, env: Env, input: CopySou
       title: toDek ? "" : title,
       location: location && toDek ? "" : location,
       location_enc: locationEnc,
-      // A cópia não leva vínculo para uma lista que continua pertencendo à outra conta.
+      // The copy does not carry a link to a list that still belongs to the other account.
       task_source_id: null,
       event_kind: event.event_kind,
       birth_year: event.birth_year,

@@ -1,5 +1,5 @@
-// src/lib/shareRequests.ts — compartilhar com um amigo (worker/routes/shareRequests.ts, CONTRACTS §13):
-// o dono convida, o amigo aceita ou recusa. O amigo é indicado pelo id da amizade.
+// src/lib/shareRequests.ts: share with a friend (worker/routes/shareRequests.ts, CONTRACTS §13): the owner invites,
+// the friend accepts or declines. The friend is identified by the friendship id.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SourceType } from "@shared/types";
 import { api } from "./api";
@@ -15,7 +15,7 @@ export interface ShareFriend {
 export interface ShareRequest {
   id: string;
   type: SourceType;
-  title: string; // nome da fonte: dado da pessoa, nunca i18n
+  title: string; // source name: the person's data, never i18n
   from_name: string | null;
   from_avatar: string | null;
 }
@@ -23,7 +23,7 @@ export interface ShareRequest {
 export const SHARE_REQUESTS_KEY = ["share-requests"] as const;
 const friendsKey = (sourceId: string) => ["share-friends", sourceId] as const;
 
-/** Os amigos do dono e a situação de cada um nesta fonte. */
+/** The owner's friends and each one's status on this source. */
 export function useShareFriends(sourceId: string) {
   return useQuery({
     queryKey: friendsKey(sourceId),
@@ -32,7 +32,7 @@ export function useShareFriends(sourceId: string) {
   });
 }
 
-/** Convida o amigo, ou desiste do convite que ainda espera resposta. */
+/** Invites the friend, or withdraws the invitation still awaiting a response. */
 export function useSetShareRequest(sourceId: string) {
   const qc = useQueryClient();
   return useMutation({
@@ -43,13 +43,13 @@ export function useSetShareRequest(sourceId: string) {
     onSettled: () =>
       Promise.all([
         qc.invalidateQueries({ queryKey: friendsKey(sourceId) }),
-        // O amigo pode ter acabado de aceitar.
+        // The friend may have just accepted.
         qc.invalidateQueries({ queryKey: ["members", sourceId] }),
       ]),
   });
 }
 
-/** Convites de amigos esperando a minha resposta. */
+/** Friends' invitations waiting for my answer. */
 export function useShareRequests() {
   const local = useLocalSession();
   return useQuery({
@@ -70,7 +70,7 @@ export function useAnswerShareRequest() {
       void qc.invalidateQueries({ queryKey: ["completion"] });
       await qc.invalidateQueries({ queryKey: ["sources"] });
     },
-    // Também depois de erro: o convite pode ter sido cancelado enquanto a tela estava aberta.
+    // Also after an error: the invitation may have been cancelled while the screen was open.
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: SHARE_REQUESTS_KEY });
     },

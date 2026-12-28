@@ -1,7 +1,6 @@
-// src/lib/whoMarked.ts — "quem marcou" numa fonte COMPARTILHADA (BRIEF 2026-07-07; FC1 da
-// análise 2026-07-18: o hook vivia dentro do SourcePage e a Casa/matriz nunca o chamou — a
-// pergunta nº1 do compartilhamento, "já lavei a louça ou foi você?", ficava sem resposta).
-// Fonte não-compartilhada devolve null sempre (zero ruído no uso solo).
+// src/lib/whoMarked.ts: "who checked" in a SHARED source (BRIEF 2026-07-07; FC1 of the 2026-07-18 analysis: the
+// hook lived inside SourcePage and Home/matrix never called it, so sharing's question no. 1, "did I already wash
+// the dishes or was it you?", had no answer). A non-shared source always returns null (zero noise in solo use).
 
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,12 +9,12 @@ import { useMembers } from "@/lib/share";
 import type { SourceWithItems } from "@/lib/sources";
 
 export interface MarkAuthor {
-  /** nome exibível (t("share.you") quando fui eu) */
+  /** displayable name (t("share.you") when it was me) */
   name: string;
   isMe: boolean;
 }
 
-/** (key) → quem marcou aquela chave, ou null (não marcada / fonte não compartilhada). */
+/** (key) → who checked that key, or null (not checked / source not shared). */
 export function useMarkAuthor(source: SourceWithItems, scopePrefix: string) {
   const { t } = useTranslation();
   const isShared = !!source.shared_role;
@@ -38,7 +37,7 @@ export function useMarkAuthor(source: SourceWithItems, scopePrefix: string) {
   };
 }
 
-/** Forma string (compatível com os call sites de lista/compras): (key) → nome | null. */
+/** String form (compatible with the list/shopping call sites): (key) → name | null. */
 export function useWhoMarked(source: SourceWithItems, scopePrefix: string) {
   const author = useMarkAuthor(source, scopePrefix);
   return (key: string): string | null => author(key)?.name ?? null;

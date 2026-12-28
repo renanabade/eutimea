@@ -1,29 +1,28 @@
 import { FirstActionGuide, useFirstAction } from "@/features/onboarding/FirstActionGuide";
-// src/features/writing/WritingPage.tsx — "Caderno": UMA árvore à esquerda, o texto à direita.
+// src/features/writing/WritingPage.tsx: "Caderno": ONE tree on the left, the text on the right.
 //
-// PASTA VOLTOU (2026-10-07), como contêiner: `kind = "folder"` só muda o ícone e o toque (abre e
-// fecha em vez de abrir texto). A estrutura continua sendo a mesma árvore por parent_id, e uma
-// página com página dentro segue valendo. Abaixo, o histórico de por que a dualidade antiga caiu.
+// FOLDER IS BACK (2026-10-07), as a container: `kind = "folder"` only changes the icon and the tap (opens and
+// closes instead of opening text). The structure is still the same tree by parent_id, and a page with pages inside
+// is still valid. Below, the history of why the old duality was dropped.
 //
-// NÃO EXISTE MAIS PASTA. Existia `folder` e `page` como coisas diferentes, com ícone e destino
-// diferentes: clicar numa abria um índice, na outra abria texto. A dualidade não se lia na tela
-// (a diferença era um ponto minúsculo) e não pagava o que custava — página com página dentro faz
-// o mesmo trabalho. Agora tudo é página, o "+" de cada linha cria uma página DENTRO dela, e o que
-// distingue uma linha da outra é ter ou não ter filha, dito pelo caret.
+// THERE ARE NO MORE FOLDERS. There used to be `folder` and `page` as different things, with different icons and
+// destinations: clicking one opened an index, the other opened text. The duality was not readable on screen (the
+// difference was a tiny dot) and did not pay for its cost: a page with pages inside does the same job. Now
+// everything is a page, the "+" on each row creates a page INSIDE it, and what distinguishes one row from another
+// is whether it has children, told by the caret.
 //
-// A coluna `kind` continua no banco por causa das linhas antigas; a tela NÃO A LÊ EM LUGAR NENHUM.
-// Ela lia até 2026-08-15, e por isso a árvore mentia: o caret, a recursão, o alvo de soltar, os
-// destinos do "Mover para…" e o próprio painel da direita perguntavam `kind === "folder"`, de modo
-// que uma página criada dentro de outra (o caminho normal, hoje) NÃO APARECIA na árvore e clicar
-// numa linha antiga de pasta não abria nada. A única pergunta que a tela faz agora é "tem filha?".
+// The `kind` column remains in the database because of old rows; the screen DOES NOT READ IT ANYWHERE. It used to
+// until 2026-08-15, so the tree lied: the caret, the recursion, the drop target, the "Move to…" destinations and
+// the right panel itself asked `kind === "folder"`, so a page created inside another (the normal path today) did
+// NOT APPEAR in the tree and clicking an old folder row opened nothing. The only question the screen asks now is
+// "does it have children?".
 //
-// A coluna mantém um degrau de indentação por nível,
-// caret só em quem tem filha, "+"/"⋯" sempre visíveis, e
-// realce da linha aberta sem barra solta na margem.
+// The column keeps one indentation step per level, a caret only on those with children, "+"/"⋯" always visible, and
+// highlights the open row without a loose bar in the margin.
 //
-// Gestão vive NO OBJETO (o modo Editar morreu no app inteiro, 2026-07-25): ⋯ em cada linha da
-// árvore com mover/apagar, renomear é o próprio título no editor.
-// Editor com checkpoint local imediato; debounce 700ms só para envio remoto.
+// Management lives ON THE OBJECT (Edit mode died across the whole app, 2026-07-25): ⋯ on each tree row with
+// move/delete, and renaming is the title itself in the editor. Editor with immediate local checkpoint; 700ms
+// debounce only for remote sending.
 
 import {
   useDeferredValue,
@@ -69,19 +68,19 @@ import { shouldResumeWritingPage, shouldSeedWritingPage, subscribeWritingHome } 
 import "./writing.css";
 import styles from "./WritingPage.module.css";
 
-// Teto do corpo da página (bate com o max do zod em updateNotePageSchema). Antes, passar disso
-// fazia o save falhar em SILÊNCIO (só uma caption minúscula) e o texto se perdia ao fechar a aba
-// (auditoria #5). Agora: maxLength na textarea barra no teto + contador visível + aviso próximo.
+// Ceiling of the page body (matches the zod max in updateNotePageSchema). Before, exceeding it made the save fail
+// SILENTLY (only a tiny caption) and the text was lost when closing the tab. Now: maxLength on the textarea stops
+// at the ceiling + visible counter + warning when close.
 const NOTE_MAX = 100000;
-const NOTE_WARN = 92000; // a partir daqui, aviso proeminente de que está chegando no limite
+const NOTE_WARN = 92000; // from here on, a prominent warning that the limit is near
 const TITLE_MAX = 160;
 
-/** O título é uma linha na árvore e no breadcrumb: quebras coladas viram separadores de palavra. */
+/** The title is a single line in the tree and the breadcrumb: pasted line breaks become word separators. */
 export function normalizeWritingTitle(value: string): string {
   return value.replace(/\r\n?|\n/g, " ");
 }
 
-/** Substitui a seleção pela colagem já normalizada, sem ultrapassar o teto do título. */
+/** Replaces the selection with the already normalized paste, without exceeding the title ceiling. */
 export function insertWritingTitlePaste(
   value: string,
   start: number,
@@ -99,9 +98,9 @@ export function insertWritingTitlePaste(
   };
 }
 
-// -------- helpers da árvore (flat → nível atual / caminho) --------
+// --- tree helpers (flat → current level / path) ---
 
-/** Cadeia de pastas da raiz até `node` (inclusive). Guarda anti-ciclo: dado podre não trava a UI. */
+/** Chain of folders from the root to `node` (inclusive). Anti-cycle guard: bad data does not freeze the UI. */
 function chainOf(byId: Map<string, NotePage>, node: NotePage | null): NotePage[] {
   const chain: NotePage[] = [];
   const seen = new Set<string>();
@@ -114,23 +113,23 @@ function chainOf(byId: Map<string, NotePage>, node: NotePage | null): NotePage[]
   return chain;
 }
 
-/** Destino possível do "Mover para…". `id: null` = raiz (Caderno). */
+/** Possible "Move to…" destination. `id: null` = root (Notebook). */
 interface MoveTarget {
   id: string | null;
-  /** nome já resolvido (dado do usuário, ou "Sem título") */
+  /** name already resolved (user data, or "Sem título") */
   label: string;
-  /** nome da mãe, pra desambiguar duas "Sem título" na lista — vazio quando mora na raiz */
+  /** parent's name, to disambiguate two "Sem título" in the list; empty when it lives at the root */
   under: string;
 }
 
-/** Erros do PATCH parent_id mapeados por código pra copy própria (o resto vira "failed"). */
+/** Errors of the parent_id PATCH mapped by code to their own copy (the rest becomes "failed"). */
 type MoveErrorCode = "circular_move" | "invalid_parent" | "failed";
 
-// -------- glifo de pasta (1 traço, herda currentColor — mesmo espírito do SourceIcon) --------
+// --- folder glyph (1 stroke, inherits currentColor, same spirit as SourceIcon) ---
 
-// Marca de DIVIDIDA: duas cabeças, um traço, herda currentColor — mesma família do PageGlyph.
-// Discreta de propósito (só o contorno, tamanho de caption): é informação de contexto, não um
-// selo. Aparece na linha da página que tem convidados.
+// SHARED mark: two heads, one stroke, inherits currentColor, same family as PageGlyph. Deliberately discreet
+// (outline only, caption size): it is context information, not a badge. Appears on the row of a page that has
+// invitees.
 function PeopleGlyph({ size = 12 }: { size?: number }) {
   return (
     <svg
@@ -152,7 +151,7 @@ function PeopleGlyph({ size = 12 }: { size?: number }) {
   );
 }
 
-// -------- breadcrumb (raiz = nome da aba; segmentos são dados do usuário, nunca t()) --------
+// --- breadcrumb (root = tab name; segments are user data, never t()) ---
 
 function Crumbs({
   chain,
@@ -161,8 +160,10 @@ function Crumbs({
 }: {
   chain: NotePage[];
   onGo: (folderId: string | null) => void;
-  /** Último segmento não-navegável (ex.: a página aberta no editor). Com ele,
-   * TODAS as pastas da cadeia viram botão; sem ele, a última é o "current". */
+  /**
+   * Non-navigable last segment (e.g. the page open in the editor). With it, ALL folders of the chain become
+   * buttons; without it, the last one is the "current".
+   */
   leaf?: string;
 }) {
   const { t } = useTranslation();
@@ -205,16 +206,15 @@ function Crumbs({
   );
 }
 
-// -------- "Mover para…": um CAMPO, não a árvore inteira dentro de um menu --------
+// --- "Move to…": a FIELD, not the whole tree inside a menu ---
 //
-// Antes o ⋯ despejava a árvore achatada com indentação, e ela crescia junto com o Caderno: virava
-// uma segunda coluna dentro de um menuzinho, com barra de rolagem própria. Pior: encostar nessa
-// barra fechava o menu (o ObjectMenu fecha em qualquer clique fora do painel), então tentar rolar
-// desfazia tudo. Hierarquia não cabe num popover.
+// Before, ⋯ dumped the flattened tree with indentation, and it grew with the Notebook: it became a second column
+// inside a tiny menu, with its own scrollbar. Worse: touching that bar closed the menu (ObjectMenu closes on any
+// click outside the panel), so trying to scroll undid everything. Hierarchy does not fit in a popover.
 //
-// Agora é o que o Notion faz: um campo. Sem digitar nada, aparecem a raiz e as páginas mexidas por
-// último — que é para onde a pessoa move em quase todo caso. Digitando, filtra por nome. No máximo
-// cinco linhas: nunca rola, nunca tem barra.
+// Now it does what Notion does: a field. Without typing anything, the root and the most recently edited pages show
+// up, which is where the person moves to in almost every case. Typing filters by name. At most five rows: it never
+// scrolls and never has a bar.
 function MoveField({
   node,
   all,
@@ -234,15 +234,15 @@ function MoveField({
     const byId = new Map(all.map((p) => [p.id, p] as const));
     const out: MoveTarget[] = [];
 
-    // a raiz encabeça a lista (é o destino mais pedido: "tira isso de dentro daquilo")
+    // the root heads the list (it is the most requested destination: "take this out of that")
     if (here !== null && (termo === "" || foldSimple(raiz).includes(termo))) {
       out.push({ id: null, label: raiz, under: "" });
     }
 
     const candidatas = all.filter((p) => {
-      if (p.shared_root || p.shared_role === "member") return false; // árvore de outra conta não é minha pra mexer
-      if (p.id === node.id || p.id === here) return false; // ele mesmo, e onde já mora
-      return !isSelfOrDescendant(all, node.id, p.id); // dentro de si = ciclo (o server recusaria)
+      if (p.shared_root || p.shared_role === "member") return false; // another account's tree is not mine to touch
+      if (p.id === node.id || p.id === here) return false; // itself, and where it already lives
+      return !isSelfOrDescendant(all, node.id, p.id); // inside itself = cycle (the server would reject it)
     });
 
     const comNome = candidatas.map((p) => ({
@@ -251,7 +251,7 @@ function MoveField({
     }));
     const filtradas = termo === "" ? comNome : comNome.filter((c) => foldSimple(c.label).includes(termo));
 
-    // sem termo: as mexidas por último. Com termo: quem COMEÇA com ele primeiro.
+    // without a term: the most recently edited. With a term: those that START with it first.
     filtradas.sort((a, b) => {
       if (termo !== "") {
         const ca = Number(foldSimple(a.label).startsWith(termo));
@@ -284,7 +284,7 @@ function MoveField({
         onChange={(e) => setQ(e.target.value)}
         placeholder={t("writing.moveWhere")}
         aria-label={t("writing.move")}
-        // Enter escolhe o primeiro da lista: quem digitou o nome já sabe onde quer soltar.
+        // Enter picks the first of the list: whoever typed the name already knows where to drop it.
         onKeyDown={(e) => {
           if (e.key !== "Enter" || alvos.length === 0) return;
           e.preventDefault();
@@ -313,9 +313,11 @@ function MoveField({
   );
 }
 
-/** Conteúdo do ⋯ de uma linha. É componente próprio (e não JSX solto) porque o "mover" tem estado:
- *  o painel troca de cara quando você escolhe mover. Como o ObjectMenu só monta o conteúdo com o
- *  painel ABERTO, fechar e reabrir volta ao menu de duas linhas sem precisar limpar nada. */
+/**
+ * Content of a row's ⋯. It is its own component (not loose JSX) because "move" has state: the panel changes face
+ * when you choose move. Since ObjectMenu only mounts the content with the panel OPEN, closing and reopening returns
+ * to the two-row menu without clearing anything.
+ */
 function TreeRowMenu({
   node,
   all,
@@ -332,8 +334,10 @@ function TreeRowMenu({
 }: {
   node: NotePage;
   all: NotePage[];
-  /** Mover é reestruturar a árvore — só o dono do espaço faz isso (o worker responde 403 pro
-   *  convidado). Num galho de outra conta, o menu fica só com a lixeira. */
+  /**
+   * Moving restructures the tree: only the owner of the space does that (the worker answers 403 to invitees). In
+   * another account's branch, the menu keeps only the trash.
+   */
   allowMove: boolean;
   allowDelete: boolean;
   pinned: boolean;
@@ -375,8 +379,8 @@ function TreeRowMenu({
             >
               {t(pinned ? "writing.unpin" : "writing.pin")}
             </button>
-            {/* Arrastar cobre o computador; no toque não existe arrasto HTML5, então este é o
-                caminho completo — e o único que funciona por teclado. */}
+            {/* Dragging covers desktop; touch has no HTML5 drag, so this is the complete path and the only one
+               that works by keyboard. */}
             {allowMove && (
               <>
                 <button
@@ -425,7 +429,7 @@ function TreeRowMenu({
   );
 }
 
-// -------- editor de uma página (reusa o autosave do note) --------
+// --- editor of a page (reuses the note autosave) ---
 
 function PageEditor({
   page,
@@ -442,17 +446,19 @@ function PageEditor({
   pageTitles,
 }: {
   page: NotePage;
-  /** Páginas onde esta mora (raiz→mãe), pro breadcrumb do editor. */
+  /** Pages where this one lives (root→parent), for the editor's breadcrumb. */
   crumbs: NotePage[];
-  /** Quantas páginas caem junto se esta for apagada (cascade) — muda a pergunta da lixeira. */
+  /** How many pages go along if this one is deleted (cascade): changes the trash question. */
   insideCount: number;
-  /** Esta página pode ser DESCARTADA ao sair, se continuar sem título e sem corpo? Só o pai sabe:
-   *  vale exclusivamente pra página que o APP semeou sozinho no Caderno vazio. */
+  /**
+   * Can this page be DISCARDED on leaving, if it is still without title and body? Only the parent knows: it applies
+   * exclusively to the page the APP seeded by itself in an empty Notebook.
+   */
   discardIfEmpty: boolean;
   onBack: () => void;
-  /** Nome do destino do "←" quando ele não é a pasta-mãe (no celular, volta pra árvore). */
+  /** Name of the "←" destination when it is not the parent folder (on phones, returns to the tree). */
   backDest?: string;
-  /** Celular: a faixa de ações fica em uma linha; o caminho completo aparece logo abaixo. */
+  /** Phone: the action strip stays on one line; the full path appears right below. */
   narrow: boolean;
   navigationControl?: ReactNode;
   onGo: (folderId: string | null) => void;
@@ -467,16 +473,16 @@ function PageEditor({
   const [title, setTitle] = useState(page.title);
   const [body, setBody] = useState(page.body);
   const [saved, setSaved] = useState(true);
-  // Honestidade no status: se o PATCH falhar (ex.: corpo passou dos 100k → 400 do zod),
-  // dizer "não salvou" em vez de deixar um "salvando…" eterno mentindo.
+  // Honesty in the status: if the PATCH fails (e.g. body exceeded 100k → zod 400), say "not saved" instead of
+  // leaving an eternal "saving…" that lies.
   const [saveError, setSaveError] = useState<"tooLong" | "failed" | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
-  const isMember = page.shared_role === "member"; // página de galho compartilhado (edito conteúdo, não estrutura)
-  // ...mas o que EU criei dentro do galho é minha escrita, e some pela minha mão (0042). Com
-  // filhas dentro, não: o DELETE cascateia e o que caiu ali pode ser do dono.
+  const isMember = page.shared_role === "member"; // page of a shared branch (I edit content, not structure)
+  // ...but what I created inside the branch is my writing, and goes away by my hand (0042). With children inside,
+  // no: DELETE cascades and what landed there may belong to the owner.
   const podeApagar = !isMember || (page.shared_mine === true && insideCount === 0);
-  // Estava vazia ao ABRIR? Junto com `discardIfEmpty` (que só o pai sabe conceder), é o que
-  // autoriza o descarte ao sair. Uma página que JÁ tinha texto nunca some por ficar vazia.
+  // Was it empty when OPENED? Together with `discardIfEmpty` (which only the parent can grant), this is what
+  // authorizes discarding on leaving. A page that ALREADY had text never disappears for becoming empty.
   const openedEmpty = useRef(page.title.trim() === "" && page.body.trim() === "").current;
   const editSeq = useRef(0);
   const mounted = useRef(true);
@@ -515,8 +521,8 @@ function PageEditor({
     );
   };
   const flush = () => content.flush();
-  // No celular o voltar do Android faz o mesmo que o "←": salva e volta para a lista. Sem isso a
-  // página não muda a URL e o voltar pulava o Caderno inteiro, indo para a tela anterior.
+  // On phones Android's back does the same as "←": saves and returns to the list. Without this the page does not
+  // change the URL and back skipped the whole Notebook, going to the previous screen.
   const backRef = useRef(() => {});
   backRef.current = () => {
     flush();
@@ -524,10 +530,10 @@ function PageEditor({
   };
   useEffect(() => (narrow ? pushBackLayer(() => backRef.current()) : undefined), [narrow]);
 
-  // Página em branco JÁ ABRE ESCREVENDO: o cursor cai no título sozinho. Sem isto, clicar em "+"
-  // dava uma página aberta e um cursor em lugar nenhum — a pessoa tinha que mirar no título pra
-  // começar, num app cujo ponto inteiro é tirar passos entre "quero anotar" e anotar. Só quando a
-  // página está vazia: numa página com texto, roubar o foco atrapalharia quem veio só ler.
+  // A blank page OPENS READY TO WRITE: the cursor lands in the title by itself. Without this, clicking "+" gave an
+  // open page and a cursor nowhere: the person had to aim at the title to start, in an app whose whole point is
+  // removing steps between "I want to note it" and noting it. Only when the page is empty: on a page with text,
+  // stealing focus would get in the way of someone who came just to read.
   const tituloRef = useRef<HTMLTextAreaElement>(null);
   const corpoRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
@@ -541,9 +547,9 @@ function PageEditor({
     field.style.height = `${field.scrollHeight}px`;
   }, [title]);
 
-  // Enquanto este editor existe, a árvore de páginas não revalida no foco (ver src/lib/writing.ts):
-  // um refetch no meio do autosave devolveria o texto velho pro cache. O par montar/desmontar é
-  // simétrico, então o StrictMode em dev fecha em zero.
+  // While this editor exists, the page tree does not revalidate on focus (see src/lib/writing.ts): a refetch in the
+  // middle of autosave would put the old text back into the cache. The mount/unmount pair is symmetric, so
+  // StrictMode in dev closes at zero.
   useEffect(() => {
     marcarEditorAberto(true);
     return () => marcarEditorAberto(false);
@@ -572,8 +578,8 @@ function PageEditor({
     };
   }, []);
 
-  // "← <destino>" no voltar (Regras de Tela §2): a pasta-mãe pelo NOME (dado do usuário,
-  // nunca t()) — ou a raiz do Caderno quando a página mora nela. Bate com o alvo do onBack.
+  // "← <destination>" on back (Screen Rules §2): the parent folder by NAME (user data, never t()), or the Notebook
+  // root when the page lives there. Matches the onBack target.
   const backFolder = crumbs.length > 0 ? crumbs[crumbs.length - 1] : null;
   const backDest = backDestProp ?? (backFolder ? backFolder.title.trim() || t("writing.untitled") : t("writing.title"));
 
@@ -595,8 +601,8 @@ function PageEditor({
           </span>
           <span className="wr-back-dest">{backDest}</span>
         </button>
-        {/* No desktop o caminho divide a faixa com as ações. No celular ele vai logo abaixo para
-            preservar todos os pais clicáveis sem apertar status e menu na mesma linha. */}
+        {/* On desktop the path shares the strip with the actions. On phones it goes right below to keep all
+           parents clickable without squeezing status and menu on the same line. */}
         {!narrow && (
           <Crumbs
             chain={crumbs}
@@ -615,13 +621,12 @@ function PageEditor({
               : t("writing.saving")}
         </span>
         <div className="wr-editor-actions">
-          {/* O botão Editar/Feito MORREU aqui. Não existe modo de leitura numa tela de escrever:
-              Word, Docs, Notion, Bear — em nenhum você precisa sair do texto pra ver o texto.
-              Era o erro de estrutura por trás do bug do negrito. Agora a página é uma superfície
-              só, e o que sobra na barra são as ações da PÁGINA (compartilhar, apagar). */}
-          {/* Ações secundárias da página ficam juntas no mesmo ⋯ usado pelos demais objetos.
-              No mobile isso evita a segunda linha solta "Compartilhar / ×"; a confirmação
-              continua inline e o membro de um galho compartilhado nunca recebe apagar. */}
+          {/* The Edit/Done button DIED here. There is no read mode on a writing screen: in Word, Docs, Notion,
+             Bear you never need to leave the text to see the text. It was the structural mistake behind the bold
+             bug. Now the page is a single surface, and what remains in the bar are PAGE actions (share, delete). */}
+          {/* Secondary page actions stay together in the same ⋯ used by other objects. On mobile this avoids the
+             loose second row "Share / ×"; confirmation stays inline and a member of a shared branch never gets
+             delete. */}
           <ObjectMenu ariaLabel={`${t("writing.options")} · ${title.trim() || t("writing.untitled")}`}>
             {(close) => (
               <>
@@ -706,8 +711,8 @@ function PageEditor({
         onKeyDown={(e) => {
           if (e.key !== "Enter") return;
           e.preventDefault();
-          // O foco no corpo também dispara o blur do título, que é a porta única do flush.
-          // Se o editor ainda não expôs o nó (janela de montagem), salva mesmo assim.
+          // Focus on the body also fires the title's blur, which is the single door for the flush. If the editor
+          // has not yet exposed the node (mount window), it saves anyway.
           if (corpoRef.current) corpoRef.current.focus();
           else flush();
         }}
@@ -716,10 +721,10 @@ function PageEditor({
         placeholder={t("writing.titlePlaceholder")}
       />
 
-      {/* UMA superfície. A formatação acontece no próprio texto (Tiptap/ProseMirror), como em
-          qualquer editor decente — nada de asterisco na tela nem de trocar de modo pra ver o que
-          se escreveu. O body segue markdown: richtext.ts + tiptapBridge.ts traduzem nas duas
-          pontas, então cifra em repouso, compartilhamento e o índice não mudam. */}
+      {/* ONE surface. Formatting happens in the text itself (Tiptap/ProseMirror), as in any decent editor: no
+         asterisks on screen and no switching modes to see what was written. The body remains markdown:
+         richtext.ts + tiptapBridge.ts translate at both ends, so encryption at rest, sharing and the index do
+         not change. */}
       <Editor
         markdown={body}
         onChange={(md) => {
@@ -748,10 +753,9 @@ function PageEditor({
           {t("writing.nearLimit", { remaining: NOTE_MAX - body.length })}
         </p>
       )}
-      {/* O contador só aparece quando já há texto PRA CONTAR. Ele ficava aceso desde a primeira
-          palavra ("6 palavras · 29 de 100000 caracteres"), e uma anotação de três linhas não
-          precisa de estatística embaixo — vira placar num app que não tem placar. O teto só é
-          dito quando ele está perto o bastante pra importar. */}
+      {/* The counter only appears once there is text TO COUNT. It used to be lit from the first word ("6 palavras
+         · 29 de 100000 caracteres"), and a three-line note does not need statistics underneath: it becomes a
+         scoreboard in an app that has none. The ceiling is only stated when it is close enough to matter. */}
       {countWords(body) >= 120 && (
         <div className="wr-count" data-warn={body.length >= NOTE_WARN ? "1" : "0"} aria-live="polite">
           {t("writing.wordCount", { count: countWords(body) })}
@@ -762,30 +766,28 @@ function PageEditor({
   );
 }
 
-// -------- linha de nó (pasta ou página) com menu ⋯ no próprio objeto (sempre visível) --------
+// --- node row (folder or page) with ⋯ menu on the object itself (always visible) ---
 
-// -------- árvore fixa: a coluna que não sai da tela --------
+// --- fixed tree: the column that never leaves the screen ---
 //
-// O Caderno era navegação em PILHA: cada pasta trocava a tela inteira, então ir de uma página em
-// "Casa" pra outra em "Leituras" custava subir, subir, descer, descer. A coluna lateral que
-// existia mostrava só as IRMÃS da página aberta — meio caminho. Agora a hierarquia inteira fica
-// visível o tempo todo e qualquer nó está a um clique de qualquer outro.
+// The Notebook was STACK navigation: each folder replaced the whole screen, so going from a page in "Casa" to
+// another in "Leituras" cost up, up, down, down. The side column that existed showed only the SIBLINGS of the open
+// page: halfway there. Now the whole hierarchy is visible all the time and any node is one click from any other.
 //
-// O modelo de dados sempre aguentou isso: `note_pages` é self-referential desde a 0004
-// (parent_id + kind + position). Quem não acompanhava era a tela.
+// The data model always supported this: `note_pages` has been self-referential since 0004 (parent_id + kind +
+// position). The screen was what did not keep up.
 
-// -------- onde o Caderno abre --------
+// --- where the Notebook opens ---
 //
-// Retomar a ÚLTIMA página aberta. Era um painel branco esperando um clique — a pessoa chegava no
-// Caderno e não havia nada, nem o que estava escrevendo dez minutos antes. Nenhuma referência boa
-// faz isso: o Notion tem "Open on start: last visited page" como padrão e o Apple Notes reabre a
-// última nota editada. A alternativa que existe por aí é a tela de boas-vindas com botões ("Get
-// started with: Ask AI, Database, Form, Templates" do Notion) — vitrine de recurso, o oposto do
-// que este app é.
+// Resume the LAST open page. It used to be a white panel waiting for a click: the person arrived at the Notebook
+// and there was nothing, not even what they were writing ten minutes earlier. No good reference does that: Notion
+// has "Open on start: last visited page" as default and Apple Notes reopens the last edited note. The alternative
+// out there is a welcome screen with buttons (Notion's "Get started with: Ask AI, Database, Form, Templates"), a
+// feature showcase, the opposite of what this app is.
 //
-// Guardado por conta no localStorage (mesma convenção `eut:<chave>:<conta>` do filtro de Tarefas).
-// Se a página guardada tiver sumido, cai na mexida por último; se o Caderno estiver vazio, o
-// semeador abre uma em branco.
+// Stored per account in localStorage (same `eut:<key>:<account>` convention as the Tasks filter). If the stored
+// page is gone, it falls back to the most recently edited one; if the Notebook is empty, the seeder opens a blank
+// one.
 const ULTIMA_KEY = "eut:writing_last_page";
 
 function lerUltimaPagina(userId: string): string | null {
@@ -793,24 +795,28 @@ function lerUltimaPagina(userId: string): string | null {
     return localStorage.getItem(`${ULTIMA_KEY}:${userId}`);
   } catch {
     return null;
-  } // modo privado
+  } // private mode
 }
 function guardarUltimaPagina(userId: string, id: string): void {
   try {
     localStorage.setItem(`${ULTIMA_KEY}:${userId}`, id);
   } catch {
-    /* modo privado: só não retoma */
+    /* private mode: just does not resume */
   }
 }
 
-/** Filhas diretas de um nó, na ordem que o servidor mandou. Galho de outra conta fica de fora:
- * ele mora na seção "Compartilhado comigo" e não é filho de nada meu. */
+/**
+ * Direct children of a node, in the order the server sent. Another account's branch stays out: it lives in the
+ * "Compartilhado comigo" section and is not a child of anything of mine.
+ */
 function childrenOf(all: NotePage[], parentId: string | null): NotePage[] {
   return directWritingChildren(all, parentId);
 }
 
-/** Filhas diretas, na ordem persistida. A função é compartilhada pela árvore e pelo índice
- * dentro da página para que as duas superfícies nunca discordem sobre a hierarquia. */
+/**
+ * Direct children, in persisted order. The function is shared by the tree and the index inside the page so the two
+ * surfaces never disagree about the hierarchy.
+ */
 export function directWritingChildren<T extends Pick<NotePage, "parent_id" | "position" | "shared_root">>(
   all: T[],
   parentId: string | null,
@@ -821,8 +827,10 @@ export function directWritingChildren<T extends Pick<NotePage, "parent_id" | "po
     .sort((a, b) => a.position - b.position);
 }
 
-/** Troca uma página de lugar entre irmãs. Posições distintas exigem só dois PATCHes; dados
- * legados com posições repetidas são normalizados uma vez para recuperar uma ordem inequívoca. */
+/**
+ * Swaps a page's place among siblings. Distinct positions require only two PATCHes; legacy data with repeated
+ * positions is normalized once to recover an unambiguous order.
+ */
 export function writingPositionUpdates<T extends Pick<NotePage, "id" | "position">>(
   siblings: T[],
   id: string,
@@ -849,7 +857,7 @@ export function writingPositionUpdates<T extends Pick<NotePage, "id" | "position
 
 export type WritingDropPlacement = "before" | "inside" | "after";
 
-/** Calcula a ordem persistida de um arraste. As bordas da linha reordenam; o centro aninha. */
+/** Computes the persisted order of a drag. Row edges reorder; the center nests. */
 export function writingDropUpdates<T extends Pick<NotePage, "id" | "parent_id" | "position" | "shared_root">>(
   all: T[],
   draggedId: string,
@@ -880,15 +888,19 @@ export function writingDropUpdates<T extends Pick<NotePage, "id" | "parent_id" |
   });
 }
 
-/** Quantas páginas caem JUNTO se este nó for apagado (o DELETE cascateia a subárvore inteira).
- * A pergunta da lixeira precisa desse número: "Apagar esta página?" numa página com dez dentro
- * seria mentira — e a única que perde o texto é a pessoa. */
+/**
+ * How many pages go ALONG if this node is deleted (DELETE cascades the whole subtree). The trash question needs
+ * this number: "Delete this page?" on a page with ten inside would be a lie, and the only one who loses the text is
+ * the person.
+ */
 function countInside(all: NotePage[], id: string): number {
   return childrenOf(all, id).reduce((n, kid) => n + 1 + countInside(all, kid.id), 0);
 }
 
-/** `nodeId` está na subárvore de `rootId` (ou é ele)? Trava o arrastar: uma página não entra em si
- * mesma nem numa filha sua. O servidor recusaria com `circular_move`; aqui nem deixa soltar. */
+/**
+ * Is `nodeId` in the subtree of `rootId` (or is it it)? Blocks dragging: a page cannot go into itself or into its
+ * own child. The server would refuse with `circular_move`; here it does not even let you drop.
+ */
 function isSelfOrDescendant(all: NotePage[], rootId: string, nodeId: string): boolean {
   if (rootId === nodeId) return true;
   const stack = [rootId];
@@ -900,16 +912,16 @@ function isSelfOrDescendant(all: NotePage[], rootId: string, nodeId: string): bo
     for (const p of all) {
       if ((p.parent_id ?? null) !== id) continue;
       if (p.id === nodeId) return true;
-      stack.push(p.id); // toda página pode ter filha: descer só em pasta deixava o ciclo passar
+      stack.push(p.id); // every page can have children: descending only into folders let the cycle through
     }
   }
   return false;
 }
 
 interface TreeDrag {
-  /** Nó sendo arrastado, ou null. Membro de galho compartilhado não arrasta (o worker recusa). */
+  /** Node being dragged, or null. A member of a shared branch does not drag (the worker refuses). */
   dragId: string | null;
-  /** Alvo sob o cursor: `undefined` = nenhum, `null` = a raiz do Caderno. */
+  /** Target under the cursor: `undefined` = none, `null` = the Notebook root. */
   dropId: string | null | undefined;
   placement: WritingDropPlacement;
   canDrop: (targetId: string | null, placement?: WritingDropPlacement) => boolean;
@@ -988,20 +1000,22 @@ function TreeBranch({
 }: {
   all: NotePage[];
   parentId: string | null;
-  /** Substitui `childrenOf(parentId)` no PRIMEIRO nível. Serve à seção "Compartilhado comigo":
-   *  as raízes de galho de outra conta não são filhas de nada meu, mas dali pra baixo a árvore é
-   *  a mesma — com caret, "+" e filhas à vista. Antes elas eram botões chapados e o que existia
-   *  DENTRO do galho compartilhado não aparecia na coluna. */
+  /**
+   * Replaces `childrenOf(parentId)` at the FIRST level. Used by the "Compartilhado comigo" section: another
+   * account's branch roots are not children of anything of mine, but from there down the tree is the same, with
+   * caret, "+" and visible children. Before they were flat buttons and what existed INSIDE the shared branch did
+   * not appear in the column.
+   */
   roots?: NotePage[];
   depth: number;
   expanded: Set<string>;
   onToggle: (id: string) => void;
   selectedId: string | null;
   onOpenPage: (id: string) => void;
-  /** Cria uma página DENTRO desta. É o que substituiu o "+ pasta". */
+  /** Creates a page INSIDE this one. This is what replaced "+ folder". */
   onAddInside: (parentId: string) => void;
   renderCreate: (parentId: string) => ReactNode;
-  /** Menu ⋯ da linha (mover/apagar). Mora aqui porque a árvore virou a única navegação. */
+  /** Row ⋯ menu (move/delete). Lives here because the tree became the only navigation. */
   renderMenu: (node: NotePage) => ReactNode;
   drag: TreeDrag;
   linkedAreaOf: (node: NotePage) => { name: string; color: string } | null;
@@ -1026,8 +1040,8 @@ function TreeBranch({
             <div
               className={`wr-tree-row${drag.dragId === node.id ? " dragging" : ""}${dropping ? ` dropping drop-${drag.placement}` : ""}`}
               style={{ "--depth": depth } as CSSProperties}
-              // Soltar vale sobre QUALQUER linha: toda página recebe página dentro (é o mesmo
-              // que o "+" da linha faz). Aceitar só em pasta deixava metade da árvore inerte.
+              // Dropping works on ANY row: every page accepts a page inside (the same thing the row's "+" does).
+              // Accepting only on folders left half the tree inert.
               onDragOver={(e) => {
                 const rect = e.currentTarget.getBoundingClientRect();
                 const ratio = (e.clientY - rect.top) / Math.max(rect.height, 1);
@@ -1081,21 +1095,21 @@ function TreeBranch({
                 draggable={drag.dragId === null || drag.dragId === node.id}
                 onDragStart={(e) => {
                   e.dataTransfer.effectAllowed = "move";
-                  // Firefox só inicia o arrasto se houver dado no dataTransfer.
+                  // Firefox only starts the drag if there is data in dataTransfer.
                   e.dataTransfer.setData("text/plain", node.id);
                   drag.onStart(node.id);
                 }}
                 onDragEnd={drag.onEnd}
-                // Pasta é contêiner: o toque abre e fecha. Página abre o texto.
+                // A folder is a container: tapping opens and closes it. A page opens the text.
                 onClick={() => (folder ? onToggle(node.id) : onOpenPage(node.id))}
               >
                 <span className="wr-tree-icon">{folder ? <FolderGlyph /> : <PageGlyph />}</span>
                 <span className="wr-tree-label">{name}</span>
-                {/* Página MINHA que tem convidados. Sem esta marca, o que eu divido fica
-                    misturado no meio da árvore sem nenhum sinal — e não havia lugar nenhum no app
-                    que respondesse "o que aqui é nosso?". Fica na linha, e não numa seção à parte
-                    (o caminho do Notion), porque mover a página pra outra seção seria MENTIRA: o
-                    apagar cascateia pela árvore real, e ela continua morando dentro da mãe. */}
+                {/* A page of MINE that has invitees. Without this mark, what I share gets mixed in the middle of
+                   the tree with no sign, and there was nowhere in the app that answered "what here is ours?". It
+                   stays on the row, not in a separate section (Notion's way), because moving the page to another
+                   section would be a LIE: deleting cascades through the real tree, and it still lives inside its
+                   parent. */}
                 {node.shared_role === "owner" && (
                   <span className="wr-tree-shared-mark" title={t("share.sharedMark")}>
                     <span className="eut-sr-only">{t("share.sharedMark")}</span>
@@ -1104,9 +1118,9 @@ function TreeBranch({
                 )}
                 {area && <span className="wr-tree-area" style={{ background: area.color }} aria-hidden />}
               </button>
-              {/* Criar DENTRO desta página. Substitui o antigo "+ pasta": não existe mais pasta,
-                  existe página com página dentro, e é este "+" que faz a hierarquia nascer.
-                  Sempre visível (nunca só-no-hover: no toque não há hover). */}
+              {/* Create INSIDE this page. Replaces the old "+ folder": there are no more folders, there is a page
+                 with pages inside, and this "+" is what brings the hierarchy to life. Always visible (never
+                 hover-only: touch has no hover). */}
               <button
                 type="button"
                 className="wr-tree-add"
@@ -1120,8 +1134,8 @@ function TreeBranch({
             <div className="wr-tree-create-slot" style={{ "--depth": depth + 1 } as CSSProperties}>
               {renderCreate(node.id)}
             </div>
-            {/* Sem "nenhuma página dentro": o caret só existe em quem TEM filha, então não há
-                mais como abrir um galho vazio e ficar olhando pro buraco. */}
+            {/* Without "no page inside": the caret only exists on those that HAVE children, so there is no more
+               way to open an empty branch and stare at the hole. */}
             {folder && open && !kids && (
               <p className="wr-tree-empty-folder" style={{ "--depth": depth + 1 } as CSSProperties}>
                 {t("writing.folderEmpty")}
@@ -1150,9 +1164,9 @@ function TreeBranch({
   );
 }
 
-// -------- árvore fixa
+// --- fixed tree
 
-// -------- página --------
+// --- page ---
 
 export function WritingPage() {
   const firstAction = useFirstAction();
@@ -1160,16 +1174,15 @@ export function WritingPage() {
   const pagesQuery = useNotePages();
   const categoriesQuery = useCategories();
   const { data: me } = useAuth();
-  const meId = me?.id ?? null; // a memória de "onde parei" é por conta (a máquina pode ser dividida)
+  const meId = me?.id ?? null; // the "where I stopped" memory is per account (the machine may be shared)
   const create = useCreateNotePage();
   const update = useUpdateNotePage();
   const del = useDeleteNotePage();
   const pins = useWritingPins();
   const { runtime: writingRuntime, state: writingConnection } = useWritingConnection();
 
-  // N17: a página da Área abre a pasta vinculada via /writing?folder=<id> — lemos o search cru
-  // (a rota não valida schema) e semeamos o folderId inicial UMA vez; navegar dentro do Caderno
-  // segue livre depois.
+  // N17: the Area page opens the linked folder via /writing?folder=<id>: we read the raw search (the route does not
+  // validate a schema) and seed the initial folderId ONCE; navigating inside the Notebook stays free afterwards.
   const search = useSearch({ strict: false }) as { folder?: string; page?: string };
   const [folderId, setFolderId] = useState<string | null>(() =>
     typeof search.folder === "string" ? search.folder : null,
@@ -1178,18 +1191,21 @@ export function WritingPage() {
     typeof search.page === "string" ? search.page : null,
   );
   const [query, setQuery] = useState("");
-  // Só muda a navegação: o editor continua montado com o mesmo checkpoint e seleção.
+  // Only changes navigation: the editor stays mounted with the same checkpoint and selection.
   const [treeCollapsed, setTreeCollapsed] = useState(false);
-  /** Pastas abertas na árvore. Começa com a cadeia do `?folder=` já aberta (senão a pessoa
-   * chega da Área e a árvore não mostra onde ela está). */
+  /**
+   * Folders open in the tree. Starts with the `?folder=` chain already open (otherwise the person arrives from the
+   * Area and the tree does not show where they are).
+   */
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
-  /** No celular o Caderno é uma PILHA de duas telas: a árvore OU a página aberta — nunca as duas.
-   *  Era gaveta atrás de um ☰, e isso produzia dois defeitos ao mesmo tempo: sem página aberta o
-   *  painel ficava EM BRANCO com um ☰ solto (queixa do autor, 2026-08-17: "volta pra página
-   *  inicial do caderno e fica tudo em blank"), e com página aberta o topo empilhava ☰ + "← Caderno"
-   *  + caminho em duas linhas + "salvo" + ⋯ em 390px. Notion, Bear e Apple Notes fazem pilha no
-   *  celular pela mesma razão: a árvore é a tela, não um menu escondido atrás de um gesto.
-   *  A media query decide COMPONENTE (só um dos dois chega ao DOM), não estilo — ver useMediaQuery. */
+  /**
+   * On phones the Notebook is a STACK of two screens: the tree OR the open page, never both. It used to be a drawer
+   * behind a ☰, and that produced two defects at once: with no page open the panel was BLANK with a lone ☰, and
+   * with a page open the top stacked ☰ + "← Caderno" + path on two lines + "saved" + ⋯ in 390px. Notion, Bear and
+   * Apple Notes use a stack on phones for the same reason: the tree is the screen, not a menu hidden behind a
+   * gesture. The media query decides the COMPONENT (only one of the two reaches the DOM), not the style: see
+   * useMediaQuery.
+   */
   const narrow = useMediaQuery("(max-width: 61.99rem)");
   useEffect(
     () =>
@@ -1201,14 +1217,16 @@ export function WritingPage() {
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropId, setDropId] = useState<string | null | undefined>(undefined);
   const [dropPlacement, setDropPlacement] = useState<WritingDropPlacement>("inside");
-  /** Ordem final já desenhada enquanto os PATCHes de posição terminam. Sem isto, cada resposta
-   * intermediária fazia a lista inteira caminhar uma linha por vez. */
+  /**
+   * Final order already drawn while the position PATCHes finish. Without this, each intermediate response made the
+   * whole list move one row at a time.
+   */
   const [orderPreview, setOrderPreview] = useState<Map<string, { parent_id: string | null; position: number }> | null>(
     null,
   );
   const treeScrollRef = useRef<HTMLDivElement>(null);
   const treeScrollTop = useRef(0);
-  /** Falha do último "mover" (arrastar ou menu ⋯) — some ao mover de novo. */
+  /** Failure of the last "move" (drag or ⋯ menu): disappears on the next move. */
   const [moveError, setMoveError] = useState<MoveErrorCode | null>(null);
   const [createParentId, setCreateParentId] = useState<string | null | undefined>(undefined);
   const [createKind, setCreateKind] = useState<"page" | "folder">("page");
@@ -1227,8 +1245,8 @@ export function WritingPage() {
     const page = byId.get(id);
     return page ? [page] : [];
   });
-  // N17: resolve o vínculo de uma pasta (category_id) na Área correspondente (cor + nome). Só faz
-  // sentido nas MINHAS pastas — um galho de outra conta chega sem category_id (o worker o oculta).
+  // N17: resolves a folder's link (category_id) to the corresponding Area (color + name). Only makes sense on MY
+  // folders: another account's branch arrives without category_id (the worker hides it).
   const catById = new Map((categoriesQuery.data ?? []).map((c) => [c.id, c] as const));
   const linkedAreaOf = (node: NotePage): { name: string; color: string } | null => {
     const catId = (node as NotePage & { category_id?: string | null }).category_id;
@@ -1236,31 +1254,31 @@ export function WritingPage() {
     const cat = catById.get(catId);
     return cat ? { name: cat.name, color: cat.color ?? "var(--accent)" } : null;
   };
-  // galhos que outra conta dividiu comigo (a raiz de cada um) → seção "Compartilhado comigo" na raiz
+  // branches another account shared with me (the root of each) → "Compartilhado comigo" section at the root
   const sharedRoots = all.filter((p) => p.shared_root);
 
-  // pasta atual pode ter sido apagada (outra aba/sessão) → cai pra raiz sem quebrar
+  // the current folder may have been deleted (another tab/session) → falls back to the root without breaking
   const currentFolder = folderId ? (byId.get(folderId) ?? null) : null;
   const hereId = currentFolder ? currentFolder.id : null;
 
-  // A raiz de um galho compartilhado carrega o parent_id que tinha na conta do DONO (muitas vezes
-  // null) → sem excluí-la, ela apareceria também na MINHA raiz. Ela mora só em "Compartilhado
-  // comigo" (shared_root); os descendentes do galho seguem normais dentro dele (não são raiz).
+  // The root of a shared branch carries the parent_id it had in the OWNER's account (often null) → without
+  // excluding it, it would also appear at MY root. It lives only in "Compartilhado comigo" (shared_root); the
+  // branch's descendants stay normal inside it (they are not roots).
 
   const selected = selectedId ? (byId.get(selectedId) ?? null) : null;
 
-  // Precisam vir ANTES do return antecipado (abrir uma página, abaixo) — hooks não podem ficar
-  // atrás de um return condicional (React #300: "rendered fewer hooks than expected"). O índice
-  // é caro (dobra acento de todos os corpos) e só muda quando o servidor responde — nunca a cada
-  // tecla. useDeferredValue deixa o campo responder na hora e a lista alcançar um frame depois.
+  // These must come BEFORE the early return (opening a page, below): hooks cannot sit behind a conditional return
+  // (React #300: "rendered fewer hooks than expected"). The index is expensive (folds accents of all bodies) and
+  // only changes when the server responds, never on every keystroke. useDeferredValue lets the field respond
+  // immediately and the list catch up a frame later.
   const index = useMemo(() => buildIndex(all), [all]);
   const deferredQuery = useDeferredValue(query);
   const searching = deferredQuery.trim().length > 0;
   const hits = useMemo(() => (searching ? searchPages(index, deferredQuery) : []), [searching, index, deferredQuery]);
 
-  // A árvore só é útil se ela mostrar ONDE VOCÊ ESTÁ: sempre que a pasta atual ou a página aberta
-  // mudam, a cadeia de pastas até lá abre sozinha. Só ABRE — nunca fecha o que a pessoa abriu à
-  // mão, senão navegar desfaz o que ela arrumou.
+  // The tree is only useful if it shows WHERE YOU ARE: whenever the current folder or the open page changes, the
+  // chain of folders down to it opens by itself. It only OPENS: it never closes what the person opened by hand,
+  // otherwise navigating would undo what they arranged.
   const anchorId = selected ? (selected.parent_id ?? null) : hereId;
   const anchorChainKey = chainOf(byId, anchorId ? (byId.get(anchorId) ?? null) : null)
     .map((f) => f.id)
@@ -1269,25 +1287,24 @@ export function WritingPage() {
     if (!anchorChainKey) return;
     const ids = anchorChainKey.split("/");
     setExpanded((prev) => {
-      if (ids.every((id) => prev.has(id))) return prev; // nada a abrir: não re-renderiza
+      if (ids.every((id) => prev.has(id))) return prev; // nothing to open: does not re-render
       const next = new Set(prev);
       for (const id of ids) next.add(id);
       return next;
     });
   }, [anchorChainKey]);
 
-  // CADERNO VAZIO ABRE ESCREVENDO. Antes havia um cartaz com título, texto e botão, e a pessoa
-  // tinha que clicar pra só então poder escrever — três passos entre "quero anotar" e anotar.
-  // Agora a primeira página nasce sozinha e o cursor já está nela. Isso não deixa lixo: ESTA
-  // página (e só ela) é descartada ao sair se continuar sem título e sem corpo — foi o app que a
-  // criou sem pedir, então é o app que limpa.
+  // AN EMPTY NOTEBOOK OPENS READY TO WRITE. Before, there was a poster with title, text and button, and the person
+  // had to click before being able to write: three steps between "I want to note it" and noting it. Now the first
+  // page is created by itself and the cursor is already in it. This leaves no junk: THIS page (and only it) is
+  // discarded on leaving if it stays without title and body: the app created it without being asked, so the app
+  // cleans it up.
   //
-  // O id fica guardado porque o descarte NÃO pode valer pra mais ninguém. Enquanto a regra era
-  // "qualquer página que estava vazia ao abrir", o Caderno comia dado sozinho: criar uma filha
-  // dentro de uma página ainda sem título desmontava o editor da mãe, a mãe se apagava, e o
-  // DELETE cascateia — a filha recém-criada ia junto (7 páginas viraram 5 num clique). E uma
-  // página vazia guardada de propósito (um lugar pra encher depois) evaporava só de ser aberta e
-  // fechada. Página que a PESSOA pediu fica, mesmo vazia — como no Notion.
+  // The id is kept because the discard must NOT apply to anyone else. While the rule was "any page that was empty
+  // when opened", the Notebook ate data by itself: creating a child inside a still untitled page unmounted the
+  // parent's editor, the parent deleted itself, and DELETE cascades: the freshly created child went along (7 pages
+  // became 5 in one click). And an empty page kept on purpose (a place to fill later) evaporated just by being
+  // opened and closed. A page the PERSON asked for stays, even empty, as in Notion.
   const semeouPrimeira = useRef(false);
   const semeadaId = useRef<string | null>(null);
   useEffect(() => {
@@ -1317,12 +1334,12 @@ export function WritingPage() {
     );
   }, [narrow, pagesQuery.isLoading, all.length, selectedId, create]);
 
-  // CADERNO COM PÁGINAS ABRE ONDE VOCÊ PAROU (ver ULTIMA_KEY, no topo do arquivo). Roda uma vez,
-  // quando a árvore chega. Se veio um `?folder=` na URL (a porta que a Área usa), quem manda é ele.
+  // A NOTEBOOK WITH PAGES OPENS WHERE YOU STOPPED (see ULTIMA_KEY, at the top of the file). Runs once, when the
+  // tree arrives. If a `?folder=` came in the URL (the door the Area uses), it wins.
   const retomou = useRef(false);
   useEffect(() => {
     if (retomou.current || pagesQuery.isLoading || selectedId) return;
-    if (all.length === 0) return; // no desktop o semeador cuida; no celular a seleção vazia fica visível
+    if (all.length === 0) return; // on desktop the seeder handles it; on phones the empty selection stays visible
     if (
       !shouldResumeWritingPage({
         narrow: narrow && !(firstAction?.kind === "note" && !firstAction.createdOn),
@@ -1338,7 +1355,7 @@ export function WritingPage() {
     const guardada = meId ? lerUltimaPagina(meId) : null;
     const alvo =
       (guardada ? meus.find((p) => p.id === guardada) : null) ??
-      // guardada apagada (ou primeira visita): a mexida por último é a aposta mais honesta
+      // stored one deleted (or first visit): the most recently edited is the most honest bet
       [...meus].sort((a, b) => b.updated_at.localeCompare(a.updated_at))[0];
     if (alvo) setSelectedId(alvo.id);
   }, [narrow, pagesQuery.isLoading, all, selectedId, meId, search.folder, search.page]);
@@ -1357,19 +1374,23 @@ export function WritingPage() {
     setSelectedId(null);
   };
 
-  /** Abrir uma página pela árvore NÃO é navegar: a coluna nunca sai da tela, e o contexto
-   * acompanha a página aberta pra que o "←" do editor volte pro lugar certo. */
+  /**
+   * Opening a page from the tree is NOT navigating: the column never leaves the screen, and the context follows the
+   * open page so the editor's "←" returns to the right place.
+   */
   const openPage = (id: string) => {
     const node = byId.get(id);
     setFolderId(node ? (node.parent_id ?? null) : null);
     setSelectedId(id);
-    if (meId) guardarUltimaPagina(meId, id); // é daqui que a próxima visita retoma
+    if (meId) guardarUltimaPagina(meId, id); // this is where the next visit resumes from
   };
 
-  /** Toda criação é PÁGINA. Não existe mais pasta: uma página com página dentro faz o mesmo
-   * papel, e a dualidade só confundia — o ícone diferente não dizia nada útil. */
+  /**
+   * Every creation is a PAGE. There are no more folders: a page with pages inside does the same job, and the
+   * duality only confused: the different icon said nothing useful.
+   */
   const createPage = async (parentId: string | null = hereId, open = true, title = "") => {
-    if (parentId) setExpanded((prev) => new Set(prev).add(parentId)); // a nova página tem que aparecer
+    if (parentId) setExpanded((prev) => new Set(prev).add(parentId)); // the new page has to appear
     const res = await create.mutateAsync({ kind: "page", parent_id: parentId, title });
     if (open) openPage(res.page.id);
     return res.page;
@@ -1378,7 +1399,7 @@ export function WritingPage() {
     if (create.isPending) return;
     void createPage(parentId, true, "");
   };
-  /** Pasta nasce com nome (o campo em linha) e fica aberta, pronta para receber páginas. */
+  /** A folder is born with a name (the inline field) and stays open, ready to receive pages. */
   const startFolder = (parentId: string | null = null) => {
     if (create.isPending) return;
     setCreateKind("folder");
@@ -1428,13 +1449,15 @@ export function WritingPage() {
 
   const pageTitles = useMemo(() => Object.fromEntries(all.map((node) => [node.id, node.title])), [all]);
 
-  /** Mover um nó. O erro APARECE (linha no topo da coluna): antes os dois chamadores passavam
-   *  `onError: () => {}` e uma falha de mover era silenciosa — a página voltava sozinha pro lugar
-   *  de origem no próximo refetch e ninguém sabia por quê. */
+  /**
+   * Move a node. The error APPEARS (a line at the top of the column): before, both callers passed `onError: () =>
+   * {}` and a failed move was silent: the page went back by itself to where it came from on the next refetch and
+   * nobody knew why.
+   */
   const moveNode = (node: NotePage, parentId: string | null) => {
     setMoveError(null);
-    // A página de destino abre sozinha: mover algo pra dentro e não ver onde caiu é perder o item.
-    // Vale pros dois caminhos (arrastar e o campo do ⋯) — por isso mora aqui, e não no chamador.
+    // The destination page opens by itself: moving something into it and not seeing where it landed is losing the
+    // item. Applies to both paths (dragging and the ⋯ field), which is why it lives here, not in the caller.
     if (parentId) setExpanded((prev) => new Set(prev).add(parentId));
     update.mutate(
       { id: node.id, parent_id: parentId },
@@ -1470,11 +1493,11 @@ export function WritingPage() {
     }
   };
 
-  // Arrastar pela linha é o caminho direto: bordas superior/inferior reordenam, centro aninha.
-  // O menu ⋯ continua como alternativa de teclado e toque, onde o drag HTML5 não existe.
-  // O nó arrastado vive num REF, não só no estado. `dragover` é cancelável e precisa decidir na
-  // hora se aceita o alvo; lendo estado, o primeiro evento roda com o closure de antes do
-  // re-render e recusa um destino válido. O estado espelha o ref só pro visual (opacidade/realce).
+  // Dragging by the row is the direct path: top/bottom edges reorder, center nests. The ⋯ menu remains as the
+  // keyboard and touch alternative, where HTML5 drag does not exist. The dragged node lives in a REF, not just in
+  // state. `dragover` is cancelable and needs to decide right away whether to accept the target; reading state, the
+  // first event runs with the closure from before the re-render and refuses a valid destination. State mirrors the
+  // ref only for visuals (opacity/highlight).
   const draggedRef = useRef<string | null>(null);
   const canDrop = (targetId: string | null, placement: WritingDropPlacement = "inside"): boolean => {
     const node = draggedRef.current ? (byId.get(draggedRef.current) ?? null) : null;
@@ -1548,8 +1571,10 @@ export function WritingPage() {
     },
   };
 
-  /** Arrasto DESLIGADO. A seção "Compartilhado comigo" reusa a mesma árvore, mas a estrutura de lá
-   *  é da conta de origem: o worker responde 403 a mover/reordenar de convidado, então nem começa. */
+  /**
+   * Dragging DISABLED. The "Compartilhado comigo" section reuses the same tree, but the structure there belongs to
+   * the origin account: the worker answers 403 to an invitee moving/reordering, so it does not even start.
+   */
   const semDrag: TreeDrag = {
     dragId: null,
     dropId: undefined,
@@ -1562,12 +1587,14 @@ export function WritingPage() {
     onEnd: () => {},
   };
 
-  /** O ⋯ de uma linha da árvore — o mesmo nas duas seções.
+  /**
+   * The ⋯ of a tree row: the same in both sections.
    *
-   *  Num galho de OUTRA conta eu não movo nem apago o que é do dono (403 mudo). Mas a página que
-   *  EU criei ali dentro (shared_mine, migrations/0042) é minha escrita: sem a lixeira, criar por
-   *  engano no caderno dividido virava um item que só o outro conseguia tirar. Enquanto ela tiver
-   *  filhas, a lixeira some — o DELETE cascateia, e o que caiu dentro pode ser do dono. */
+   * In ANOTHER account's branch I neither move nor delete what belongs to the owner (silent 403). But the page I
+   * created there (shared_mine, migrations/0042) is my writing: without the trash, creating by mistake in the
+   * shared notebook would become an item only the other person could remove. While it has children, the trash
+   * disappears: DELETE cascades, and what landed inside may belong to the owner.
+   */
   const renderRowMenu = (node: NotePage): ReactNode => {
     const alheio = node.shared_role === "member";
     const podeApagar = !alheio || (node.shared_mine === true && countInside(all, node.id) === 0);
@@ -1598,22 +1625,20 @@ export function WritingPage() {
     );
   };
 
-  // Tamanho do caderno inteiro: é o número que decide se a busca da coluna aparece.
-  // Galho de outra conta não conta — ele mora na seção própria de compartilhados.
+  // Size of the whole notebook: this number decides whether the column search appears. Another account's branch
+  // does not count: it lives in its own shared section.
   const pageCount = all.filter((p) => !p.shared_root).length;
 
-  // "+ página" SEMPRE visível (CRITERIOS §2.5, TRAVADO): criar nunca vive atrás de gestão —
-  // mover/apagar moram no menu ⋯ de cada linha. Regras de Tela §3: criação é botão-fantasma
-  // TRACEJADO de largura cheia (nunca "+ texto" pelado).
+  // "+ page" ALWAYS visible (CRITERIOS §2.5, LOCKED): creating never lives behind management; move/delete live in
+  // each row's ⋯ menu. Screen Rules §3: creation is a full-width DASHED ghost button (never bare "+ text").
 
-  // Toda linha da árvore abre no editor — inclusive as linhas antigas que nasceram `folder`.
-  // Enquanto isto exigia kind === "page", clicar numa pasta antiga selecionava a linha e deixava
-  // o painel da direita VAZIO: um clique que não fazia nada.
+  // Every tree row opens in the editor, including old rows born as `folder`. While this required kind === "page",
+  // clicking an old folder selected the row and left the right panel EMPTY: a click that did nothing.
   const openPageNode = selected;
   const editorHome = openPageNode?.parent_id ? (byId.get(openPageNode.parent_id) ?? null) : null;
 
-  // Celular: uma tela de cada vez. Sem página aberta a ÁRVORE é a tela (era um branco com ☰);
-  // com página aberta o editor toma a tela inteira e o "←" volta pra árvore.
+  // Phone: one screen at a time. With no open page the TREE is the screen (it used to be a blank with ☰); with an
+  // open page the editor takes the whole screen and "←" returns to the tree.
   const mostraArvore = !narrow || !openPageNode;
   const mostraPainel = !narrow || !!openPageNode;
   const treeHidden = !narrow && !!openPageNode && treeCollapsed;
@@ -1622,8 +1647,8 @@ export function WritingPage() {
   }, [mostraArvore]);
 
   return (
-    // A árvore pode ser recolhida sem desmontar o editor nem perder sua seleção.
-    // No celular, árvore e editor continuam sendo telas sucessivas.
+    // The tree can be collapsed without unmounting the editor or losing its selection. On phones, tree and editor
+    // remain successive screens.
     <div
       className={`eut-writing wr-shell ${styles.page}`}
       data-narrow={narrow ? "sim" : "nao"}
@@ -1632,12 +1657,12 @@ export function WritingPage() {
       <WritingSyncStatus runtime={writingRuntime} state={writingConnection} />
       {mostraArvore && (
         <aside id="writing-navigation" className="wr-tree-col" aria-label={t("writing.tree")} hidden={treeHidden}>
-          {/* A casca da coluna é quem desenha a régua vertical e vai do topo ao pé do conteúdo; este
-            miolo é quem GRUDA na rolagem (sticky) e rola por dentro. Eram a mesma div, e por isso a
-            régua terminava junto com a última linha da árvore — um traço curto no meio do nada. */}
+          {/* The column's shell draws the vertical rule and runs from top to bottom of the content; this core is
+             what STICKS on scroll (sticky) and scrolls inside. They were the same div, so the rule ended with
+             the last tree row: a short stroke in the middle of nowhere. */}
           <div className="wr-tree-inner">
-            {/* Busca do caderno INTEIRO. Mora na coluna porque é navegação: achar e abrir, sem sair
-              do que está aberto à direita. Só aparece quando há caderno o bastante pra procurar. */}
+            {/* Search of the WHOLE notebook. Lives in the column because it is navigation: find and open, without
+               leaving what is open on the right. Only appears when there is enough notebook to search. */}
             {!pagesQuery.isLoading && pageCount >= 6 && (
               <div className="wr-tree-search">
                 <input
@@ -1651,7 +1676,7 @@ export function WritingPage() {
               </div>
             )}
 
-            {/* Falha de mover não pode ser silenciosa: o nó fica onde estava e a linha diz por quê. */}
+            {/* A failed move cannot be silent: the node stays where it was and the line says why. */}
             {moveError && (
               <p className="wr-move-error" role="alert">
                 {t(`writing.moveError.${moveError}`)}
@@ -1700,8 +1725,8 @@ export function WritingPage() {
                 )
               ) : (
                 <>
-                  {/* A cabeça é só o nome e o alvo de soltar. Criar vive numa linha leve dentro da
-                    árvore: o gesto lê como "adicionar uma página", não como uma bolha de ação. */}
+                  {/* The header is just the name and the drop target. Creating lives in a light row inside the
+                     tree: the gesture reads as "add a page", not as an action bubble. */}
                   <div className="wr-tree-roothead">
                     <button
                       type="button"
@@ -1790,11 +1815,10 @@ export function WritingPage() {
                     linkedAreaOf={linkedAreaOf}
                   />
 
-                  {/* Galhos que outra conta dividiu comigo: seção própria, fora da minha árvore (#6).
-                    Agora é ÁRVORE de verdade, não uma lista de botões chapados: o que existe dentro
-                    do galho compartilhado (inclusive o que o próprio convidado cria ali) só era
-                    alcançável abrindo a raiz e adivinhando. Não entram no arrastar — a estrutura
-                    deles é da conta de origem. */}
+                  {/* Branches another account shared with me: its own section, outside my tree (#6). Now it is a
+                     real TREE, not a list of flat buttons: what exists inside the shared branch (including what
+                     the invitee creates there) was only reachable by opening the root and guessing. They do not
+                     take part in dragging: their structure belongs to the origin account. */}
                   {sharedRoots.length > 0 && (
                     <div className="wr-tree-shared">
                       <p className="wr-tree-shared-head">{t("noteShare.sharedWithMe")}</p>
@@ -1831,11 +1855,11 @@ export function WritingPage() {
               page={openPageNode}
               crumbs={chainOf(byId, editorHome)}
               insideCount={countInside(all, openPageNode.id)}
-              // Só a página semeada pelo app é descartável — e nem ela, se já tiver algo dentro
-              // (o DELETE cascateia: descartar a mãe levaria as filhas junto).
+              // Only the page seeded by the app is disposable, and not even it if it already has something inside
+              // (DELETE cascades: discarding the parent would take the children along).
               discardIfEmpty={openPageNode.id === semeadaId.current && countInside(all, openPageNode.id) === 0}
-              // No celular o "←" volta pra ÁRVORE (é de onde se veio, e é a tela anterior da pilha).
-              // No desktop ele continua subindo um nível.
+              // On phones "←" returns to the TREE (where one came from, and the previous screen in the stack). On
+              // desktop it still goes up one level.
               onBack={() => {
                 if (narrow) setSelectedId(null);
                 else if (openPageNode.parent_id) openPage(openPageNode.parent_id);
@@ -1887,8 +1911,8 @@ export function WritingPage() {
               pageTitles={pageTitles}
             />
           ) : (
-            // No desktop, o espaço de escrita também oferece um começo quando não há seleção.
-            // No celular, sem página aberta, quem ocupa a tela é a árvore.
+            // On desktop, the writing space also offers a starting point when there is no selection. On phones,
+            // with no open page, the tree takes the screen.
             <div className={`wr-pane-idle ${styles.empty}`}>
               <h1>{t("writing.title")}</h1>
               <p>{t("writing.choosePage", "Escolha uma página ou comece uma nova.")}</p>

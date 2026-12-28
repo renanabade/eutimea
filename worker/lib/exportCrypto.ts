@@ -1,46 +1,49 @@
-// worker/lib/exportCrypto.ts — decifra Classe C antes do export (GET /auth/export, LGPD).
+// worker/lib/exportCrypto.ts: decrypts Class C before the export (GET /auth/export, LGPD).
 //
-// docs/ENCRYPTION.md promete "seus dados saem em JSON legível" na landing E na /privacy — com a
-// cifra de conteúdo ligada (CONTENT_KEK), um `SELECT *` cru devolveria ciphertext ali dentro,
-// quebrando essa promessa em silêncio (só apareceria no dia em que alguém abrisse o próprio
-// export). Este módulo centraliza QUAIS tabelas/colunas são Classe C numa tabela de configuração
-// — acrescentar uma tabela nova nas próximas fatias (source_items, sources, categories,
-// scenarios) é UMA entrada aqui, nunca um novo if/else espalhado por worker/routes/auth.ts.
+// docs/ENCRYPTION.md promises "your data comes out as readable JSON" on the landing page AND on /privacy. With
+// content encryption on (CONTENT_KEK), a raw `SELECT *` would return ciphertext in there, silently breaking that
+// promise (it would only surface the day someone opened their own export). This module centralizes WHICH
+// tables/columns are Class C in a configuration table: adding a new table in the next slices (source_items,
+// sources, categories, scenarios) is ONE entry here, never a new if/else scattered across worker/routes/auth.ts.
 
 import type { Env } from "../env";
 import { getOrCreateDek, decryptField } from "./contentCrypto";
 
 interface FieldPair {
-  /** coluna que carrega o texto claro (title, body, name, ...) */
+  /** column that holds the plaintext (title, body, name, ...) */
   plain: string;
-  /** coluna irmã que carrega o payload cifrado (title_enc, body_enc, name_enc, ...) */
+  /** sibling column that holds the encrypted payload (title_enc, body_enc, name_enc, ...) */
   enc: string;
-  /** nome do campo usado como AAD na hora de cifrar — só difere de `plain` quando a coluna real
-   *  tem outro nome (categories.name/scenarios.name passam por encryptName, que por baixo é
-   *  encryptTitle: worker/lib/sourceCrypto.ts sempre grava com AAD "title", nunca "name"). Sem
-   *  isto o GCM rejeita o ciphertext (AAD errada = "bad-key"), mesmo com a DEK certa. Ausente =
-   *  usa `plain` (caso comum: title/title_enc, body/body_enc). */
+  /**
+   * field name used as AAD when encrypting. It only differs from `plain` when the real column has another name
+   * (categories.name/scenarios.name go through encryptName, which underneath is encryptTitle:
+   * worker/lib/sourceCrypto.ts always writes with AAD "title", never "name"). Without this GCM rejects the
+   * ciphertext (wrong AAD = "bad-key"), even with the right DEK. Absent = uses `plain` (the common case:
+   * title/title_enc, body/body_enc).
+   */
   aad?: string;
 }
 
 interface JsonMerge {
-  /** coluna JSON onde o campo mora (ex.: 'payload_json') */
+  /** JSON column where the field lives (e.g. 'payload_json') */
   column: string;
-  /** chave dentro do JSON que foi cifrada (ex.: 'title') */
+  /** key inside the JSON that was encrypted (e.g. 'title') */
   field: string;
-  /** coluna que carrega o payload cifrado desse campo */
+  /** column that holds the encrypted payload of this field */
   encColumn: string;
 }
 
 interface JsonMergeBlob {
-  /** coluna JSON onde os campos moram (ex.: 'payload_json') */
+  /** JSON column where the fields live (e.g. 'payload_json') */
   column: string;
-  /** coluna que carrega o BLOCO cifrado — decifra pra um objeto com VÁRIAS chaves de uma vez
-   *  (caso de source_items.payload_enc: worker/lib/sourceCrypto.ts splitItemPayload junta
-   *  note/focus/author/module/body num único ciphertext, ao contrário do agenda_exceptions
-   *  que cifra só UM campo (`title`) por vez — daí precisar de uma forma à parte de JsonMerge). */
+  /**
+   * column that holds the encrypted BLOCK: decrypts into an object with SEVERAL keys at once (the case of
+   * source_items.payload_enc: worker/lib/sourceCrypto.ts splitItemPayload joins note/focus/author/module/body into
+   * a single ciphertext, unlike agenda_exceptions which encrypts only ONE field (`title`) at a time, hence the need
+   * for a shape separate from JsonMerge).
+   */
   encColumn: string;
-  /** nome do campo usado como AAD na hora de cifrar (worker/lib/sourceCrypto.ts usa "payload") */
+  /** field name used as AAD when encrypting (worker/lib/sourceCrypto.ts uses "payload") */
   aadField: string;
 }
 
@@ -48,24 +51,32 @@ export interface ContentTableConfig {
   /** Retained fields may keep their original table AAD; never infer it from the export key. */
   cryptoTable?: string;
   cryptoTableColumn?: string;
-  /** pares coluna-clara/coluna-cifrada — caso comum (note_pages, agenda_events, sources.title,
-   *  categories.name, scenarios.name). */
+  /**
+   * plaintext-column/encrypted-column pairs: the common case (note_pages, agenda_events, sources.title,
+   * categories.name, scenarios.name).
+   */
   fields?: FieldPair[];
-  /** quando o campo cifrado NÃO tem coluna clara própria — o valor mora DENTRO de uma coluna
-   *  JSON (ex.: agenda_exceptions.payload_json.title) — decifra e MESCLA de volta no JSON
-   *  daquela coluna, em vez de escrever numa coluna solta que não existe. */
+  /**
+   * when the encrypted field has NO plaintext column of its own and the value lives INSIDE a JSON column (e.g.
+   * agenda_exceptions.payload_json.title): decrypts and MERGES it back into that column's JSON, instead of writing
+   * to a loose column that does not exist.
+   */
   jsonMerge?: JsonMerge[];
-  /** variante de jsonMerge pra um blob com VÁRIAS chaves de texto de uma vez (source_items). */
+  /** variant of jsonMerge for a blob with SEVERAL text keys at once (source_items). */
   jsonMergeBlob?: JsonMergeBlob[];
-  /** coluna 0/1 que diz se a linha tem ALGUMA cifra (vale pra fields, jsonMerge e jsonMergeBlob). */
+  /** 0/1 column that says whether the row has ANY encryption (applies to fields, jsonMerge and jsonMergeBlob). */
   flagCol: string;
-  /** coluna que diz o REGIME ('e2e' | 'server') por linha; ausente = a tabela só conhece o
-   *  regime 'server' (nunca teve caminho e2e — caso da Agenda, docs/ENCRYPTION.md 0022). */
+  /**
+   * column that states the REGIME ('e2e' | 'server') per row; absent = the table only knows the 'server' regime
+   * (never had an e2e path, the Calendar case, docs/ENCRYPTION.md 0022).
+   */
   modeCol?: string;
 }
 
-/** Tabela de configuração — CONTRATOS §Classe C. Único lugar que sabe "isto aqui é conteúdo do
- *  usuário, cifra sempre" pro propósito do export; adicionar uma tabela nova é só uma entrada. */
+/**
+ * Configuration table (CONTRACTS, Class C). The only place that knows "this is user content, always encrypt" for
+ * export purposes; adding a new table is just one entry.
+ */
 export const EXPORT_CONTENT_TABLES: Record<string, ContentTableConfig> = {
   reading_books: {
     fields: [{ plain: "title", enc: "title_enc" }],
@@ -100,7 +111,7 @@ export const EXPORT_CONTENT_TABLES: Record<string, ContentTableConfig> = {
       { plain: "body", enc: "body_enc" },
     ],
     flagCol: "enc",
-    modeCol: "enc_mode", // note_pages É o único caminho com regime e2e (0019/0021)
+    modeCol: "enc_mode", // note_pages is the only path with the e2e regime (0019/0021)
   },
   agenda_events: {
     fields: [
@@ -110,16 +121,16 @@ export const EXPORT_CONTENT_TABLES: Record<string, ContentTableConfig> = {
     flagCol: "enc",
   },
   agenda_exceptions: {
-    // o título de "só este dia" mora dentro do payload_json — não há coluna `title` própria.
+    // the "just this day" title lives inside payload_json: there is no own `title` column.
     jsonMerge: [
       { column: "payload_json", field: "title", encColumn: "title_enc" },
       { column: "payload_json", field: "location", encColumn: "location_enc" },
     ],
     flagCol: "enc",
   },
-  // 0023 (docs/ENCRYPTION.md, fatia 4): sources.title, categories.name e scenarios.name são o
-  // MESMO formato de campo simples (coluna clara + `<coluna>_enc` + flag `enc`). source_items é o
-  // caso composto — title simples + payload com VÁRIAS chaves de texto num blob só.
+  // 0023 (docs/ENCRYPTION.md, slice 4): sources.title, categories.name and scenarios.name have the SAME simple
+  // field shape (plaintext column + `<column>_enc` + `enc` flag). source_items is the composite case: simple title
+  // + payload with SEVERAL text keys in a single blob.
   sources: {
     fields: [{ plain: "title", enc: "title_enc" }],
     flagCol: "enc",
@@ -130,8 +141,8 @@ export const EXPORT_CONTENT_TABLES: Record<string, ContentTableConfig> = {
     flagCol: "enc",
   },
   categories: {
-    // aad: "title" — encryptName (worker/lib/sourceCrypto.ts) É encryptTitle por baixo; a AAD
-    // gravada no ciphertext é sempre "title", nunca o nome real da coluna.
+    // aad: "title": encryptName (worker/lib/sourceCrypto.ts) IS encryptTitle underneath; the AAD stored in the
+    // ciphertext is always "title", never the real column name.
     fields: [{ plain: "name", enc: "name_enc", aad: "title" }],
     flagCol: "enc",
   },
@@ -139,11 +150,10 @@ export const EXPORT_CONTENT_TABLES: Record<string, ContentTableConfig> = {
     fields: [{ plain: "name", enc: "name_enc", aad: "title" }],
     flagCol: "enc",
   },
-  // 0050 (Financeiro V1). Três campos num formato só, e SEM `aad` sobrescrito: finance.ts cifra
-  // com `encryptField(v, dek, TABELA, id, campo)`, ou seja, a AAD é o nome real da coluna — ao
-  // contrário de categories/scenarios, que passam por encryptName e gravam "title" sempre.
-  // Errar isto não daria texto errado: daria falha de autenticação do GCM, e o export sairia com
-  // ciphertext no lugar do nome do serviço.
+  // 0050 (Finance V1). Three fields in a single shape, and WITHOUT an overridden `aad`: finance.ts encrypts with
+  // `encryptField(v, dek, TABLE, id, field)`, so the AAD is the real column name, unlike categories/scenarios,
+  // which go through encryptName and always write "title". Getting this wrong would not yield wrong text: it would
+  // cause a GCM authentication failure, and the export would come out with ciphertext in place of the service name.
   finance_subscriptions: {
     fields: [
       { plain: "name", enc: "name_enc" },
@@ -152,9 +162,9 @@ export const EXPORT_CONTENT_TABLES: Record<string, ContentTableConfig> = {
     ],
     flagCol: "enc",
   },
-  // 0051 (Financeiro V3). Mesma regra das assinaturas: AAD = nome real da coluna. O livro com
-  // nome vazio é o padrão, que a TELA nomeia no idioma da pessoa — no export ele sai vazio
-  // mesmo, e é honesto: não há nome gravado pra entregar.
+  // 0051 (Finance V3). Same rule as subscriptions: AAD = real column name. The book with an empty name is the
+  // default one, which the SCREEN names in the person's language. In the export it comes out empty, and that is
+  // honest: there is no stored name to deliver.
   finance_books: {
     fields: [{ plain: "name", enc: "name_enc" }],
     flagCol: "enc",
@@ -175,9 +185,11 @@ export const EXPORT_CONTENT_TABLES: Record<string, ContentTableConfig> = {
   },
 };
 
-/** Parse tolerante de uma coluna JSON — nunca derruba o export por uma linha com JSON malformado
- *  (mesma postura defensiva do `safeParse` de worker/routes/agenda.ts, duplicado aqui a propósito:
- *  este módulo não deve importar de dentro de routes/, senão criaria uma dependência ao contrário). */
+/**
+ * Tolerant parse of a JSON column: never brings down the export because of a row with malformed JSON (same
+ * defensive stance as `safeParse` in worker/routes/agenda.ts, duplicated here on purpose: this module must not
+ * import from inside routes/, or it would create a reverse dependency).
+ */
 function safeJsonParse(value: unknown): Record<string, unknown> {
   if (typeof value !== "string" || value.length === 0) return {};
   try {
@@ -188,19 +200,19 @@ function safeJsonParse(value: unknown): Record<string, unknown> {
   }
 }
 
-/** Decifra em memória as linhas de UMA tabela pro export (LGPD, GET /auth/export).
+/**
+ * Decrypts in memory the rows of ONE table for the export (LGPD, GET /auth/export).
  *
- *  - Tabela sem entrada em EXPORT_CONTENT_TABLES: passa as linhas adiante intactas (tabela fora
- *    da Classe C — ex.: categories antes de a fatia dela chegar).
- *  - Linha com `flagCol = 0`: nunca foi cifrada, sai igual ao SELECT *.
- *  - Linha `flagCol = 1` e regime 'e2e' (só note_pages tem esse caminho): o Worker NÃO TEM a
- *    chave — é o pacto do regime e2e, docs/ENCRYPTION.md — então o ciphertext sai como está, e
- *    a linha ganha `e2e_encrypted: true` pra isso ficar EXPLÍCITO no JSON (sem essa marca a
- *    pessoa abriria o export, veria title="" e não entenderia por quê).
- *  - Linha `flagCol = 1` e regime 'server': decifra com a DEK do PRÓPRIO usuário exportando (ele
- *    é sempre o dono — toda query de export já filtra por user_id, CONTRACTS §9) e apaga o
- *    `*_enc`/`encColumn` do resultado — não há razão pra expor ciphertext ao lado do claro que
- *    acabou de aparecer.
+ *  - Table with no entry in EXPORT_CONTENT_TABLES: passes rows through untouched (table outside Class C, e.g.
+ *    categories before its slice arrives).
+ *  - Row with `flagCol = 0`: never encrypted, comes out the same as SELECT *.
+ *  - Row with `flagCol = 1` and 'e2e' regime (only note_pages has this path): the Worker DOES NOT HAVE the key
+ *    (that is the pact of the e2e regime, docs/ENCRYPTION.md), so the ciphertext comes out as is, and the row gets
+ *    `e2e_encrypted: true` to make it EXPLICIT in the JSON (without that mark the person would open the export, see
+ *    title="" and not understand why).
+ *  - Row with `flagCol = 1` and 'server' regime: decrypts with the DEK of the exporting user (who is always the
+ *    owner: every export query already filters by user_id, CONTRACTS §9) and removes the `*_enc`/`encColumn` from
+ *    the result, since there is no reason to expose ciphertext next to the plaintext that just appeared.
  */
 export async function decryptRowsForExport(
   db: D1Database,
@@ -212,8 +224,8 @@ export async function decryptRowsForExport(
   const cfg = EXPORT_CONTENT_TABLES[table];
   if (!cfg || rows.length === 0) return rows;
 
-  // lazy: só busca a DEK se alguma linha realmente precisar decifrar (contas sem cifra ligada,
-  // ou cujas linhas desta tabela nunca foram cifradas, não pagam a volta de WebCrypto à toa).
+  // lazy: only fetches the DEK if some row actually needs decryption (accounts without encryption enabled, or whose
+  // rows in this table were never encrypted, do not pay the WebCrypto round trip for nothing).
   let dek: CryptoKey | null | undefined;
   const out: Record<string, unknown>[] = [];
 
@@ -231,8 +243,8 @@ export async function decryptRowsForExport(
 
     if (dek === undefined) dek = await getOrCreateDek(db, env, userId);
     if (!dek) {
-      // CONTENT_KEK ausente no ambiente atual mas a linha já está com flag=1 (config incomum,
-      // ex. segredo removido depois de ter cifrado) — não dá pra decifrar; não derruba o export.
+      // CONTENT_KEK absent in the current environment but the row already has flag=1 (unusual config, e.g. secret
+      // removed after encrypting): cannot decrypt; does not bring down the export.
       out.push(row);
       continue;
     }
@@ -264,8 +276,8 @@ export async function decryptRowsForExport(
     for (const jb of cfg.jsonMergeBlob ?? []) {
       const ct = row[jb.encColumn] as string | null;
       if (ct) {
-        // o blob decifrado é um OBJETO com várias chaves (note/focus/author/module/body) —
-        // mescla todas de volta no JSON claro, de uma vez (diferente do jsonMerge, que é 1 chave).
+        // the decrypted blob is an OBJECT with several keys (note/focus/author/module/body): merges all of them
+        // back into the plaintext JSON at once (unlike jsonMerge, which is 1 key).
         const decrypted = safeJsonParse(await decryptField(ct, dek, cryptoTable, rowId, jb.aadField));
         const parsed = safeJsonParse(row[jb.column]);
         copy[jb.column] = JSON.stringify({ ...parsed, ...decrypted });

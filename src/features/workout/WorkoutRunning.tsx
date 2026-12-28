@@ -1,11 +1,9 @@
-// src/features/workout/WorkoutRunning.tsx — REGISTRO ADAPTADO por modalidade (D7). Para os esportes
-// de "log por sessão" (corrida, natação, ciclismo, coletivo, outro) — o oposto da Academia
-// (séries/carga). Cada sessão vira um card onde você registra o que fez HOJE, com os campos que a
-// modalidade pede: corrida = distância·tempo·(RITMO min/km); ciclismo = distância·tempo·(VELOCIDADE
-// km/h — nenhum ciclista lê o pedal em min/km, TR1); natação = distância(m)·tempo·(RITMO /100m, não
-// /km, TR2)·estilo (texto livre); coletivo/outro = duração·nota. Valores em item_flags; feito na
-// chave de sessão. Mesma gramática, só o vocabulário muda — "o registro toma a forma do que você
-// pratica".
+// src/features/workout/WorkoutRunning.tsx: LOGGING ADAPTED by modality (D7). For the "log per session" sports
+// (running, swimming, cycling, team, other), the opposite of the gym (sets/load). Each session becomes a card where
+// you record what you did TODAY, with the fields the modality asks for: running = distance·time·(PACE min/km);
+// cycling = distance·time·(SPEED km/h, no cyclist reads a ride in min/km, TR1); swimming = distance(m)·time·(PACE
+// /100m, not /km, TR2)·stroke (free text); team/other = duration·note. Values in item_flags; done on the session
+// key. Same grammar, only the vocabulary changes: "the log takes the shape of what you practice".
 
 import { useTranslation } from "react-i18next";
 import { workoutRotation, workoutDows, workoutMode, pacePerKm, speedKmH, pacePer100m } from "@shared/workout";
@@ -22,7 +20,7 @@ interface Field {
   labelKey: string;
   unit: string;
 }
-// campos numéricos por modalidade (labelKey → i18n workout.*)
+// numeric fields per modality (labelKey → i18n workout.*)
 const FIELDS: Record<string, Field[]> = {
   running: [
     { flag: "dist", labelKey: "rDist", unit: "km" },
@@ -39,12 +37,12 @@ const FIELDS: Record<string, Field[]> = {
   team: [{ flag: "dur", labelKey: "rDur", unit: "min" }],
   other: [{ flag: "dur", labelKey: "rDur", unit: "min" }],
 };
-const PACE = new Set(["running"]); // ritmo derivado, min/km
-const SPEED = new Set(["cycling"]); // velocidade derivada, km/h — nunca min/km (TR1)
-const PACE100 = new Set(["swimming"]); // ritmo derivado, por 100m — não por km (TR2)
-const DERIVED = new Set([...PACE, ...SPEED, ...PACE100]); // mostra algum valor calculado (dica de registro)
-const NOTE = new Set(["team", "other"]); // ganha um campo de nota livre
-const STYLE = new Set(["swimming"]); // ganha um campo de estilo livre (crawl, peito, costas… — TR2)
+const PACE = new Set(["running"]); // derived pace, min/km
+const SPEED = new Set(["cycling"]); // derived speed, km/h: never min/km (TR1)
+const PACE100 = new Set(["swimming"]); // derived pace, per 100m: not per km (TR2)
+const DERIVED = new Set([...PACE, ...SPEED, ...PACE100]); // shows some calculated value (logging hint)
+const NOTE = new Set(["team", "other"]); // gets a free note field
+const STYLE = new Set(["swimming"]); // gets a free stroke field (crawl, breaststroke, backstroke…, TR2)
 const KM_PER_MILE = 1.609344;
 const METRES_PER_YARD = 0.9144;
 
@@ -52,7 +50,7 @@ function compactNumber(value: number, digits: number): string {
   return Number(value.toFixed(digits)).toString();
 }
 
-/** Distância fica canônica (km/m) nas flags; só a máscara regional muda. */
+/** Distance stays canonical (km/m) in the flags; only the regional mask changes. */
 export function workoutDistanceForDisplay(value: string, modality: string, imperial: boolean): string {
   const parsed = Number(value);
   if (!value || !Number.isFinite(parsed) || !imperial) return value;

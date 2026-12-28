@@ -443,7 +443,7 @@
   .bookActions {
     max-width: none;
   }
-  /* Quatro vistas não cabem numa linha no celular: em 2×2 nenhuma fica cortada na borda. */
+  /* Four views do not fit on one line on a phone: in 2×2 none is cut off at the edge. */
   .tabs {
     display: grid;
     grid-template-columns: 1fr 1fr;
