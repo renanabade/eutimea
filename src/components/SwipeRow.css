@@ -1,0 +1,54 @@
+/* SwipeRow: a faixa revelada pelo arraste e a volta suave da linha. Só tokens. */
+.eut-swipe {
+  position: relative;
+  overflow: hidden;
+  touch-action: pan-y;
+  -webkit-touch-callout: none;
+}
+.eut-swipe-content {
+  position: relative;
+  z-index: 1;
+}
+.eut-swipe-content[data-settling="1"] {
+  transition: transform var(--dur-fast, 160ms) var(--ease-soft, ease);
+}
+.eut-swipe-reveal {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  white-space: nowrap;
+  padding: 0 var(--space-3, 0.75rem);
+  border-radius: var(--radius-input, 0.5rem);
+  font: 500 var(--fs-caption, 0.8125rem) var(--font-body);
+  color: var(--text-muted);
+  background: var(--bg-2);
+}
+.eut-swipe-reveal--right {
+  left: 0;
+  justify-content: flex-start;
+}
+.eut-swipe-reveal--left {
+  right: 0;
+  justify-content: flex-end;
+}
+/* Passou do ponto: a cor diz que soltar agora faz a ação. */
+.eut-swipe[data-armed="1"] .eut-swipe-reveal[data-tone="done"] {
+  background: color-mix(in srgb, var(--tone-tranquilo) 24%, var(--bg-1));
+  color: var(--text-bright);
+}
+.eut-swipe[data-armed="1"] .eut-swipe-reveal[data-tone="trash"] {
+  background: color-mix(in srgb, var(--urgent) 22%, var(--bg-1));
+  color: var(--text-bright);
+}
+.eut-swipe[data-armed="1"] .eut-swipe-reveal[data-tone="later"] {
+  background: color-mix(in srgb, var(--accent) 20%, var(--bg-1));
+  color: var(--text-bright);
+}
+@media (prefers-reduced-motion: reduce) {
+  .eut-swipe-content[data-settling="1"] {
+    transition: none;
+  }
+}

@@ -1,0 +1,28 @@
+# Headers de segurança para os assets estáticos servidos DIRETO pelo Cloudflare
+# (index.html, JS, CSS) — esses não passam pelo Worker, então o secureHeaders do
+# worker/index.ts não os cobre. Aqui espelhamos os mesmos valores. Manter em sincronia.
+# CSP ENFORÇADA: script-src só 'self' + hash do anti-flash inline + Turnstile. O hash TRAVA o
+# <script> inline do index.html: mudou um caractere lá (comentário inclusive), o browser BLOQUEIA
+# o boot inteiro e o tema volta a piscar — sem erro em teste nenhum. Recompute com o sha256
+# em base64 do conteúdo exato do <script> inline e cole aqui (e no secureHeaders do worker). styleSrc mantém 'unsafe-inline' (estilos de tema). Turnstile
+# (captcha do signup) precisa de challenges.cloudflare.com em script/img/connect/frame.
+/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+  Referrer-Policy: strict-origin-when-cross-origin
+  Strict-Transport-Security: max-age=15552000; includeSubDomains
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Content-Security-Policy: default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'sha256-rIfXANXhVWocuL7aMI6YFdn7vn0OqdlUiO7O8Yaa8oQ=' https://challenges.cloudflare.com https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: https://challenges.cloudflare.com; connect-src 'self' https://challenges.cloudflare.com https://accounts.google.com; font-src 'self'; frame-src https://challenges.cloudflare.com https://accounts.google.com
+
+# "/" é servido direto como index.html, sem passar pelo Worker (#89 E2). CORP só no documento:
+# JS, CSS e fontes ficam sem, porque o app nativo os carrega de outra origem.
+/
+  Cross-Origin-Resource-Policy: same-origin
+
+/index.html
+  Cross-Origin-Resource-Policy: same-origin
+
+# Fontes self-hosted: versão no nome do arquivo (v26/v33) → cache imutável é seguro.
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable

@@ -1,0 +1,1932 @@
+/* workout.css — Academia (tipo `workout`), port do "Academia v3" do protótipo.
+   Toggle Sequência/Dias-fixos; PRÓXIMO em destaque marcável; rotação; semana fixa; gerenciador.
+   Cor da fonte via --wkt-color (inline no TSX). PISO 14px em texto; selos de status e legendas
+   de coluna usam 12px (mesma exceção documentada das legendas de tab — o contexto carrega o
+   significado). Fonte visual: referencias/…/eutimea Academia v3.dc.html. */
+
+.wkt {
+  display: flex;
+  flex-direction: column;
+  gap: 1.125rem;
+}
+
+/* o trilho de pílulas com o ativo em preto sólido saiu (2026-09-01): era o terceiro sistema de
+   botão da mesma tela. Duas escolhas em texto, o ativo sublinhado — a régua do rodízio. */
+.wkt-modes {
+  display: inline-flex;
+  gap: 1.5rem;
+  padding: 0;
+  background: none;
+  border: none;
+  align-self: flex-start;
+}
+.wkt-mode {
+  background: none;
+  border: none;
+  cursor: pointer;
+  border-radius: 0;
+  padding: 0.5rem 0;
+  min-height: var(--touch-min);
+  box-shadow: inset 0 -1px 0 0 transparent;
+  font-family: var(--font-label);
+  font-size: 1rem;
+  color: var(--text-muted);
+  transition:
+    color var(--dur-fast),
+    box-shadow var(--dur-fast);
+}
+.wkt-mode:hover {
+  color: var(--text);
+}
+.wkt-mode[data-active="1"] {
+  background: none;
+  color: var(--text-bright);
+  box-shadow: inset 0 -2px 0 0 var(--wkt-color, var(--accent));
+}
+
+.wkt-empty,
+.wkt-rest {
+  font-family: var(--font-body);
+  font-style: italic;
+  font-size: var(--fs-body);
+  color: var(--text-muted);
+  margin: 0;
+  padding: 0.25rem 0;
+}
+
+/* setup guiado "como você treina?" (modalidade → divisão) — recebe o treino recém-nascido */
+.wkt-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 34rem;
+}
+.wkt-setup-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 2.4vw, 1.6rem);
+  color: var(--text-bright);
+  font-weight: var(--fw-heading);
+}
+/* subtítulo editorial: Garamond itálico, na voz do Hoje (ref refino) */
+.wkt-setup-sub {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-reading);
+  font-style: italic;
+  font-size: var(--fs-read);
+  line-height: var(--lh-body);
+  color: var(--text-muted);
+  max-width: var(--measure);
+}
+.wkt-setup-back {
+  align-self: flex-start;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0.375rem 0.25rem;
+  min-height: var(--touch-min);
+  font-family: var(--font-label);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  transition: color var(--dur-fast) var(--ease-soft);
+}
+.wkt-setup-back:hover {
+  color: var(--wkt-color, var(--accent));
+}
+
+/* modalidade: cards calmos empilhados */
+.wkt-setup-cards,
+.wkt-setup-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+.wkt-setup-card,
+.wkt-setup-opt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+  cursor: pointer;
+  width: 100%;
+  padding: 0.9375rem 1.0625rem;
+  min-height: var(--touch-min);
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--material-border) 72%, transparent);
+  background: var(--material-surface-base);
+  transition:
+    background var(--dur-fast) var(--ease-soft),
+    border-color var(--dur-fast) var(--ease-soft);
+}
+.wkt-setup-card:hover,
+.wkt-setup-opt:hover {
+  background: color-mix(in srgb, var(--wkt-color, var(--accent)) 8%, var(--surface));
+  border-color: var(--wkt-color, var(--accent));
+}
+.wkt-setup-card-name,
+.wkt-setup-opt-name {
+  font-family: var(--font-body);
+  font-size: var(--fs-read);
+  color: var(--text-bright);
+}
+.wkt-setup-card-hint,
+.wkt-setup-opt-hint {
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+.wkt-setup-busy {
+  font-family: var(--font-body);
+  font-style: italic;
+  font-size: var(--fs-body);
+  color: var(--text-muted);
+  margin: 0;
+  padding: 0.5rem 0;
+}
+
+/* Mudar divisão (N28) — reabre a escada do setup dentro do Editar, calmo e recolhido por padrão. */
+.wkt-divchg {
+  margin-bottom: 0.25rem;
+}
+.wkt-divchg-toggle {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0.5rem 0.25rem;
+  min-height: var(--touch-min);
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-label);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  transition: color var(--dur-fast) var(--ease-soft);
+}
+.wkt-divchg-toggle:hover {
+  color: var(--wkt-color, var(--accent));
+}
+.wkt-divchg--open {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 34rem;
+}
+.wkt-divchg-warn {
+  margin: 0 0 0.25rem;
+  font-family: var(--font-body);
+  font-style: italic;
+  font-size: var(--fs-caption);
+  line-height: var(--lh-body);
+  color: var(--text-muted);
+  max-width: var(--measure);
+}
+/* a divisão atual: régua na cor + marcador quieto "· atual" (nunca placar, só orientação) */
+.wkt-divchg .wkt-setup-opt[data-current="1"] {
+  border-color: var(--wkt-color, var(--accent));
+  background: color-mix(in srgb, var(--wkt-color, var(--accent)) 8%, var(--surface));
+}
+.wkt-divchg-cur {
+  font-family: var(--font-body);
+  font-style: italic;
+  color: var(--wkt-color, var(--accent));
+}
+.wkt-divchg-foot {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.wkt-divchg-busy {
+  font-family: var(--font-body);
+  font-style: italic;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+.wkt-divchg-cancel {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0.375rem 0.25rem;
+  min-height: var(--touch-min);
+  font-family: var(--font-label);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  transition: color var(--dur-fast) var(--ease-soft);
+}
+.wkt-divchg-cancel:hover:not(:disabled) {
+  color: var(--wkt-color, var(--accent));
+}
+.wkt-divchg-cancel:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* letra do treino (A, B, C…) */
+.wkt-letter {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  font-family: var(--font-label);
+  font-size: 1rem;
+}
+.wkt-letter--lg {
+  width: 3.25rem;
+  height: 3.25rem;
+  font-size: 1.375rem;
+}
+.wkt-letter--sm {
+  width: 1.5rem;
+  height: 1.5rem;
+  font-size: var(--fs-caption);
+  border-width: 1px;
+}
+.wkt-name {
+  font-family: var(--font-body);
+  font-size: var(--fs-read);
+  color: var(--text);
+}
+.wkt-focus {
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  margin-top: 1px;
+}
+
+/* legenda de seção (Rotação / A semana) */
+.wkt-sec-cap {
+  font-family: var(--font-label);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  margin-bottom: 0.625rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.wkt-sec-cap::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--divider);
+}
+
+/* sessões anteriores (read-only) — calmo, factual, sem placar */
+.wkt-past {
+  margin-top: 0.75rem;
+}
+.wkt-past-toggle {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0.5rem 0.25rem;
+  min-height: var(--touch-min);
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-label);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  transition: color var(--dur-fast) var(--ease-soft);
+}
+.wkt-past-toggle:hover {
+  color: var(--accent-ink);
+}
+.wkt-past-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.wkt-past-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6875rem;
+  padding: 0.5rem 0.375rem;
+  border-bottom: 1px solid var(--divider);
+  color: var(--wkt-color, var(--accent));
+}
+.wkt-past-item:last-child {
+  border-bottom: none;
+}
+.wkt-past-name {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  color: var(--text);
+}
+.wkt-past-date {
+  flex: none;
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+
+/* retro-marcação — "esqueci de marcar um dia": últimos 7 dias marcáveis, calmo e factual */
+.wkt-retro {
+  margin-top: 0.25rem;
+}
+.wkt-retro-toggle {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0.5rem 0.25rem;
+  min-height: var(--touch-min);
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-label);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  transition: color var(--dur-fast) var(--ease-soft);
+}
+.wkt-retro-toggle:hover {
+  color: var(--wkt-color, var(--accent));
+}
+.wkt-retro-hint {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-body);
+  font-style: italic;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  max-width: var(--measure);
+  line-height: var(--lh-body);
+}
+.wkt-retro-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.wkt-retro-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6875rem;
+  width: 100%;
+  text-align: left;
+  padding: 0.5rem 0.625rem;
+  min-height: var(--touch-min);
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--material-border) 72%, transparent);
+  background: var(--material-surface-base);
+  color: var(--wkt-color, var(--accent));
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease-soft),
+    border-color var(--dur-fast) var(--ease-soft);
+}
+.wkt-retro-row:hover {
+  border-color: var(--wkt-color, var(--accent));
+  background: color-mix(in srgb, var(--wkt-color, var(--accent)) 7%, var(--surface));
+}
+.wkt-retro-row--rest {
+  cursor: default;
+  color: var(--text-muted);
+}
+.wkt-retro-row--rest:hover {
+  border-color: var(--border);
+  background: var(--surface);
+}
+.wkt-retro-day {
+  flex: none;
+  width: 6.5rem;
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+/* só a inicial em maiúscula ("Ter., 7 de jul.") — capitalize palavra a palavra viraria "De Jul." */
+.wkt-retro-day::first-letter {
+  text-transform: uppercase;
+}
+.wkt-retro-name {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-body);
+  font-size: var(--fs-read);
+  color: var(--text);
+}
+.wkt-retro-rest {
+  flex: 1;
+  font-family: var(--font-body);
+  font-style: italic;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+.wkt-retro-check {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  border: var(--check-stroke) solid currentColor;
+  display: grid;
+  place-items: center;
+  font-size: 0.75rem;
+}
+.wkt-retro-row[data-done="1"] {
+  background: var(--material-surface-base);
+}
+.wkt-retro-row[data-done="1"] .wkt-retro-name {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  color: var(--text-muted);
+}
+.wkt-retro-row[data-done="1"] .wkt-retro-check {
+  background: color-mix(in srgb, currentColor 22%, transparent);
+}
+
+/* banda "sem dia ainda" (modo dias fixos) — sessões sem dia; nada some ao trocar de modo */
+.wkt-nodays {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem 0.875rem;
+  margin-bottom: 0.625rem;
+  border: 1px dashed color-mix(in srgb, var(--wkt-color, var(--accent)) 40%, var(--border));
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--wkt-color, var(--accent)) 5%, var(--surface));
+}
+.wkt-nodays-cap {
+  font-family: var(--font-label);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+.wkt-nodays-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+.wkt-nodays-list .wkt-week-tag {
+  width: auto;
+}
+.wkt-nodays-hint {
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+
+/* semana (modo dias fixos) */
+.wkt-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+@media (max-width: 720px) {
+  .wkt-week {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+@media (max-width: 460px) {
+  .wkt-week {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.wkt-week-col {
+  min-height: 6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.625rem;
+  border: 1px solid color-mix(in srgb, var(--material-border) 72%, transparent);
+  border-radius: 8px;
+  background: var(--material-surface-base);
+  color: var(--wkt-color, var(--accent));
+}
+.wkt-week-col[data-today="1"] {
+  border-color: var(--wkt-color, var(--accent));
+}
+.wkt-week-day {
+  font-family: var(--font-label);
+  font-size: var(--fs-caption); /* legenda de coluna */
+  color: var(--text-muted);
+}
+.wkt-week-col[data-today="1"] .wkt-week-day {
+  color: var(--wkt-color, var(--accent));
+}
+.wkt-week-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3125rem;
+}
+/* dia de DESCANSO declarado (nenhum treino no dia) — texto quieto, nunca um "·" que vira buraco. */
+.wkt-week-rest {
+  font-family: var(--font-reading);
+  font-style: italic;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+.wkt-week-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  text-align: left;
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  line-height: 1.25;
+  color: var(--text);
+  background: color-mix(in srgb, var(--wkt-color, var(--accent)) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--wkt-color, var(--accent)) 28%, transparent);
+  border-radius: var(--radius-action);
+  padding: 0.3125rem 0.5rem;
+  width: 100%;
+  cursor: default;
+}
+.wkt-week-tag--live {
+  cursor: pointer;
+}
+.wkt-week-tag--live:hover {
+  background: color-mix(in srgb, var(--wkt-color, var(--accent)) 20%, transparent);
+}
+.wkt-week-tag[data-done="1"] {
+  opacity: 0.55;
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+/* gerenciador (modo edição) */
+.wkt-manage {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: clamp(0.875rem, 1.7vw, 1.125rem);
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+.wkt-manage-title {
+  margin: 0;
+  font-family: var(--font-label);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+.wkt-manage-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.wkt-manage-empty {
+  font-family: var(--font-body);
+  font-style: italic;
+  font-size: 0.9375rem;
+  color: var(--text-muted);
+}
+.wkt-manage-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6875rem;
+  padding: 0.5rem 0.375rem;
+  border-radius: var(--radius-input);
+  color: var(--wkt-color, var(--accent));
+}
+.wkt-manage-item:hover {
+  background: var(--surface);
+}
+.wkt-manage-item:has(.eut-cd-confirm) {
+  flex-wrap: wrap;
+}
+.wkt-manage-item .eut-cd-confirm,
+.wkt-f-actions .eut-cd-confirm {
+  flex-basis: 100%;
+  width: 100%;
+  padding-block: 0.5rem;
+}
+.wkt-manage-item .eut-cd-q,
+.wkt-f-actions .eut-cd-q {
+  flex-basis: 100%;
+}
+.wkt-manage-item:has(.eut-cd-confirm) .wkt-mi-edit {
+  display: none;
+}
+.wkt-mi-body {
+  overflow-wrap: anywhere;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+.wkt-mi-days {
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+.wkt-mi-del {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  padding: 0.375rem 0.5625rem;
+  border-radius: var(--radius-action);
+  flex: none;
+  min-height: 2.25rem;
+}
+.wkt-mi-del:hover {
+  color: var(--tone-urgente);
+  background: var(--tone-urgente-bg);
+}
+/* corpo da sessão vira botão de editar (rename/foco/dias) — sem virar link visual */
+.wkt-mi-bodybtn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+}
+.wkt-mi-bodybtn:hover .wkt-name {
+  color: var(--accent-ink);
+}
+.wkt-mi-edit {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  padding: 0.375rem 0.5625rem;
+  border-radius: var(--radius-action);
+  flex: none;
+  min-height: 2.25rem;
+}
+.wkt-mi-edit:hover {
+  color: var(--accent-ink);
+}
+/* reordenar sessões (↑/↓) — a letra A→B→C segue a ordem */
+.wkt-mi-reorder {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: none;
+}
+.wkt-mi-move {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-action);
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  line-height: 1;
+  width: 1.5rem;
+  height: 1rem;
+  display: grid;
+  place-items: center;
+}
+.wkt-mi-move:hover:not(:disabled) {
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+.wkt-mi-move:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+/* sessão em edição: form empilhado ocupa a linha */
+.wkt-mi--edit {
+  align-items: flex-start;
+  background: var(--surface);
+  scroll-margin-top: 1rem;
+}
+.wkt-mi-editform {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  flex: 1;
+  min-width: 0;
+}
+.wkt-mi-editactions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.wkt-mi-cancel {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-action);
+  color: var(--text-muted);
+  padding: 0.625rem 0.875rem;
+  min-height: var(--touch-min);
+  cursor: pointer;
+  font-family: var(--font-label);
+  font-size: var(--fs-caption);
+}
+
+.wkt-add {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+.wkt-add-name,
+.wkt-add-focus {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-body); /* input ≥16px */
+  padding: 0.625rem 0.75rem;
+}
+.wkt-add-name:focus-visible,
+.wkt-add-focus:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+}
+.wkt-add-days {
+  display: flex;
+  gap: 0.375rem;
+  flex-wrap: wrap;
+}
+.wkt-day-pill {
+  min-width: var(--touch-min);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: 0.5rem 0.8125rem;
+  min-height: var(--touch-min);
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+.wkt-day-pill[data-active="1"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.wkt-add-btn {
+  background: var(--accent);
+  color: var(--on-accent);
+  border: none;
+  border-radius: var(--radius-action);
+  padding: 0.625rem 1rem;
+  min-height: var(--touch-min);
+  cursor: pointer;
+  align-self: flex-start;
+  font-family: var(--font-label);
+  font-size: var(--fs-caption);
+}
+.wkt-add-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   FLAGSHIP · "Ficha Viva" (Fase B) — a sessão aberta com exercícios, séries-quadrado,
+   carga, descanso/timer. Cor do treino: var(--wkt-color) (set no wrapper). Porta do
+   mockup direction-t-a, vestida nos tokens do eutimea.
+   ══════════════════════════════════════════════════════════════════════════════ */
+.wkt-flag {
+  --wkt-c: var(--wkt-color, var(--accent));
+  padding-bottom: 2rem;
+}
+
+/* 2b · UM cabeçalho de sessão (colapso do strip do revezamento + abas + nome). Nomeia a sessão
+   ativa + relativo ("· hoje/na volta"); a sequência tem o "depois vem o próximo →" e o "?" da nota;
+   o foco (grupos) vem embaixo. Modo fixo com +1 sessão hoje ganha abas compactas. */
+/* o respiro do bloco já vem do gap da página de fonte — 1.75rem por cima abria uma faixa
+   morta de ~100px entre a fila de destinos e o nome da sessão (medido 2026-09-01). */
+.wkt-block {
+  margin-top: 0;
+}
+.wkt-block-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  flex-wrap: wrap;
+}
+/* a letra do treino era uma BOLHA com borda — a mesma gramática ponto+ícone que saiu do
+   cabeçalho da fonte. Vira prefixo na cor, colado no nome, que é o que ela sempre foi. */
+.wkt-block-k {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  color: var(--wkt-c);
+  font-family: var(--font-label);
+  font-weight: var(--fw-display);
+  font-size: 1rem;
+}
+/* nome da sessão ("Treino A — Superior"): título de objeto, não rótulo — Literata, caixa
+   natural (ETAPA 3.1/3.2/3.3, era Cinzel versalete). */
+.wkt-block-name {
+  font-family: var(--font-display);
+  font-weight: var(--fw-heading);
+  font-size: clamp(1.1875rem, 2.8vw, 1.375rem);
+  color: var(--text-bright);
+}
+.wkt-block-rel {
+  font-family: var(--font-reading);
+  font-style: italic;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+.wkt-block-rule {
+  flex: 1 1 2rem;
+  min-width: 1rem;
+  height: 2px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--wkt-c) 55%, var(--divider));
+}
+.wkt-block-next {
+  flex: none;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  padding: 0.25rem 0;
+  white-space: nowrap;
+  font-family: var(--font-reading);
+  font-style: italic;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  transition: color var(--dur-fast) var(--ease-soft);
+}
+.wkt-block-next:hover {
+  color: var(--text);
+}
+.wkt-block-focus {
+  margin: 0.625rem 0 0;
+  font-family: var(--font-reading);
+  font-style: italic;
+  font-size: var(--fs-body);
+  color: var(--text-muted);
+}
+/* voz que ENSINA (frase inteira) = tamanho de leitura, sem escurecimento duplo (refino legibilidade) */
+.wkt-block-teach {
+  margin: 0.5rem 0 0;
+  font-family: var(--font-reading);
+  font-style: italic;
+  font-size: var(--fs-read);
+  line-height: 1.55;
+  color: var(--text-muted);
+  max-width: var(--measure);
+}
+.wkt-block-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-top: 0.75rem;
+}
+/* rodízio: escolha de LEITURA, não fileira de botões. Texto quieto; o ativo é sublinhado pela
+   cor da fonte (o mesmo filete que marca o momento atual no Hoje). */
+.wkt-block-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  cursor: pointer;
+  background: none;
+  border: none;
+  border-radius: 0;
+  padding: 0.375rem 0;
+  min-height: var(--touch-min);
+  box-shadow: inset 0 -1px 0 0 transparent;
+  font-family: var(--font-body);
+  font-size: var(--fs-read);
+  color: var(--text-muted);
+  transition:
+    color var(--dur-fast),
+    box-shadow var(--dur-fast);
+}
+.wkt-block-tabs {
+  gap: 0.375rem 1.25rem;
+}
+.wkt-block-tab:hover {
+  color: var(--text);
+}
+.wkt-block-tab[aria-selected="true"] {
+  color: var(--text-bright);
+  box-shadow: inset 0 -2px 0 0 var(--wkt-c);
+}
+.wkt-block-tab-k {
+  font-family: var(--font-label);
+  font-size: var(--fs-caption);
+  opacity: 0.8;
+}
+/* marcador "· agora" dentro da aba ativa — orientação na cor, nunca placar (piso 14) */
+.wkt-block-tab-turn {
+  font-family: var(--font-label);
+  font-size: var(--fs-caption);
+  color: var(--wkt-c);
+}
+.wkt-current-control {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.625rem;
+}
+/* gesto raro e quieto: linha de texto sublinhada, não a única cápsula da tela */
+.wkt-change-current,
+.wkt-current-cancel {
+  min-height: var(--touch-min);
+  padding: 0.375rem 0;
+  border: none;
+  border-bottom: 1px solid var(--divider);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  cursor: pointer;
+  transition:
+    color var(--dur-fast),
+    border-color var(--dur-fast);
+}
+.wkt-change-current:hover {
+  border-bottom-color: var(--wkt-c);
+  color: var(--wkt-c);
+}
+.wkt-current-prompt {
+  flex: 1 1 100%;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+}
+.wkt-current-choices {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+.wkt-current-choices {
+  gap: 0.375rem 1.25rem;
+}
+.wkt-current-choices button {
+  min-height: var(--touch-min);
+  padding: 0.375rem 0;
+  border: none;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  cursor: pointer;
+}
+.wkt-current-choices button span {
+  color: var(--wkt-c);
+  font-family: var(--font-label);
+}
+.wkt-current-choices button:hover {
+  border-bottom-color: var(--wkt-c);
+}
+.wkt-current-choices button[data-current="1"] {
+  border-bottom: 2px solid var(--wkt-c);
+  background: none;
+  color: var(--text-bright);
+}
+.wkt-current-choices button:disabled {
+  cursor: default;
+  opacity: 0.62;
+}
+.wkt-current-cancel {
+  color: var(--text-muted);
+}
+/* G1 (refino): .wkt-prog (barra de progresso) e .wkt-sess-count (contador de séries) removidos —
+   placar viola a alma (marcar = informação, nunca placar). */
+
+/* cabeça da sessão: 2b moveu nome+foco pro cabeçalho único (.wkt-block); sobra só a ficha. */
+.wkt-sess {
+  margin-top: 1rem;
+}
+.wkt-sess-empty {
+  color: var(--text-muted);
+  font-style: italic;
+  margin: 1rem 0;
+}
+
+/* Exercise cards use the same quiet surface as cards on Hoje. The workout color stays in the
+   controls, leaving the card itself neutral. */
+.wkt-ex {
+  display: block;
+  background: var(--material-surface-base);
+  border: 1px solid color-mix(in srgb, var(--material-border) 72%, transparent);
+  border-radius: 8px;
+  box-shadow: 0 12px 28px -26px rgba(0, 0, 0, 0.68);
+  padding: 0.9rem 1rem 0.95rem;
+  margin-bottom: var(--gap-card);
+  transition:
+    border-color var(--dur-base) var(--ease-soft),
+    background var(--dur-base) var(--ease-soft);
+}
+.wkt-ex:last-of-type {
+  margin-bottom: 0;
+}
+.wkt-ex:hover,
+.wkt-ex:focus-within {
+  border-color: var(--material-border);
+}
+.wkt-ex[data-done="1"] .wkt-ex-name {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  color: var(--text-muted);
+}
+.wkt-ex-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+.wkt-ex-num {
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+.wkt-ex-name {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-reading);
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.25;
+}
+.wkt-ex-check {
+  flex: none;
+  font-size: 0.75rem;
+  color: var(--wkt-c);
+}
+.wkt-ex-presc {
+  flex: none;
+  font-size: var(--pill-fs);
+  font-weight: var(--fw-display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--wkt-c) 72%, var(--text));
+}
+.wkt-ex-target {
+  margin: 0.25rem 0 0;
+  font-size: var(--fs-caption);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.wkt-ex-rule {
+  height: 1px;
+  margin: 0.75rem 0;
+  background: color-mix(in srgb, var(--divider) 86%, transparent);
+}
+.wkt-ex[data-done="1"] .wkt-ex-rule {
+  background: var(--divider);
+}
+/* ── UMA LINHA POR SÉRIE (substitui os quadrados .wkt-sq + o campo único .wkt-load): peso × reps
+   registrados série a série. Alvos de 44px e gap de 8px (o de 6px entre quadrados errava o toque
+   com a mão suada); os campos cabem "102,5" (o antigo 3.5ch cortava). Valor sugerido é
+   PLACEHOLDER — o cinza do fantasma, nunca um valor já gravado. */
+.wkt-setlist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--touch-gap);
+}
+.wkt-setrow {
+  display: flex;
+  align-items: center;
+  gap: var(--touch-gap);
+  min-height: var(--touch-min);
+}
+.wkt-set-n {
+  flex: none;
+  width: 1.25rem;
+  text-align: right;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.wkt-cell {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  border: 1px solid var(--material-border);
+  border-radius: 8px;
+  padding: 0.375rem 0.5rem;
+  background: var(--material-elevated-base);
+  transition: border-color var(--dur-fast) var(--ease-soft);
+}
+.wkt-cell:focus-within {
+  border-color: color-mix(in srgb, var(--wkt-c) 55%, transparent);
+}
+.wkt-cell-in {
+  width: 5.5ch;
+  min-height: 1.75rem;
+  border: 0;
+  background: transparent;
+  outline: none;
+  text-align: right;
+  color: var(--text-bright);
+  font: inherit;
+  font-size: var(--fs-body);
+  font-variant-numeric: tabular-nums;
+  padding: 0;
+}
+.wkt-cell--reps .wkt-cell-in {
+  width: 3.5ch;
+}
+.wkt-cell-in::placeholder {
+  color: color-mix(in srgb, var(--text-muted) 62%, transparent);
+}
+.wkt-cell-u {
+  flex: none;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+.wkt-set-x {
+  flex: none;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+.wkt-set-check {
+  appearance: none;
+  cursor: pointer;
+  margin-left: auto;
+  flex: none;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: color-mix(in srgb, var(--text-muted) 70%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--wkt-c) 38%, transparent);
+  border-radius: 50%;
+  font-size: var(--fs-body);
+  line-height: 1;
+  transition:
+    background var(--dur-fast) var(--ease-soft),
+    color var(--dur-fast) var(--ease-soft);
+}
+.wkt-set-check[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--wkt-c) 14%, var(--material-surface-base));
+  border-color: var(--wkt-c);
+  color: var(--wkt-c);
+}
+.wkt-setrow[data-done="1"] .wkt-cell {
+  border-color: color-mix(in srgb, var(--wkt-c) 30%, var(--border));
+}
+/* 2b: descanso + RIR viram TEXTO (não pills). "descanso 1:30 · RIR 2" em Garamond itálico quieto. */
+.wkt-ex-meta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.375rem;
+  margin-bottom: 0.625rem;
+  font-family: var(--font-reading);
+  font-style: italic;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+.wkt-rir {
+  white-space: nowrap;
+}
+.wkt-rest {
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  padding: 0.25rem 0;
+  margin: 0;
+  font: inherit;
+  color: var(--text-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--divider);
+  transition:
+    color var(--dur-fast) var(--ease-soft),
+    text-decoration-color var(--dur-fast) var(--ease-soft);
+}
+.wkt-rest:hover,
+.wkt-rest:focus-visible {
+  color: var(--text);
+  text-decoration-color: var(--wkt-c);
+  outline: none;
+}
+.wkt-ex-cue {
+  margin: 0.75rem 0 0;
+  font-family: var(--font-reading);
+  font-style: italic;
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+.wkt-ex-alt {
+  margin: 0.4375rem 0 0;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+.wkt-ex-alt b {
+  font-weight: var(--fw-medium);
+  color: var(--text);
+}
+.wkt-ex-del {
+  margin-top: 0.625rem;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 0.25rem 0;
+}
+.wkt-ex-del::before {
+  content: "×";
+  margin-right: 0.35rem;
+  text-decoration: none;
+}
+.wkt-ex-del:hover {
+  color: var(--tone-urgente);
+}
+
+/* add exercício (Editar) */
+.wkt-ex-addform {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0.25rem 0 1rem;
+}
+.wkt-ex-addinput {
+  flex: 1;
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+  padding: 0.625rem 0.75rem;
+  color: var(--text);
+  font: inherit;
+}
+.wkt-ex-add {
+  flex: none;
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--wkt-c) 45%, transparent);
+  border-radius: var(--radius-action);
+  color: var(--wkt-c);
+  font-family: var(--font-label);
+  font-size: var(--cmd-fs);
+  padding: var(--cmd-pad);
+  min-height: var(--touch-min);
+}
+.wkt-ex-add:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* concluir treino */
+.wkt-sess-foot {
+  text-align: center;
+  margin: 1.5rem 0 1rem;
+}
+.wkt-conclude {
+  cursor: pointer;
+  background: transparent;
+  color: var(--accent-hi);
+  font-family: var(--font-label);
+  font-size: var(--cmd-fs);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: var(--radius-action);
+  padding: var(--cmd-pad);
+  min-height: var(--touch);
+}
+.wkt-conclude[data-done="1"] {
+  border-color: color-mix(in srgb, var(--wkt-c) 55%, transparent);
+  color: var(--wkt-c);
+  background: color-mix(in srgb, var(--wkt-c) 8%, transparent);
+}
+.wkt-sess-note {
+  margin: 0.625rem 0 0;
+  font-family: var(--font-reading);
+  font-style: italic;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+
+/* "antes" — as últimas sessões deste exercício em TEXTO, recolhidas. INFORMAÇÃO, nunca meta: sem
+   gráfico, sem seta de subiu/desceu, sem cor de progresso, sem recorde. O gatilho já mostra a
+   última linha (botão nunca oco); o toque abre as 5. */
+.wkt-before {
+  margin: 0.625rem 0 0;
+}
+.wkt-before-toggle {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.4375rem;
+  width: 100%;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  padding: 0.25rem 0;
+  text-align: left;
+  min-height: var(--touch-min);
+  /* é uma AÇÃO (disclosure) — itálico sai daqui (ETAPA 3.4), fica só onde é nota/voz de
+     conteúdo de verdade. */
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  transition: color var(--dur-fast) var(--ease-soft);
+}
+.wkt-before-toggle:hover {
+  color: var(--text);
+}
+.wkt-before-toggle::after {
+  content: "↓";
+  font-style: normal;
+  opacity: 0.6;
+}
+.wkt-before-toggle[aria-expanded="true"]::after {
+  content: "↑";
+}
+.wkt-before-cap {
+  flex: none;
+}
+.wkt-before-day {
+  flex: none;
+  font-family: var(--font-body);
+  font-style: normal;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+.wkt-before-sets {
+  font-family: var(--font-body);
+  font-style: normal;
+  font-size: var(--fs-caption);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.wkt-before-list {
+  margin: 0.25rem 0 0;
+  padding: 0.5rem 0 0;
+  border-top: 1px solid var(--divider);
+}
+.wkt-before-listcap {
+  margin: 0 0 0.375rem;
+  font-family: var(--font-reading);
+  font-style: italic;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+.wkt-before-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+.wkt-before-item {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* resumo do treino concluído — o que ficou registrado, exercício por exercício. Sem tonelagem,
+   sem contagem, sem duração, sem comparação. Sem registro = travessão quieto (nunca "0"). */
+.wkt-summary {
+  margin: 1.25rem auto 0;
+  max-width: var(--measure);
+  text-align: left;
+}
+.wkt-summary-cap {
+  margin: 0 0 0.625rem;
+  font-family: var(--font-label);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+.wkt-summary-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4375rem;
+}
+.wkt-summary-item {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+.wkt-summary-name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-body);
+  color: var(--text);
+}
+.wkt-summary-sets {
+  flex: none;
+  font-size: var(--fs-caption);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+/* cronômetro de descanso — contador regressivo DISCRETO, inline no exercício (não é barra nem
+   alarme). Aparece ao marcar uma série; some quieto no zero; tocar pula o descanso. O ponto respira
+   por padrão — SEM pulso em prefers-reduced-motion. */
+.wkt-resttimer {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.5rem 0 0;
+}
+.wkt-resttimer-skip {
+  appearance: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4375rem;
+  padding: 0.125rem 0;
+  background: transparent;
+  border: 0;
+  font-family: var(--font-reading);
+  font-style: italic;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+/* +15s: o descanso que a série pediu. Informação, não penalidade — sem alerta, sem cor de erro. */
+.wkt-resttimer-plus {
+  flex: none;
+  cursor: pointer;
+  background: transparent;
+  padding: 0.25rem 0.625rem;
+  min-height: var(--touch-min);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  transition:
+    color var(--dur-fast) var(--ease-soft),
+    border-color var(--dur-fast) var(--ease-soft);
+}
+.wkt-resttimer-plus:hover {
+  color: var(--text);
+  border-color: var(--text-muted);
+}
+.wkt-resttimer-t {
+  font-style: normal;
+  font-family: var(--font-body);
+  font-weight: var(--fw-medium);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.wkt-resttimer-w {
+  white-space: nowrap;
+}
+.wkt-resttimer-dot {
+  align-self: center;
+  flex: none;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 50%;
+  background: var(--wkt-c, var(--accent));
+  animation: wkt-rest-breathe 1.6s var(--ease-soft) infinite;
+}
+@keyframes wkt-rest-breathe {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wkt-resttimer-dot {
+    animation: none;
+    opacity: 0.7;
+  }
+}
+
+@media (max-width: 560px) {
+  .wkt-run-fields {
+    gap: 0.625rem;
+  }
+}
+/* ajuste de fonte na disclosure (ex.: cronômetro de descanso ligado/desligado) */
+.wkt-setting {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+.wkt-setting-label {
+  font-family: var(--font-label);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+.wkt-setting-hint {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+
+/* editar exercício (D6) — só no Editar */
+.wkt-ex-edittools {
+  display: flex;
+  gap: 1rem;
+  margin-top: 0.625rem;
+}
+.wkt-ex-editbtn {
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 0.25rem 0;
+}
+.wkt-ex-edittools .wkt-ex-del {
+  margin-top: 0;
+}
+.wkt-ex-editbtn::before {
+  content: "✎";
+  margin-right: 0.35rem;
+  text-decoration: none;
+}
+.wkt-ex-editbtn:hover {
+  color: var(--wkt-c);
+}
+.wkt-ex-form {
+  margin-top: 0.875rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding-top: 0.875rem;
+  border-top: 1px solid var(--border);
+}
+.wkt-f-error {
+  margin: 0;
+  color: var(--danger, #b44);
+  font-size: var(--fs-caption);
+}
+.wkt-f {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-family: var(--font-label);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+.wkt-f input,
+.wkt-f select {
+  min-width: 0;
+  width: 100%;
+  min-height: var(--touch-min);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  color: var(--text);
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+  padding: 0.5rem 0.625rem;
+}
+.wkt-f-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+.wkt-f.sm {
+  flex: 1;
+  min-width: 0;
+}
+.wkt-f-row > .wkt-f {
+  flex: 1 1 8rem;
+}
+.wkt-f-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 0.25rem;
+}
+.wkt-f-done {
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--wkt-c) 45%, transparent);
+  border-radius: var(--radius-action);
+  color: var(--wkt-c);
+  font-family: var(--font-label);
+  font-size: var(--cmd-fs);
+  padding: 0.5rem 1rem;
+  min-height: var(--touch-min);
+}
+
+/* CORRIDA — registro adaptado (D7): distância × tempo × ritmo, sem séries/carga */
+.wkt-run {
+  padding-bottom: 2rem;
+}
+.wkt-run-hint {
+  font-family: var(--font-reading);
+  font-style: italic;
+  font-size: var(--fs-read);
+  color: var(--text-muted);
+  margin: 0.5rem 0 1.25rem;
+}
+/* fundo/borda vêm do retrofit Surface (app-surfaces-v2.css :where(), Fase 5) — já estava listado
+   lá mas as declarações próprias aqui sempre venciam por especificidade, retrofit morto. */
+.wkt-run-card {
+  position: relative;
+  border: 1px solid color-mix(in srgb, var(--material-border) 72%, transparent);
+  border-radius: 8px;
+  background: var(--material-surface-base);
+  box-shadow: 0 12px 28px -26px rgba(0, 0, 0, 0.68);
+  padding: 0.9rem 1rem 0.95rem;
+  margin-bottom: 0.75rem;
+}
+.wkt-run-card[data-today="1"] {
+  border-color: var(--material-border);
+}
+.wkt-run-card[data-done="1"] {
+  border-color: var(--material-border);
+}
+.wkt-run-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+/* nome da sessão de corrida — mesmo tratamento do bloco de força (título de objeto, Literata,
+   caixa natural). */
+.wkt-run-name {
+  margin: 0;
+  flex: 1;
+  font-family: var(--font-reading);
+  font-weight: 400;
+  font-size: var(--fs-subtitle);
+  color: var(--text-bright);
+}
+.wkt-run-today {
+  font-family: var(--font-label);
+  font-size: var(--selo-fs);
+  color: var(--wkt-c);
+}
+.wkt-run-focus {
+  margin: 0.25rem 0 0.875rem;
+  font-family: var(--font-reading);
+  font-style: italic;
+  font-size: var(--fs-body);
+  color: var(--text-muted);
+}
+.wkt-run-fields {
+  display: flex;
+  gap: 0.875rem;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  margin-bottom: 1rem;
+}
+.wkt-run-f {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3125rem;
+  font-family: var(--font-label);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+.wkt-run-input {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+  padding: 0.375rem 0.625rem;
+}
+.wkt-run-input input {
+  width: 4ch;
+  border: 0;
+  background: transparent;
+  outline: none;
+  text-align: right;
+  color: var(--text-bright);
+  font: inherit;
+  font-family: var(--font-body);
+  font-size: var(--fs-read);
+  font-variant-numeric: tabular-nums;
+  padding: 0;
+}
+.wkt-run-input i {
+  font-family: var(--font-body);
+  font-style: normal;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+.wkt-run-pace {
+  font-family: var(--font-body);
+  font-size: var(--fs-read);
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--wkt-c) 72%, var(--text));
+  padding: 0.375rem 0;
+}
+.wkt-run-done {
+  cursor: pointer;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-label);
+  font-size: var(--cmd-fs);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: var(--cmd-pad);
+  min-height: var(--touch-min);
+}
+.wkt-run-done[data-done="1"] {
+  border-color: color-mix(in srgb, var(--wkt-c) 55%, transparent);
+  color: var(--wkt-c);
+  background: color-mix(in srgb, var(--wkt-c) 8%, transparent);
+}
+.wkt-run-note {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3125rem;
+  margin-bottom: 1rem;
+  font-family: var(--font-label);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+.wkt-run-note input {
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  color: var(--text);
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+  padding: 0.5rem 0.625rem;
+}
+
+/* sugestões-fantasma pra sessão vazia (padrão autocomplete: aceita por cima ou digita o seu) */
+.wkt-sess-suggest {
+  margin: 0.25rem 0 1rem;
+}
+.wkt-sess-suggest-cap {
+  font-family: var(--font-reading);
+  font-style: italic;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  margin: 0 0 0.75rem;
+}
+.wkt-ghosts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.wkt-ghost {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--fs-body);
+  border: 1px dashed color-mix(in srgb, var(--text) 24%, transparent);
+  border-radius: var(--radius-action);
+  padding: 0.4375rem 0.875rem;
+  min-height: var(--touch-min);
+  transition:
+    color var(--dur-fast) var(--ease-soft),
+    border-color var(--dur-fast) var(--ease-soft);
+}
+.wkt-ghost:hover {
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--wkt-c) 45%, transparent);
+}
+.wkt-ghost-plus {
+  font-weight: 300;
+  opacity: 0.7;
+}
+/* 2b: a nota do RIR se aposenta e volta pelo "?" (mesmo padrão de ensino-que-cala do refino) */
+.wkt-legend-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0.25rem 0 1rem;
+}
+.wkt-legend {
+  margin: 0;
+  font-family: var(--font-reading);
+  font-style: italic;
+  font-size: var(--fs-read);
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+.wkt-help {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: none;
+  color: var(--text-muted);
+  font-family: var(--font-reading);
+  font-size: 0.8rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-grid;
+  place-items: center;
+  transition:
+    color var(--dur-fast) var(--ease-soft),
+    border-color var(--dur-fast) var(--ease-soft);
+}
+.wkt-help:hover {
+  color: var(--accent-ink);
+  border-color: var(--accent-lo);
+}
+
+@media (hover: none) {
+  /* 2.25rem (36px) ficava abaixo do piso de toque — sobe pro --touch-min como o resto da casa */
+  .wkt-mi-move {
+    min-width: var(--touch-min);
+    min-height: var(--touch-min);
+  }
+  .wkt-mi-edit,
+  .wkt-mi-del {
+    min-width: var(--touch-min);
+    min-height: var(--touch-min);
+  }
+}
+
+@media (max-width: 40rem) {
+  .wkt-manage-item:not(.wkt-mi--edit) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) var(--touch-min) var(--touch-min);
+    gap: 0.5rem;
+  }
+  .wkt-manage-item > .wkt-letter {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: start;
+  }
+  .wkt-mi-body {
+    grid-column: 2/-1;
+    grid-row: 1;
+  }
+  .wkt-mi-reorder {
+    grid-column: 1/3;
+    grid-row: 2;
+    flex-direction: row;
+  }
+  .wkt-mi-edit {
+    grid-column: 3;
+    grid-row: 2;
+  }
+  .wkt-mi-del {
+    grid-column: 4;
+    grid-row: 2;
+  }
+  .wkt-manage-item .eut-cd-confirm {
+    grid-column: 1/-1;
+    grid-row: 3;
+  }
+  .wkt-f-actions > button {
+    flex: 1 1 8rem;
+    min-width: 0;
+  }
+  /* celular na mão, entre séries: a linha inteira vira alvo confortável e o ✓ nunca encosta nos
+     campos. Os campos mantêm 16px (o piso que evita o zoom do iOS). */
+  .wkt-cell-in {
+    min-height: var(--touch-min);
+  }
+  .wkt-setrow {
+    gap: 0.5rem;
+  }
+  .wkt-ex-editbtn,
+  .wkt-ex-del,
+  .wkt-rest,
+  .wkt-resttimer-skip {
+    min-height: var(--touch-min);
+    display: inline-flex;
+    align-items: center;
+  }
+  .wkt-week-tag {
+    min-height: var(--touch-min);
+  }
+}
+
+/* Aparelho estreito (≤360px — o Android comum, e o piso de 320px do reflow WCAG): a linha da série
+   é número + carga + × + reps + ✓ de 44px, tudo com largura fixa. Somado, passava da tela e o ✓
+   ficava cortado na borda — 6px de rolagem horizontal em 320px, medido pela varredura. Os campos
+   cedem um caractere cada (a carga real tem 3 dígitos, não 5) e o padding aperta; o alvo de toque
+   do ✓ fica intacto, que é o que a mão usa entre séries. */
+@media (max-width: 22.5rem) {
+  .wkt-cell {
+    padding: 0.375rem 0.375rem;
+  }
+  .wkt-cell-in {
+    width: 4.5ch;
+  }
+  .wkt-cell--reps .wkt-cell-in {
+    width: 3ch;
+  }
+  .wkt-help {
+    width: var(--touch-min);
+    height: var(--touch-min);
+  }
+  .wkt-block-next,
+  .wkt-resttimer-skip {
+    min-height: var(--touch-min);
+    display: inline-flex;
+    align-items: center;
+  }
+}

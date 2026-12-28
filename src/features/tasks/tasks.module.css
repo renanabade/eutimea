@@ -1,0 +1,2040 @@
+/* tasks.css — Tarefas (tipo `tasks`). Refino 1b (auditoria 2026-07): coluna estreita à la Things —
+   2 controles (Abertas·Feitas) + um "···" com o que é raro; nova tarefa/seção são linhas-fantasma no
+   fim; gestão sempre visível no menu da linha. Tokens, sem emoji. */
+
+/* -------- página (aba /tasks) -------- */
+:where(.page):global(.tasks-page) {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--layout-gutter) var(--space-7);
+}
+/* coluna de leitura estreita e centrada (mockup 1b ≈ 660px). Mobile: o max-width não vincula. */
+:where(.page):global(.tasks-page > *) {
+  width: 100%;
+  max-width: 74rem;
+  margin-inline: auto;
+}
+/* `flex-wrap` + `min-width: 0` no título: em 320px (piso do reflow WCAG) o título em serifa e o
+   botão Compartilhar somavam mais que a linha e empurravam a página 23px pro lado. Agora o botão
+   desce pra linha de baixo em vez de furar a tela — e o título pode encolher em vez de esticar a
+   caixa, que é a armadilha clássica do `flex: 1` sem piso zero. */
+:where(.page) :global(.tasks-page-topbar) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-5) var(--space-7);
+  padding-bottom: var(--space-5);
+  border-bottom: 1px solid var(--divider);
+}
+:where(.page) :global(.tasks-page-topbar .tasks-page-title) {
+  min-width: 0;
+}
+:where(.page) :global(.tasks-page-heading) {
+  min-width: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+:where(.page) :global(.tasks-page-meta) {
+  align-self: end;
+}
+/* As duas ações da tela (sortear · compartilhar) andam juntas no canto, como um par. Quebram pra
+   linha de baixo em tela estreita em vez de furar a borda; o slot do portal não desenha nada. */
+/* "Sem título" é etiqueta do app, não texto da pessoa — fica quieta e em itálico pra não se passar
+   por algo que alguém escreveu. */
+:where(.page) :global(.tasks-row-title[data-untitled="1"]) {
+  color: var(--text-muted);
+  font-style: italic;
+}
+:where(.page) :global(.tasks-hdr-actions) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+:where(.page) :global(.tasks-foot-btn.tasks-header-action),
+:where(.page) :global(#tasks-hdr-draw .tasks-draw-trigger) {
+  min-height: var(--touch-min);
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--control-border, var(--border));
+  border-radius: var(--radius-action);
+  background: var(--material-surface);
+  color: var(--text);
+  font: var(--fw-medium) var(--fs-caption)/1 var(--font-body);
+  text-decoration: none;
+  box-shadow: none;
+}
+:where(.page) :global(.tasks-foot-btn.tasks-header-action:hover),
+:where(.page) :global(.tasks-foot-btn.tasks-header-action.active),
+:where(.page) :global(#tasks-hdr-draw .tasks-draw-trigger:hover),
+:where(.page) :global(#tasks-hdr-draw .tasks-draw-trigger[aria-expanded="true"]) {
+  border-color: var(--accent);
+  background: var(--bg-2);
+  color: var(--accent-ink);
+}
+/* O slot não desenha nada — o botão que chega por portal herda o lugar dele na fileira. */
+:where(.page) :global(#tasks-hdr-draw) {
+  display: contents;
+}
+/* FAMÍLIA ÚNICA no cabeçalho (REGRAS_DE_TELA §2). O tingimento de acento do sorteio foi desenhado
+   pra ele se destacar no meio de FILTROS; num cabeçalho, ao lado de Compartilhar ou das pílulas
+   da fonte, viravam dois sistemas na mesma linha — uma preenchida e uma de contorno. No slot ele
+   adota o contorno quieto e a mesma altura de toque. Escopo pelo ID do slot: vale nas duas rotas
+   que têm cabeçalho (/tasks e /source/$id) sem prop nenhuma. */
+:where(.page) :global(#tasks-hdr-draw .tasks-draw-trigger) {
+  text-transform: none;
+  letter-spacing: 0;
+}
+/* rework 2026-09-01: mesma voz do herói do Hoje (Literata leve) — era Cinzel Decorative, que
+   lia pesado/gritado ao lado do resto do design novo. */
+:where(.page) :global(.tasks-page-title) {
+  font-family: var(--font-display);
+  font-weight: var(--fw-heading);
+  font-size: var(--fs-app-title, clamp(3rem, 4.25vw, 4.1rem));
+  letter-spacing: -0.042em;
+  line-height: 1.1;
+  color: var(--text-bright);
+  margin: 0;
+}
+:where(.page) :global(.tasks-page-loading) {
+  font-family: var(--font-body);
+  color: var(--text-muted);
+}
+
+:where(.page):global(.tasks-board) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 74rem;
+  margin-inline: auto;
+  width: 100%;
+}
+:where(.page) :global(.tasks-sync-status) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0 0.75rem 0.875rem;
+  border-left: 3px solid var(--accent);
+  border-bottom: 1px solid var(--divider);
+  font-family: var(--font-body);
+  color: var(--text);
+}
+:where(.page) :global(.tasks-sync-status p) {
+  margin: 0;
+  font-size: var(--fs-body);
+}
+:where(.page) :global(.tasks-sync-status button),
+:where(.page) :global(.tasks-recovery-actions button) {
+  min-height: var(--touch-min);
+  padding: 0.375rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--divider);
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  font: var(--fw-medium) var(--fs-body) var(--font-body);
+}
+:where(.page) :global(.tasks-sync-status button:hover),
+:where(.page) :global(.tasks-recovery-actions button:hover) {
+  color: var(--accent-ink);
+  border-bottom-color: var(--accent);
+}
+:where(.page) :global(.tasks-recovery) {
+  display: grid;
+  gap: 1.25rem;
+  font-family: var(--font-body);
+  color: var(--text);
+}
+:where(.page) :global(.tasks-recovery header h2) {
+  margin: 0;
+  font: 800 1.5rem/1.2 var(--font-body);
+}
+:where(.page) :global(.tasks-recovery header p),
+:where(.page) :global(.tasks-recovery-notes p) {
+  margin: 0.35rem 0 0;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+:where(.page) :global(.tasks-recovery-versions) {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+}
+:where(.page) :global(.tasks-recovery-version) {
+  min-width: 0;
+}
+:where(.page) :global(.tasks-recovery-version h3) {
+  margin: 0 0 0.75rem;
+  font: 600 var(--fs-body) var(--font-body);
+}
+:where(.page) :global(.tasks-recovery-version dl) {
+  display: grid;
+  gap: 0.625rem;
+  margin: 0;
+}
+:where(.page) :global(.tasks-recovery-version dl > div) {
+  display: grid;
+  gap: 0.125rem;
+}
+:where(.page) :global(.tasks-recovery-version dt) {
+  color: var(--text-muted);
+  font-size: var(--fs-caption);
+}
+:where(.page) :global(.tasks-recovery-version dd) {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+:where(.page) :global(.tasks-recovery-actions) {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  flex-wrap: wrap;
+}
+:where(.page) :global(.tasks-recovery-actions button:disabled) {
+  color: var(--text-muted);
+  cursor: default;
+  opacity: 0.6;
+}
+:where(.page) :global(.tasks-recovery-error) {
+  color: var(--urgent);
+}
+@media (max-width: 30rem) {
+  :where(.page) :global(.tasks-sync-status) {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  :where(.page) :global(.tasks-recovery-versions) {
+    grid-template-columns: 1fr;
+  }
+}
+/* O quadro vazio NÃO tem mais desenho próprio (direção A): é o mesmo quadro, com uma frase quieta
+   no lugar da lista. Boas-vindas e chips-fantasma de seção saíram junto com o formulário que
+   tomava a tela — quem chega olha antes de escrever. */
+
+/* -------- linha de controle ÚNICA: seção (esquerda) · estado + ··· (direita) --------
+   Era duas fileiras (auditoria 2026-08-17): "Abertas·Feitas + ···" centralizada em cima da barra
+   de seção alinhada à esquerda — nada dizia que eram parentes. Uma fileira só, com os dois lados
+   sempre no mesmo eixo (ativo OU arquivo/lixeira), corta uma fileira inteira de chrome antes da
+   1ª tarefa E resolve o desalinho ao mesmo tempo — o problema era a estrutura, não o pixel. */
+:where(.page) :global(.tasks-controlbar) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  min-height: 2.25rem;
+}
+:where(.page) :global(.tasks-controlbar-left) {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+  flex: 1 1 0;
+}
+:where(.page) :global(.tasks-controlbar-right) {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex: 0 0 auto;
+}
+:where(.page) :global(.tasks-section-actions) {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+:where(.page) :global(.tasks-section-actions .eut-omenu-btn) {
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  border: 1px solid var(--border);
+}
+:where(.page):global(.tasks-draw-trigger) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.25rem;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 58%, var(--border));
+  border-radius: var(--radius-action);
+  background: color-mix(in srgb, var(--accent) 9%, var(--bg-1));
+  color: var(--accent-hi);
+  cursor: pointer;
+  /* ETAPA 7: botão em sans, caixa-baixa */
+  font-family: var(--font-body);
+  font-weight: var(--fw-medium);
+  font-size: var(--fs-caption);
+  transition:
+    background var(--dur-fast),
+    border-color var(--dur-fast),
+    color var(--dur-fast);
+}
+:where(.page):global(.tasks-draw-trigger:hover),
+:where(.page):global(.tasks-draw-trigger[aria-expanded="true"]) {
+  background: color-mix(in srgb, var(--accent) 17%, var(--bg-1));
+  border-color: var(--accent);
+  color: var(--text-bright);
+}
+/* Fundo vem do material Elevated canônico (é um painel em estado ativo/expandido, não uma
+   Surface comum); a borda tingida e o filete de acento à esquerda são a identidade própria
+   deste painel (destaque de "sortear"), não competem com o retrofit — ficam. */
+:where(.page) :global(.tasks-draw-panel) {
+  position: relative;
+  display: grid;
+  gap: 1rem;
+  margin: -0.25rem 0 0;
+  padding: 1rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 47%, var(--border));
+  border-radius: var(--radius-card);
+  background: var(--material-elevated);
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--accent) 78%, transparent);
+}
+:where(.page) :global(.tasks-draw-panel-head) {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+:where(.page) :global(.tasks-draw-panel-head h2) {
+  margin: 0;
+  font-family: var(--font-reading);
+  font-size: var(--fs-read);
+  font-weight: 500;
+  color: var(--text-bright);
+}
+:where(.page) :global(.tasks-draw-panel-head p) {
+  margin: 0.25rem 0 0;
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+:where(.page) :global(.tasks-draw-close) {
+  flex: none;
+  min-height: 2rem;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  /* ETAPA 7: botão em sans, caixa-baixa */
+  font-family: var(--font-body);
+  font-weight: var(--fw-medium);
+  font-size: var(--fs-caption);
+}
+:where(.page) :global(.tasks-draw-close:hover) {
+  color: var(--accent-hi);
+}
+:where(.page) :global(.tasks-draw-choices) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+:where(.page) :global(.tasks-draw-choice) {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-height: 2.25rem;
+  padding: 0.375rem 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-action);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  transition:
+    color var(--dur-fast),
+    background var(--dur-fast),
+    border-color var(--dur-fast);
+}
+:where(.page) :global(.tasks-draw-choice:hover) {
+  color: var(--text);
+  border-color: var(--accent-lo);
+}
+:where(.page) :global(.tasks-draw-choice[data-selected="1"]) {
+  color: var(--text-bright);
+  border-color: var(--accent-lo);
+  background: color-mix(in srgb, var(--accent) 15%, var(--bg-2));
+}
+:where(.page) :global(.tasks-draw-panel-foot) {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding-top: 0.125rem;
+}
+:where(.page) :global(.tasks-draw-go) {
+  min-height: 2.5rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-action);
+  background: var(--accent);
+  color: var(--on-accent);
+  cursor: pointer;
+  /* ETAPA 7: botão cheio em sans, caixa-baixa */
+  font-family: var(--font-body);
+  font-weight: var(--fw-medium);
+  font-size: var(--fs-caption);
+  box-shadow: 0 calc(var(--press-depth) - var(--pressed, 0px)) 0 var(--accent-lo);
+  transform: translateY(var(--pressed, 0px));
+  transition:
+    transform 90ms ease-out,
+    box-shadow 90ms ease-out,
+    background var(--dur-fast) var(--ease-soft);
+}
+:where(.page) :global(.tasks-draw-go:hover) {
+  filter: brightness(1.08);
+}
+:where(.page) :global(.tasks-draw-go:disabled) {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: none;
+}
+:where(.page) :global(.tasks-draw-empty) {
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+:where(.page) :global(.tasks-draw-result) {
+  display: flex;
+  align-items: baseline;
+  gap: 0.625rem;
+  flex: 1 1 14rem;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-left: var(--tone-bar-w) solid var(--accent);
+  background: var(--bg-2);
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+:where(.page) :global(.tasks-draw-result b) {
+  font-family: var(--font-reading);
+  font-size: var(--fs-read);
+  font-weight: 500;
+  color: var(--text);
+}
+:where(.page) :global(.tasks-toggle) {
+  display: inline-flex;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  gap: var(--space-3);
+}
+:where(.page) :global(.tasks-toggle-btn) {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0.375rem 0;
+  border-radius: 0;
+  font-family: var(--font-body);
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  min-height: 2rem;
+  box-shadow: inset 0 -1px 0 transparent;
+  transition:
+    color var(--dur-fast) var(--ease-soft),
+    background var(--dur-fast) var(--ease-soft);
+}
+:where(.page) :global(.tasks-toggle-btn:hover) {
+  color: var(--text);
+}
+:where(.page) :global(.tasks-toggle-btn[data-active="1"]) {
+  background: none;
+  color: var(--text-bright);
+  box-shadow: inset 0 -1px 0 var(--text-bright);
+}
+
+/* Dedo não tem mira fina: o alvo volta ao tamanho cheio no toque E em tela estreita (celular
+   costuma casar os dois, mas nenhum dos dois sozinho é garantia — tablet com mouse, telefone que
+   se anuncia como ponteiro fino). O desenho encolhe; a área clicável, nunca abaixo de 44px. */
+@media (hover: none), (max-width: 640px) {
+  :where(.page):global(.tasks-draw-trigger) {
+    min-height: var(--touch-min);
+  }
+  :where(.page) :global(.tasks-draw-choice) {
+    min-height: var(--touch-min);
+  }
+  :where(.page) :global(.tasks-draw-close) {
+    min-height: var(--touch-min);
+  }
+}
+
+@media (max-width: 34rem) {
+  /* Em uma tela estreita, a barra vazia não pode escolher entre mostrar a estrutura à esquerda
+     e deixar Feitas/··· escaparem pela direita. Cada grupo ganha sua própria linha; dentro da
+     segunda, o sorteio ocupa a linha de cima e o estado + menu continuam juntos abaixo. */
+  :where(.page) :global(.tasks-controlbar) {
+    align-items: stretch;
+  }
+  :where(.page) :global(.tasks-controlbar-left),
+  :where(.page) :global(.tasks-controlbar-right) {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  :where(.page) :global(.tasks-controlbar-right) {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 0.375rem;
+  }
+  :where(.page) :global(.tasks-controlbar-right .tasks-draw-trigger) {
+    flex: 1 1 100%;
+  }
+  :where(.page) :global(.tasks-draw-panel) {
+    padding: 0.875rem;
+  }
+  :where(.page) :global(.tasks-draw-panel-head) {
+    gap: 0.5rem;
+  }
+  :where(.page) :global(.tasks-draw-panel-foot) {
+    align-items: stretch;
+  }
+  :where(.page) :global(.tasks-draw-go) {
+    flex: 1 1 auto;
+  }
+  :where(.page) :global(.tasks-draw-result) {
+    flex-basis: 100%;
+  }
+}
+
+/* modo arquivo/lixeira: volta explícita (personas: a porta nunca some) + nome do modo */
+:where(.page) :global(.tasks-mode) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+:where(.page) :global(.tasks-mode-back) {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: var(--font-label);
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600; /* ETAPA 3.1 */
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  padding: 0.25rem 0;
+  transition: color var(--dur-fast);
+}
+:where(.page) :global(.tasks-mode-back:hover) {
+  color: var(--accent-ink);
+}
+:where(.page) :global(.tasks-mode-name) {
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  color: var(--text-muted);
+}
+
+/* -------- "···" menu (ordenar · arquivo · lixeira) -------- */
+:where(.page) :global(.tasks-more) {
+  position: relative;
+}
+:where(.page) :global(.tasks-more-btn) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-pill);
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 1rem;
+  letter-spacing: 1px;
+  line-height: 1;
+  transition:
+    color var(--dur-fast),
+    border-color var(--dur-fast);
+}
+:where(.page) :global(.tasks-more-btn:hover),
+:where(.page) :global(.tasks-more-btn[aria-expanded="true"]) {
+  color: var(--accent-ink);
+  border-color: var(--accent-lo);
+}
+/* já estava listado no retrofit Floating (app-surfaces-v2.css :where()), mas fundo/borda/sombra
+   próprios aqui sempre venciam por especificidade — retrofit efetivamente morto. Removidos. */
+:where(.page) :global(.tasks-more-menu) {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.375rem);
+  z-index: 20;
+  min-width: 12rem;
+  display: flex;
+  flex-direction: column;
+  padding: 0.375rem;
+  border: 1px solid var(--material-border);
+  border-radius: var(--radius-card);
+}
+/* o painel do seletor de seção abre pela ESQUERDA: o gatilho dele vive no começo da barra, e
+   ancorar à direita jogaria o menu pra fora do lado oposto ao dedo */
+:where(.page) :global(.tasks-more-menu--left) {
+  right: auto;
+  left: 0;
+}
+:where(.page) :global(.tasks-more-item) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  padding: 0.5rem;
+  border-radius: var(--radius-action);
+  min-height: 2.25rem;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  color: var(--text);
+  transition:
+    background var(--dur-fast),
+    color var(--dur-fast);
+}
+:where(.page) :global(.tasks-more-item:hover) {
+  background: var(--bg-2);
+}
+:where(.page) :global(.tasks-more-item[data-active="1"]) {
+  color: var(--accent-hi);
+}
+:where(.page) :global(.tasks-more-check) {
+  width: 0.9rem;
+  flex: none;
+  color: var(--accent-ink);
+  font-size: 0.8rem;
+  text-align: center;
+}
+:where(.page) :global(.tasks-more-sep) {
+  height: 1px;
+  background: var(--divider);
+  margin: 0.25rem;
+}
+
+/* -------- seletor de seção horizontal (N26, handoff proposta B) --------
+   "Tudo · <seções> · + Seção", agora dentro do grupo ESQUERDO da fileira única de controle (mesmo
+   padrão visual, reusa .tasks-toggle/.tasks-toggle-btn). Com muitas seções, a faixa de pílulas
+   ROLA na horizontal em vez de quebrar linha — sem barra de rolagem visível (fica cortada na
+   borda, mesma affordance de carrossel do iOS/Android). Sem seção nenhuma ainda, só o "+ seção"
+   aparece: a barra não nasce oca só pra exibir um "Tudo" sozinho, sem nada pra filtrar. */
+/* `flex: 0 1 auto` (era `1 1`): esticada, a faixa virava uma pílula larga e vazia à direita da
+   última seção — mais visível agora que criar seção acontece cedo, com uma ou duas na barra. Ela
+   encolhe quando não couber (aí o overflow rola), mas nunca cresce além do que tem dentro. */
+:where(.page) :global(.tasks-toggle--scroll) {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none; /* Firefox / IE-Edge legado: sem trilho visível */
+  /* PONTOS DE ENCAIXE: sem eles a faixa parava onde desse e cortava a palavra no meio — "Faculdade"
+     virava "culdade", que não lê como "tem mais pra o lado", lê como erro de digitação. Encaixando,
+     ela sempre descansa com uma pílula rente à borda: ou o nome aparece inteiro, ou não aparece.
+     `proximity` e não `mandatory` — encaixe que briga com o dedo é pior que corte. Máscara de
+     esmaecimento foi descartada de propósito: a faixa é uma pílula COM borda, e apagar a borda nas
+     pontas passa a impressão de falha de renderização. */
+  scroll-snap-type: inline proximity;
+  scroll-padding-inline: 3px; /* o padding da própria pílula, pra o encaixe não colar no traço */
+}
+:where(.page) :global(.tasks-toggle--scroll .tasks-toggle-btn) {
+  scroll-snap-align: start;
+}
+:where(.page) :global(.tasks-toggle--scroll::-webkit-scrollbar) {
+  display: none;
+} /* Chrome/Safari: idem */
+:where(.page) :global(.tasks-toggle--scroll .tasks-toggle-btn) {
+  flex: none;
+  white-space: nowrap;
+}
+/* -------- seletor de seção do CELULAR (menu, não faixa que rola) --------
+   Um botão que DIZ onde você está ("Tudo", "Casa") e abre a lista inteira num toque. Substitui a
+   faixa horizontal em telas estreitas — ver o comentário no TasksBoard pro porquê. O nome longo
+   corta com reticências em vez de esticar o botão: a barra tem que caber junto com o "+ seção". */
+:where(.page) :global(.tasks-secpick) {
+  position: relative;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+:where(.page) :global(.tasks-secpick-btn) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  max-width: 100%;
+  background: none;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: 0.375rem 0.75rem;
+  min-height: var(--touch-min);
+  color: var(--text);
+  transition:
+    color var(--dur-fast),
+    border-color var(--dur-fast);
+}
+:where(.page) :global(.tasks-secpick-btn:hover),
+:where(.page) :global(.tasks-secpick-btn[aria-expanded="true"]) {
+  border-color: var(--accent-lo);
+}
+:where(.page) :global(.tasks-secpick-now) {
+  font-family: var(--font-label);
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600; /* ETAPA 3.1 */
+  font-size: var(--fs-caption);
+  color: var(--accent-hi);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+:where(.page) :global(.tasks-secpick-caret) {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  flex: none;
+}
+
+/* regra de tela §3/§6 (auditoria mesa 2026-07-25): "+ nova seção" era texto versalete pelado
+   com alvo de 36px — vira fantasma tracejado, mesmo padrão de .wkt-ghost/.cyc-add-ghost. */
+:where(.page) :global(.tasks-addsec) {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  background: none;
+  cursor: pointer;
+  border: 0;
+  border-radius: 0;
+  /* ETAPA 7: peso fantasma (dashed + transparente) — sans, caixa-baixa */
+  font-family: var(--font-body);
+  font-weight: var(--fw-medium);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  padding: 0.5rem 0;
+  min-height: var(--touch-min); /* alvo >=44px */
+  transition:
+    color var(--dur-fast),
+    border-color var(--dur-fast);
+}
+:where(.page) :global(.tasks-addsec:hover) {
+  color: var(--accent-ink);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+:where(.page) :global(.tasks-addsec-label) {
+  white-space: nowrap;
+}
+:where(.page) :global(.tasks-section-extras) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  flex: none;
+}
+
+/* -------- linhas (lista à la Things: hairline entre itens, sem card) -------- */
+:where(.page) :global(.tasks-rows) {
+  display: flex;
+  flex-direction: column;
+}
+/* Lista única: a página inteira vira coluna de leitura, para o "···" e os filtros ficarem perto
+   do título (em 1440px ficavam a mais de 1000px). Com várias seções o quadro usa a largura toda. */
+:where(.page):global(.tasks-page):has(:global(.tasks-rows[data-layout="list"])) > :global(*) {
+  max-width: var(--layout-reading);
+}
+:where(.page) :global(.tasks-rows[data-layout="sections"]) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  column-gap: var(--space-7);
+  row-gap: var(--space-7);
+}
+:where(.page) :global(.tasks-row) {
+  /* align-items:flex-start (era center): com nota de 2 linhas o círculo centralizava no BLOCO
+     inteiro (título+nota) e ficava mais baixo que o título — em item de 1 linha só, coincidia
+     por acaso. Things 3/Todoist alinham o círculo sempre com a PRIMEIRA linha (o título), nunca
+     com o centro do bloco. flex-start + o ajuste fino em .tasks-check-wrap fazem os dois casos
+     baterem no mesmo eixo (medido: 390×844, "Marcar banho e tosa" com 2 linhas de nota). */
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  min-height: var(--touch-min);
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: 0;
+}
+:where(.page) :global(.tasks-row-body[data-toggle="1"]) {
+  cursor: pointer;
+}
+/* S5: a altura já tinha o piso (min-height), mas a LARGURA seguia no tamanho do círculo
+   (20px) — sem chrome visível no wrap em si, então cresceria "de graça", mas fazer isso via
+   min-width de verdade empurraria o título de TODAS as linhas ~24px pra direita (mudaria o
+   visual da lista inteira). ::after invisível resolve sem mexer em nenhum pixel visível — e
+   pode avançar livre pro lado do título, que também é clicável (mesma ação de marcar). */
+:where(.page) :global(.tasks-check-wrap) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-min);
+  flex: none;
+  cursor: pointer;
+  /* o alvo de toque (44px) é mais alto que a linha do título (18px/1.55 ≈ 28px) — sem isto, o
+     círculo centralizado nos SEUS PRÓPRIOS 44px fica visivelmente abaixo do título, agora que a
+     linha usa align-items:flex-start. O negativo sobe o alvo inteiro até o círculo bater no meio
+     do título; a área de toque não encolhe, só muda de lugar. */
+  margin-top: -0.5rem;
+}
+:where(.page) :global(.tasks-check-wrap::after) {
+  content: "";
+  position: absolute;
+  inset: 0 -12px 0 -12px;
+}
+:where(.page) :global(.tasks-check) {
+  width: var(--check);
+  height: var(--check);
+  border-radius: 50%;
+  border: var(--check-stroke) solid var(--task-tone, color-mix(in srgb, var(--text) 26%, transparent));
+  color: var(--bg);
+  display: grid;
+  place-items: center;
+  transition:
+    border-color var(--dur-fast) var(--ease-soft),
+    background var(--dur-fast) var(--ease-soft);
+}
+:where(.page) :global(.tasks-check-wrap:hover .tasks-check) {
+  border-color: var(--accent);
+}
+:where(.page) :global(.tasks-mark) {
+  font-size: 0.7rem;
+  line-height: 1;
+  opacity: 0;
+}
+:where(.page) :global(.tasks-check-input) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  margin: 0;
+}
+:where(.page) :global(.tasks-row-state) {
+  width: var(--check);
+  flex: none;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+:where(.page) :global(.tasks-row[data-done="1"] .tasks-mark) {
+  opacity: 1;
+}
+:where(.page) :global(.tasks-row[data-done="1"] .tasks-check) {
+  background: var(--task-tone, var(--accent));
+  border-color: var(--task-tone, var(--accent));
+}
+:where(.page) :global(.tasks-row[data-done="1"] .tasks-row-title) {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  color: var(--text-muted);
+}
+
+:where(.page) :global(.tasks-row-body) {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1875rem;
+}
+:where(.page) :global(.tasks-row-title) {
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text-bright);
+}
+:where(.page) :global(.tasks-row-meta) {
+  display: flex;
+  align-items: center;
+  gap: 0.5625rem;
+  flex-wrap: wrap;
+}
+:where(.page) :global(.tasks-row-section) {
+  font-family: var(--font-label); /* ETAPA 3.1 */
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: var(--info-fs);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-action);
+  padding: 1px 0.375rem;
+}
+:where(.page) :global(.tasks-row-note) {
+  font-family: var(--font-body);
+  font-style: italic;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  white-space: pre-wrap;
+}
+:where(.page) :global(.tasks-row-assignee) {
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+/* o QUANDO da tarefa (2026-07-29): mesma etiqueta discreta da seção, primeiro na meta porque é o
+   dado que muda a decisão de hoje. Data de hoje/de antes acende no acento — informação, não
+   alarme: sem vermelho, sem "atrasada", sem contador de dias. */
+:where(.page) :global(.tasks-row-when) {
+  font-family: var(--font-label); /* ETAPA 3.1 */
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: var(--info-fs);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-action);
+  padding: 1px 0.375rem;
+  white-space: nowrap;
+}
+:where(.page) :global(.tasks-row-when[data-kind="today"]),
+:where(.page) :global(.tasks-row-when[data-kind="past"]) {
+  color: var(--accent-hi);
+  border-color: var(--accent-lo);
+}
+/* Vencida (data no passado, ainda aberta): a linha inteira chama atenção, não só a meta. */
+:where(.page) :global(.tasks-row[data-overdue="1"]) {
+  box-shadow: inset 3px 0 0 var(--tone-urgente, var(--accent));
+}
+:where(.page) :global(.tasks-row[data-overdue="1"] .tasks-row-title) {
+  color: var(--tone-urgente, var(--accent-ink, var(--text)));
+}
+:where(.page) :global(.tasks-row[data-overdue="1"] .tasks-row-when[data-kind="past"]) {
+  color: var(--tone-urgente, var(--accent-hi));
+  border-color: color-mix(in srgb, var(--tone-urgente, var(--accent)) 35%, var(--border));
+}
+
+:where(.page) :global(.tasks-row-actions) {
+  display: flex;
+  align-items: center;
+  gap: var(--touch-gap);
+  flex: none;
+}
+/* mandar pra lixeira dentro do ⋯ da linha: mesmo tratamento do apagar do ObjectMenu */
+:where(.page) :global(.tasks-row-actions .eut-omenu-item.danger) {
+  color: var(--tone-urgente, var(--text));
+}
+:where(.page) :global(.tasks-row-actions .eut-omenu-item.danger:hover) {
+  background: color-mix(in srgb, var(--tone-urgente) 9%, transparent);
+}
+/* MO1: ✎/✕ da tarefa mediam 40×40px (min-width/height 2.5rem) — sem fundo/borda em repouso
+   (só no hover), então subir o piso direto pro invisível de 2.75rem é seguro: o glifo não
+   muda de tamanho, só o box invisível ao redor. Gap entre os dois (--touch-gap: 8px) segue
+   igual — cada botão cresce no PRÓPRIO box, não invade o vizinho. */
+:where(.page) :global(.tasks-row-act) {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: var(--info-fs);
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  padding: 0.25rem 0.4375rem;
+  border-radius: var(--radius-action);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-body);
+  transition:
+    color var(--dur-fast),
+    background var(--dur-fast);
+}
+:where(.page) :global(.tasks-row-act:hover) {
+  color: var(--accent-ink);
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+:where(.page) :global(.tasks-row-act.danger:hover) {
+  color: var(--urgent);
+  background: color-mix(in srgb, var(--urgent) 10%, transparent);
+}
+
+/* -------- linha-fantasma (nova tarefa) — ação SEMPRE visível -------- */
+/* N26: "+ seção" morava aqui como uma 2ª linha-fantasma; mudou pra dentro do .tasks-sectionbar
+   (substituir, não acumular — um só lugar pra criar seção, não dois). */
+:where(.page) :global(.tasks-ghost) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+  color: var(--text-muted);
+  transition: color var(--dur-fast);
+}
+:where(.page) :global(.tasks-ghost:hover) {
+  color: var(--text);
+}
+:where(.page) :global(.tasks-ghost--task) {
+  min-height: var(--touch-min);
+  padding: var(--space-1) 0;
+}
+:where(.page) :global(.tasks-ghost-plus) {
+  width: 1rem;
+  text-align: center;
+  font-size: var(--fs-caption);
+  flex: none;
+}
+:where(.page) :global(.tasks-ghost-label) {
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+}
+
+/* seção nova: input inline (do "+ seção") */
+:where(.page) :global(.tasks-section-input) {
+  align-self: flex-start;
+  background: var(--bg-2);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-action);
+  padding: 0.3125rem 0.75rem;
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  color: var(--text);
+  min-width: 9rem;
+}
+:where(.page) :global(.tasks-section-input:focus-visible) {
+  outline: none;
+}
+:where(.page) :global(.tasks-section-create) {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  max-width: 100%;
+  margin: 0;
+}
+:where(.page) :global(.tasks-section-create .tasks-section-input) {
+  flex: 1 1 9rem;
+  min-height: var(--touch-min);
+  min-width: 0;
+}
+:where(.page) :global(.tasks-section-create-actions) {
+  display: inline-flex;
+  gap: 0.375rem;
+}
+:where(.page) :global(.tasks-section-create-confirm),
+:where(.page) :global(.tasks-section-create-cancel) {
+  min-height: var(--touch-min);
+  padding: 0.4375rem 0.75rem;
+  border-radius: var(--radius-action);
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+}
+:where(.page) :global(.tasks-section-create-confirm) {
+  border: 1px solid transparent;
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 calc(var(--press-depth) - var(--pressed, 0px)) 0 var(--accent-lo);
+  transform: translateY(var(--pressed, 0px));
+  transition:
+    transform 90ms ease-out,
+    box-shadow 90ms ease-out,
+    background var(--dur-fast) var(--ease-soft);
+}
+:where(.page) :global(.tasks-section-create-cancel) {
+  border: 1px solid var(--border);
+  background: none;
+  color: var(--text-muted);
+}
+:where(.page) :global(.tasks-section-create-confirm:disabled),
+:where(.page) :global(.tasks-section-create-cancel:disabled) {
+  cursor: default;
+  opacity: 0.55;
+}
+:where(.page) :global(.tasks-section-create-error) {
+  flex: 1 1 100%;
+  color: var(--urgent);
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+}
+:where(.page) :global(.tasks-section-create--compact) {
+  width: min(18rem, calc(100vw - 3rem));
+  padding: 0.25rem;
+}
+:where(.page) :global(.tasks-section-create--compact .tasks-section-input),
+:where(.page) :global(.tasks-section-create--compact .tasks-section-create-actions) {
+  flex: 1 1 100%;
+}
+:where(.page) :global(.tasks-section-create--compact .tasks-section-create-actions > button) {
+  flex: 1 1 0;
+}
+
+/* grupos por seção (quando existem) */
+:where(.page) :global(.tasks-group) {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+:where(.page) :global(.tasks-rows:not([data-layout="sections"]) .tasks-group + .tasks-group) {
+  margin-top: 1rem;
+}
+:where(.page) :global(.tasks-group-head) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: var(--space-2) 0;
+  margin-bottom: var(--space-1);
+  border-top: 1px solid var(--divider);
+  border-bottom: 0;
+}
+/* ETAPA 3.2: título de seção volta a caixa-baixa em sans */
+:where(.page) :global(.tasks-group-name) {
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: var(--fs-caption);
+  color: var(--text);
+}
+:where(.page) :global(.tasks-group-count) {
+  color: var(--text-muted);
+  font: 0.75rem var(--font-body);
+  white-space: nowrap;
+}
+/* N17 · etiqueta de vínculo: esta seção é as Tarefas de uma Área. Ponto na cor + nome, discreto. */
+:where(.page) :global(.tasks-group-link) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+  font-family: var(--font-label);
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600; /* ETAPA 3.1 */
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  opacity: 0.85;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:where(.page) :global(.tasks-group-link-dot) {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+}
+/* Excluir seção morava aqui como um ✕ direto, à mostra o tempo todo (só a opacidade escondia no
+   mouse) — a única exceção do quadro ao padrão de gestão atrás do "···".
+   Virou ObjectMenu (mesmo componente do resto do app), sempre visível como um "⋯" — não porque
+   apagar seja comum, mas porque o GATILHO do menu é rotina neutra (como o "⋯" de cada tarefa). */
+:where(.page) :global(.tasks-group-head .eut-omenu) {
+  margin-left: auto;
+}
+
+/* -------- rodapé de ações (arquivar feitas · esvaziar lixeira) -------- */
+/* MO cluster: "Esvaziar lixeira" media ~175×37px — largura já folgada, só a altura fica
+   abaixo do piso. Tem borda sempre visível, então o piso entra por ::after invisível (NÃO
+   pelo padding do próprio botão, que inflaria a pílula com borda visível). Só cresce
+   vertical: no par "Esvaziar lixeira"/"Cancelar" (.tasks-foot-confirm, gap 0.5rem) um
+   avanço horizontal comeria o respiro entre a ação destrutiva e o cancelamento. */
+/* rework 2026-09-01: cápsula versalete vira texto com sublinha — a mesma gramática de controle
+   que Ajustes, Treino e Agenda passaram a usar. Duas cápsulas ao lado do herói competiam com ele. */
+:where(.page) :global(.tasks-foot-btn) {
+  position: relative;
+  align-self: flex-start;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--divider);
+  border-radius: 0;
+  padding: 0.4375rem 0;
+  font-family: var(--font-body);
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    color var(--dur-fast),
+    border-color var(--dur-fast);
+  min-height: var(--touch-min);
+}
+:where(.page) :global(.tasks-foot-btn::after) {
+  content: "";
+  position: absolute;
+  inset: -5px 0;
+}
+:where(.page) :global(.tasks-foot-btn:hover) {
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+:where(.page) :global(.tasks-foot-btn.danger:hover) {
+  color: var(--urgent);
+  border-color: var(--urgent);
+}
+:where(.page) :global(.tasks-foot-confirm) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+:where(.page) :global(.tasks-foot-q) {
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+
+/* ETAPA 3.4: itálico nunca em empty-state — a voz baixa vem da cor muted, não do itálico */
+:where(.page) :global(.tasks-empty) {
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  color: var(--text-muted);
+  padding: 0.75rem 2px;
+}
+/* seção criada e ainda sem tarefa: em "Abertas" ela aparece mesmo vazia (quem monta a estrutura
+   antes precisa ver a estrutura). A linha diz que está vazia em voz baixa — sem convite, sem
+   cobrança: a porta de escrever é uma só, no pé da lista. */
+:where(.page) :global(.tasks-group-empty) {
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  margin: 0;
+  padding: 0.625rem 0.25rem 0.625rem 0.75rem;
+}
+
+@media (max-width: 40rem) {
+  :where(.page) :global(.tasks-toggle-btn) {
+    min-height: var(--touch-min);
+  }
+  :where(.page) :global(.tasks-more-btn) {
+    width: var(--touch-min);
+    height: var(--touch-min);
+  }
+}
+
+/* -------- editor (nova/editar) -------- */
+:where(.page) :global(.tasks-editor) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5625rem;
+  padding: clamp(0.75rem, 1.6vw, 1rem);
+  background: var(--material-elevated);
+  border: 1px solid var(--material-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--material-shadow-surface);
+  backdrop-filter: var(--material-filter-elevated);
+  margin: 0.25rem 0;
+}
+/* CRIAR acontece aqui, docado no pé da lista, com o quadro inteiro vivo acima — não numa folha
+   por cima do que a pessoa veio ver. A borda no acento diz "é aqui que você está escrevendo"
+   sem precisar escurecer o resto da tela. */
+:where(.page) :global(.tasks-editor--inline) {
+  margin-top: 0.5rem;
+}
+/* Edição usa a folha canônica. A superfície já vem do Sheet; repetir card dentro dela recriava
+   justamente a moldura que saiu da página. */
+:where(.page):global(.eut-sheet .tasks-editor) {
+  margin: 0;
+  padding: 0.5rem 0 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+:where(.page) :global(.tasks-editor-title),
+:where(.page) :global(.tasks-editor-note) {
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+  padding: 0.5625rem 0.6875rem;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-body); /* ≥16 evita zoom no iOS */
+  width: 100%;
+  box-sizing: border-box;
+}
+:where(.page) :global(.tasks-editor-title:focus-visible),
+:where(.page) :global(.tasks-editor-note:focus-visible) {
+  outline: none;
+  border-color: var(--accent);
+}
+:where(.page) :global(.tasks-editor-note) {
+  resize: vertical;
+  min-height: 2.75rem;
+  line-height: 1.45;
+}
+
+/* -------- OPCIONAL: a fileira que diz o que não é obrigatório --------
+   A palavra vem ANTES dos chips e vale pra fileira inteira — o quando, a seção, o tom, a nota e o
+   responsável. Antes cada um era um campo aberto com eyebrow próprio ("QUANDO", "EM SEÇÃO?") e
+   só a nota trazia "(opcional)" no placeholder: cinco campos à vista, nenhum dizendo se podia
+   ficar em branco. Em tela estreita o rótulo sobe pra própria linha, senão come a largura que os
+   chips precisam pra quebrar em duas fileiras em vez de quatro. */
+:where(.page) :global(.tasks-opts) {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  flex-wrap: wrap;
+}
+/* ETAPA 3.2: rótulo de campo volta a caixa-baixa em sans */
+:where(.page) :global(.tasks-opts-label) {
+  font-family: var(--font-body);
+  font-weight: var(--fw-medium);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  flex: none;
+  padding-top: 0.6875rem; /* alinha com a 1ª fileira de chips, que são altos */
+}
+:where(.page) :global(.tasks-opts-chips) {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  flex-wrap: wrap;
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+:where(.page) :global(.tasks-opt-chip) {
+  background: none;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: 0.3125rem 0.75rem;
+  min-height: var(--touch-min);
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  white-space: nowrap;
+  transition:
+    color var(--dur-fast),
+    border-color var(--dur-fast),
+    background var(--dur-fast);
+}
+:where(.page) :global(.tasks-opt-chip:hover) {
+  color: var(--text);
+  border-color: var(--accent-lo);
+}
+/* aceso = TEM valor (não "está aberto"): o chip conta o estado do dado, não o do painel */
+:where(.page) :global(.tasks-opt-chip[data-active="1"]) {
+  color: var(--accent-hi);
+  border-color: var(--accent);
+  background: var(--bg-2);
+}
+:where(.page) :global(.tasks-opt-chip--new) {
+  border-style: dashed;
+}
+
+/* painel revelado por um chip: mora embaixo da fileira, ocupa a linha inteira */
+:where(.page) :global(.tasks-opt-panel) {
+  display: flex;
+  align-items: center;
+  gap: 0.4375rem;
+  flex-wrap: wrap;
+  padding: 0.125rem 0 0.0625rem;
+}
+
+:where(.page) :global(.tasks-editor-date) {
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+  padding: 0.4375rem 0.625rem;
+  min-height: var(--touch-min);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  cursor: pointer;
+}
+:where(.page) :global(.tasks-editor-date:focus-visible) {
+  outline: none;
+  border-color: var(--accent);
+}
+/* o ícone do calendário nativo segue o color-scheme do documento (o boot anti-flash já o define
+   — CONTRACTS §11): nada de invert() fixo, que quebraria no tema claro */
+:where(.page) :global(.tasks-editor-date::-webkit-calendar-picker-indicator) {
+  cursor: pointer;
+}
+:where(.page) :global(.tasks-when-clear) {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0.3125rem 0.25rem;
+  min-height: var(--touch-min);
+  font-family: var(--font-body);
+  font-style: italic;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  transition: color var(--dur-fast);
+}
+:where(.page) :global(.tasks-when-clear:hover) {
+  color: var(--text);
+}
+:where(.page) :global(.tasks-editor-select) {
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+  padding: 0.4375rem 0.625rem;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  cursor: pointer;
+}
+:where(.page) :global(.tasks-editor-select:focus-visible) {
+  outline: none;
+  border-color: var(--accent);
+}
+
+/* v4 R4c: bolinha 18, ativa 22 + anel no próprio tom, nome por extenso ao lado */
+:where(.page) :global(.tasks-tone-pick) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 1.75rem;
+}
+:where(.page) :global(.tasks-tone-dot) {
+  position: relative;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+}
+:where(.page) :global(.tasks-tone-dot::before) {
+  content: "";
+  position: absolute;
+  inset: 0.25rem;
+  border-radius: 50%;
+  background: currentColor;
+  border: var(--check-stroke) solid currentColor;
+}
+:where(.page) :global(.tasks-tone-dot::after) {
+  content: "";
+  position: absolute;
+  inset: -0.5rem;
+  border-radius: 50%;
+}
+:where(.page) :global(.tasks-tone-dot:first-child::before) {
+  background: transparent;
+  border-color: var(--border);
+}
+:where(.page) :global(.tasks-tone-dot[data-active="1"]::before) {
+  inset: 0.125rem;
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 4px currentColor;
+}
+:where(.page) :global(.tasks-tone-name) {
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  color: var(--text);
+  margin-left: 2px;
+}
+:where(.page) :global(.tasks-tone-help) {
+  margin: 0 0 0.5rem;
+  color: var(--text-muted);
+  font-size: var(--fs-caption);
+  line-height: 1.45;
+}
+
+:where(.page) :global(.tasks-editor-actions) {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+:where(.page) :global(.tasks-editor-save) {
+  background: var(--accent);
+  color: var(--on-accent);
+  border: 1px solid transparent;
+  border-radius: var(--radius-action);
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+  /* ETAPA 7: botão cheio em sans, caixa-baixa */
+  font-family: var(--font-body);
+  font-weight: var(--fw-medium);
+  font-size: var(--fs-body);
+  min-height: var(--touch-min);
+  box-shadow: 0 calc(var(--press-depth) - var(--pressed, 0px)) 0 var(--accent-lo);
+  transform: translateY(var(--pressed, 0px));
+  transition:
+    transform 90ms ease-out,
+    box-shadow 90ms ease-out,
+    background var(--dur-fast) var(--ease-soft);
+}
+/* ETAPA 3.4: itálico nunca em ação/botão — a borda fraca já diz "desabilitado" */
+:where(.page) :global(.tasks-editor-save:disabled) {
+  background: none;
+  border-color: var(--divider);
+  color: var(--text-muted);
+  cursor: default;
+}
+:where(.page) :global(.tasks-editor-cancel) {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-action);
+  padding: 0.5rem 0.8125rem;
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  min-height: var(--touch-min);
+}
+:where(.page) :global(.tasks-editor-cancel:hover) {
+  color: var(--text);
+}
+:where(.page) :global(.tasks-editor-details) {
+  min-height: var(--touch-min);
+  padding: 0.5rem 0.25rem;
+  border: 0;
+  border-bottom: 1px solid var(--divider);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font: var(--fs-caption) var(--font-body);
+}
+:where(.page) :global(.tasks-editor-details:hover) {
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+:where(.page) :global(.tasks-editor-error) {
+  margin: 0;
+  color: var(--urgent);
+  font: var(--fs-caption) var(--font-body);
+}
+:where(.page) :global(.tasks-create-failure) {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  margin: 0.5rem 0;
+  color: var(--urgent);
+  font: var(--fs-caption) var(--font-body);
+}
+:where(.page) :global(.tasks-create-failure p) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.5rem;
+  margin: 0;
+}
+:where(.page) :global(.tasks-create-failure-title) {
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+:where(.page) :global(.tasks-create-failure button) {
+  min-height: var(--touch-min);
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  background: none;
+  color: var(--urgent);
+  cursor: pointer;
+  font: inherit;
+}
+:where(.page) :global(.tasks-editor-discard) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  color: var(--text);
+  font: var(--fs-caption) var(--font-body);
+}
+:where(.page) :global(.tasks-editor-discard button) {
+  min-height: var(--touch-min);
+  border: 0;
+  border-bottom: 1px solid var(--divider);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+:where(.page) :global(.tasks-editor-discard button.danger) {
+  color: var(--urgent);
+}
+/* O atalho de despejo em série dito em voz baixa, abaixo das ações. Não é dica de onboarding
+   (não se dispensa, não volta): é a legenda do próprio botão, pra quem prefere o teclado. */
+:where(.page) :global(.tasks-editor-tip) {
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  margin-top: 0.5rem;
+}
+:where(.page) :global(.tasks-priority) {
+  display: inline-flex;
+  margin-top: 0.35rem;
+  color: var(--text-muted);
+  font: var(--fs-caption) var(--font-body);
+}
+:where(.page) :global(.tasks-priority[data-priority="high"]) {
+  color: var(--urgent);
+}
+:where(.page) :global(.tasks-priority[data-priority="medium"]) {
+  color: var(--accent-ink);
+}
+:where(.page) :global(.tasks-subtasks) {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 0.45rem;
+}
+:where(.page) :global(.tasks-subtask) {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: var(--touch-min);
+  color: var(--text-muted);
+  font: var(--fs-caption) var(--font-body);
+}
+:where(.page) :global(.tasks-subtask span[data-done="1"]) {
+  text-decoration: line-through;
+}
+:where(.page) :global(.tasks-completion-warning) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  color: var(--urgent);
+  font: var(--fs-caption) var(--font-body);
+}
+:where(.page) :global(.tasks-completion-warning button),
+:where(.page) :global(.tasks-subtask-edit button),
+:where(.page) :global(.tasks-subtask-add button) {
+  min-height: var(--touch-min);
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-action);
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+:where(.page) :global(.tasks-subtasks-editor) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 0.5rem;
+}
+:where(.page) :global(.tasks-subtask-edit),
+:where(.page) :global(.tasks-subtask-add) {
+  display: flex;
+  min-width: 0;
+  gap: 0.5rem;
+  align-items: center;
+}
+:where(.page) :global(.tasks-subtask-edit input),
+:where(.page) :global(.tasks-subtask-add input) {
+  min-width: 0;
+  flex: 1;
+  min-height: var(--touch-min);
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+  background: var(--bg-2);
+  color: var(--text);
+  font: var(--fs-body) var(--font-body);
+}
+
+/* ===========================================================================
+   CELULAR (390×844 é a régua) — o compositor no pé da lista é o que muda de
+   verdade aqui: no desktop ele cabe numa linha, no celular vira uma pilha.
+=========================================================================== */
+/* 40rem, não 30rem: celular com "Tamanho da exibição" reduzido no Android passa de 480px de largura e
+   caía no quadro de duas colunas espremidas. O mesmo corte decide o seletor de seções (TasksBoard.tsx). */
+@media (max-width: 40rem) {
+  /* O mesmo topo das outras abas (app-surfaces-v2) e blocos mais juntos: título, "Adicionar tarefa",
+     filtros e a lista cabiam com quase 70px a mais de vazio entre eles. */
+  :where(.page):global(.tasks-page) {
+    gap: var(--space-3);
+    padding-top: 1rem;
+  }
+  :where(.page):global(.tasks-page) :global(.tasks-board) {
+    gap: var(--space-3);
+  }
+  /* Sortear e compartilhar ficam à direita do título, na mesma linha, em vez de uma linha só deles. */
+  /* Título e ações na mesma linha quando cabem; em idioma longo as ações descem, sem cobrir o título. */
+  :where(.page) :global(.tasks-page-topbar) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 0 var(--space-3);
+    padding-bottom: var(--space-3);
+  }
+  :where(.page) :global(.tasks-page-heading) {
+    flex: 1 1 auto;
+    max-width: 100%;
+  }
+  /* No celular, sortear e compartilhar viram ações discretas de texto: a lista e o "Adicionar
+     tarefa" vêm primeiro, sem dois botões grandes por cima (revisão de 2026-10-07). */
+  :where(.page) :global(.tasks-hdr-actions) {
+    gap: 0 var(--space-3);
+  }
+  :where(.page) :global(.tasks-foot-btn.tasks-header-action),
+  :where(.page) :global(#tasks-hdr-draw .tasks-draw-trigger) {
+    min-height: var(--touch-min);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-muted);
+    font-size: var(--fs-caption);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  /* Na rota principal o sorteio já está no cabeçalho. Os filtros dividem uma linha
+     quando cabem; nomes longos ainda podem quebrar, sem esconder controles. */
+  :where(.page):global(.tasks-page) :global(.tasks-controlbar-left) {
+    flex: 1 1 5rem;
+  }
+  :where(.page):global(.tasks-page) :global(.tasks-controlbar-right) {
+    flex: 0 1 auto;
+  }
+  :where(.page) :global(.tasks-page-title) {
+    font-size: var(--fs-app-title, clamp(2.75rem, 15vw, 3.5rem));
+  }
+  :where(.page) :global(.tasks-rows[data-layout="sections"]) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+  /* rótulo OPCIONAL sobe pra própria linha: em 390px ele roubava ~90px da fileira e os chips
+     quebravam em quatro fileiras de dois. Acima, os chips usam a largura inteira. */
+  :where(.page) :global(.tasks-opts) {
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+  :where(.page) :global(.tasks-opts-label) {
+    padding-top: 0;
+  }
+  :where(.page) :global(.tasks-opts-chips) {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+
+  /* o compositor encosta menos nas bordas: a coluna já é estreita, e o card dentro dela com
+     padding de desktop deixava o campo de título com menos de 280px. O card NÃO avança pra fora
+     da coluna (tentei -0.25rem pra ganhar largura): 4px de desalinho com a hairline das linhas
+     de cima é visível em 390px, e alinhamento vale mais que oito pixels de campo. */
+  :where(.page) :global(.tasks-editor) {
+    padding: 0.75rem 0.625rem;
+    gap: 0.5rem;
+  }
+
+  /* Salvar e Cancelar dividem a linha em vez de ficarem espremidos à esquerda: dedo mira melhor
+     em alvo largo, e o par fica simétrico sem virar dois botões-bloco empilhados. */
+  :where(.page) :global(.tasks-editor-actions) {
+    gap: 0.5rem;
+  }
+  :where(.page) :global(.tasks-editor-save) {
+    flex: 1 1 0;
+  }
+  :where(.page) :global(.tasks-editor-cancel) {
+    flex: 0 1 auto;
+  }
+
+  /* o seletor de data nativo ocupa a linha (o campo do iOS/Android é largo por natureza) */
+  :where(.page) :global(.tasks-opt-panel > .tasks-editor-date) {
+    flex: 1 1 12rem;
+  }
+
+  /* nome de seção nova: idem, senão nasce com 9rem no meio de uma fileira de chips */
+  :where(.page) :global(.tasks-opt-panel > .tasks-section-input) {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+}
+
+@media (min-width: 40.001rem) and (max-width: 56rem) {
+  :where(.page) :global(.tasks-rows[data-layout="sections"]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Toque (inclusive tablet com dedo, que não é estreito): todo chip do compositor com alvo cheio.
+   O desenho não muda — o piso de 44px já está no .tasks-opt-chip; aqui o que entra é o respiro
+   entre eles, pra que dois chips vizinhos não virem um alvo só. */
+@media (hover: none) {
+  :where(.page) :global(.tasks-opts-chips) {
+    gap: 0.5rem;
+  }
+  :where(.page) :global(.tasks-opt-panel) {
+    gap: 0.5rem;
+  }
+}
+
+.quickAdd {
+  align-self: flex-start;
+  min-height: var(--touch-min);
+  padding: 0.65rem 1rem;
+  margin: 0;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-action);
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 calc(var(--press-depth) - var(--pressed, 0px)) 0 var(--accent-lo);
+  transform: translateY(var(--pressed, 0px));
+  transition:
+    transform 90ms ease-out,
+    box-shadow 90ms ease-out,
+    background var(--dur-fast) var(--ease-soft);
+}
+
+/* A lista filtrada aproveita a coluna inteira; os controles continuam fáceis de
+   alcançar com mouse, teclado e toque, sem depender da largura da tela. */
+:where(.page) :global(.tasks-toggle-btn),
+:where(.page) :global(.tasks-draw-close),
+:where(.page) :global(.tasks-draw-choice),
+:where(.page) :global(.tasks-draw-go) {
+  min-height: var(--touch-min);
+}
+:where(.page) :global(.tasks-more-btn) {
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+}
+:where(.page) :global(.tasks-group-name) {
+  overflow-wrap: anywhere;
+}
+:where(.page) :global(.tasks-group-head) {
+  flex-wrap: wrap;
+}
+:where(.page) :global(.tasks-group-link) {
+  text-transform: none;
+  letter-spacing: 0;
+  font-family: var(--font-body);
+}
+
+/* A escolha explícita de criar a primeira tarefa leva direto ao editor real.
+   Cancelar ou salvar devolve imediatamente a organização completa do quadro. */
+:where(.page):global([data-first-compose="1"]) :global(.tasks-controlbar),
+:where(.page):global([data-first-compose="1"]) :global(.tasks-group-head),
+:where(.page):global([data-first-compose="1"]) :global(.tasks-group-empty),
+:where(.page):global([data-first-compose="1"]) :global(.tasks-empty) {
+  display: none;
+}
+:where(.page):global([data-first-compose="1"]) :global(.tasks-rows) {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 38rem;
+}
+:where(.page):global([data-first-compose="1"]) :global(.tasks-editor--inline) {
+  margin-top: 0;
+}
+
+:where(.page):global(.tasks-page):has(:global([data-first-compose="1"])) :global(.tasks-page-meta) {
+  display: none;
+}
+:where(.page):global(.tasks-page):has(:global([data-first-compose="1"])) :global(.tasks-page-topbar) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+:where(.page):global([data-first-compose="1"]) :global(.tasks-group:not(:has(.tasks-editor))) {
+  display: none;
+}
+
+/* ═══ Tarefas no padrão do Hoje (2026-10-08): cada seção é um cartão translúcido como o "Tarefas"
+   do Hoje, com o nome na fonte de exibição; quando e seção viram texto quieto, sem caixa nem
+   versalete espaçado. Vem por último: mesma especificidade, vale a ordem. ═══ */
+:where(.page) :global(.tasks-group) {
+  padding: 0.875rem 1rem 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--material-border) 72%, transparent);
+  border-radius: var(--today-card-radius);
+  background: var(--material-surface-base);
+  box-shadow: var(--today-card-shadow);
+  backdrop-filter: var(--today-card-filter);
+  -webkit-backdrop-filter: var(--today-card-filter);
+}
+:where(.page) :global(.tasks-rows[data-layout="sections"]) {
+  column-gap: 0.875rem;
+  row-gap: 0.875rem;
+}
+:where(.page) :global(.tasks-rows:not([data-layout="sections"]) .tasks-group + .tasks-group) {
+  margin-top: 0.875rem;
+}
+:where(.page) :global(.tasks-group-name) {
+  font-family: var(--font-display);
+  font-weight: var(--fw-heading);
+  font-size: 1.125rem;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  color: var(--text-bright);
+}
+:where(.page) :global(.tasks-group-count) {
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-muted);
+}
+:where(.page) :global(.tasks-row-when),
+:where(.page) :global(.tasks-row-section) {
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  letter-spacing: 0;
+  text-transform: none;
+  border: 0;
+  padding: 0;
+  border-radius: 0;
+  color: var(--text-muted);
+}
+:where(.page) :global(.tasks-row-when[data-kind="today"]),
+:where(.page) :global(.tasks-row-when[data-kind="past"]) {
+  color: var(--accent-ink, var(--accent));
+}
+:where(.page) :global(.tasks-row-title) {
+  font-size: 1rem;
+}
+:where(.page) :global(.tasks-group-head) {
+  border-top: 0;
+  padding-top: 0;
+}
+
+/* Toast ao concluir, ao mandar para a lixeira ou ao preservar Feitas: feedback curto com desfazer. */
+.doneToast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: min(calc(100% - 2rem), 28rem);
+  box-sizing: border-box;
+  padding: 0.5rem 0.5rem 0.5rem 1rem;
+  border: 1px solid var(--material-border, var(--border));
+  border-radius: 999px;
+  color: var(--text);
+  background: var(--material-elevated, var(--surface-solid));
+  box-shadow: 0 12px 32px -12px color-mix(in srgb, #000 45%, transparent);
+  transform: translateX(-50%);
+}
+@media (max-width: 760px) {
+  .doneToast {
+    bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+.doneToastText {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.doneToastUndo,
+.doneToastClose {
+  display: inline-grid;
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  cursor: pointer;
+}
+.doneToastUndo {
+  padding: 0 1rem;
+  color: var(--bg);
+  background: var(--text);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.doneToastClose {
+  color: var(--text-muted);
+  background: transparent;
+}
+.doneToastUndo:focus-visible,
+.doneToastClose:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Toque (#63 B2): "Feitas" com pelo menos 44 px de largura no celular. A caixa da tarefa já tem
+   a área de toque no ::after de .tasks-check-wrap. */
+@media (pointer: coarse), (max-width: 700px) {
+  :where(.page) :global(.tasks-toggle-btn) {
+    min-width: var(--touch-min);
+  }
+}
+
+/* Repetição completa: a cada N, dias da semana e data final, cada um numa linha que quebra. */
+:where(.page) :global(.tasks-recurrence-details) {
+  display: grid;
+  gap: 0.5rem;
+}
+:where(.page) :global(.tasks-recurrence-every),
+:where(.page) :global(.tasks-recurrence-until) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text-muted);
+  font-size: var(--fs-caption);
+}
+:where(.page) :global(.tasks-recurrence-every input) {
+  width: 5rem;
+  flex: none;
+}
+:where(.page) :global(.tasks-recurrence-until .tasks-editor-date) {
+  flex: 1 1 10rem;
+}
+:where(.page) :global(.tasks-recurrence-days) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+/* Ações em lote: barra presa ao pé da tela (acima da barra de abas no celular), com quebra de linha. */
+:where(.page) :global(.tasks-bulk) {
+  position: sticky;
+  bottom: calc(var(--nav-h, 0px) + env(safe-area-inset-bottom, 0px) + 0.5rem);
+  z-index: 5;
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding: 0.75rem;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+:where(.page) :global(.tasks-bulk-count) {
+  margin: 0;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+:where(.page) :global(.tasks-bulk-actions) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+:where(.page) :global(.tasks-bulk-actions .tasks-opt-chip:disabled) {
+  opacity: 0.5;
+  cursor: default;
+}
+:where(.page) :global(.tasks-bulk-actions .tasks-opt-chip[data-tone="danger"]) {
+  color: var(--tone-urgente, var(--urgent));
+}
+/* Seleção em lote: a caixa marcada vale pela seleção, não pela conclusão. */
+:where(.page) :global(.tasks-check-wrap[data-select="1"] .tasks-check-input:checked + .tasks-check) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+:where(.page) :global(.tasks-check-wrap[data-select="1"] .tasks-check-input:checked + .tasks-check .tasks-mark) {
+  opacity: 1;
+}
+:where(.page) :global(.tasks-check-wrap[data-select="1"] .tasks-check-input:focus-visible + .tasks-check) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Quadro sem nenhuma tarefa: a proposta da tela e o botão de adicionar. Filtros, visões e
+   compartilhar só fazem sentido com tarefa e aparecem na primeira. */
+:where(.page) :global(.tasks-page-proposal) {
+  max-width: 34rem;
+  margin: 0 0 var(--space-4, 1rem);
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+:where(.page)[data-empty="1"] :global(.tasks-controlbar),
+:where(.page)[data-empty="1"] :global(.tasks-hdr-actions) {
+  display: none;
+}

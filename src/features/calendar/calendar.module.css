@@ -1,0 +1,2932 @@
+/* Agenda: estilos privados das telas de calendário. Antes esta folha entrava por
+   `import "./calendar.css"` — efeito colateral global — e o router importa CalendarPage de forma
+   ansiosa, então as regras ficavam vivas em TODA rota. Agora só casam sob `.page`.
+   `:where()` tem especificidade zero: a cascata entre estas regras, e a disputa com o tema
+   (`app-surfaces-v2.css`/`tokens.css`, que enumeram .eut-cal-daypanel, .eut-cal-dayview e
+   .eut-cal-grade-form), continua exatamente a mesma.
+   Duas raízes carregam `.page`: a página (.eut-cal-page) e o backdrop dos cinco diálogos, que vão
+   para document.body por createPortal e portanto ficam FORA da página. */
+/* calendar.css — grade mensal + dialog de evento/recorrência/exceção. */
+
+/* Time views and transient inspection belong only to Calendar, including its portals. */
+:where(.page) :global(.eut-cal-new) {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--cmd-border);
+  border-radius: var(--radius-input);
+  background: var(--cmd-bg);
+  color: var(--cmd-text);
+  font: 500 14px var(--font-body);
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 calc(var(--press-depth) - var(--pressed, 0px)) 0 var(--accent-lo);
+  transform: translateY(var(--pressed, 0px));
+  transition:
+    transform 90ms ease-out,
+    box-shadow 90ms ease-out,
+    background var(--dur-fast) var(--ease-soft);
+}
+:where(.page) :global(.eut-cal-new:hover) {
+  background: var(--accent-hi);
+  border-color: var(--accent-hi);
+}
+:where(.page) :global(.eut-cal-new:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+:where(.page) :global(.eut-cal-time-scroll) {
+  overflow: auto;
+  max-height: calc(100dvh - 250px);
+  min-height: 320px;
+  border: 1px solid color-mix(in srgb, var(--material-border) 72%, transparent);
+  border-radius: 8px;
+  background: var(--material-surface-base);
+  box-shadow: 0 12px 28px -26px rgba(0, 0, 0, 0.68);
+  overscroll-behavior: contain;
+}
+:where(.page) :global(.eut-cal-time-grid) {
+  display: grid;
+  min-width: 100%;
+  align-items: stretch;
+}
+:where(.page) :global(.eut-cal-time-heading) {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  padding: 12px 8px;
+  background: var(--bg);
+  border-bottom: 1px solid color-mix(in srgb, var(--material-border) 60%, transparent);
+  text-align: center;
+  font: 600 0.875rem var(--font-reading);
+  letter-spacing: -0.01em;
+}
+:where(.page) :global(.eut-cal-time-heading small) {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+:where(.page) :global(.eut-cal-time-heading b) {
+  font-weight: 600;
+  font-size: 1rem;
+}
+:where(.page) :global(.eut-cal-time-heading[data-today="1"]) {
+  color: var(--accent-ink, var(--accent));
+}
+:where(.page) :global(.eut-cal-time-day[data-today="1"]) {
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+/* Toast de desfazer ao cancelar ocorrência — no lugar do modal bloqueante. */
+:where(.page) :global(.eut-cal-undo-toast) {
+  position: fixed;
+  left: 50%;
+  bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: min(calc(100% - 2rem), 28rem);
+  box-sizing: border-box;
+  padding: 0.5rem 0.5rem 0.5rem 1rem;
+  border: 1px solid var(--material-border, var(--border));
+  border-radius: 999px;
+  color: var(--text);
+  background: var(--material-elevated, var(--surface-solid));
+  box-shadow: 0 12px 32px -12px color-mix(in srgb, #000 45%, transparent);
+  transform: translateX(-50%);
+}
+@media (max-width: 760px) {
+  :where(.page) :global(.eut-cal-undo-toast) {
+    bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+:where(.page) :global(.eut-cal-undo-toast-text) {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:where(.page) :global(.eut-cal-undo-toast-err) {
+  display: none;
+}
+:where(.page) :global(.eut-cal-undo-toast-undo),
+:where(.page) :global(.eut-cal-undo-toast-close) {
+  display: inline-grid;
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  cursor: pointer;
+}
+:where(.page) :global(.eut-cal-undo-toast-undo) {
+  padding: 0 1rem;
+  color: var(--bg);
+  background: var(--text);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+:where(.page) :global(.eut-cal-undo-toast-close) {
+  color: var(--text-muted);
+  background: transparent;
+}
+:where(.page) :global(.eut-cal-all-label) {
+  padding: 12px 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+:where(.page) :global(.eut-cal-all-events) {
+  padding: 6px;
+  border-left: 1px solid color-mix(in srgb, var(--material-border) 45%, transparent);
+  min-height: 48px;
+}
+:where(.page) :global(.eut-cal-all-events button) {
+  display: block;
+  width: 100%;
+  padding: 8px;
+  margin-bottom: 4px;
+  border: 1px solid color-mix(in srgb, var(--material-border) 72%, transparent);
+  border-radius: 8px;
+  background: var(--material-elevated-base);
+  color: var(--text);
+  text-align: left;
+  font: 13px var(--font-body);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+:where(.page) :global(.eut-cal-hours) {
+  height: var(--cal-grid-height);
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--bg);
+}
+:where(.page) :global(.eut-cal-hours span) {
+  display: block;
+  height: var(--cal-hour-height);
+  padding: 4px 6px;
+  font: 12px var(--font-body);
+  color: var(--text-muted);
+  text-align: right;
+}
+:where(.page) :global(.eut-cal-time-day) {
+  height: var(--cal-grid-height);
+  position: relative;
+  border-left: 1px solid color-mix(in srgb, var(--material-border) 45%, transparent);
+  min-width: 0;
+}
+:where(.page) :global(.eut-cal-time-slot) {
+  display: block;
+  width: 100%;
+  height: var(--cal-hour-height);
+  padding: 0;
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--material-border) 38%, transparent);
+  background: transparent;
+  cursor: pointer;
+}
+:where(.page) :global(.eut-cal-time-slot:hover) {
+  background: var(--material-elevated-base);
+}
+:where(.page) :global(.eut-cal-time-event) {
+  position: absolute;
+  min-height: 14px;
+  overflow: hidden;
+  padding: 6px 9px;
+  border: 1px solid color-mix(in srgb, var(--material-border) 72%, transparent);
+  border-radius: 8px;
+  background: var(--material-elevated-base);
+  box-shadow: 0 12px 28px -26px rgba(0, 0, 0, 0.68);
+  color: var(--text);
+  text-align: left;
+  font: 12px var(--font-body);
+  cursor: pointer;
+  z-index: 1;
+}
+/* Color identifies the calendar through the same ring the Today card uses, not a side stripe. */
+:where(.page) :global(.eut-cal-time-event > span:first-child::before),
+:where(.page) :global(.eut-cal-all-events button::before) {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border: 1px solid var(--cal-event-color, var(--accent));
+  border-radius: 50%;
+}
+:where(.page) :global(.eut-cal-time-event strong),
+:where(.page) :global(.eut-cal-time-event span) {
+  display: block;
+  overflow-wrap: anywhere;
+}
+:where(.page) :global(.eut-cal-time-event strong) {
+  font: 420 0.8125rem var(--font-body);
+}
+:where(.page) :global(.eut-cal-time-event > span) {
+  color: var(--text-muted);
+}
+:where(.page) :global(.eut-cal-time-event:focus-visible) {
+  z-index: 4;
+  outline: 2px solid var(--accent);
+}
+:where(.page) :global(.eut-cal-popover) {
+  width: min(36rem, 100%);
+  max-height: 85dvh;
+  overflow: auto;
+  padding: 24px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--material-shadow-floating);
+  color: var(--text);
+  font-family: var(--font-body);
+  overscroll-behavior: contain;
+}
+:where(.page) :global(.eut-cal-popover header) {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  align-items: start;
+  margin-bottom: 16px;
+}
+:where(.page) :global(.eut-cal-popover h2) {
+  font-size: 20px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+:where(.page) :global(.eut-cal-popover header button),
+:where(.page) :global(.eut-cal-confirm-actions button) {
+  flex: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+  background: var(--bg-2);
+  color: var(--text);
+  padding: 8px 12px;
+  font: 14px var(--font-body);
+}
+:where(.page) :global(.eut-cal-event-details p),
+:where(.page) :global(.eut-cal-confirm-name) {
+  overflow-wrap: anywhere;
+}
+:where(.page) :global(.eut-cal-confirm-actions) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}
+:where(.page) :global(.eut-cal-delete-scope) {
+  border: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+:where(.page) :global(.eut-cal-delete-scope label) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+:where(.page) :global(.eut-cal-event-extras) {
+  border-top: 1px solid var(--divider);
+  padding-top: 12px;
+}
+:where(.page) :global(.eut-cal-event-extras summary) {
+  cursor: pointer;
+  min-height: 44px;
+  padding: 10px 0;
+}
+:where(.page) :global(.eut-cal-event-extras[open] > :not(summary)) {
+  margin-top: 14px;
+}
+
+/* Medida/padding canônicos vêm de app-surfaces-v2.css (.eut-cal-page, wide) — aqui só o que é
+   específico desta página (o flex-column que faz o corpo esticar até o fim da viewport). Um
+   segundo padding aqui era puro empate de especificidade contra o canônico, sempre ganhando por
+   ordem de import — duplicação sem função, Fase 3 do rollout do Design System V2. */
+:where(.page):global(.eut-cal-page) {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+:where(.page) :global(.eut-cal-page-topbar) {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0.25rem 0 0.5rem;
+}
+:where(.page) :global(.eut-cal-loading) {
+  font-family: var(--font-body);
+  font-style: italic;
+  color: var(--text-muted);
+}
+.openError {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  color: var(--text);
+}
+.openError p {
+  margin: 0;
+}
+
+:where(.page):global(.eut-cal),
+:where(.page) :global(.eut-cal) {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+/* -------- camadas: MARCAR (calendário) × ABRIR (rotina) ----------------------
+   Os dois papéis usavam a MESMA caixa (checkbox e tab com a mesma forma), então clicar
+   numa rotina achando que somava uma camada fazia os eventos sumirem. Agora a forma diz o
+   contrato: calendário é caixa de marcar na própria cor, rotina é link com ponto. */
+
+/* border/background/box-shadow vêm do retrofit Surface em app-surfaces-v2.css (:where(), Fase 3) —
+   aqui só o que sobrevive à cor da marca (a régua de topo) e o que é comportamento do form. */
+:where(.page) :global(.eut-cal-grade-form) {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--material-border);
+  border-top: var(--tone-bar-w) solid var(--accent);
+  border-radius: var(--radius-card);
+}
+:where(.page) :global(.eut-cal-grade-form label) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 180px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+:where(.page) :global(.eut-cal-grade-form input) {
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+  background: var(--bg);
+  color: var(--text);
+  font: 16px var(--font-body);
+}
+:where(.page) :global(.eut-cal-grade-form button) {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+  background: transparent;
+  color: var(--text);
+  font: 14px var(--font-body);
+  cursor: pointer;
+}
+:where(.page) :global(.eut-cal-grade-form button[type="submit"]) {
+  background: var(--cmd-bg);
+  color: var(--cmd-text);
+  border-color: var(--cmd-border);
+  box-shadow: 0 calc(var(--press-depth) - var(--pressed, 0px)) 0 var(--accent-lo);
+  transform: translateY(var(--pressed, 0px));
+  transition:
+    transform 90ms ease-out,
+    box-shadow 90ms ease-out,
+    background var(--dur-fast) var(--ease-soft);
+}
+:where(.page) :global(.eut-cal-grade-form button[type="submit"]:disabled) {
+  background: transparent;
+  color: var(--text-muted);
+  border-color: var(--divider);
+  cursor: default;
+}
+:where(.page) :global(.eut-cal-grade-form p) {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--danger);
+  font-size: 14px;
+}
+
+/* O QUE A GRADE MOSTRA — escolha exclusiva, então forma de escolha exclusiva: segmentado
+   corrido (a mesma família do seletor de visão), onde "Eventos" é sempre o primeiro e a
+   porta de volta. Nada aqui grava dado: só troca o que está na tela. */
+
+/* Gestão só aparece por pedido explícito no menu. A lista usa linhas, não uma galeria de cards:
+   calendário é configuração de uma visão, não uma nova home dentro da home. */
+:where(.page) :global(.eut-dialog.eut-cal-manager) {
+  width: min(38rem, calc(100vw - 2rem));
+}
+:where(.page) :global(.eut-cal-manager-list) {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--divider);
+}
+/* Keep the editable name and actions together; colors have their own touch-safe row. */
+:where(.page) :global(.eut-cal-manager-row) {
+  display: grid;
+  grid-template-columns: var(--touch-min) minmax(0, 1fr) auto var(--touch-min);
+  align-items: center;
+  gap: 0.375rem 0.625rem;
+  min-height: 3.5rem;
+  padding: 0.25rem 0;
+  border-bottom: 1px solid var(--divider);
+}
+:where(.page) :global(.eut-cal-manager-visible) {
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  display: grid;
+  place-items: center;
+}
+:where(.page) :global(.eut-cal-manager-visible input) {
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: var(--calendar-color);
+}
+:where(.page) :global(.eut-cal-manager-name) {
+  min-width: 0;
+  min-height: var(--touch-min);
+  padding: 0 0.25rem;
+  border: 0;
+  border-bottom: 1px solid var(--control-border);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-body);
+}
+:where(.page) :global(.eut-cal-manager-name:focus) {
+  outline: 0;
+  border-bottom-color: var(--calendar-color);
+}
+:where(.page) :global(.eut-cal-manager-google) {
+  color: var(--text-muted);
+  font-size: var(--info-fs);
+  white-space: nowrap;
+}
+:where(.page) :global(.eut-cal-manager-colors) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+:where(.page) :global(.eut-cal-manager-color) {
+  position: relative;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 50%;
+  cursor: pointer;
+}
+:where(.page) :global(.eut-cal-manager-color::before) {
+  content: "";
+  position: absolute;
+  inset: 0.75rem;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 1px var(--control-border);
+}
+:where(.page) :global(.eut-cal-manager-color[data-active="1"]::before) {
+  box-shadow:
+    0 0 0 2px var(--bg-1),
+    0 0 0 4px var(--text);
+}
+:where(.page) :global(.eut-cal-manager-row > .eut-omenu) {
+  grid-column: 4;
+  grid-row: 1;
+}
+:where(.page) :global(.eut-cal-manager-sub) {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--info-fs);
+  overflow-wrap: anywhere;
+}
+:where(.page) :global(.eut-cal-manager-row .eut-omenu-btn) {
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+}
+:where(.page) :global(.eut-cal-manager-add) {
+  align-self: flex-start;
+  min-height: var(--touch-min);
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  cursor: pointer;
+}
+:where(.page) :global(.eut-cal-manager-addform) {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 0.5rem;
+  align-items: end;
+  padding-top: 1rem;
+}
+
+/* Na guia de ROTINA a grade continua só-leitura (os chips levam à fonte), mas o dia deixou
+   de ser um clique morto: selecionar preenche o painel ao lado, igual à agenda. Por isso não
+   há mais regra apagando o cursor nem o realce — o dia responde nos dois modos. */
+/* chip de fonte é um <Link>: herda a pílula do evento, sem o sublinhado/cor de link */
+
+/* -------- visão DIA: agenda do dia em página -------- */
+/* border/background/box-shadow vêm do retrofit Surface (app-surfaces-v2.css :where(), Fase 3). */
+
+/* Duas linhas com papéis legíveis: contexto e visão em cima; tempo e ações embaixo. Em uma
+   única linha, o mês, quatro visões, três botões de navegação, criar e menu formavam um bloco
+   contínuo de texto. A grade continua perto porque as duas linhas usam controles compactos. */
+/* -------- lente de viagem --------
+   Convite, não alerta: a pessoa não fez nada errado por ter viajado. Régua no acento (a mesma
+   gramática dos cards da casa) em vez de fundo colorido, e as duas saídas com o mesmo peso —
+   "agora não" não é um botão menor. Aceitar não grava nada; ver src/lib/travelZone.ts. */
+/* já dentro da lente: mais quieto ainda, é um lembrete de estado e não um pedido */
+
+:where(.page) :global(.eut-cal-bar-gap) {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Só o alvo de toque cresce (a barra tem controles de 40px ao lado). Borda dura e raio quadrado
+   saíram: faziam o ⋯ do Calendário ser um botão desenhado, enquanto em todo o resto do app ele é
+   o mesmo glifo fantasma que só ganha halo redondo no hover. */
+
+/* passo da visão + hoje num controle só: ‹ | HOJE | › */
+
+:where(.page) :global(.eut-cal-stepbtn) {
+  width: 2.25rem;
+  height: 2.5rem;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  transition:
+    color var(--dur-fast),
+    background var(--dur-fast);
+}
+
+:where(.page) :global(.eut-cal-stepbtn:hover) {
+  color: var(--accent-ink);
+  background: var(--bg-2);
+}
+
+/* visão é seleção de conteúdo → quatro palavras, o ativo sublinhado pelo acento. O trilho
+   segmentado com borda saiu no rework de 2026-09-01: era mais uma moldura numa tela que já é
+   toda feita de grade, e repetia a gramática de cápsula que saiu de Ajustes e do Treino. */
+
+:where(.page) :global(.eut-cal-view) {
+  min-height: var(--touch-min);
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: inset 0 -1px 0 0 transparent;
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: var(--fs-control, var(--fs-read));
+  color: var(--text-muted);
+  white-space: nowrap;
+  transition:
+    color var(--dur-fast),
+    box-shadow var(--dur-fast);
+}
+:where(.page) :global(.eut-cal-view:hover) {
+  color: var(--text);
+  background: none;
+}
+:where(.page) :global(.eut-cal-view[data-active="1"]) {
+  color: var(--text-bright);
+  background: none;
+  box-shadow: inset 0 -2px 0 0 var(--accent);
+}
+
+/* o mês é o herói desta tela — mesma voz editorial do Hoje (era itálico de corpo, 24px) */
+
+/* AG9: no Mês, o título vira navegação — reset de <button>, mesmo look de antes + hover discreto */
+
+/* o seletor mês/ano: dois selects discretos no lugar do título — mesmo slot flex, sem pulo de layout */
+:where(.page) :global(.eut-cal-monthpicker) {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-style: normal;
+}
+:where(.page) :global(.eut-cal-monthpicker-close) {
+  flex: none;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  padding: 0.25rem 0.4375rem;
+  border-radius: var(--radius-action);
+  transition:
+    color var(--dur-fast),
+    background var(--dur-fast);
+}
+:where(.page) :global(.eut-cal-monthpicker-close:hover) {
+  color: var(--text);
+  background: var(--bg-2);
+}
+
+/* -------- Google: ESTADO quieto, não comando --------------------------------
+   Quem já sincroniza quer saber de relance que está em dia, não um botão permanente
+   disputando a faixa nobre com "+ evento". O estado mora ao lado do calendário e um clique
+   abre atualizar/desconectar. Só o que EXIGE ação da pessoa (reconectar) sobe pra faixa. */
+
+/* faixa de reconexão: informação, não bronca — régua no accent, sem vermelho (tom da casa) */
+/* Primeira abertura: a proposta do Calendário e os dois jeitos de trazer o que a pessoa já usa. */
+:where(.page) :global(.eut-cal-welcome) {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 42rem;
+  margin: 0 0 var(--space-4);
+  padding: 1rem 1.1rem 1.1rem;
+  border: 1px solid var(--material-border, var(--divider));
+  border-radius: var(--radius-card);
+  background: var(--material-surface, var(--surface));
+  font-family: var(--font-body);
+}
+:where(.page) :global(.eut-cal-welcome p) {
+  margin: 0;
+}
+:where(.page) :global(.eut-cal-welcome-title) {
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--text-bright);
+}
+:where(.page) :global(.eut-cal-welcome-body) {
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+:where(.page) :global(.eut-cal-welcome-actions) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+}
+:where(.page) :global(.eut-cal-welcome-actions button) {
+  min-height: var(--touch-min);
+  margin-left: 0;
+}
+:where(.page) :global(.eut-cal-welcome-skip) {
+  padding: 0 0.6rem;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+:where(.page) :global(.eut-cal-welcome-skip:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 0.3rem;
+}
+:where(.page) :global(.eut-cal-google-alert) {
+  flex: none;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  margin: 0;
+  padding: 0.5625rem 0.75rem;
+  border-left: 2px solid var(--accent-lo);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  border-radius: 0 var(--radius-card) var(--radius-card) 0;
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  line-height: 1.45;
+  color: var(--text);
+}
+:where(.page) :global(.eut-cal-google-alert-btn) {
+  min-height: var(--touch-min);
+  padding: 0 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-action);
+  background: none;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  cursor: pointer;
+  transition:
+    color var(--dur-fast),
+    border-color var(--dur-fast);
+}
+:where(.page) :global(.eut-cal-google-alert-btn:hover) {
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+
+/* -------- corpo: a grade e, ao lado, o dia aberto (direção C, 2026-08-10) -------- */
+:where(.page) :global(.eut-cal-body) {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* -------- grade -------- */
+:where(.page) :global(.eut-cal-weekdays) {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  padding-left: 1px; /* compensa o border-left da grade — senão o rótulo desalinha da coluna */
+}
+:where(.page) :global(.eut-cal-weekday) {
+  /* ETAPA 3.1: Cinzel só no wordmark — a abreviação do dia mantém a caixa-alta (convenção
+     de calendário), só troca a família tipográfica */
+  font-family: var(--font-label);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: var(--info-fs); /* "SEG" é informação, não selo (v4 R2) */
+  color: var(--text-muted);
+  text-align: left;
+  padding: 0.25rem 0 0.4375rem 0.5rem;
+}
+:where(.page) :global(.eut-cal-weekday-compact) {
+  display: none;
+}
+
+@media (max-width: 22.5rem) {
+  :where(.page) :global(.eut-cal-weekday-full) {
+    display: none;
+  }
+  :where(.page) :global(.eut-cal-weekday-compact) {
+    display: inline;
+  }
+}
+/* grade acessível: o wrapper carrega role=grid e as linhas role=row. A linha usa
+   display:contents pro CSS grid enxergar as células como filhas diretas; o wrapper é uma
+   coluna flex de verdade (era display:contents, que num pai de 2 colunas jogava cabeçalho e
+   grade em colunas diferentes — e apagava a caixa do role=grid pro leitor de tela). */
+:where(.page) :global(.eut-cal-gridwrap) {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+:where(.page) :global(.eut-cal-week) {
+  display: contents;
+}
+:where(.page) :global(.eut-cal-grid) {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  border-top: 1px solid var(--divider);
+  border-left: 1px solid var(--divider);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+/* O "mês calmo" tinha tirado a caixa E a borda do dia vazio — o que sobrava era uma coluna
+   de dias soltos no escuro, e a tela deixava de ler como mês. A régua fina contínua devolve
+   a leitura de grade sem devolver o paredão de caixas: quem tem conteúdo ganha a superfície,
+   quem não tem fica quieto, mas a malha continua lá. */
+:where(.page) :global(.eut-cal-cell) {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1875rem;
+  padding: 0.3125rem 0.375rem 0.375rem;
+  border-right: 1px solid var(--divider);
+  border-bottom: 1px solid var(--divider);
+  background: none;
+  cursor: pointer;
+  transition: background var(--dur-fast);
+  overflow: hidden;
+}
+:where(.page) :global(.eut-cal-cell[data-empty="0"]) {
+  background: var(--surface-glass);
+}
+:where(.page) :global(.eut-cal-cell:hover) {
+  background: color-mix(in srgb, var(--text) 5%, var(--surface));
+}
+/* AG7: a linha do mês é 1fr com piso — a célula não pode crescer com o conteúdo (estourava
+   pro vizinho de baixo), mas estica quando a tela tem altura sobrando. */
+:where(.page) :global(.eut-cal-grid[data-view="month"]) {
+  grid-auto-rows: minmax(clamp(4.625rem, 9.5vh, 7.25rem), 1fr);
+}
+/* Refino 2026-07 (README §4): dia de OUTRO MÊS = célula sólida, só o NÚMERO recua. */
+:where(.page) :global(.eut-cal-cell[data-other="1"] .eut-cal-daynum) {
+  opacity: 0.5;
+}
+:where(.page) :global(.eut-cal-cell[data-selected="1"]) {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+/* HOJE se marca no NÚMERO, não no bloco: o dia mais importante da grade estava virando a
+   maior massa vazia da tela (moldura grande, clara e sem nada dentro). */
+:where(.page) :global(.eut-cal-cell[data-today="1"] .eut-cal-daynum) {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  opacity: 1;
+}
+/* o número do dia virou <button> (teclado/leitor) — reset visual + a pastilha do hoje */
+:where(.page) :global(.eut-cal-daynum) {
+  flex: none;
+  align-self: flex-start; /* convenção de calendário: número à esquerda, conteúdo embaixo */
+  min-width: 1.5rem;
+  padding: 0.125rem 0.375rem;
+  background: none;
+  border: none;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  font-family: var(--font-body); /* ETAPA 3.1: Cinzel é exclusivo do wordmark */
+  font-size: var(--info-fs); /* número do dia / "SEG 29" (v4 R2) */
+  line-height: 1.15;
+  text-align: center;
+  color: var(--text-muted);
+}
+:where(.page) :global(.eut-cal-daynum:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+:where(.page) :global(.eut-cal-chip:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+/* semana/quinzena: mais espaço por dia; o rótulo do dia lidera à esquerda */
+:where(.page) :global(.eut-cal-grid[data-view="week"] .eut-cal-cell) {
+  min-height: clamp(9.375rem, 21vw, 14.375rem);
+}
+:where(.page) :global(.eut-cal-grid[data-view="week"] .eut-cal-daynum) {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* v4 R2: hora de evento é informação, não selo — 14 tabular; título 15.
+   A queixa era tamanho, não cor: tom-bg segura o texto nos 6 blocos (medido). */
+:where(.page) :global(.eut-cal-chip) {
+  display: flex;
+  align-items: center;
+  gap: 0.3125rem;
+  padding: 2px 0.3125rem;
+  border: none; /* chip agora é <button>: zera a borda de UA, o bar fica no border-left */
+  border-radius: var(--radius-action);
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  line-height: 1.3;
+  text-align: left;
+  width: 100%;
+  background: var(--tone-foco-bg);
+  border-left: var(--tone-bar-w) solid var(--tone-foco);
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: filter var(--dur-fast);
+}
+:where(.page) :global(.eut-cal-chip:hover) {
+  filter: brightness(1.15);
+}
+/* Risco + opacidade 0.5 no chip INTEIRO apagava a régua colorida junto e o que sobrava era
+   uma mancha ilegível. Feito é informação: risca o título, o resto continua de pé. */
+:where(.page) :global(.eut-cal-chip[data-done="1"]) {
+  opacity: 0.78;
+}
+:where(.page) :global(.eut-cal-chip[data-done="1"] .eut-cal-chip-title) {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  color: var(--text-muted);
+}
+:where(.page) :global(.eut-cal-chip[data-kind="birthday"]) {
+  border-left: 0;
+  padding-left: 0.25rem;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+:where(.page) :global(.eut-cal-chip-time) {
+  font-variant-numeric: tabular-nums;
+  font-size: var(--info-fs);
+  color: var(--text-muted);
+  flex: none;
+}
+/* AG7: sem flex:1 + min-width:0 o título nunca ENCOLHE dentro do chip (white-space:nowrap faz
+   o mínimo automático = a largura do texto inteiro) — o corte então vinha bruto, do overflow:
+   hidden do `.eut-cal-chip` pai, sem reticências e cedo demais. Com isto, é o título que
+   encolhe e ganha a reticência — "…" digno, no lugar certo. */
+:where(.page) :global(.eut-cal-chip-title) {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* ── O LOCAL DO EVENTO ────────────────────────────────────────────────────────────────────────
+   Secundário por construção: cor muda, tamanho de info, e é o PRIMEIRO a ser cortado. Nunca
+   compete com hora e título. */
+
+/* MÊS: a célula tem altura FIXA e cabem 2 chips + "+N" (AG7). Uma segunda linha por chip dobraria
+   a altura e o segundo chip invadiria a semana de baixo — então aqui o local divide a MESMA linha
+   com o título, atrás de um separador.
+   MAS a largura é o outro limite, e foi o que quebrou na primeira tentativa: em 1280×900 a célula
+   do mês mede ~120px (a grade divide o espaço com o painel do dia, de 280px), e pôr o local na
+   mesma linha esmagou o título até uma letra — o chip lia "15:30 C ·…". Quem manda aqui é a
+   largura da CÉLULA, não a da viewport (ela muda com o painel ao lado), então a célula vira o
+   container e o local só aparece quando há espaço de verdade. Abaixo disso o mês volta a ser
+   hora + título, e o local segue no painel do dia, inteiro, ao lado. */
+:where(.page) :global(.eut-cal-grid[data-view="month"] .eut-cal-cell) {
+  container-type: inline-size;
+}
+
+/* piso do título: mesmo com o local visível, ele nunca cede a ponto de virar sigla */
+:where(.page) :global(.eut-cal-grid[data-view="month"] .eut-cal-chip-title) {
+  min-width: 4.5em;
+}
+/* SEMANA/QUINZENA: a célula tem 9,4–14,4rem e aceita 8 chips — aqui sobra altura, e o local ganha
+   a própria linha, que é onde ele fica realmente legível. */
+:where(.page) :global(.eut-cal-grid[data-view="week"] .eut-cal-chip) {
+  flex-wrap: wrap;
+  row-gap: 1px;
+}
+
+:where(.page) :global(.eut-cal-chip[data-modified="1"]::after) {
+  content: "•";
+  color: var(--accent-ink);
+  flex: none;
+}
+:where(.page) :global(.eut-cal-more) {
+  font-family: var(--font-body);
+  font-size: var(--info-fs); /* "+N" é contagem (v4 R2) */
+  color: var(--text-muted);
+  padding: 0 0.3125rem;
+}
+
+/* -------- pontinhos (só no MÊS do celular; nas demais visões ficam ocultos) -------- */
+
+/* -------- o DIA, ABERTO ao lado da grade (direção C) -------------------------
+   Antes o dia abria num card SOBREPOSTO: um modal por cima da grade só pra ler três linhas.
+   Agora ele mora ao lado, permanente, com a régua na cor — a mesma gramática do Hoje. No
+   celular desce pro pé da tela, sempre visível, sem cobrir o mês. */
+/* .eut-cal-daypanel entra no retrofit Surface (app-surfaces-v2.css) — ganha fundo/sombra de
+   card mas nunca tinha padding próprio, só border-left(desktop)/border-top(mobile) como
+   divisor. Resultado: título, contagem e linha do evento coladas na própria borda do painel
+   (achado real em tela, não cosmético — a régua do evento chegava a 2px do fundo). */
+
+/* o dia aberto é o herói do painel — serifa de leitura, caixa natural (era itálico de corpo) */
+
+:where(.page) :global(.eut-cal-dp-count) {
+  flex: none;
+  font-family: var(--font-label); /* ETAPA 3.1: Cinzel é exclusivo do wordmark */
+  font-size: var(--info-fs);
+  letter-spacing: var(--cmd-ls);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+:where(.page) :global(.eut-cal-dp-foot) {
+  flex: none;
+  margin-top: auto;
+  padding-top: 1rem;
+}
+/* Criar é uma LINHA, não um retângulo preto: o campo se parece com o que ele produz (uma
+   linha do dia) e não disputa peso com o conteúdo. Sem borda de caixa — só a régua de baixo,
+   a mesma que os campos do app usam. */
+:where(.page) :global(.eut-cal-quick) {
+  display: block;
+}
+:where(.page) :global(.eut-cal-quick-input) {
+  width: 100%;
+  min-height: var(--touch-min);
+  padding: 0.375rem 0 0.4375rem;
+  border: none;
+  border-bottom: 1px solid var(--divider);
+  border-radius: 0;
+  background: none;
+  color: var(--text-bright);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  transition: border-color var(--dur-fast);
+}
+:where(.page) :global(.eut-cal-quick-input::placeholder) {
+  color: var(--text-muted);
+}
+:where(.page) :global(.eut-cal-quick-input:focus) {
+  outline: none;
+  border-bottom-color: var(--accent);
+}
+
+/* o "+" que ocupa o vazio do dia escolhido na grade */
+
+:where(.page) :global(.eut-cal-dayclose) {
+  flex: none;
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: var(--radius-action);
+  transition:
+    color var(--dur-fast),
+    background var(--dur-fast);
+}
+:where(.page) :global(.eut-cal-dayclose:hover) {
+  color: var(--text);
+  background: var(--bg-2);
+}
+/* cabeçalho dos diálogos (calendários, Google, transporte) — o card do dia usa .eut-cal-dp-head */
+:where(.page) :global(.eut-cal-day-head) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.625rem;
+  margin-bottom: 0.375rem;
+}
+
+/* v4 R4b */
+
+/* conteúdo real dentro da linha: o nome e, quieto embaixo, onde é e o que repete */
+
+/* Em semana/quinzena o celular já lista o dia inteiro na vertical — o CORPO do painel repetiria
+   a mesma informação logo abaixo. A cabeça (o nome do dia) e o pé (a linha de criar) ficam: a
+   porta de criar mora com o dia em toda visão, e precisa dizer em que dia cai. Antes o painel
+   inteiro sumia aqui — com o botão da barra morto, isto deixaria a tela sem porta nenhuma. */
+
+/* -------- celular: grade compacta com pontinhos (base Google Calendar) -------- */
+@media (max-width: 600px) {
+  :where(.page) :global(.eut-cal-grade-form) {
+    align-items: stretch;
+    flex-wrap: wrap;
+  }
+  :where(.page) :global(.eut-cal-grade-form label) {
+    flex-basis: 100%;
+  }
+  :where(.page) :global(.eut-cal-grade-form button) {
+    flex: 1;
+  }
+  /* .eut-cal-view (segmentado largo) não existe mais abaixo de 600px — vira o <Select>
+     compacto (.eut-cal-view-pick), que já herda min-height de .eut-dropdown-btn. */
+  :where(.page) :global(.eut-cal-stepbtn) {
+    min-height: var(--touch-min);
+  }
+  :where(.page) :global(.eut-cal-stepbtn) {
+    width: var(--touch-min);
+  }
+
+  /* a barra de abas é sticky e cobre os últimos ~68px: sem esta margem, trazer o painel
+     "inteiro pra tela" ainda deixava o pé dele embaixo dela. */
+
+  /* a célula do mês vira um pontinho: não há vazio pra abrigar o "+". A porta aqui é o campo. */
+
+  /* MÊS: compacto porém PREENCHENDO a tela (não uma micro-grade num mar de vazio).
+     A conta desconta a barra (agora UMA, não três) e o painel do dia no pé. */
+  /* Baixa o bastante para os eventos do dia selecionado aparecerem logo abaixo, sem rolar
+     (revisão de 2026-10-07: antes era preciso descer até o fim da tela). */
+  :where(.page) :global(.eut-cal-grid[data-view="month"]) {
+    grid-auto-rows: clamp(2.75rem, calc((100dvh - 30rem) / 6), 3.5rem);
+  }
+  /* Topo do celular em UMA linha: ‹ mês › · hoje · + · ⋯. Mês/ano abertos tomam a linha. */
+
+  :where(.page) :global(.eut-cal-grid[data-view="month"] .eut-cal-cell) {
+    padding: 0.375rem 0.25rem;
+    gap: 0.25rem;
+    align-items: center;
+    justify-content: flex-start;
+  }
+  /* O número do dia tinha min-width/min-height 44 no CÍRCULO VISÍVEL — mas a célula só sobra
+     ~41px de conteúdo (50px de largura menos padding), então o círculo de 44 invadia a própria
+     borda da célula e lia como bug de render. Agora o círculo mede 36 (cabe com folga) e o alvo
+     de toque de 44 mora num ::after invisível por cima — o mesmo truque de .eut-dialog-save. */
+  :where(.page) :global(.eut-cal-grid[data-view="month"] .eut-cal-daynum) {
+    position: relative;
+    align-self: center;
+    font-size: 0.9375rem; /* piso ≥14 no celular */
+    width: 2.25rem;
+    height: 2.25rem;
+    min-width: 0;
+    min-height: 0;
+    display: grid;
+    place-items: center;
+  }
+  :where(.page) :global(.eut-cal-grid[data-view="month"] .eut-cal-daynum::after) {
+    content: "";
+    position: absolute;
+    inset: -0.25rem; /* 36px + 8px = 44px de alvo, sem crescer o círculo desenhado */
+  }
+  :where(.page) :global(.eut-cal-weekday) {
+    text-align: center;
+    padding-left: 0;
+  }
+  :where(.page) :global(.eut-cal-grid[data-view="month"] .eut-cal-chip),
+  :where(.page) :global(.eut-cal-grid[data-view="month"] .eut-cal-more) {
+    display: none;
+  }
+
+  /* UMA barra em DUAS linhas, no lugar de cinco: título+visão (o componente muda no JSX —
+     ver `narrow` em CalendarView.tsx) e, embaixo, o passo ‹hoje› + o ⋯. O resto (fontes,
+     "+ grade", calendários) segue na faixa de camadas logo abaixo, agora bem mais perto da
+     grade porque as duas fileiras acima encolheram de cinco pra duas. */
+
+  /* mês/ano abertos: toma a linha inteira, o seletor de visão desce pra linha de baixo sozinho
+     em vez de espremer ao lado de dois selects. */
+
+  /* no celular as cores ganham a própria fileira em vez de espremer o nome */
+  :where(.page) :global(.eut-cal-manager-addform) {
+    grid-template-columns: 1fr 1fr;
+  }
+  :where(.page) :global(.eut-cal-manager-addform .eut-input) {
+    grid-column: 1 / -1;
+  }
+
+  /* SEMANA/QUINZENA: agenda vertical — um dia por linha, chips legíveis */
+  :where(.page) :global(.eut-cal-grid[data-view="week"]) {
+    grid-template-columns: 1fr;
+    border-left: 0;
+  }
+  :where(.page) :global(.eut-cal-grid[data-view="week"] .eut-cal-cell) {
+    min-height: 0;
+    border-right: 0;
+  }
+}
+
+/* No painel estreito, hora e texto em duas colunas comprimiam o título até criar rolagem
+   horizontal. A hora vira a primeira linha do próprio conteúdo; a régua continua sendo a
+   assinatura do evento e a leitura fica inteira. */
+
+/* -------- dialog -------- */
+:where(.page):global(.eut-dialog-backdrop) {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  backdrop-filter: blur(3px);
+  display: grid;
+  place-items: center;
+  padding: 1.25rem 1.25rem max(1.25rem, env(safe-area-inset-bottom));
+  overscroll-behavior: contain;
+}
+/* background/border-color/box-shadow/blur vêm do retrofit Floating (app-surfaces-v2.css :where(),
+   Fase 3) — a sombra de "elevação sobre o fundo" (0 20px 60px) é específica de diálogo (nenhuma
+   outra Floating flutua sobre um backdrop escurecido), então continua aqui em cima da sombra
+   canônica em vez de substituí-la. */
+:where(.page) :global(.eut-dialog) {
+  --dlg-pad: clamp(1.25rem, 3vw, 1.75rem);
+  --dlg-pad-b: var(--dlg-pad);
+  width: min(27.5rem, 100%);
+  max-height: 90dvh;
+  overflow-y: auto;
+  border: 1px solid var(--material-border);
+  border-radius: var(--radius-card);
+  padding: var(--dlg-pad);
+  padding-bottom: var(--dlg-pad-b);
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  box-shadow:
+    var(--material-shadow-floating),
+    0 20px 60px color-mix(in srgb, var(--bg) 80%, transparent);
+}
+:where(.page) :global(.eut-dialog-title) {
+  font-family: var(--font-display);
+  font-weight: var(--fw-heading);
+  font-size: clamp(1.25rem, 2vw, 1.5rem);
+  line-height: 1.2;
+  letter-spacing: -0.018em;
+  color: var(--text-bright);
+}
+/* AG9: os campos agora moram num <form> de verdade (Enter salva) — mesma coluna + respiro
+   que o `.eut-dialog` já dava a todos os filhos antes de existir este wrapper. */
+:where(.page) :global(.eut-dialog-form) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+:where(.page) :global(.eut-event-task-link) {
+  align-self: flex-start;
+  min-height: var(--touch-min);
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent-text);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  text-underline-offset: 0.25rem;
+}
+:where(.page) :global(.eut-field) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3125rem;
+}
+:where(.page) :global(.eut-field-label) {
+  /* ETAPA 3.2: rótulo de campo volta a caixa-baixa em sans — Cinzel/versalete ficam só no
+     wordmark e no eyebrow de página */
+  font-family: var(--font-label);
+  font-weight: var(--fw-medium);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+/* v4 R4a: campos em linha de base — o diálogo lê como papel, não formulário */
+:where(.page) :global(.eut-input) {
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--control-border);
+  border-radius: 0;
+  padding: 0.5rem 2px;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 1.0625rem; /* ≥16 evita zoom no iOS */
+  width: 100%;
+  box-sizing: border-box;
+}
+:where(.page) :global(.eut-input:focus-visible) {
+  outline: none;
+  border-bottom-color: var(--accent);
+}
+/* placeholder legível (sem isto cai no cinza default do browser, apagado no tema escuro) */
+:where(.page) :global(.eut-input::placeholder) {
+  color: var(--text-muted);
+}
+/* select com superfície própria: sem isto, o `background: none` deixava o popup nativo de opções
+   BRANCO NO BRANCO no tema escuro (bug do Cauã). O fill é quase o da página (--bg-1), mantém o ar
+   minimalista, e as opções ganham fundo/tom explícitos — legível nos 4 temas × claro/escuro. */
+:where(.page) :global(.eut-field-row) {
+  display: flex;
+  gap: 0.625rem;
+}
+:where(.page) :global(.eut-field-row > .eut-field) {
+  flex: 1;
+  min-width: 0;
+}
+
+:where(.page) :global(.eut-checkrow) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  color: var(--text);
+  cursor: pointer;
+  min-height: var(--touch-min);
+}
+
+/* v4 R4c: seletor de tom — bolinha 18, ativa 22 + anel no próprio tom,
+   e o NOME por extenso ao lado (cor nunca é o único portador). */
+:where(.page) :global(.eut-tone-picker) {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: var(--touch-min);
+  flex-wrap: wrap;
+}
+:where(.page) :global(.eut-tone-dot) {
+  position: relative;
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+:where(.page) :global(.eut-tone-dot::before) {
+  content: "";
+  position: absolute;
+  inset: 0.25rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+:where(.page) :global(.eut-tone-dot::after) {
+  content: "";
+  position: absolute;
+  inset: -0.5rem;
+  border-radius: 50%;
+}
+:where(.page) :global(.eut-tone-dot--none) {
+  color: var(--text-muted);
+}
+:where(.page) :global(.eut-tone-dot--none::before) {
+  background: transparent;
+  border: var(--check-stroke) solid var(--text-muted);
+}
+:where(.page) :global(.eut-tone-dot[data-active="1"]::before) {
+  inset: 0.125rem;
+  box-shadow:
+    0 0 0 2px var(--bg-1),
+    0 0 0 4px currentColor;
+}
+:where(.page) :global(.eut-tone-name) {
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  color: var(--text);
+  margin-left: 2px;
+}
+
+/* dias da semana (recorrência weekly) */
+:where(.page) :global(.eut-byday) {
+  display: flex;
+  gap: 0.25rem;
+}
+:where(.page) :global(.eut-byday-btn) {
+  flex: 1;
+  min-height: var(--touch-min);
+  border-radius: var(--radius-action);
+  border: 1px solid var(--border);
+  background: var(--bg-2);
+  color: var(--text-muted);
+  /* ETAPA 7: botão em sans, sem versalete — Cinzel fica exclusivo do wordmark */
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-medium);
+  cursor: pointer;
+  transition:
+    color var(--dur-fast),
+    border-color var(--dur-fast),
+    background var(--dur-fast);
+}
+:where(.page) :global(.eut-byday-btn[data-active="1"]) {
+  border-color: var(--accent);
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+:where(.page) :global(.eut-birthday-date) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+:where(.page) :global(.eut-birthday-date .eut-field:first-child) {
+  grid-column: 1 / -1;
+}
+
+/* escopo este-dia vs série — moldura no tom do evento (v4 R4a) */
+:where(.page) :global(.eut-scope-box) {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 0.625rem 0.75rem 0.75rem;
+}
+:where(.page) :global(.eut-scope) {
+  display: flex;
+  gap: 0.375rem;
+}
+:where(.page) :global(.eut-scope-btn) {
+  flex: 1;
+  padding: 0.5rem;
+  border-radius: var(--radius-action);
+  border: 1px solid var(--border);
+  background: var(--bg-2);
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  cursor: pointer;
+  transition:
+    color var(--dur-fast),
+    border-color var(--dur-fast);
+  min-height: var(--touch-min);
+}
+:where(.page) :global(.eut-scope-btn[data-active="1"]) {
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* Salvar/Apagar ficam GRUDADOS no pé. O formulário do evento passa de 950px e o diálogo
+   fecha em 90dvh: numa tela de 900px o "Salvar" nascia 22px abaixo da dobra (82px ao editar,
+   que ainda traz "Apagar") — a ação principal só existia pra quem descobrisse que o diálogo
+   rolava por dentro. As margens negativas devolvem exatamente o padding do diálogo, então
+   parado o desenho é o mesmo de antes; o degradê acima só aparece quando há texto passando
+   por baixo (fundo sobre fundo é invisível). */
+:where(.page) :global(.eut-dialog-actions) {
+  position: sticky;
+  /* o encaixe do sticky é o CONTENT box do rolador: com `bottom: 0` a linha parava exatos
+     31,5px acima da borda do diálogo e o campo seguinte aparecia nessa fresta. */
+  bottom: calc(var(--dlg-pad-b) * -1);
+  z-index: 1;
+  display: flex;
+  gap: 0.5rem;
+  margin: 0.25rem calc(var(--dlg-pad) * -1) calc(var(--dlg-pad-b) * -1);
+  padding: 0.625rem var(--dlg-pad) var(--dlg-pad-b);
+  background: var(--bg-1);
+}
+:where(.page) :global(.eut-dialog-actions::before) {
+  content: "";
+  position: absolute;
+  inset: auto 0 100%;
+  height: 1.25rem;
+  background: linear-gradient(to top, var(--bg-1), transparent);
+  pointer-events: none;
+}
+/* MO: "Salvar"/"Cancelar" mediam ~226×43 / ~74×43px (só a altura fica 1px abaixo do piso) —
+   fundo/borda sempre visíveis, então ::after em vez de padding. Só vertical: o gap entre os
+   dois (.eut-dialog-actions, 0.5rem) fica intocado. */
+:where(.page) :global(.eut-dialog-save) {
+  position: relative;
+  flex: 1;
+  min-height: var(--touch-min); /* ETAPA 7: peso cheio, 44px sempre — era ~43px */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent);
+  color: var(--on-accent); /* no escuro o texto usa --bg, não branco puro (v4 R4) */
+  border: 1px solid transparent;
+  border-radius: var(--radius-action);
+  padding: 0.625rem;
+  /* ETAPA 7: caixa-baixa em sans — Cinzel/versalete ficam só no wordmark */
+  font-family: var(--font-body);
+  font-weight: var(--fw-medium);
+  font-size: var(--fs-body);
+  cursor: pointer;
+  box-shadow: 0 calc(var(--press-depth) - var(--pressed, 0px)) 0 var(--accent-lo);
+  transform: translateY(var(--pressed, 0px));
+  transition:
+    transform 90ms ease-out,
+    box-shadow 90ms ease-out,
+    background var(--dur-fast) var(--ease-soft);
+}
+:where(.page) :global(.eut-dialog-save::after) {
+  content: "";
+  position: absolute;
+  inset: -2px 0;
+}
+/* v4 R2/R4: desabilitado sem fill — borda fraca + itálico, não contraste baixo */
+:where(.page) :global(.eut-dialog-save:disabled) {
+  /* ETAPA 3.4: itálico nunca em ação/botão — a borda fraca já diz "desabilitado" */
+  background: none;
+  border-color: var(--divider);
+  color: var(--text-muted);
+  cursor: default;
+}
+:where(.page) :global(.eut-dialog-cancel) {
+  position: relative;
+  background: none;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-action);
+  padding: 0.625rem 0.875rem;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  cursor: pointer;
+  min-height: var(--touch-min);
+}
+:where(.page) :global(.eut-dialog-cancel::after) {
+  content: "";
+  position: absolute;
+  inset: -2px 0;
+}
+:where(.page) :global(.eut-dialog-delete) {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-action);
+  padding: 0.625rem 0.875rem;
+  color: var(--urgent);
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  cursor: pointer;
+  min-height: var(--touch-min);
+}
+:where(.page) :global(.eut-dialog-delete:hover) {
+  border-color: var(--urgent);
+}
+:where(.page) :global(.eut-dialog-delete.danger) {
+  border-color: var(--urgent);
+  font-weight: 600;
+}
+
+/* confirmação inline de apagar (2 toques) dentro da barra de ações */
+:where(.page) :global(.eut-dialog-confirm) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.5rem;
+  flex: 1;
+}
+:where(.page) :global(.eut-dialog-confirm-q) {
+  flex-basis: 100%;
+  font-size: var(--fs-caption);
+  color: var(--text);
+  line-height: 1.4;
+}
+/* barra "apagado — desfazer" */
+:where(.page) :global(.eut-dialog--undo) {
+  gap: 0.75rem;
+}
+:where(.page) :global(.eut-dialog-undo-msg) {
+  font-family: var(--font-body);
+  font-size: var(--fs-read);
+  color: var(--text);
+}
+/* linha calma quando o worker recusa um evento (ex.: fim antes do início).
+   Informação, não bronca: tom da casa, sem vermelho — só uma régua fina no --accent. */
+:where(.page) :global(.eut-dialog-error) {
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  line-height: 1.45;
+  color: var(--text);
+  padding: 0.5rem 0.6875rem;
+  border-left: 2px solid var(--accent-lo);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  border-radius: 0 var(--radius-card) var(--radius-card) 0;
+}
+:where(.page) :global(.eut-dialog-done) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5625rem 0.6875rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-action);
+  background: var(--bg-2);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  cursor: pointer;
+  min-height: var(--touch-min);
+}
+:where(.page) :global(.eut-dialog-done[data-done="1"]) {
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+/* dica quieta sob um campo opcional — informa sem virar aviso */
+:where(.page) :global(.eut-field-hint) {
+  font-family: var(--font-body);
+  font-style: italic;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+
+/* Importar/exportar fica atrás de uma única porta na Agenda. Dentro dela, conteúdo real primeiro:
+   cada evento mostra título + data/hora + estado, sem transformar a prévia em tabela seca. */
+:where(.page) :global(.eut-transfer) {
+  width: min(43rem, 100%);
+}
+:where(.page) :global(.eut-transfer-tabs) {
+  display: flex;
+  gap: 0.375rem;
+}
+
+/* "Trazer de outro calendário": a primeira tela é a lista de ORIGENS, cada uma com o nome que
+   a pessoa reconhece. Régua na cor de acento à esquerda para não virar lista seca; a linha do
+   Google carrega o e-mail conectado, então a fileira mostra conteúdo real, não só rótulo. */
+:where(.page) :global(.eut-transfer-origins) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+:where(.page) :global(.eut-transfer-origin) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: var(--touch);
+  padding: 0.75rem 0.875rem;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent-lo);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  text-align: left;
+  cursor: pointer;
+}
+:where(.page) :global(.eut-transfer-origin:hover) {
+  border-color: var(--accent-lo);
+  border-left-color: var(--accent);
+  background: var(--bg-2);
+}
+:where(.page) :global(.eut-transfer-origin-copy) {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.1875rem;
+}
+:where(.page) :global(.eut-transfer-origin-title) {
+  color: var(--text-bright);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+}
+:where(.page) :global(.eut-transfer-origin-help) {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: var(--info-fs);
+  line-height: 1.4;
+  text-overflow: ellipsis;
+}
+:where(.page) :global(.eut-transfer-origin-go) {
+  flex: none;
+  color: var(--text-muted);
+  font-size: 1.125rem;
+  line-height: 1;
+}
+:where(.page) :global(.eut-transfer-origin:hover .eut-transfer-origin-go) {
+  color: var(--accent-ink);
+}
+
+/* Sair da agenda é o caminho raro: fica no rodapé da tela, em voz baixa. */
+:where(.page) :global(.eut-transfer-quiet) {
+  min-height: var(--touch-min);
+  align-self: flex-start;
+  padding: 0.375rem 0;
+  background: none;
+  border: 0;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: var(--info-fs);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+:where(.page) :global(.eut-transfer-quiet:hover) {
+  color: var(--accent-ink);
+}
+
+:where(.page) :global(.eut-transfer-back) {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: var(--touch);
+  padding: 0 0.25rem 0 0;
+  background: none;
+  border: 0;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: var(--info-fs);
+  cursor: pointer;
+}
+:where(.page) :global(.eut-transfer-back:hover) {
+  color: var(--accent-ink);
+}
+
+/* O passo a passo. Numeração à mostra: é uma receita para seguir com o celular na mão. */
+:where(.page) :global(.eut-transfer-steps) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4375rem;
+  max-width: 60ch;
+  margin: 0;
+  padding-left: 1.375rem;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: 1.5;
+}
+:where(.page) :global(.eut-transfer-steps::marker),
+:where(.page) :global(.eut-transfer-steps li::marker) {
+  color: var(--text-muted);
+}
+:where(.page) :global(.eut-transfer-link) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+/* O lembrete de desligar o calendário público: recado de privacidade, não erro. */
+:where(.page) :global(.eut-transfer-privacy) {
+  max-width: 60ch;
+  margin: 0;
+  padding: 0.625rem 0.75rem;
+  border-left: 3px solid var(--accent-lo);
+  background: var(--bg-2);
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: var(--info-fs);
+  line-height: 1.5;
+}
+:where(.page) :global(.eut-transfer-body) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+:where(.page) :global(.eut-transfer-lede) {
+  max-width: 60ch;
+  margin: 0;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: 1.5;
+}
+:where(.page) :global(.eut-transfer-file) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: var(--touch);
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  text-align: left;
+  cursor: pointer;
+}
+:where(.page) :global(.eut-transfer-file:hover) {
+  border-color: var(--accent-lo);
+}
+:where(.page) :global(.eut-transfer-file-action) {
+  flex: none;
+  color: var(--accent-ink);
+  font-size: var(--info-fs);
+}
+:where(.page) :global(.eut-transfer-summary) {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+}
+:where(.page) :global(.eut-transfer-conflicts),
+:where(.page) :global(.eut-transfer-scopes) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+:where(.page) :global(.eut-transfer-conflicts legend) {
+  padding: 0 0.25rem;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+}
+:where(.page) :global(.eut-transfer-conflicts label),
+:where(.page) :global(.eut-transfer-scopes label) {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  min-height: var(--touch-min);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  cursor: pointer;
+}
+:where(.page) :global(.eut-transfer-conflicts input),
+:where(.page) :global(.eut-transfer-scopes input),
+:where(.page) :global(.eut-transfer-row > input) {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0.1875rem 0 0;
+  accent-color: var(--accent);
+}
+:where(.page) :global(.eut-transfer-list) {
+  max-height: min(20rem, 42dvh);
+  overflow-y: auto;
+  border-block: 1px solid var(--divider);
+}
+:where(.page) :global(.eut-transfer-row) {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  min-height: var(--touch);
+  padding: 0.625rem 0.25rem;
+  border-bottom: 1px solid var(--divider);
+  cursor: pointer;
+}
+:where(.page) :global(.eut-transfer-row:last-child) {
+  border-bottom: 0;
+}
+:where(.page) :global(.eut-transfer-row[data-disabled="1"]),
+:where(.page) :global(.eut-transfer-scopes label[data-disabled="1"]) {
+  opacity: 0.58;
+  cursor: default;
+}
+:where(.page) :global(.eut-transfer-row-copy) {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+:where(.page) :global(.eut-transfer-row-title) {
+  overflow: hidden;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:where(.page) :global(.eut-transfer-row-meta) {
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: var(--info-fs);
+}
+:where(.page) :global(.eut-transfer-state) {
+  flex: none;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: var(--info-fs);
+}
+:where(.page) :global(.eut-transfer-scopes label > span) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+:where(.page) :global(.eut-transfer-scopes strong) {
+  font-weight: 500;
+}
+:where(.page) :global(.eut-transfer-scopes small) {
+  color: var(--text-muted);
+  font-size: var(--info-fs);
+  line-height: 1.4;
+}
+:where(.page) :global(.eut-transfer-result) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+:where(.page) :global(.eut-transfer-result p),
+:where(.page) :global(.eut-transfer-success) {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: 1.5;
+}
+
+:where(.page) :global(.eut-google-calendar) {
+  width: min(31rem, 100%);
+}
+:where(.page) :global(.eut-google-calendar-body) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+:where(.page) :global(.eut-google-disconnect-confirm) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+}
+
+@media (max-width: 600px) {
+  :where(.page) :global(.eut-transfer-state) {
+    flex-basis: 100%;
+  }
+  :where(.page) :global(.eut-transfer-row) {
+    flex-wrap: wrap;
+  }
+  :where(.page) :global(.eut-transfer-row-copy) {
+    flex-basis: calc(100% - 2rem);
+  }
+}
+
+@media (max-width: 40rem) {
+  :where(.page):global(.eut-dialog-backdrop) {
+    place-items: end center;
+    padding: max(0.75rem, env(safe-area-inset-top)) 0 0;
+  }
+  :where(.page) :global(.eut-dialog) {
+    width: 100%;
+    max-height: calc(100dvh - max(0.75rem, env(safe-area-inset-top)));
+    border-right: 0;
+    border-bottom: 0;
+    border-left: 0;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+    --dlg-pad-b: max(1.25rem, env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
+  }
+}
+
+/* Editor actions remain reachable while the fields scroll. */
+:where(.page) :global(.eut-event-editor .eut-dialog-actions) {
+  z-index: 5;
+  margin-top: auto;
+}
+:where(.page) :global(.eut-event-editor .eut-dialog-actions button) {
+  min-height: 44px;
+}
+:where(.page) :global(.eut-cal-more) {
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  text-align: left;
+}
+@media (max-width: 600px) {
+  :where(.page) :global(.eut-cal-time-scroll) {
+    max-height: calc(100dvh - 300px);
+  }
+
+  :where(.page) :global(.eut-cal-popover) {
+    max-height: 85dvh;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+    padding: 20px 16px max(24px, env(safe-area-inset-bottom));
+  }
+  :where(.page) :global(.eut-event-editor) {
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    padding-top: max(20px, env(safe-area-inset-top));
+  }
+  :where(.page):global(.eut-dialog-backdrop:has(.eut-event-editor)) {
+    padding: 0;
+  }
+  :where(.page) :global(.eut-event-editor .eut-dialog-form) {
+    flex: 1;
+  }
+}
+
+:where(.page) :global(.eut-cal-all-label),
+:where(.page) :global(.eut-cal-all-events) {
+  position: sticky;
+  top: 47px;
+  z-index: 3;
+  background: var(--bg);
+  border-bottom: 1px solid color-mix(in srgb, var(--material-border) 60%, transparent);
+}
+:where(.page) :global(.eut-cal-time-event) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 2px;
+}
+:where(.page) :global(.eut-cal-time-event > span:first-child) {
+  flex: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:where(.page) :global(.eut-cal-time-event[data-compact="true"]) {
+  flex-direction: row;
+  align-items: center;
+  padding: 0 3px;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 14px;
+}
+:where(.page) :global(.eut-cal-time-event[data-compact="true"] strong) {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Calendar selection is a quiet legend below navigation, with an explicit combined view. */
+
+:where(.page) :global(.eut-cal-filter-empty) {
+  margin: 0.5rem 0.25rem;
+  font: var(--fs-body) var(--font-body);
+  color: var(--text-muted);
+}
+
+:where(.page) :global(.eut-cal-view),
+:where(.page) :global(.eut-cal-stepbtn) {
+  min-height: 44px;
+}
+
+:where(.page) :global(.eut-cal-time-event) {
+  border-radius: 4px;
+  box-shadow: none;
+  border-left: 3px solid var(--cal-event-color, var(--accent));
+}
+:where(.page) :global(.eut-cal-time-event > span:first-child::before) {
+  display: none;
+}
+:where(.page) :global(.eut-cal-all-events button) {
+  min-height: 44px;
+  border-radius: 4px;
+}
+:where(.page) :global(.eut-cal-all-events button strong) {
+  font-weight: inherit;
+}
+:where(.page) :global(.eut-cal-entry-source) {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+:where(.page) :global(.eut-cal-time-scroll[data-combined="true"] .eut-cal-all-events) {
+  max-height: min(16rem, 35dvh);
+  overflow-y: auto;
+}
+
+/* Agenda do dia escolhido sob o mês, só no celular (CalendarView: phoneMonth). */
+
+/* ═══════════ Calendário no desenho de 2026-10-07 (canvas "Calendário do eutimea no celular") ═══════════
+   A mesma linguagem do Hoje: um título grande na fonte de exibição, cartões translúcidos com a
+   superfície e a moldura do Hoje (os mesmos tokens, então seguem todo tema), conteúdo neutro e
+   a cor só na bolinha do calendário. Vem por último no arquivo: com a mesma especificidade zero
+   de :where(), estas regras valem sobre as anteriores. */
+
+:where(.page) :global(.eut-cal-card) {
+  background: var(--material-surface-base);
+  border: 1px solid color-mix(in srgb, var(--material-border) 72%, transparent);
+  border-radius: var(--today-card-radius);
+  box-shadow: var(--today-card-shadow);
+  backdrop-filter: var(--today-card-filter);
+  -webkit-backdrop-filter: var(--today-card-filter);
+}
+
+/* ── cabeçalho ── */
+:where(.page) :global(.eut-cal-head) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+:where(.page) :global(.eut-cal-bar-gap) {
+  flex: 1 1 0;
+}
+:where(.page) :global(.eut-cal-title) {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-bright);
+  cursor: pointer;
+  text-align: left;
+}
+:where(.page) :global(.eut-cal-title:disabled) {
+  cursor: default;
+  opacity: 1;
+}
+:where(.page) :global(.eut-cal-title[data-stack="1"]) {
+  flex-direction: column;
+  gap: 0.2rem;
+}
+:where(.page) :global(.eut-cal-title-main) {
+  font-family: var(--font-display);
+  font-weight: var(--fw-heading);
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  font-size: clamp(2rem, 1.4vw + 1.5rem, 2.75rem);
+}
+:where(.page) :global(.eut-cal-title-note) {
+  font: 400 0.9375rem var(--font-body);
+  color: var(--text-muted);
+}
+:where(.page) :global(.eut-cal-title-chevron) {
+  align-self: center;
+  color: var(--text-muted);
+  display: inline-flex;
+}
+:where(.page) :global(.eut-cal-title:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+:where(.page) :global(.eut-cal-monthpicker) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+:where(.page) :global(.eut-cal-pill) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.5rem;
+  padding: 0 0.875rem;
+  border: 1px solid color-mix(in srgb, var(--material-border) 90%, transparent);
+  border-radius: 999px;
+  background: var(--material-surface-base);
+  color: var(--text);
+  font: 500 0.875rem var(--font-body);
+  cursor: pointer;
+}
+:where(.page) :global(.eut-cal-pill:hover) {
+  background: color-mix(in srgb, var(--text) 6%, var(--material-surface-base));
+}
+:where(.page) :global(.eut-cal-pill:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+:where(.page) :global(.eut-cal-head .eut-cal-stepbtn) {
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--text-muted);
+  font-size: 1.375rem;
+  cursor: pointer;
+}
+:where(.page) :global(.eut-cal-head .eut-cal-stepbtn:hover) {
+  background: var(--material-surface-base);
+  color: var(--text);
+}
+:where(.page) :global(.eut-cal-head .eut-cal-new) {
+  border-radius: var(--radius-action);
+}
+
+/* ── coluna (largo) e folha (celular) de visões e calendários ── */
+:where(.page) :global(.eut-cal-layout) {
+  display: flex;
+  gap: 1.25rem;
+  align-items: flex-start;
+  min-height: 0;
+}
+:where(.page) :global(.eut-cal-layout > .eut-cal-body) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+:where(.page) :global(.eut-cal-aside) {
+  flex: 0 0 19.5rem;
+  position: sticky;
+  top: 1rem;
+}
+:where(.page) :global(.eut-cal-panel) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+:where(.page) :global(.eut-cal-viewseg) {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.25rem;
+  padding: 0.3125rem;
+  border: 1px solid color-mix(in srgb, var(--material-border) 72%, transparent);
+  border-radius: var(--today-card-radius);
+  background: var(--material-surface-base);
+}
+:where(.page) :global(.eut-cal-viewseg button) {
+  min-height: 2.5rem;
+  padding: 0 0.25rem;
+  border: 1px solid transparent;
+  border-radius: calc(var(--today-card-radius) - 4px);
+  background: none;
+  color: var(--text-muted);
+  font: 700 0.875rem var(--font-body);
+  cursor: pointer;
+  white-space: nowrap;
+}
+/* Energia: a visão escolhida é o verde da marca, como o período no Progresso. */
+:where(.page) :global(.eut-cal-viewseg button[data-active="1"]) {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+:where(.page) :global(.eut-cal-group) {
+  padding: 0.875rem 1rem 0.375rem;
+  background: var(--material-surface-base);
+  border: 1px solid color-mix(in srgb, var(--material-border) 72%, transparent);
+  border-radius: var(--today-card-radius);
+  box-shadow: var(--today-card-shadow);
+  backdrop-filter: var(--today-card-filter);
+  -webkit-backdrop-filter: var(--today-card-filter);
+  --group-tone: var(--tone-tranquilo, var(--accent));
+}
+:where(.page) :global(.eut-cal-group[data-group="google"]) {
+  --group-tone: var(--tone-foco, var(--accent));
+}
+:where(.page) :global(.eut-cal-group[data-group="shared"]) {
+  --group-tone: var(--tone-leve, var(--accent));
+}
+:where(.page) :global(.eut-cal-group[data-group="layers"]) {
+  --group-tone: var(--tone-leve, var(--accent));
+}
+:where(.page) :global(.eut-cal-group-head) {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 1.25rem;
+  margin-bottom: 0.125rem;
+  color: var(--group-tone);
+}
+:where(.page) :global(.eut-cal-group-title) {
+  flex: 1 1 auto;
+  font: 560 0.78rem var(--font-body);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--group-tone) 76%, var(--text));
+}
+:where(.page) :global(.eut-cal-group[data-group="eutimea"] .eut-cal-group-title) {
+  text-transform: none;
+  letter-spacing: 0.04em;
+}
+:where(.page) :global(.eut-cal-group-note) {
+  border: 0;
+  background: none;
+  padding: 0.25rem 0;
+  color: var(--text-muted);
+  font: 400 0.8125rem var(--font-body);
+  cursor: pointer;
+}
+:where(.page) :global(.eut-cal-group-note[data-state="reconnect"]),
+:where(.page) :global(.eut-cal-group-note[data-state="problem"]) {
+  color: var(--tone-urgente, var(--text));
+}
+:where(.page) :global(.eut-cal-group-empty) {
+  margin: 0.25rem 0 0.5rem;
+  color: var(--text-muted);
+  font: 0.875rem var(--font-body);
+}
+:where(.page) :global(.eut-cal-pick) {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 400 1rem var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+:where(.page) :global(div.eut-cal-pick) {
+  cursor: default;
+}
+:where(.page) :global(.eut-cal-pick-dot) {
+  width: 0.5625rem;
+  height: 0.5625rem;
+  border-radius: 50%;
+  background: var(--cal-col);
+  flex: none;
+}
+:where(.page) :global(.eut-cal-pick-name) {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+:where(.page) :global(button.eut-cal-pick-open) {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+:where(.page) :global(button.eut-cal-pick-open:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+:where(.page) :global(.eut-cal-pick-ring) {
+  width: 1.375rem;
+  height: 1.375rem;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--accent) 58%, var(--border));
+  color: var(--accent);
+  opacity: 0.88;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+:where(.page) :global(.eut-cal-pick[data-on="0"]) {
+  color: var(--text-muted);
+}
+:where(.page) :global(.eut-cal-pick[data-on="0"] .eut-cal-pick-dot) {
+  opacity: 0.4;
+}
+:where(.page) :global(.eut-cal-pick[data-on="0"] .eut-cal-pick-ring svg) {
+  visibility: hidden;
+}
+:where(.page) :global(.eut-cal-pick:focus-visible),
+:where(.page) :global(.eut-cal-pick-ring:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+:where(.page) :global(.eut-cal-group-add) {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: 500 0.9375rem var(--font-body);
+  cursor: pointer;
+}
+:where(.page) :global(.eut-cal-group .eut-cal-grade-form) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.25rem 0 0.75rem;
+}
+:where(.page) :global(.eut-cal-group .eut-cal-grade-form label) {
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+:where(.page) :global(.eut-cal-panel-actions) {
+  display: flex;
+  flex-direction: column;
+  padding: 0 0.25rem;
+}
+:where(.page) :global(.eut-cal-panel-actions button) {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: 500 0.9375rem var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+:where(.page) :global(.eut-cal-panel-actions button:hover) {
+  color: var(--text);
+}
+
+/* ── mês ── */
+:where(.page) :global(.eut-cal-gridwrap.eut-cal-card) {
+  padding: 0.625rem 0.375rem 0.375rem;
+}
+:where(.page) :global(.eut-cal-weekday) {
+  text-align: center;
+  padding: 0.125rem 0 0.375rem;
+  font: 800 0.72rem var(--font-body);
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+:where(.page) :global(.eut-cal-grid) {
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+:where(.page) :global(.eut-cal-cell) {
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--material-border) 40%, transparent);
+  background: none;
+  padding: 0.375rem 0.25rem 0.25rem;
+  gap: 0.1875rem;
+  border-radius: 0;
+}
+:where(.page) :global(.eut-cal-week:first-child .eut-cal-cell) {
+  border-top: 0;
+}
+:where(.page) :global(.eut-cal-cell[data-empty="0"]) {
+  background: none;
+}
+:where(.page) :global(.eut-cal-cell:hover) {
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+:where(.page) :global(.eut-cal-cell[data-selected="1"]) {
+  box-shadow: none;
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+:where(.page) :global(.eut-cal-daynum) {
+  align-self: center;
+  width: 1.875rem;
+  height: 1.875rem;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  font: 500 0.875rem var(--font-body);
+  color: var(--text);
+  border-radius: 50%;
+}
+:where(.page) :global(.eut-cal-cell[data-today="1"] .eut-cal-daynum) {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+:where(.page) :global(.eut-cal-cell[data-other="1"] .eut-cal-daynum) {
+  opacity: 0.4;
+}
+:where(.page) :global(.eut-cal-chip) {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  width: 100%;
+  padding: 0.0625rem 0.1875rem;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  font: 400 0.75rem/1.3 var(--font-body);
+  cursor: pointer;
+}
+:where(.page) :global(.eut-cal-chip:hover) {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+:where(.page) :global(.eut-cal-chip-dot) {
+  width: 0.3125rem;
+  height: 0.3125rem;
+  border-radius: 50%;
+  background: var(--cal-col);
+  flex: none;
+}
+:where(.page) :global(.eut-cal-chip[data-kind="birthday"] .eut-cal-chip-dot) {
+  background: var(--cal-col);
+}
+:where(.page) :global(.eut-cal-chip-time) {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+:where(.page) :global(.eut-cal-chip-title) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:where(.page) :global(.eut-cal-chip[data-done="1"] .eut-cal-chip-title) {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+:where(.page) :global(.eut-cal-more) {
+  align-self: flex-start;
+  padding: 0 0.25rem;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: 0.75rem var(--font-body);
+  cursor: pointer;
+}
+:where(.page) :global(.eut-cal-grid[data-view="month"]) {
+  grid-auto-rows: minmax(clamp(5.5rem, 11vh, 8rem), 1fr);
+}
+
+/* ── lista, dia aberto e linhas de compromisso ── */
+:where(.page) :global(.eut-cal-list) {
+  display: flex;
+  flex-direction: column;
+  gap: 1.375rem;
+  padding-bottom: 5rem;
+}
+:where(.page) :global(.eut-cal-list-day) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+:where(.page) :global(.eut-cal-list-head) {
+  display: flex;
+  align-items: baseline;
+  gap: 0.625rem;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0 0.25rem;
+  font-family: var(--font-display);
+  font-weight: var(--fw-heading);
+  font-size: 1.1875rem;
+  letter-spacing: -0.01em;
+  color: var(--text-bright);
+}
+:where(.page) :global(.eut-cal-list-note) {
+  font: 400 0.8125rem var(--font-body);
+  letter-spacing: 0;
+  color: var(--text-muted);
+}
+:where(.page) :global(.eut-cal-list-empty) {
+  margin: 2rem 0.25rem;
+  color: var(--text-muted);
+  font: 1rem var(--font-body);
+}
+:where(.page) :global(.eut-cal-rows) {
+  display: flex;
+  flex-direction: column;
+  padding: 0.375rem 1rem;
+}
+:where(.page) :global(.eut-cal-row) {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0.375rem 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  font-family: var(--font-body);
+  cursor: pointer;
+}
+:where(.page) :global(.eut-cal-row-dot) {
+  width: 0.5625rem;
+  height: 0.5625rem;
+  margin: 0 0.3125rem;
+  border-radius: 50%;
+  background: var(--cal-col);
+  flex: none;
+}
+:where(.page) :global(.eut-cal-row-copy) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.0625rem;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+:where(.page) :global(.eut-cal-row-name) {
+  font-size: 1.0625rem;
+  overflow-wrap: anywhere;
+}
+:where(.page) :global(.eut-cal-row-sub) {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+:where(.page) :global(.eut-cal-row-time) {
+  flex: none;
+  font-size: 0.875rem;
+  color: color-mix(in srgb, var(--text) 82%, var(--text-muted));
+  font-variant-numeric: tabular-nums;
+}
+:where(.page) :global(.eut-cal-row[data-done="1"] .eut-cal-row-name) {
+  color: var(--text-muted);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+:where(.page) :global(.eut-cal-row:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+:where(.page) :global(.eut-cal-now) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 1.25rem;
+}
+:where(.page) :global(.eut-cal-now span) {
+  font: 560 0.72rem var(--font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tone-urgente, var(--accent));
+}
+:where(.page) :global(.eut-cal-now::after) {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: color-mix(in srgb, var(--tone-urgente, var(--accent)) 55%, transparent);
+}
+:where(.page) :global(.eut-cal-daypopup) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+:where(.page) :global(.eut-cal-daypopup .eut-cal-dp-count) {
+  margin: 0;
+  color: var(--text-muted);
+  font: 0.875rem var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+}
+:where(.page) :global(.eut-cal-dp-foot) {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+:where(.page) :global(.eut-cal-dp-foot > *) {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+
+/* ── horas (dia, 3 dias, semana) ── */
+:where(.page) :global(.eut-cal-timecard) {
+  overflow: hidden;
+}
+:where(.page) :global(.eut-cal-timecard .eut-cal-time-scroll) {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  max-height: calc(100dvh - 15rem);
+}
+:where(.page) :global(.eut-cal-timecard .eut-cal-time-heading),
+:where(.page) :global(.eut-cal-timecard .eut-cal-hours) {
+  background: var(--surface-solid, var(--bg));
+}
+:where(.page) :global(.eut-cal-timecard .eut-cal-time-event) {
+  background: color-mix(in srgb, var(--text) 6%, var(--material-surface-base));
+  border-radius: 10px;
+}
+:where(.page) :global(.eut-cal-timecard .eut-cal-time-event > span:first-child::before),
+:where(.page) :global(.eut-cal-timecard .eut-cal-all-events button::before) {
+  border: 0;
+  background: var(--cal-event-color, var(--accent));
+}
+
+/* ── novo evento, flutuante no celular ── */
+:where(.page) :global(.eut-cal-fab) {
+  position: fixed;
+  right: 1rem;
+  bottom: calc(var(--nav-h, 3.5rem) + env(safe-area-inset-bottom, 0px) + 1rem);
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0 1.125rem 0 0.875rem;
+  border: 0;
+  border-radius: var(--radius-action);
+  background: var(--cmd-bg, var(--accent));
+  color: var(--cmd-text, var(--on-accent));
+  font: 600 0.9375rem var(--font-body);
+  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+}
+:where(.page) :global(.eut-cal-fab:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+/* O fim da lista rola até acima do botão flutuante (e da área segura), nunca por baixo dele. */
+:where(.page):global(.eut-cal[data-fab="1"]) {
+  padding-bottom: calc(3rem + 1.5rem + env(safe-area-inset-bottom, 0px));
+}
+/* Novo evento na barra (mês do celular): alvo de 44px, destaque da ação principal. */
+:where(.page) :global(.eut-cal-head .eut-cal-add) {
+  min-height: var(--touch-min);
+  min-width: var(--touch-min);
+  justify-content: center;
+  border-color: transparent;
+  background: var(--cmd-bg, var(--accent));
+  color: var(--cmd-text, var(--on-accent));
+  font-weight: 600;
+}
+:where(.page) :global(.eut-cal-head .eut-cal-add:hover) {
+  background: var(--cmd-bg, var(--accent));
+  filter: brightness(1.06);
+}
+
+/* ── camadas: título com rótulo, fechar em ícone; no celular viram folha que sobe ── */
+:where(.page) :global(.eut-cal-popover header) {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+:where(.page) :global(.eut-cal-popover header h2) {
+  flex: 1 1 0;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-weight: var(--fw-heading);
+  font-size: 1.625rem;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+}
+:where(.page) :global(.eut-cal-popover header .eut-cal-overlay-close) {
+  width: var(--touch-min);
+  height: var(--touch-min);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  margin: -0.5rem -0.5rem 0 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+}
+:where(.page) :global(.eut-cal-event-label) {
+  flex-basis: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font: 560 0.78rem var(--font-body);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--cal-col, var(--accent)) 76%, var(--text));
+}
+:where(.page) :global(.eut-cal-event-label::before) {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--cal-col, var(--accent));
+}
+:where(.page) :global(.eut-cal-event-details) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  margin-bottom: 1rem;
+}
+:where(.page) :global(.eut-cal-event-when) {
+  margin: 0;
+  font: 1rem var(--font-body);
+  color: var(--text);
+}
+:where(.page) :global(.eut-cal-event-facts) {
+  padding: 0.5rem 1rem;
+}
+:where(.page) :global(.eut-cal-event-facts p) {
+  margin: 0;
+  padding: 0.5rem 0;
+  font: 1rem var(--font-body);
+}
+:where(.page) :global(.eut-cal-sheet-grip) {
+  display: block;
+  width: 2.25rem;
+  height: 0.25rem;
+  margin: -0.5rem auto 0.75rem;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--text) 25%, transparent);
+}
+:where(.page) :global(.eut-cal-overlay[data-sheet="1"]) {
+  align-items: flex-end;
+  padding: 0;
+}
+:where(.page) :global(.eut-cal-popover[data-sheet="1"]) {
+  width: 100%;
+  max-height: 88dvh;
+  border-radius: 22px 22px 0 0;
+  border-bottom: 0;
+  padding: 1.25rem 1rem max(1.5rem, env(safe-area-inset-bottom));
+}
+
+@media (max-width: 600px) {
+  :where(.page) :global(.eut-cal-title-main) {
+    font-size: 2rem;
+    white-space: nowrap;
+  }
+  /* A barra pode quebrar em duas linhas: o título tem largura de conteúdo (nunca é cortado) e,
+     quando "Hoje" e "Calendários" não cabem ao lado, descem para a linha de baixo. */
+  :where(.page) :global(.eut-cal-head) {
+    margin-bottom: 0.875rem;
+    flex-wrap: wrap;
+  }
+  :where(.page) :global(.eut-cal-title) {
+    flex-wrap: nowrap;
+    flex: none;
+    min-width: max-content;
+    overflow: visible;
+  }
+  :where(.page) :global(.eut-cal-pill) {
+    flex: none;
+    padding: 0 0.75rem;
+  }
+  /* Tela bem estreita: o nome do mês não pode ser cortado; o botão dos calendários fica só com o ícone. */
+  @media (max-width: 360px) {
+    :where(.page) :global(.eut-cal-pill--icon .eut-cal-pill-label) {
+      display: none;
+    }
+    :where(.page) :global(.eut-cal-title-main) {
+      font-size: 1.75rem;
+    }
+  }
+  /* O mês do celular volta a mostrar os compromissos (2 por dia e "+N"), no lugar dos pontinhos. */
+  :where(.page) :global(.eut-cal-grid[data-view="month"]) {
+    grid-auto-rows: clamp(4.5rem, calc((100dvh - 17rem) / 6), 6rem);
+  }
+  :where(.page) :global(.eut-cal-grid[data-view="month"] .eut-cal-cell) {
+    padding: 0.3125rem 0.0625rem 0;
+    align-items: stretch;
+  }
+  :where(.page) :global(.eut-cal-grid[data-view="month"] .eut-cal-daynum) {
+    align-self: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    font-size: 0.875rem;
+  }
+  :where(.page) :global(.eut-cal-grid[data-view="month"] .eut-cal-chip) {
+    display: flex;
+    font-size: 0.6875rem;
+    padding: 0 0.125rem;
+    gap: 0.1875rem;
+  }
+  :where(.page) :global(.eut-cal-grid[data-view="month"] .eut-cal-more) {
+    display: block;
+    font-size: 0.6875rem;
+  }
+  /* "8:00" cabe em 3rem; os 4.5rem do desktop tiravam uma coluna de dia inteira do celular. */
+  :where(.page) :global(.eut-cal-time-grid) {
+    --cal-hours-w: 3rem;
+  }
+  /* O piso de 4.5em é maior que a célula do celular: o título vazava a célula sem reticências. */
+  :where(.page) :global(.eut-cal-grid[data-view="month"] .eut-cal-chip-title) {
+    min-width: 0;
+  }
+}
+
+/* ── 2026-10-08, revisão: visões sempre à mão, separadas das configurações ── */
+:where(.page) :global(.eut-cal-head .eut-cal-viewseg) {
+  flex: none;
+}
+/* Sem largura para tudo numa linha, descem as visões; o título e "Novo evento" ficam juntos em cima. */
+@media (min-width: 900px) and (max-width: 1439px) {
+  :where(.page) :global(.eut-cal-head .eut-cal-viewseg) {
+    order: 2;
+  }
+  :where(.page) :global(.eut-cal-head)::after {
+    content: "";
+    order: 1;
+    flex: 1 0 100%;
+    height: 0;
+  }
+}
+:where(.page) :global(.eut-cal-head .eut-cal-viewseg button) {
+  padding-inline: 0.75rem;
+}
+@media (max-width: 899px) {
+  :where(.page) :global(.eut-cal > .eut-cal-viewseg) {
+    margin-bottom: 0.875rem;
+  }
+}
+/* No celular o item do mês é só leitura (o toque abre o dia). */
+:where(.page) :global(span.eut-cal-chip),
+:where(.page) :global(span.eut-cal-more) {
+  cursor: inherit;
+  pointer-events: none;
+}
+/* Dia inteiro: rola junto com as horas e fica compacto. Grudado no topo, com as camadas de rotina
+   ligadas, ele chegava a um terço da tela e cobria os compromissos com hora. */
+:where(.page) :global(.eut-cal-timecard .eut-cal-all-label),
+:where(.page) :global(.eut-cal-timecard .eut-cal-all-events) {
+  position: static;
+  background: none;
+}
+:where(.page) :global(.eut-cal-timecard .eut-cal-time-scroll[data-combined="true"] .eut-cal-all-events) {
+  max-height: none;
+  overflow: visible;
+}
+:where(.page) :global(.eut-cal-timecard .eut-cal-all-events button) {
+  min-height: 2rem;
+  padding: 0.25rem 0.5rem;
+  margin-bottom: 0.25rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:where(.page) :global(.eut-cal-timecard .eut-cal-all-events button .eut-cal-entry-source) {
+  display: none;
+}
+/* Rotinas no mês do celular: bolinhas na cor da fonte, sem texto, no pé da célula. */
+:where(.page) :global(.eut-cal-routine) {
+  display: flex;
+  gap: 0.1875rem;
+  justify-content: center;
+  margin-top: auto;
+  padding-bottom: 0.3125rem;
+}
+:where(.page) :global(.eut-cal-routine > span) {
+  width: 0.3125rem;
+  height: 0.3125rem;
+  border-radius: 50%;
+  opacity: 0.85;
+}
+
+/* Toque e FAB no celular (#63 B2/B3). */
+@media (pointer: coarse), (max-width: 600px) {
+  :where(.page) :global(.eut-cal-viewseg button),
+  :where(.page) :global(.eut-cal-pill),
+  :where(.page) :global(.eut-cal-title) {
+    min-height: var(--touch-min);
+  }
+  /* O número do dia continua com 28 px desenhados; a área de toque cresce em volta dele. */
+  :where(.page) :global(.eut-cal-daynum) {
+    position: relative;
+  }
+  :where(.page) :global(.eut-cal-daynum)::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
+  :where(.page) :global(.eut-cal-dayclose) {
+    min-width: var(--touch-min);
+    min-height: var(--touch-min);
+  }
+  /* "Dia inteiro": a linha inteira é o rótulo da caixa, com altura de toque. */
+  :where(.page) :global(.eut-checkrow) {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: var(--touch-min);
+    cursor: pointer;
+  }
+}
+@media (max-width: 600px) {
+  /* A última linha do mês fica acima do botão flutuante de novo evento. O espaço é um item real
+     da coluna (padding-bottom de um flex que transborda não entra na rolagem e a última semana
+     ficava coberta). A barra de baixo já é sticky, fora do conteúdo: só falta a altura do botão
+     (3rem) + a folga dele (1rem), mais o gap de 1rem da coluna. */
+  :where(.page) :global(.eut-cal-body) {
+    padding-bottom: 0;
+  }
+  :where(.page) :global(.eut-cal-body)::after {
+    content: "";
+    flex: none;
+    height: calc(3rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Zoom de 150–175% (#90 B8): a célula do mês fica estreita demais para hora + título, e o chip
+   lia "2:00 Tr". Abaixo dessa largura de célula, o título ganha o espaço todo; a hora segue no
+   painel do dia. A célula já é o container (ver acima). */
+@container (max-width: 7.5rem) {
+  :where(.page) :global(.eut-cal-grid[data-view="month"] .eut-cal-chip-time) {
+    display: none;
+  }
+  :where(.page) :global(.eut-cal-grid[data-view="month"] .eut-cal-chip-title) {
+    min-width: 0;
+  }
+}

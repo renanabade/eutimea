@@ -1,0 +1,410 @@
+/* nav.css — canonical application chrome. Desktop: barra lateral recolhível (SideNav). Celular:
+   cabeçalho com marca e ferramentas (TopNav) + abas embaixo (BottomNav). */
+
+/* ============================ SIDE NAV (desktop) =========================== */
+.eut-sidenav {
+  --sidenav-w: 13.5rem;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: var(--sidenav-w);
+  height: 100vh;
+  height: 100dvh;
+  padding: var(--space-3) var(--space-3) var(--space-4);
+  overflow-x: hidden;
+  overflow-y: auto;
+  border-right: 1px solid var(--divider);
+  background: transparent;
+  transition: width var(--dur-fast) var(--ease-soft);
+}
+
+.eut-sidenav-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+  padding-left: 0.625rem;
+}
+.eut-sidenav-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--touch-min);
+  color: var(--text-bright);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.eut-wordmark {
+  font-family: var(--font-brand);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  font-variation-settings: "opsz" 144; /* wordmark: corte de título da Fraunces (identidade) */
+  font-size: 1.4rem;
+  line-height: 1;
+  color: var(--text-bright);
+}
+
+.eut-sidenav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.eut-sidenav-tools {
+  margin-top: auto;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--divider);
+}
+
+.eut-sidenav-toggle,
+.eut-sidenav-item {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  border: 1px solid transparent;
+  border-radius: var(--radius-action);
+  background: none;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: var(--fs-label);
+  font-weight: 450;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    color var(--dur-fast) var(--ease-soft),
+    background var(--dur-fast) var(--ease-soft);
+}
+.eut-sidenav-toggle {
+  flex: none;
+  justify-content: center;
+  width: var(--touch-min);
+  padding: 0;
+}
+.eut-sidenav-item {
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0 0.625rem;
+  text-align: left;
+}
+.eut-sidenav-item svg {
+  flex: none;
+}
+.eut-sidenav-toggle:hover,
+.eut-sidenav-item:hover {
+  color: var(--text-bright);
+  background: color-mix(in srgb, var(--text-bright) 5%, transparent);
+}
+.eut-sidenav-item.active {
+  color: var(--text-bright);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.eut-sidenav-toggle:focus-visible,
+.eut-sidenav-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.eut-sidenav-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.eut-sidenav-badge {
+  margin-left: 0.45rem;
+  padding: 0.05rem 0.34rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+  border-radius: 999px;
+  font-size: 0.62rem;
+  letter-spacing: 0.04em;
+  vertical-align: 1px;
+  color: var(--accent-text, var(--accent));
+}
+
+/* Recolhida: só os ícones, cada um no centro de um alvo de toque canônico. O nome continua no `title`. */
+.eut-sidenav.is-collapsed {
+  --sidenav-w: calc(var(--touch-min) + 2 * var(--space-3) + 1px);
+}
+.eut-sidenav.is-collapsed .eut-sidenav-head {
+  justify-content: center;
+  padding-left: 0;
+}
+.eut-sidenav.is-collapsed .eut-sidenav-brand,
+.eut-sidenav.is-collapsed .eut-sidenav-label {
+  display: none;
+}
+.eut-sidenav.is-collapsed .eut-sidenav-item {
+  justify-content: center;
+  padding: 0;
+}
+
+/* Tela estreita de desktop/tablet: sempre recolhida, para não roubar a largura do conteúdo. */
+@media (max-width: 900px) {
+  .eut-sidenav {
+    --sidenav-w: calc(var(--touch-min) + 2 * var(--space-3) + 1px);
+  }
+  .eut-sidenav-head,
+  .eut-sidenav-label {
+    display: none;
+  }
+  .eut-sidenav-item {
+    justify-content: center;
+    padding: 0;
+  }
+}
+
+.eut-nav-assistant {
+  position: relative;
+}
+/* Algo terminou ou espera a pessoa enquanto ela estava em outra tela. */
+.eut-nav-assistant.attention::after {
+  content: "";
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+/* No menu lateral largo o ponto acompanha o ícone, não a ponta da linha. */
+.eut-sidenav .eut-nav-assistant.attention::after {
+  right: auto;
+  left: calc(var(--space-3, 0.75rem) + 18px);
+  top: 6px;
+}
+.eut-nav-assistant.working svg {
+  animation: eut-nav-assistant-breath 2.4s var(--ease-breath) infinite;
+}
+@keyframes eut-nav-assistant-breath {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 0 transparent);
+    opacity: 0.82;
+  }
+  50% {
+    filter: drop-shadow(0 0 4px var(--accent));
+    opacity: 1;
+  }
+}
+
+@media (hover: none) and (min-width: 601px) {
+  .eut-sidenav-toggle,
+  .eut-sidenav-item {
+    min-height: var(--touch-min);
+  }
+}
+
+/* ============================ TOP NAV (celular) ============================ */
+.eut-topnav {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .eut-sidenav {
+    display: none;
+  }
+
+  /* Presa no topo. A margem negativa + padding estendem a faixa sob a barra de status (o
+     .eut-app reserva esse inset): rolando, o vidro cobre também a área do relógio. */
+  .eut-topnav {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.125rem;
+    min-height: calc(44px + env(safe-area-inset-top));
+    margin-top: calc(-1 * env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) 0.5rem 0;
+    background: transparent;
+    border-bottom: 1px solid transparent;
+    transition:
+      background var(--dur-fast) var(--ease-soft),
+      border-color var(--dur-fast) var(--ease-soft);
+  }
+  .eut-topnav-title {
+    position: absolute;
+    left: 5.5rem;
+    right: 5.5rem;
+    bottom: 0;
+    height: 44px;
+    line-height: 44px;
+    text-align: center;
+    overflow: hidden;
+    font-family: var(--font-body);
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-bright);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(4px);
+    transition:
+      opacity var(--dur-fast) var(--ease-soft),
+      transform var(--dur-fast) var(--ease-soft);
+  }
+  .eut-topnav-title[data-visible="1"] {
+    opacity: 1;
+    transform: none;
+  }
+  /* Mais opaca que o vidro da barra de baixo: aqui passa texto por trás do título pequeno e dos
+     ícones, e com o material padrão (~50%) as linhas do Ritmo ainda liam através dela. */
+  .eut-topnav[data-scrolled="1"] {
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    border-bottom-color: var(--material-border);
+    backdrop-filter: var(--material-filter-elevated);
+    -webkit-backdrop-filter: var(--material-filter-elevated);
+  }
+  .eut-nav-tool {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--touch-min);
+    min-height: var(--touch-min);
+    padding: 0;
+    border: 0;
+    border-radius: 0.5rem;
+    background: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: color var(--dur-fast) var(--ease-soft);
+  }
+  .eut-nav-tool:hover,
+  .eut-nav-tool.active {
+    color: var(--text-bright);
+  }
+  /* a lupa abre a busca global e mora à esquerda; Assistente e Ajustes seguem à direita */
+  .eut-nav-search {
+    margin-right: auto;
+  }
+  .eut-nav-tool:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+/* ============================ MOBILE CHROME ================================ */
+.eut-bottomnav {
+  display: none;
+}
+
+/* Com o teclado aberto a barra subia junto e ficava entre o campo e as teclas, roubando a altura
+   de quem está digitando. Só em toque: numa janela estreita de desktop não há teclado na tela. */
+@media (max-width: 600px) and (pointer: coarse) {
+  /* `data-typing` sai com atraso depois do foco (BottomNav.tsx): a barra não volta sob o dedo no
+     meio do toque que fecha o teclado. */
+  .eut-bottomnav[data-typing="1"] {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .eut-bottomnav .eut-tab {
+    min-width: 0;
+  }
+
+  :root {
+    --nav-h: 3.75rem;
+  }
+  .eut-bottomnav {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    display: flex;
+    align-items: stretch;
+    justify-content: space-around;
+    min-height: var(--nav-h);
+    padding: 0 0.25rem env(safe-area-inset-bottom);
+    background: var(--material-elevated);
+    border-top: 1px solid var(--material-border);
+    box-shadow: 0 -14px 30px -30px rgba(0, 0, 0, 0.7);
+    backdrop-filter: var(--material-filter-elevated);
+    -webkit-backdrop-filter: var(--material-filter-elevated);
+  }
+
+  .eut-tab {
+    position: relative;
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--nav-h);
+    border: 0;
+    background: none;
+    text-decoration: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: color var(--dur-fast) var(--ease-soft);
+  }
+  .eut-tab {
+    flex-direction: column;
+    gap: 0.1rem;
+    padding: 0.3rem 0 0.35rem;
+  }
+  /* O nome de cada destino sob o ícone. Em 320px com idioma longo, corta com reticências em vez
+     de empurrar os vizinhos. */
+  .eut-tab-label {
+    max-width: 100%;
+    padding: 0 0.15rem;
+    overflow: hidden;
+    font-family: var(--font-body);
+    font-size: 0.68rem;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .eut-tab.active .eut-tab-label {
+    font-weight: 600;
+  }
+  /* 320px: cinco abas dividem ~64px cada. "Calendário", "Aujourd'hui" e "Fortschritt" cortavam com
+     reticências; fonte um pouco menor e sem respiro lateral cabem inteiros. */
+  @media (max-width: 360px) {
+    .eut-bottomnav {
+      padding-inline: 0;
+    }
+    .eut-tab-label {
+      padding: 0;
+      font-size: 0.625rem;
+      letter-spacing: -0.01em;
+    }
+  }
+  .eut-tab svg {
+    box-sizing: content-box;
+    width: 22px;
+    height: 22px;
+    padding: 0.2rem 0.9rem;
+    border-radius: 999px;
+    transition:
+      color var(--dur-fast) var(--ease-soft),
+      background var(--dur-fast) var(--ease-soft);
+  }
+  .eut-tab.active {
+    color: var(--text-bright);
+  }
+  .eut-tab.active svg {
+    color: var(--text-bright);
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+  }
+  .eut-tab:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -4px;
+    border-radius: 0.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eut-sidenav {
+    transition: none;
+  }
+  .eut-nav-assistant.working svg {
+    animation: none;
+  }
+}

@@ -1,0 +1,40 @@
+/* Nota de "abre depois de confirmar" — mora onde o botão estaria.
+   Dica, não erro: sem vermelho, sem ícone de alerta, sem caixa gritando. */
+
+.eut-verifygate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3) 0;
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  line-height: 1.5;
+  color: var(--text-muted);
+  max-width: var(--measure);
+}
+
+/* ETAPA 7 (peso "contornado"): fundo --surface + borda --border — ação secundária. */
+.eut-verifygate-action {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  padding: 0.25rem 0.75rem;
+  min-height: var(--touch-min);
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text);
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--ease-soft),
+    color var(--dur-fast) var(--ease-soft);
+}
+.eut-verifygate-action:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--text-bright);
+}
+.eut-verifygate-action:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

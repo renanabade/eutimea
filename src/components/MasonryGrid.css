@@ -1,0 +1,33 @@
+/* MasonryGrid: estilos próprios; independentes da tela Hoje. */
+.eut-masonry-item {
+  min-width: 0;
+}
+.eut-masonry-item:empty {
+  display: none;
+}
+.eut-masonry-item[data-dragging="1"] {
+  position: relative;
+  z-index: 5;
+  cursor: grabbing;
+}
+.eut-masonry-item[data-dragging="1"] > * {
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.45);
+  transform: scale(1.015);
+  transition:
+    transform var(--dur-fast) var(--ease-soft),
+    box-shadow var(--dur-fast) var(--ease-soft);
+}
+/* Os cards são linhas de marcar: no toque, marcar e desmarcar em seguida (toque duplo) ou um toque
+   demorado abriam seleção de texto ou o menu do sistema. */
+@media (hover: none) {
+  .eut-masonry-item {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  /* No Safari, campo dentro de ancestral sem seleção não aceita digitação. */
+  .eut-masonry-item :is(input, textarea, [contenteditable="true"]) {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+}

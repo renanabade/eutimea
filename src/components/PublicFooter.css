@@ -1,0 +1,69 @@
+/* PublicFooter.css — rodapé das telas públicas (landing/welcome/legais). Calmo, centrado. */
+
+.eut-pubfoot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: center;
+  padding: var(--space-6) var(--space-5) var(--space-7);
+}
+/* o seletor de idioma agora é o <LangSelect/> compacto (nome nativo) — ver .eut-langselect em
+   tokens.css. As pílulas pt/en/es antigas saíram (substituir, não acumular). */
+
+.eut-pubfoot-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1) var(--space-4);
+}
+.eut-pubfoot-links a {
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  text-decoration: none;
+  min-height: var(--touch-min); /* alvo de toque >=44px (CRITERIOS §3) */
+  min-width: var(--touch-min);
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-1);
+  transition: color var(--dur-fast) var(--ease-soft);
+}
+.eut-pubfoot-links a:hover {
+  color: var(--accent-text);
+}
+.eut-pubfoot-mark {
+  font-family: var(--font-brand);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  font-variation-settings: "opsz" 144; /* wordmark: corte de título da Fraunces (identidade) */
+  font-size: 1.1rem;
+  color: var(--text-muted);
+  opacity: 0.7;
+}
+
+/* Instagram — glifo 18px alinhado aos links, mesmo cinza, alvo de toque ok */
+.eut-pubfoot-ig {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch-min, 44px);
+  min-height: var(--touch-min, 44px);
+  color: inherit;
+}
+.eut-pubfoot-ig svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Seletor de idioma: uma linha por idioma, sem estouro a 320px. */
+.eut-langselect .eut-dropdown-opt,
+.eut-langselect .eut-dropdown-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.eut-langselect .eut-dropdown-list {
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+}

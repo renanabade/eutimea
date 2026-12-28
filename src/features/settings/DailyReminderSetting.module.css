@@ -1,0 +1,33 @@
+.block {
+  margin: 1rem 0;
+}
+.block h3 {
+  margin: 0 0 0.5rem;
+  font-size: var(--fs-read);
+}
+.block ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.5rem;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.name {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.row input {
+  min-height: var(--touch-min);
+  font: inherit;
+  color: var(--text);
+}
+.row button {
+  min-height: var(--touch-min);
+}

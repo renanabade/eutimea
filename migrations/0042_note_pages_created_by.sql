@@ -1,0 +1,15 @@
+-- QUEM criou a página, quando o caderno é dividido.
+--
+-- Desde 2026-08-15 o convidado de um galho compartilhado pode CRIAR uma página lá dentro (ela
+-- nasce no espaço do dono: mesmo user_id, DEK do dono). Só que `user_id` passou a responder
+-- "de quem é o espaço", e não "quem escreveu isto" — e o DELETE, que pergunta só pelo dono,
+-- passou a recusar (403) o convidado apagando a página que ele mesmo acabou de criar. Numa lista
+-- de compras dividida por um casal, criar sem poder desfazer é uma armadilha.
+--
+-- ADITIVA e sem backfill de propósito: nas linhas que já existem, quem criou É o dono (era a
+-- única possibilidade até agora), então NULL significa exatamente isso — o leitor trata
+-- `created_by IS NULL` como "do dono". Sem UPDATE em massa numa tabela de conteúdo cifrado.
+--
+-- Sem índice: a coluna só é lida junto com a linha (SELECT * por id) ou na montagem da árvore,
+-- que já varre por user_id.
+ALTER TABLE note_pages ADD COLUMN created_by TEXT;

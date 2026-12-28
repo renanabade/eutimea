@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_today">Oggi</string>
+    <string name="shortcut_rhythm">Ritmo settimanale</string>
+    <string name="shortcut_tasks">Attività</string>
+    <string name="shortcut_calendar">Calendario</string>
+</resources>

@@ -1,0 +1,110 @@
+.panel {
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-card, 8px);
+  background: var(--surface);
+  padding: 1.5rem;
+}
+.panel h3 {
+  margin: 0 0 1rem;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: var(--fw-heading);
+}
+.options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.options legend {
+  margin-bottom: 0.65rem;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+.option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  min-width: 0;
+  padding: 0.85rem;
+  border: 1px solid var(--divider);
+  border-radius: 5px;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.option:has(input:checked) {
+  border-color: var(--accent);
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+.option input {
+  margin: 0.2rem 0 0;
+  accent-color: var(--accent);
+}
+.note {
+  margin: 1rem 0;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.actions button {
+  min-height: 44px;
+}
+.message {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.legal {
+  display: flex;
+  gap: 1rem;
+  margin: 1rem 0 0;
+  font-size: 0.75rem;
+}
+.legal a {
+  color: var(--text-muted);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.unavailable {
+  border-top: 1px solid var(--divider);
+  padding-top: 1rem;
+}
+@media (max-width: 380px) {
+  .panel {
+    padding: 1rem;
+  }
+  .options {
+    grid-template-columns: 1fr;
+  }
+}
+.plans {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+.plans li {
+  min-width: 0;
+  padding: 0.85rem;
+  border: 1px solid var(--divider);
+  border-radius: 5px;
+  font-size: 0.875rem;
+  color: var(--text);
+}
+.actions :global(.eut-btn-solid) {
+  margin-left: 0;
+}
+@media (max-width: 380px) {
+  .plans {
+    grid-template-columns: 1fr;
+  }
+}

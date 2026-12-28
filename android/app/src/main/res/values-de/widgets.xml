@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_signed_out">Melde dich bei eutimea an, um deine Routine hier zu sehen.</string>
+    <string name="widget_rhythm_name">Wochenrhythmus</string>
+    <string name="widget_rhythm_description">Die nächste Gewohnheit, mit einem Tipp erledigt; größer, der ganze Tag nach Tageszeit</string>
+    <string name="widget_today_name">Heute</string>
+    <string name="widget_today_description">Morgen, Nachmittag und Abend nebeneinander, direkt abhaken</string>
+    <string name="widget_week_name">Diese Woche</string>
+    <string name="widget_week_description">Vollständige Tage deines Rhythmus; größer, jede Gewohnheit über die Woche</string>
+    <string name="widget_tasks_name">Aufgaben</string>
+    <string name="widget_tasks_description">Offene Aufgaben zum Abhaken; größer, mit Datum</string>
+    <string name="widget_calendar_name">Kalender</string>
+    <string name="widget_calendar_description">Dein nächster Termin, die von heute oder der ganze Monat</string>
+    <string name="widget_agenda_week_name">Kalenderwoche</string>
+    <string name="widget_agenda_week_description">Die sieben Tage der Woche und die Termine des gewählten Tages</string>
+    <string name="widget_discreet_name">Diskret</string>
+    <string name="widget_discreet_description">Für den Sperrbildschirm: nur Zahlen und Uhrzeiten, keine Namen</string>
+    <string name="widget_streak_name">Serie</string>
+    <string name="widget_streak_description">Deine Serie, die im Lauf des Tages die Farbe wechselt, bis heute zählt</string>
+    <string name="widget_shopping_name">Einkaufsliste</string>
+    <string name="widget_shopping_description">Die Einkaufsliste zum Abhaken im Laden, mit dem Rest</string>
+    <string name="widget_now_name">Jetzt</string>
+    <string name="widget_now_description">Eine gute Sache, zufällig für jetzt</string>
+</resources>

@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="pt" data-theme="tinta" data-mode="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <title>eutimea — Seu dia num lugar só. No seu ritmo.</title>
+
+    <!--
+      SEO / social / favicon (auditoria #T14/#8): a app é uma SPA client-only, então o <head>
+      é ESTÁTICO — servido igual a todo visitante e a todo crawler. Sem isto, o link
+      compartilhado chegava como retângulo cinza (sem título/imagem), a aba sem ícone e o
+      Google indexava só "eutimea". Descrição/OG em pt (idioma padrão do documento).
+
+      SEO 2026-08-28: a descrição e os cards de compartilhamento repetem a direção atual da
+      landing: cada parte tem seu lugar e o Hoje reúne o dia.
+
+      O título da aba mantém o nome com uma frase curta; a proposta completa fica nos metadados
+      de compartilhamento e na descrição, onde há espaço suficiente para ela.
+
+      NOME 2026-08-10: o nome do app é "eutimea", sem ".com" — em toda superfície pública
+      (title, og/twitter, h1, wordmark do nav, rodapé, manifest, app.name nos 6 idiomas). O
+      ".com" tinha entrado só pelo <title> por SEO e vazou pro resto da marca; isso reprovou a
+      verificação de branding do Google OAuth, que exige o nome da home IDÊNTICO ao da tela de
+      consentimento (lá é "eutimea"). O lockup da marca também sempre escreveu EUTIMEA. O
+      domínio segue eutimea.com em canonical/og:url/e-mails — domínio não é nome.
+    -->
+    <meta name="description" content="Hábitos, aulas, tarefas, compras e o calendário que você já usa, juntos na tela Hoje. Conta grátis, sem cartão." />
+    <link rel="canonical" href="https://eutimea.com/" />
+    <link rel="alternate" hreflang="pt" href="https://eutimea.com/pt" />
+    <link rel="alternate" hreflang="en" href="https://eutimea.com/en" />
+    <link rel="alternate" hreflang="es" href="https://eutimea.com/es" />
+    <link rel="alternate" hreflang="x-default" href="https://eutimea.com/" />
+    <!-- Resumo textual portátil para agentes/crawlers que conhecem a convenção llms.txt. -->
+    <link rel="describedby" href="/llms.txt" type="text/markdown" />
+
+    <!-- Open Graph (link compartilhado no WhatsApp/Facebook/etc.) — og:image 1200×630 absoluto -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="eutimea" />
+    <meta property="og:title" content="eutimea — Seu dia num lugar só. No seu ritmo." />
+    <meta property="og:description" content="Hábitos, aulas, tarefas, compras e o calendário que você já usa, juntos na tela Hoje. Conta grátis, sem cartão." />
+    <meta property="og:url" content="https://eutimea.com/" />
+    <!-- A SPA não tem URLs de idioma: o fallback e o card estático são sempre pt-BR. O seletor
+         troca a interface no cliente, sem fingir que existe uma URL indexável por tradução. -->
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:image" content="https://eutimea.com/landing/og.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="eutimea — Seu dia num lugar só. No seu ritmo." />
+
+    <!-- Twitter / X card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="eutimea — Seu dia num lugar só. No seu ritmo." />
+    <meta name="twitter:description" content="Hábitos, aulas, tarefas, compras e o calendário que você já usa, juntos na tela Hoje. Conta grátis, sem cartão." />
+    <meta name="twitter:image" content="https://eutimea.com/landing/og.jpg" />
+
+    <!-- Favicon: o símbolo da marca (set eutimea-logo-e de 2026-09-30) em quadrado preto, legível em aba
+         clara e escura. SVG primeiro (vetor nítido); PNG 32 e .ico de fallback; apple-touch 180
+         quadrado (o iOS arredonda sozinho). "-v3" no nome força navegador e app instalado a
+         trocarem o ícone antigo. -->
+    <link rel="icon" type="image/svg+xml" href="/favicon-v3.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-v3-32.png" />
+    <link rel="icon" href="/favicon-v3.ico" sizes="any" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-v3-180.png" />
+
+    <!-- PWA e aba usam o nome curto decidido pelo produto. SEO e previews continuam com a
+         descrição completa nos metadados acima. iOS ignora short_name → o meta abaixo cobre a
+         tela inicial de lá. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-title" content="eutimea" />
+
+    <!-- theme-color por esquema: fundo do tema padrão, que voltou a ser TINTA em 2026-09-03
+         (=--bg de [data-theme="tinta"] light/dark em tokens.css; sincronizar ao mudar lá). Com
+         valor de outro tema a barra do navegador destoava do app no primeiro paint. -->
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F4F5F6" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#131518" />
+
+    <!--
+      Tipografia: Fraunces (só o wordmark), Literata (títulos da landing) e Instrument Sans (UI e leitura).
+      Self-hosted por privacidade (@font-face em src/theme/fonts.css; arquivos em /fonts/).
+      Preload da Instrument Sans latin, que pinta títulos e corpo acima da dobra em toda tela do app.
+      crossorigin é obrigatório em preload de fonte mesmo same-origin.
+    -->
+    <link rel="preload" href="/fonts/instrument-sans-v4-wght-latin.woff2" as="font" type="font/woff2" crossorigin />
+
+    <!-- Primeira pintura: com JS, o conteúdo espera o bundle aplicar tokens e tema. O fundo já
+         nasce no modo resolvido, evitando o clarão branco sem esconder o fallback sem JS. -->
+    <style>
+      html[data-js]:not([data-app-ready]) #root { visibility: hidden; }
+      html[data-mode="light"], html[data-mode="light"] body { background: #F4F5F6; }
+      html[data-mode="dark"], html[data-mode="dark"] body { background: #131518; }
+    </style>
+
+    <!--
+      BOOT ANTI-FLASH (CONTRACTS.md §11): aplica tema + color-scheme lidos do localStorage
+      ANTES de qualquer CSS externo (espelha o atributo estático acima). Inline de propósito —
+      não importar nada aqui.
+
+      N19 · O TEMA DA CONTA NÃO VAZA PRA FORA DA SESSÃO: as telas públicas (landing/login,
+      deslogado) SEMPRE nascem no padrão da marca (Tinta). O tema salvo só se aplica quando há
+      "indício de sessão" (eut:session === "1", escrito no login/boot pelo /me). Sem esse indício,
+      o tema salvo fica guardado pro próximo login (syncPrefs reaplica do servidor), mas não pinta
+      as públicas.
+    -->
+    <script>
+      (function () {
+        // MARCA "TEM JS" — antes do try, porque não pode depender do localStorage dar certo.
+        // O snapshot estático que vive no body é fallback pra quem NÃO roda JS; com JS ele não
+        // pode pintar enquanto o React não monta (a marcação dele é outra, e a home piscava
+        // "fora do lugar"). A trava genérica do #root já está no <head>; sem JS este atributo
+        // nunca existe e o fallback segue visível. Sentinela: tests/staticHomeFallback.test.ts.
+        document.documentElement.setAttribute("data-js", "1");
+        try {
+          var loggedIn = localStorage.getItem("eut:session") === "1";
+          // padrão de conta = Tinta (2026-09-03 — espelha DEFAULT_THEME em applyTheme.ts);
+          // as públicas continuam SEMPRE tinta (N19), linha de baixo.
+          var theme = loggedIn ? (localStorage.getItem("eut:theme") || "tinta") : "tinta";
+          var mode = loggedIn ? (localStorage.getItem("eut:color_mode") || "auto") : "auto";
+          var resolved =
+            mode === "auto"
+              ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+              : mode;
+          var root = document.documentElement;
+          root.setAttribute("data-theme", theme);
+          root.setAttribute("data-mode", resolved);
+          root.style.colorScheme = resolved;
+          if (location.pathname === "/" && !loggedIn) {
+            var supported = ["pt", "en", "es", "fr", "it", "de"];
+            var savedLocale = localStorage.getItem("eut:locale");
+            var langs = navigator.languages || [navigator.language];
+            var language = supported.indexOf(savedLocale) >= 0 ? savedLocale : "en";
+            if (supported.indexOf(savedLocale) < 0) {
+              for (var i = 0; i < langs.length; i++) {
+                var base = langs[i].toLowerCase().split("-")[0];
+                if (supported.indexOf(base) >= 0) { language = base; break; }
+              }
+            }
+            var hero = document.createElement("link");
+            hero.rel = "preload"; hero.as = "image"; hero.fetchPriority = "high";
+            hero.href = "/landing/" + language + "/" + resolved + "/hoje-" + (matchMedia("(max-width: 700px)").matches ? "mobile" : "desktop") + ".webp";
+            document.head.appendChild(hero);
+            var serif = document.createElement("link");
+            serif.rel = "preload"; serif.as = "font"; serif.type = "font/woff2"; serif.crossOrigin = "anonymous";
+            serif.href = "/fonts/literata-v40-wght-latin.woff2";
+            document.head.appendChild(serif);
+          }
+        } catch (e) {
+          /* localStorage indisponível: cai no padrão do CSS (Tinta claro) */
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root">
+      <!-- static-home:start — snapshot factual da home antes do React; o Worker remove fora da raiz. -->
+      <!--
+        VISÍVEL SÓ SEM JS. Fallback pra quem NÃO executa JS — não é a primeira tela de quem abre o
+        site. Com JS ele é escondido antes do primeiro paint por `html[data-js] [data-static-home]`
+        (landing.css + o atributo data-js do boot acima); sem JS o atributo nunca existe e isto
+        aparece normalmente. Antes disso, a home piscava com esta marcação (parágrafos soltos, nav
+        sem estilo) até o React montar. Sentinela: tests/staticHomeFallback.test.ts.
+      -->
+      <main class="eut-landing" data-static-home>
+        <header class="ld-hero">
+          <h1 class="ld-tagline">Seu dia num lugar só. No seu ritmo.</h1>
+          <p class="ld-lede">Hábitos, aulas, tarefas, compras e compromissos aparecem juntos na tela Hoje. Você abre, vê o que tem e marca o que fez.</p>
+          <p class="ld-lede">O Google Calendar é opcional. Ao conectar sua conta, a eutimea lê, cria e atualiza eventos para manter os dois calendários sincronizados. Você pode desconectar quando quiser.</p>
+        </header>
+
+        <!-- O snapshot público descreve só o que já existe hoje; o teaser de futuro vive no React. -->
+        <section data-static-current aria-label="O que existe hoje">
+          <h2>O que existe hoje</h2>
+          <p>A tela Hoje reúne os hábitos do Ritmo semanal, as aulas e os prazos dos Estudos, as tarefas, as compras e os compromissos do calendário que você já usa. O eutimea conta sua sequência de dias.</p>
+          <p>Você pode compartilhar listas e tarefas, convidar amigos que veem só sua sequência, conectar o Google Calendar ou trazer outro calendário por um link, e exportar seus dados quando quiser.</p>
+        </section>
+
+        <nav aria-label="Links públicos da eutimea">
+          <a href="/signup">Começar a usar</a>
+          <a href="/login">Entrar</a>
+          <a href="/app">Estado dos apps</a>
+          <a href="/changelog">Novidades</a>
+          <a href="/privacy">Privacidade</a>
+          <a href="/terms">Termos</a>
+          <a href="/support">Suporte</a>
+        </nav>
+
+        <!--
+          Structured data descreve SOMENTE o produto disponível hoje. Fica dentro do marcador da
+          home para stripHomepageFallback removê-lo de /privacy, /terms, /app e telas privadas.
+          O schema não inventa capacidades futuras nem transforma planos em disponibilidade.
+        -->
+        <script id="eutimea-structured-data" type="application/ld+json">
+          {
+            "@context": "https://schema.org",
+            "@graph": [
+              {
+                "@type": "WebSite",
+                "name": "eutimea",
+                "url": "https://eutimea.com/",
+                "inLanguage": ["pt", "en", "es", "fr", "it", "de"]
+              },
+              {
+                "@type": "WebApplication",
+                "name": "eutimea",
+                "url": "https://eutimea.com/",
+                "description": "Aplicativo web de rotina pessoal com ferramentas próprias para cada parte; o Hoje reúne o que importa no dia.",
+                "applicationCategory": "LifestyleApplication",
+                "operatingSystem": "Any modern web browser",
+                "browserRequirements": "Requires a modern web browser with JavaScript enabled for interactive use.",
+                "isAccessibleForFree": true,
+                "offers": {
+                  "@type": "Offer",
+                  "price": 0,
+                  "priceCurrency": "BRL"
+                }
+              }
+            ]
+          }
+        </script>
+      </main>
+      <!-- static-home:end -->
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

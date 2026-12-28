@@ -1,0 +1,109 @@
+/* Contas do dia no Hoje. Privado deste painel; usa só tokens do app. */
+.panel {
+  margin-top: var(--space-4);
+  padding: 0.85rem 0.95rem 0.5rem;
+  border: 1px solid var(--material-border);
+  border-radius: var(--radius-card, 11px);
+  background: var(--surface);
+}
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.head h2 {
+  margin: 0;
+  font-family: var(--font-reading);
+  font-size: 1.02rem;
+  font-weight: 500;
+  color: var(--text-bright);
+}
+.open {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  padding: 0 0.25rem;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+.open:hover {
+  color: var(--text-bright);
+}
+.list {
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--divider);
+}
+.name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.name strong {
+  font-size: 0.9rem;
+  font-weight: 550;
+  color: var(--text-bright);
+  overflow-wrap: anywhere;
+}
+.name small {
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+.name small[data-late="1"] {
+  color: var(--tone-urgente, var(--urgent));
+}
+.pay {
+  flex: none;
+  min-width: 5.5rem;
+  min-height: var(--touch-min);
+  padding: 0 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-action);
+  background: transparent;
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text);
+  cursor: pointer;
+}
+.pay:hover {
+  border-color: var(--accent);
+  color: var(--text-bright);
+}
+.pay:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.row[data-paid="1"] .name strong {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+.confirm {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+.amount {
+  width: 6.5rem;
+  min-height: var(--touch-min);
+  padding: 0 0.6rem;
+  border: 1px solid var(--control-border, var(--border));
+  border-radius: var(--radius-input, 9px);
+  background: var(--surface);
+  font: inherit;
+  font-size: var(--fs-caption);
+  color: var(--text);
+  text-align: right;
+}
+.amount[aria-invalid] {
+  border-color: var(--tone-urgente, var(--urgent));
+}

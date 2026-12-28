@@ -1,0 +1,144 @@
+/* shell.css — only the application frame. Feature composition belongs to feature styles. */
+/* A stable reading base keeps the working UI from growing with the viewport.
+   Root scope also reaches dialogs rendered into body; rem still follows browser text size.
+   Public pages and the separate onboarding entrance retain their own scale. */
+html:has(.eut-app) {
+  --root-max: 1rem;
+  --fs-app-title: clamp(2rem, 1.5rem + 1.1vw, 2.5rem);
+  --fs-control: 1rem;
+}
+
+.eut-app {
+  position: relative;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  isolation: isolate;
+}
+
+.eut-main {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 2026-09-02: o shell NÃO fabrica luz própria — nenhum radial-gradient mora aqui; a forma do
+   campo é do tema (--atmosphere, tokens.css). O que mora aqui é a REGRA: a luz é AMBIENTAL e fica
+   ATRÁS de tudo, numa única camada presa à viewport. Os cards não produzem luz nenhuma — são
+   vidro (materials.css: ~30% de opacidade real + backdrop-filter) e só deixam ver o pedaço do
+   campo que passa por trás deles. Por isso um mesmo card fica mais claro onde cruza um lobo e
+   mais escuro fora dele: mover o card muda a luz que ele mostra. (A versão de 09-02 cedo dizia o
+   contrário — "luz vindo de dentro dos próprios elementos" — e era essa premissa que produzia
+   halo igual no mesmo canto de todo card, independentemente de onde ele estava na tela.)
+   position: fixed é o que faz a camada ser um QUARTO e não um papel de parede esticado: .eut-app
+   tem a altura do documento, e em % o campo diluía na página longa e rolava pra fora. */
+.eut-app > .eut-atmo {
+  position: fixed;
+  /* DUAS camadas, não uma: a atmosfera é a LUZ do ambiente (campos grandes e moles) e a
+     --paper-rule é a MATÉRIA do canvas (hoje, a trama do linho). Separar as duas é o que deixa
+     um tema trocar de material sem reescrever a luz — e vice-versa.
+     `none` é camada válida, então tema sem uma das duas não quebra a declaração. */
+  background-image: var(--atmosphere), var(--paper-rule, none);
+  box-shadow: var(--atmosphere-vignette, none);
+}
+/* Terceira camada: trama parada com ladrilho próprio (--stars-size), por isso fora do background
+   da atmosfera. Hoje só a grade de pontos do Mono; os outros temas deixam `none`. */
+.eut-app > .eut-atmo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: var(--stars, none);
+  background-size: var(--stars-size, auto);
+}
+@media (prefers-reduced-motion: reduce) {
+  .eut-app > .eut-atmo::after {
+    background-image: none;
+  }
+}
+
+/* Desktop: a navegação é uma coluna à esquerda (SideNav) e o resto do app fica à direita. A faixa
+   de "confirme seu e-mail" e o conteúdo dividem a coluna da direita. */
+@media (min-width: 601px) {
+  .eut-app {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    --topnav-h: 0px;
+  }
+  .eut-app > * {
+    grid-column: 2;
+  }
+  .eut-app > .eut-sidenav {
+    grid-column: 1;
+    grid-row: 1 / 3;
+  }
+  .eut-app > .eut-shell-notices {
+    grid-row: 1;
+  }
+  .eut-app > .eut-main {
+    grid-row: 2;
+  }
+}
+
+.eut-shell-notices {
+  position: relative;
+  z-index: 3;
+}
+
+.eut-skip-link {
+  position: absolute;
+  top: -100%;
+  left: var(--space-3);
+  z-index: 10;
+  min-height: var(--touch-min);
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-2) var(--space-4);
+  background: var(--material-elevated);
+  color: var(--text-bright);
+  border: 1px solid var(--material-border);
+  border-radius: var(--radius-input);
+  box-shadow: var(--material-shadow-surface);
+  font-family: var(--font-body);
+  font-size: var(--fs-label);
+  text-decoration: none;
+  transition: top var(--dur-fast) var(--ease-soft);
+}
+.eut-skip-link:focus {
+  top: var(--space-3);
+}
+
+@media (max-width: 600px) {
+  /* A topbar mobile (a wordmark) saiu em 2026-09-02 e levava 48px de altura em TODA tela. O
+     conteúdo sobe — que era o ponto —, mas nada pode encostar na barra de status nem no notch.
+     O inset do topo é do SHELL, não do conteúdo: quem está no topo muda (a faixa de "confirme seu
+     e-mail" quando existe, senão o próprio conteúdo), e cobrar o inset do .eut-main contava duas
+     vezes justamente no caso em que a faixa aparecia. */
+  .eut-app {
+    padding-block-start: env(safe-area-inset-top);
+  }
+  /* Sem respiro próprio no topo: a fileira de Assistente/Ajustes (44px) já separa o título da
+     barra de status, e somar os dois deixava um vão vazio acima do título grande.
+     A barra inferior é sticky e já ocupa a própria altura no fluxo: reservar a altura dela aqui
+     de novo deixava ~140px vazios no fim de toda tela e criava rolagem onde o conteúdo cabia. */
+  .eut-main {
+    padding-block-start: 0;
+    padding-block-end: var(--space-5);
+  }
+}
+.eut-app-back {
+  appearance: none;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}

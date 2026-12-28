@@ -1,0 +1,283 @@
+.tt {
+  margin-top: 24px;
+}
+.tt--embedded {
+  margin-top: 16px;
+}
+.tt-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.tt-head > div:first-child {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+.tt-head-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 100%;
+}
+.tt-cycle-select .eut-dropdown-btn {
+  min-height: var(--touch-min);
+}
+.tt-title {
+  font-family: var(--font-reading);
+  font-weight: 400;
+  font-size: 20px;
+  color: var(--text);
+}
+.tt-note {
+  margin: 4px 0 0;
+  max-width: 60ch;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+.tt-add,
+.tt-save {
+  min-height: var(--touch-min);
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.tt-save {
+  background: var(--cmd-bg);
+  color: var(--cmd-text);
+  border-color: var(--cmd-border);
+}
+.tt-save:disabled {
+  background: transparent;
+  color: var(--text-muted);
+  border-color: var(--divider);
+  cursor: default;
+}
+.tt-empty {
+  width: 100%;
+  min-height: 96px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-card);
+  background: transparent;
+  color: var(--text-muted);
+  font: italic 16px/1.5 var(--font-body);
+  cursor: pointer;
+}
+.tt-empty:disabled {
+  cursor: default;
+}
+.tt-error {
+  margin: 0 0 12px;
+  color: var(--danger);
+  font-size: 14px;
+}
+.tt-grid-shell {
+  width: 100%;
+  overflow-x: auto;
+}
+.tt-grid {
+  min-width: calc(84px + var(--tt-days, 7) * 144px);
+  display: grid;
+  grid-template-columns: 84px repeat(var(--tt-days, 7), minmax(0, 1fr));
+  border-top: 1px solid var(--divider);
+  border-left: 1px solid var(--divider);
+}
+.tt-grid-shell:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.tt-corner,
+.tt-weekday,
+.tt-moment,
+.tt-cell {
+  min-width: 0;
+  border-right: 1px solid var(--divider);
+  border-bottom: 1px solid var(--divider);
+}
+.tt-corner,
+.tt-weekday {
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tt-weekday {
+  font-family: var(--font-label);
+  font-size: 14px;
+  color: var(--text-muted);
+}
+.tt-moment {
+  padding: 12px 10px;
+  font-family: var(--font-label);
+  font-size: 14px;
+  color: var(--text-muted);
+}
+.tt-cell {
+  min-height: 92px;
+  padding: 6px;
+}
+.tt-slot {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--touch-min);
+  align-items: start;
+  gap: 4px 8px;
+  min-width: 0;
+  margin-bottom: 6px;
+  padding: 8px 9px;
+  border-left: var(--tone-bar-w) solid var(--c, var(--accent));
+  background: color-mix(in srgb, var(--c, var(--accent)) 10%, transparent);
+}
+.tt-slot-time {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: center;
+  min-height: var(--touch-min);
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+.tt-slot-copy {
+  grid-column: 1/-1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tt-slot-copy strong {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--text);
+}
+.tt-slot-copy small {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+.tt-slot-delete {
+  grid-column: 2;
+  grid-row: 1;
+  width: var(--touch-min);
+  min-height: var(--touch-min);
+}
+.tt-slot .eut-cd-confirm {
+  grid-column: 1/-1;
+  width: 100%;
+  padding-block: 8px;
+}
+.tt-slot .eut-cd-q {
+  flex-basis: 100%;
+}
+.tt-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 12px;
+  padding: 16px;
+  margin-bottom: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+.tt-form label {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+.tt-form input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+  background: var(--surface);
+  color: var(--text);
+  font: 16px var(--font-body);
+}
+.tt-form-detail {
+  grid-column: 1/-1;
+}
+.tt-save {
+  align-self: end;
+}
+.tt-mobile {
+  display: none;
+}
+
+@media (min-width: 761px) {
+  .tt-grid-shell .tt-slot {
+    gap: 4px;
+    padding: 8px 9px;
+  }
+  .tt-grid-shell .tt-slot-copy {
+    width: 100%;
+  }
+  .tt-grid-shell .tt-slot-time {
+    grid-column: 1/-1;
+    min-height: 0;
+  }
+  .tt-grid-shell .tt-slot-delete {
+    grid-row: 3;
+    justify-self: end;
+  }
+}
+@media (max-width: 760px) {
+  .tt-grid-shell {
+    display: none;
+  }
+  .tt-mobile {
+    display: grid;
+    gap: 12px;
+  }
+  .tt-mobile-day {
+    min-width: 0;
+    border-top: 1px solid var(--divider);
+    padding-top: 10px;
+  }
+  .tt-mobile-dayname {
+    margin-bottom: 6px;
+    font-family: var(--font-label);
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+  .tt-mobile .tt-slot {
+    width: auto;
+    margin: 0;
+    min-height: 52px;
+  }
+  .tt-mobile .tt-slot-copy strong,
+  .tt-mobile .tt-slot-copy small {
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+  .tt-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tt-form-detail {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 480px) {
+  .tt-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tt-form-detail {
+    grid-column: auto;
+  }
+  .tt-save {
+    width: 100%;
+  }
+}

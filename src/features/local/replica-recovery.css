@@ -1,0 +1,99 @@
+.replica-sync-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  padding: var(--space-3) 0 var(--space-3) var(--space-3);
+  border-left: 3px solid var(--accent);
+  border-bottom: 1px solid var(--divider);
+  font-family: var(--font-body);
+}
+.replica-sync-status p {
+  margin: 0;
+}
+.replica-sync-status button,
+.replica-recovery-actions button {
+  min-height: var(--touch-min);
+  padding: var(--space-2) 0;
+  border: 0;
+  border-bottom: 1px solid var(--divider);
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  font: var(--fw-medium) var(--fs-body) var(--font-body);
+}
+.replica-sync-status button:hover,
+.replica-recovery-actions button:hover {
+  color: var(--accent-ink);
+  border-bottom-color: var(--accent);
+}
+.replica-sync-status button:disabled,
+.replica-recovery-actions button:disabled {
+  color: var(--text-muted);
+  cursor: default;
+  opacity: 0.6;
+}
+.replica-recovery {
+  display: grid;
+  gap: var(--space-5);
+  font-family: var(--font-body);
+  color: var(--text);
+}
+.replica-recovery header h2 {
+  margin: 0;
+  font: 800 1.5rem/1.2 var(--font-body);
+}
+.replica-recovery header p,
+.replica-recovery-note {
+  margin: var(--space-1) 0 0;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+.replica-recovery-versions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-5);
+}
+.replica-recovery-version {
+  min-width: 0;
+}
+.replica-recovery-version h3 {
+  margin: 0 0 var(--space-3);
+  font: 600 var(--fs-body) var(--font-body);
+}
+.replica-recovery-version h4 {
+  margin: 0 0 var(--space-2);
+  overflow-wrap: anywhere;
+  font: 600 var(--fs-body) var(--font-body);
+}
+.replica-recovery-version ul {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-muted);
+}
+.replica-recovery-version li {
+  overflow-wrap: anywhere;
+}
+.replica-recovery-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  flex-wrap: wrap;
+}
+.replica-recovery-error {
+  color: var(--urgent);
+}
+@media (max-width: 30rem) {
+  .replica-sync-status {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .replica-recovery-versions {
+    grid-template-columns: 1fr;
+  }
+}

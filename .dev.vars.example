@@ -1,0 +1,103 @@
+# .dev.vars.example — modelo do .dev.vars (que é ignorado pelo git; NUNCA commitar segredos).
+# Copie: cp .dev.vars.example .dev.vars — e preencha só o que for testar.
+# TODAS são opcionais: ausentes, o worker degrada de propósito (e-mail vira console.log,
+# captcha é pulado) em vez de quebrar o dev. Em produção, use `wrangler secret put`.
+
+# Cloudflare Turnstile (captcha do /register). Presente = token vira obrigatório.
+# Chave de TESTE universal (sempre passa, própria pra dev): 1x0000000000000000000000000000000AA
+# TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
+
+# Google Identity Services. O mesmo Client ID entra no Worker e no build do Vite; não é segredo.
+# GOOGLE_CLIENT_ID=000000000000-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.apps.googleusercontent.com
+# GOOGLE_CLIENT_SECRET=GOCSPX-...
+# Chave AES-GCM separada, base64 de 32 bytes, para cifrar refresh tokens do Calendar.
+# GOOGLE_TOKEN_KEK=
+# Calendários assinados por link iCal: 32 bytes aleatórios em base64. Sem ela, assinar fica desligado.
+# CALENDAR_LINK_KEK=
+
+# Sign in with Apple. O app iOS não precisa de nada aqui (a audience é o bundle id). A web precisa
+# do Services ID (e VITE_APPLE_SERVICES_ID no build). Time, chave e o .p8 servem para trocar o
+# código e revogar o acesso quando a conta é apagada; o token fica cifrado com a GOOGLE_TOKEN_KEK.
+# APPLE_SERVICES_ID=com.eutimea.web
+# APPLE_TEAM_ID=XXXXXXXXXX
+# APPLE_KEY_ID=XXXXXXXXXX
+# APPLE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----"
+
+# Cloudflare Email Service: o envio usa o binding EMAIL de wrangler.toml, sem chave externa.
+# wrangler.local.toml não inclui esse binding: códigos e links ficam apenas no console local.
+# O endereço precisa pertencer a um domínio habilitado no Email Sending.
+# EMAIL_FROM_ADDRESS=no-reply@eutimea.com
+
+# Base pública dos links de e-mail; ausente → http://localhost:8787
+# APP_URL=http://localhost:8787
+
+# Cifra de conteúdo no servidor (regime 'server', docs/CIFRA.md) — KEK raiz, base64 de 32
+# bytes. Ausente = cifra DESLIGADA (título/corpo de notas etc. gravam em claro, dev não quebra).
+# Gere uma de teste com: node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+# Em produção NUNCA aqui: `wrangler secret put CONTENT_KEK`.
+# CONTENT_KEK=
+
+# Turnstile no CLIENTE (site key pública, par do TURNSTILE_SECRET_KEY acima). ATENÇÃO:
+# variável VITE_* é lida pelo Vite no BUILD (npm run build / dev), não pelo worker — o
+# .dev.vars não chega nela; ponha num .env/.env.local na raiz ou exporte no shell antes
+# de buildar. Presente, o registro renderiza o widget e envia turnstile_token; ausente,
+# nada muda na UI. Site key de TESTE universal (widget visível, sempre passa):
+# VITE_TURNSTILE_SITE_KEY=1x00000000000000000000AA
+# VITE_GOOGLE_CLIENT_ID=000000000000-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.apps.googleusercontent.com
+# VITE_APPLE_SERVICES_ID=com.eutimea.web
+
+# Workers AI usa o binding AI do wrangler (não há chave externa). Stripe começa sempre em test mode.
+# STRIPE_SECRET_KEY=sk_test_...
+# STRIPE_WEBHOOK_SECRET=whsec_...
+# STRIPE_ASSISTANT_MONTHLY_PRICE_ID=price_...
+# STRIPE_ASSISTANT_ANNUAL_PRICE_ID=price_...
+# STRIPE_ASSISTANT_GBP_MONTHLY_PRICE_ID=price_...
+# STRIPE_ASSISTANT_GBP_ANNUAL_PRICE_ID=price_...
+# STRIPE_ASSISTANT_EUR_MONTHLY_PRICE_ID=price_...
+# STRIPE_ASSISTANT_EUR_ANNUAL_PRICE_ID=price_...
+# STRIPE_ASSISTANT_USD_MONTHLY_PRICE_ID=price_...
+# STRIPE_ASSISTANT_USD_ANNUAL_PRICE_ID=price_...
+# BRAVE_SEARCH_API_KEY=...
+# Compatibilidade opcional com deploy antigo: fallback somente do ciclo mensal.
+# STRIPE_ASSISTANT_PRICE_ID=price_...
+
+# Compras nativas via RevenueCat. Configure os produtos mensal/anual nas duas lojas e associe-os
+# ao entitlement `premium` e à offering atual. Sem chaves/produtos, a UI mostra indisponível.
+# Chaves públicas são usadas pelo SDK; as outras ficam apenas no Worker. O valor de
+# REVENUECAT_WEBHOOK_AUTH é o header Authorization completo configurado no painel RevenueCat.
+# REVENUECAT_IOS_PUBLIC_KEY=appl_...
+# REVENUECAT_ANDROID_PUBLIC_KEY=goog_...
+# REVENUECAT_SECRET_KEY=sk_...
+# REVENUECAT_WEBHOOK_AUTH=Bearer ...
+# REVENUECAT_IOS_MONTHLY_PRODUCT_ID=com.eutimea.premium.monthly
+# REVENUECAT_IOS_ANNUAL_PRODUCT_ID=com.eutimea.premium.annual
+# REVENUECAT_ANDROID_MONTHLY_PRODUCT_ID=premium:monthly
+# REVENUECAT_ANDROID_ANNUAL_PRODUCT_ID=premium:annual
+
+# Conta com papel de moderador (users.role = 'mod'). Ausente = sem área interna.
+# MOD_EMAIL=dono@example.test
+
+# Identifica a máquina local no /api/health (o wrangler.toml carrega o valor de PRODUÇÃO).
+APP_ENV="development"
+
+# Reconstrução do Assistente: desligada até avaliação real e rollout controlado.
+# ASSISTANT_V2=1
+# Produção exige também uma lista explícita de contas de avaliação.
+# ASSISTANT_V2_USERS=uuid-da-conta-sintetica
+# Separate legacy-model accounting from durable-core selection.
+# ASSISTANT_BUDGET_ENFORCED=1
+# Alocações da franquia compartilhada. Ausentes = ZERO; contabilização conservadora.
+# ASSISTANT_DAILY_NEURONS=0
+# ASSISTANT_MONTHLY_SEARCHES=0
+# ASSISTANT_MONTHLY_STEPS=0
+# Brave: créditos gratuitos, saldo pré-pago zero, recarga automática desativada no painel.
+# Desenvolvimento com AI real usa npm run worker:dev:ai e EUTIMEA_BUDGET_SERVICE
+# apontando para o Worker que expõe AssistantBudgetService. D1/R2 permanecem locais.
+
+# Lote Fundador 2027 (worker/founder). Valores sintéticos para testar /fundador e /founder.
+# FOUNDER_BATCH_ACTIVE=preview
+# FOUNDER_PIX_KEY=pix@example.test
+# FOUNDER_STRIPE_BRL_URL=https://buy.stripe.com/test_brl
+# FOUNDER_STRIPE_USD_URL=https://buy.stripe.com/test_usd
+# FOUNDER_ADMIN_SECRET=
+# MARKETING_UNSUB_SECRET=

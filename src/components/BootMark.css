@@ -1,0 +1,40 @@
+.eut-boot {
+  min-height: 100%;
+  min-height: 100dvh;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.75rem;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.eut-boot-mark {
+  opacity: 0.9;
+  animation: eut-boot-breathe 1600ms ease-in-out infinite;
+}
+
+.eut-boot-label {
+  margin: 0;
+  color: var(--text);
+  font: 500 0.95rem/1.4 var(--font-body);
+}
+
+@keyframes eut-boot-breathe {
+  0%,
+  100% {
+    opacity: 0.9;
+    transform: none;
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.9) rotate(8deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eut-boot-mark {
+    animation: none;
+    opacity: 0.9;
+  }
+}

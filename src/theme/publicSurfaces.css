@@ -1,0 +1,54 @@
+/* src/theme/publicSurfaces.css — paleta compartilhada das superfícies públicas (landing,
+   login/cadastro, /app). Fonte única da COR; cada tela mantém seu próprio layout em
+   landing.css / login.css / waitlist.css.
+
+   Escopada por [data-mode] em vez de [data-theme]: páginas públicas nascem sempre em
+   data-theme="tinta" (CONTRACTS §11/N19, index.html) — usar os nomes de tema reais aqui
+   repintaria o app LOGADO de quem tem outro tema pessoal escolhido.
+
+   Caminho 1: mesma tinta do tema padrão (`tinta` em tokens.css): neutro limpo, texto escuro
+   nítido, ação principal em tinta grafite/preto suave (alinhada ao ícone P&B das lojas). */
+
+.eut-landing,
+.eut-login-gate,
+.ap-shell {
+  --lp-bg: #f4f5f6;
+  --lp-bg-2: #eaecef;
+  --lp-card: #ffffff;
+  --lp-ink: #181b1f;
+  --lp-ink-2: #3c424b;
+  --lp-muted: #575e68;
+  --lp-line: rgba(18, 22, 28, 0.11);
+  --lp-hair: rgba(18, 22, 28, 0.07);
+  --lp-accent: #181b1f;
+  --lp-accent-in: #ffffff;
+  --lp-urgent: #c0392b;
+  /* fundo da moldura dos prints: papel. Vale nos dois modos porque o print é SEMPRE claro. */
+  --lp-shot-bg: #ffffff;
+  --lp-shadow: 0 1px 2px rgba(16, 20, 26, 0.04), 0 8px 20px -16px rgba(16, 20, 26, 0.16);
+  --lp-radius-card: 14px;
+  --lp-radius-input: 10px;
+  --lp-radius-btn: 10px;
+
+  /* Cor da marca e de seu pulso nas superfícies públicas. */
+  --accent: var(--lp-accent);
+  --accent-glow: color-mix(in srgb, var(--lp-accent) 18%, transparent);
+}
+[data-mode="dark"] .eut-landing,
+[data-mode="dark"] .eut-login-gate,
+[data-mode="dark"] .ap-shell {
+  --lp-bg: #131518;
+  --lp-bg-2: #1b1e23;
+  --lp-card: #1d2126;
+  --lp-ink: #dfe3e8;
+  --lp-ink-2: #c2c8d1;
+  --lp-muted: #b1b9c5;
+  --lp-line: rgba(255, 255, 255, 0.1);
+  --lp-hair: rgba(255, 255, 255, 0.06);
+  --lp-accent: #eceff3;
+  --lp-accent-in: #131518;
+  --lp-urgent: #ff8a7a;
+  /* NÃO escurece: o print continua claro no escuro, e a moldura é a folha embaixo dele. */
+  --lp-shot-bg: #f5f5f5;
+  --lp-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+}

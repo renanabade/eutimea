@@ -1,0 +1,493 @@
+/* Settings uses the app's reading measure and typography, with one continuous hierarchy. */
+.page:global(.eut-settings) {
+  width: 100%;
+  max-width: 54rem;
+  margin-inline: auto;
+  padding: 1.5rem clamp(1rem, 3vw, 3rem) 3rem;
+  color: var(--text);
+}
+.page :global(.eut-settings-header) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 1.5rem;
+}
+.page :global(.eut-settings-title) {
+  margin: 0;
+  font-size: var(--fs-app-title, clamp(2.5rem, 4vw, 3.35rem));
+  line-height: 1.15;
+}
+.page :global(.eut-settings-header p) {
+  margin: 0.5rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+.page :global(.eut-settings-identity) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  min-width: 0;
+  max-width: 100%;
+}
+.page :global(.eut-settings-identity > a) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.page :global(.eut-settings-identity > a:hover) {
+  color: var(--text);
+  text-decoration: underline;
+}
+.page :global(.eut-settings-content) {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.page :global(.eut-settings-section) {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 1.25rem 0 1.5rem;
+  border: 0;
+  border-bottom: 1px solid var(--divider);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  scroll-margin-top: 5.5rem;
+}
+.page :global(.eut-settings-section:first-child) {
+  padding-top: 0;
+}
+.page :global(.eut-settings-section:last-child) {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.page :global(.eut-settings-head) {
+  margin-bottom: 0.5rem;
+}
+.page :global(.eut-settings-head .label) {
+  margin: 0;
+  font: 500 1.25rem/1.3 var(--font-display);
+  letter-spacing: -0.018em;
+  color: var(--text-bright);
+}
+.page :global(.eut-settings-row) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  min-width: 0;
+  min-height: 3.5rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--divider);
+}
+.page :global(.eut-settings-row:last-child) {
+  border-bottom: 0;
+}
+.page :global(.key) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 15rem;
+  min-width: 0;
+  gap: 0.25rem;
+}
+.page :global(.name) {
+  margin: 0;
+  font: 400 1rem/1.45 var(--font-body);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.page :global(.hint) {
+  margin: 0;
+  max-width: 42rem;
+  font: 400 0.875rem/1.55 var(--font-body);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.page :global(.eut-settings-control) {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.2rem;
+  min-width: 0;
+  max-width: min(100%, 23rem);
+}
+.page :global(.eut-settings-current-theme) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+.page :global(.eut-settings-theme-catalogue) {
+  padding: 1rem;
+  margin-block: 0.5rem 1rem;
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-card);
+  background: var(--bg-1);
+}
+.page :global(.eut-settings-theme-catalogue .eut-settings-note) {
+  margin: 0 0 0.75rem;
+}
+.page :global(.eut-seg) {
+  display: flex;
+  gap: 0.15rem;
+  min-width: 0;
+  padding: 0.2rem;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-pill);
+  background: var(--bg-1);
+}
+.page :global(.eut-seg-btn) {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.45rem 0.85rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.page :global(.eut-seg-btn[data-active="1"]) {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.page :global(.eut-settings-feedback) {
+  display: block;
+  max-width: 35rem;
+  margin: 0.25rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.page :global(.eut-settings-feedback:empty) {
+  display: none;
+}
+.page :global(.eut-settings-feedback[data-error="true"]) {
+  color: var(--tone-urgente);
+}
+.page :global(.eut-settings-details) {
+  border-bottom: 1px solid var(--divider);
+}
+.page :global(.eut-settings-details:last-child) {
+  border-bottom: 0;
+}
+.page :global(.eut-settings-details > summary) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 44px;
+  padding: 0.75rem 0;
+  cursor: pointer;
+  list-style: none;
+}
+.page :global(.eut-settings-details > summary::-webkit-details-marker) {
+  display: none;
+}
+.page :global(.eut-settings-details > summary::after) {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  flex: none;
+  margin-right: 0.5rem;
+  color: var(--text-muted);
+}
+.page :global(.eut-settings-details[open] > summary::after) {
+  transform: rotate(45deg);
+}
+.page :global(.eut-settings-details-content) {
+  padding: 0 1rem 0.5rem;
+  margin-bottom: 0.75rem;
+  border-left: 2px solid var(--divider);
+}
+.page :global(.eut-settings-details-content .eut-settings-row:first-child) {
+  padding-top: 0.5rem;
+}
+.page :global(.eut-btn-outline[role="switch"]) {
+  gap: 0.5rem;
+  border-color: transparent;
+  background: transparent;
+}
+.page :global(.eut-btn-outline[role="switch"]::before) {
+  content: "";
+  width: 2rem;
+  height: 1.2rem;
+  flex: none;
+  border: 1px solid var(--control-border);
+  border-radius: 99px;
+  background: radial-gradient(circle at 0.55rem 50%, var(--text-muted) 0.35rem, transparent 0.37rem);
+}
+.page :global(.eut-btn-outline[role="switch"][aria-checked="true"]::before) {
+  background: radial-gradient(circle at 1.45rem 50%, var(--bg) 0.35rem, transparent 0.37rem), var(--accent);
+  border-color: var(--accent);
+}
+.page :global(.eut-btn-outline),
+.page :global(.eut-btn-solid),
+.page :global(.eut-dropdown) {
+  max-width: 100%;
+  min-width: 0;
+}
+.page :global(.eut-btn-outline),
+.page :global(.eut-btn-solid) {
+  min-height: 44px;
+  white-space: normal;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.page :global(.eut-dropdown-btn) {
+  letter-spacing: 0;
+  color: var(--text);
+  border-radius: var(--radius-action);
+}
+.page :global(.eut-dropdown-label) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.page :global(.eut-dropdown-list) {
+  min-width: 100%;
+  max-width: min(25rem, calc(100vw - 2rem));
+}
+.page :global(.eut-dropdown-opt) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.page :global(button:focus-visible),
+.page :global(a:focus-visible),
+.page :global(summary:focus-visible),
+.page :global(input:focus-visible),
+.page :global(textarea:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.page :global(button:disabled) {
+  cursor: default;
+  opacity: 0.55;
+}
+.page :global(.eut-seg-btn[aria-disabled="true"]) {
+  cursor: progress;
+  opacity: 0.55;
+}
+.page :global(.eut-account-edit),
+.page :global(.eut-account-actions) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  min-width: 0;
+  max-width: 100%;
+}
+.page :global(.eut-account-edit) {
+  width: 100%;
+}
+.page :global(.eut-account-input),
+.page :global(.eut-suggest-input) {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.65rem 0.8rem;
+  background: var(--bg-1);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-input);
+  font: 400 1rem/1.5 var(--font-body);
+  color: var(--text);
+}
+.page :global(.eut-account-input) {
+  flex: 1 1 14rem;
+}
+.page :global(.eut-account-form) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1rem 0;
+  max-width: 30rem;
+}
+.page :global(.eut-account-form .eut-account-input) {
+  flex: none;
+  width: 100%;
+}
+.page :global(.eut-account-err),
+.page :global(.eut-dialog-error) {
+  margin: 0.4rem 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--tone-urgente);
+  overflow-wrap: anywhere;
+}
+.page :global(.eut-account-note),
+.page :global(.eut-settings-note),
+.page :global(.eut-suggest-lead) {
+  margin: 0.65rem 0;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+.page :global(.eut-settings-note.is-topo) {
+  padding: 0.75rem 1rem;
+  border-left: 2px solid var(--accent);
+  background: var(--bg-1);
+  margin: 0 0 2rem;
+}
+.page :global(.eut-settings-note-x) {
+  min-height: 44px;
+  background: none;
+  border: 0;
+  padding: 0.2rem 0.4rem;
+  color: var(--accent-text);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.page :global(.eut-settings-session) {
+  margin-top: 1rem;
+  border-top: 1px solid var(--divider);
+}
+.page :global(.eut-cd-text) {
+  padding: 0.5rem 0.875rem;
+  min-height: 44px;
+  max-width: 100%;
+  background: none;
+  color: var(--text-muted);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-action);
+  font: inherit;
+  cursor: pointer;
+}
+.page :global(.eut-cd-text:hover) {
+  color: var(--tone-urgente);
+}
+.page :global(.eut-suggest-input) {
+  width: 100%;
+  resize: vertical;
+}
+.page :global(.eut-suggest-foot) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+.page :global(.eut-suggest-status) {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+.page :global(.eut-suggest-status[data-state="err"]) {
+  color: var(--tone-urgente);
+}
+@media (max-width: 600px) {
+  .page:global(.eut-settings) {
+    padding: 1.25rem 1rem 2rem;
+  }
+  .page :global(.eut-settings-header) {
+    gap: 0.35rem;
+    margin-bottom: 1.25rem;
+  }
+  .page :global(.eut-settings-header > div:first-child) {
+    width: 100%;
+  }
+  .page :global(.eut-settings-title) {
+    font-size: var(--fs-app-title, 2.5rem);
+  }
+  .page :global(.eut-settings-identity) {
+    gap: 0.15rem 1rem;
+  }
+  .page :global(.eut-settings-section) {
+    padding-block: 1.25rem;
+  }
+  .page :global(.eut-settings-head .label) {
+    font-size: 1.25rem;
+  }
+  .page :global(.eut-settings-row) {
+    gap: 0.5rem;
+    padding-block: 0.75rem;
+  }
+  .page :global(.eut-settings-control) {
+    align-items: flex-start;
+    max-width: 100%;
+  }
+  .page :global(.eut-settings-mode-control),
+  .page :global(.eut-seg) {
+    width: 100%;
+  }
+  .page :global(.eut-seg-btn) {
+    flex: 1 1 auto;
+    padding-inline: 0.45rem;
+  }
+  .page :global(#settings-appearance .key) {
+    flex-basis: 8rem;
+  }
+  .page :global(#settings-language .key) {
+    flex-basis: 6rem;
+  }
+  .page :global(.eut-settings-details-content) {
+    padding-inline: 0.75rem 0;
+  }
+  .page :global(.eut-settings-theme-catalogue) {
+    padding: 0.6rem;
+  }
+  .page :global(.eut-dropdown-list) {
+    max-width: 100%;
+  }
+}
+
+/* ═══ Ajustes no padrão do Hoje (2026-10-08): cada seção é um cartão translúcido, linhas com
+   divisória bem leve, e a escolha do segmentado preenchida, como as visões do Calendário.
+   Vem por último. ═══ */
+.page :global(.eut-settings-content) {
+  gap: 0.875rem;
+}
+.page :global(.eut-settings-section),
+.page :global(.eut-settings-section:first-child),
+.page :global(.eut-settings-section:last-child) {
+  padding: 1rem 1.125rem 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--material-border) 72%, transparent);
+  border-radius: var(--today-card-radius);
+  background: var(--material-surface-base);
+  box-shadow: var(--today-card-shadow);
+  backdrop-filter: var(--today-card-filter);
+  -webkit-backdrop-filter: var(--today-card-filter);
+}
+.page :global(.eut-settings-row) {
+  border-bottom-color: color-mix(in srgb, var(--divider) 55%, transparent);
+}
+.page :global(.eut-seg) {
+  border-radius: 14px;
+  background: var(--material-surface-base);
+  border-color: color-mix(in srgb, var(--material-border) 72%, transparent);
+}
+.page :global(.eut-seg-btn) {
+  border-radius: 10px;
+}
+.page :global(.eut-seg-btn[data-active="1"]) {
+  font-weight: 600;
+}
+
+/* Idioma: uma linha por idioma, mesmo a 320px (os nomes são curtos; reticências em vez de quebra). */
+.page :global(#settings-language .eut-dropdown-opt),
+.page :global(#settings-language .eut-dropdown-label) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  overflow-wrap: normal;
+}
+.page :global(#settings-language .eut-dropdown-list) {
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+}

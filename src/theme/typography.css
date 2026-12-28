@@ -1,0 +1,58 @@
+/* Canonical typographic roles — Design System V2. */
+/* Valores travados contra os mockups aprovados (Hoje/Áreas, Fase 1 do Design System V2) — não são
+   mais especulativos: Today e Areas consomem esta classe direto (ver today-layout.css/
+   areas-layout.css), cada um só sobrepondo margin/clamp-máximo quando precisa. */
+.eut-type-page-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-app-title, clamp(3rem, 4.25vw, 4.1rem));
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  color: var(--text-bright);
+}
+
+/* Segundo herói: mais leve que .eut-type-page-title, pra páginas de seção/portal (Histórico,
+   Agora, Ajustes) que não são o índice principal do app. As três já usavam exatamente estes
+   valores — copiados independentes 3 vezes ("mesma voz do herói do Hoje", cada comentário dizia
+   isso sozinho) — Fase 4 do rollout, canonizado a partir do que já estava provado em produção. */
+.eut-type-section-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.1;
+  color: var(--text-bright);
+  text-wrap: balance;
+}
+
+.eut-type-object-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.35rem, 1.55vw, 1.65rem);
+  line-height: 1.1;
+  letter-spacing: -0.018em;
+  color: var(--text-bright);
+}
+
+.eut-type-ui,
+.eut-type-label,
+.eut-type-meta {
+  font-family: var(--font-body);
+}
+
+.eut-type-label {
+  font-size: var(--fs-label);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.eut-type-meta {
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+
+.eut-type-reading {
+  font-family: var(--font-reading);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  line-height: 1.45;
+}

@@ -1,0 +1,21 @@
+{
+  "welcome.premium.themes": "Thèmes",
+  "welcome.premium.finance": "Finances",
+  "welcome.premium.statistics": "Statistiques",
+  "welcome.premium.assistant": "Assistant",
+  "welcome.premium.themes.description": "Choisissez les couleurs et l’ambiance qui vous ressemblent, en mode clair ou sombre.",
+  "welcome.premium.finance.description": "Suivez revenus, dépenses et solde à côté du reste de votre vie, sans ouvrir un autre outil.",
+  "welcome.premium.statistics.description": "Voyez vos pratiques accomplies, tâches et jours actifs par semaine ou par mois. Observez ce qui vous convient, sans classement.",
+  "welcome.premium.assistant.description": "Demandez de l’aide pour organiser votre contenu dans eutimea avec des mots simples. Vérifiez les propositions avant de confirmer des changements.",
+  "welcome.billingCycle": "Période d’abonnement",
+  "welcome.monthly": "Mensuel",
+  "welcome.annual": "Annuel",
+  "welcome.monthlyCharge": "facturé chaque mois",
+  "welcome.annualEquivalent": "facturé par an · équivaut à {{price}}/mois",
+  "welcome.terms": "Conditions",
+  "welcome.privacy": "Confidentialité",
+  "welcome.exportData": "Exporter mes données",
+  "welcome.exportHint": "Téléchargez une copie au format JSON. Le fichier contient vos données lisibles ; conservez-le en lieu sûr.",
+  "welcome.exportDownload": "Télécharger le JSON",
+  "welcome.exportError": "Impossible d’exporter les données. Réessayez."
+}

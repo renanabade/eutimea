@@ -1,0 +1,96 @@
+.choices {
+  width: min(100%, 38rem);
+}
+.choices h2 {
+  margin: 0 0 var(--space-3);
+}
+.choices header {
+  margin-bottom: var(--space-3);
+}
+.choicesHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.choicesHead h2 {
+  margin: 0;
+}
+.hide {
+  flex: none;
+  min-height: var(--touch-min);
+  padding: var(--space-2) 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--fs-caption);
+  cursor: pointer;
+}
+.hide:hover {
+  color: var(--text);
+}
+/* O primeiro hábito nasce aqui mesmo: um cartão só, com o formulário dentro. */
+.habit {
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid var(--material-border);
+  border-radius: var(--radius-card);
+  background: var(--material-surface);
+  box-shadow: var(--material-shadow-card, none);
+}
+.habit p {
+  margin: 0;
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin-top: var(--space-3);
+}
+.links button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+  padding: var(--space-2) 0;
+  border: 0;
+  border-radius: var(--radius-action);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-caption);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.links button:hover {
+  color: var(--accent-text);
+}
+.guide:global(.eut-hint) {
+  margin-block: var(--space-3);
+  max-height: none;
+  align-items: flex-start;
+  border-radius: 0 var(--radius-card) var(--radius-card) 0;
+}
+.guide button {
+  border-radius: var(--radius-action);
+}
+.guideCopy {
+  flex: 1;
+  min-width: 0;
+}
+.choices :focus-visible,
+.guide :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* A proposta do app em uma frase, na primeira tela de quem acabou de chegar. */
+.proposal {
+  max-width: 34rem;
+  margin: 0 0 0.9rem;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}

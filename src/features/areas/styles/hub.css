@@ -1,0 +1,1267 @@
+/* areas.css — Áreas em DOIS NÍVEIS (reformulação 2026-07-03, decisão do autor):
+   /areas = HUB de botões-lugar (categoria como porta, nunca oca: contagem + pontinhos);
+   /areas/$categoryId = a página da área (fontes como linhas + gestão + galeria).
+   PISO tipográfico 14px (glifos decorativos isentos). Galeria de criação vive num MODAL. */
+
+:where(.page) :global(.eut-areas-btn) {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-action);
+  padding: 0.5625rem 1rem;
+  min-height: var(--touch-min); /* alvo de toque >=44px (auditoria T7) */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  /* ETAPA 3.1/7: botão é controle, não título — Cinzel fica exclusivo do wordmark, e o peso
+     "contornado" da régua de botões é caixa-baixa em sans. */
+  font-family: var(--font-label);
+  font-size: var(--fs-caption);
+  cursor: pointer;
+  transition:
+    color var(--dur-fast) var(--ease-soft),
+    border-color var(--dur-fast) var(--ease-soft);
+}
+:where(.page) :global(.eut-areas-btn:hover),
+:where(.page) :global(.eut-areas-btn.active) {
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+:where(.page) :global(.eut-areas-btn-add) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 calc(var(--press-depth) - var(--pressed, 0px)) 0 var(--accent-lo);
+  transform: translateY(var(--pressed, 0px));
+  transition:
+    transform 90ms ease-out,
+    box-shadow 90ms ease-out,
+    background var(--dur-fast) var(--ease-soft);
+}
+:where(.page) :global(.eut-areas-btn-add:hover) {
+  color: var(--bg);
+  border-color: var(--accent);
+  filter: brightness(1.06);
+}
+
+/* -------- color picker (7 dots) -------- */
+:where(.page) :global(.eut-color-picker) {
+  display: flex;
+  align-items: center;
+  gap: 0.3125rem;
+}
+:where(.page) :global(.eut-color-dot) {
+  width: 0.9375rem;
+  height: 0.9375rem;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+  transition: transform var(--dur-fast) var(--ease-soft);
+}
+:where(.page) :global(.eut-color-dot:hover) {
+  transform: scale(1.2);
+}
+:where(.page) :global(.eut-color-dot[data-active="1"]) {
+  border-color: var(--text);
+  transform: scale(1.15);
+}
+/* toque: 15px é alvo de mouse, não de dedo — bolinha cresce e o ::after estica o alvo a ~44px
+   (o gap maior afasta os centros pra um alvo não roubar a borda do vizinho) */
+@media (hover: none) {
+  :where(.page) :global(.eut-color-picker) {
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+  :where(.page) :global(.eut-color-dot) {
+    width: 2rem;
+    height: 2rem;
+    position: relative;
+  }
+  :where(.page) :global(.eut-color-dot::after) {
+    content: "";
+    position: absolute;
+    inset: -0.375rem;
+    border-radius: 50%;
+  }
+}
+@media (max-width: 40rem) {
+  :where(.page) :global(.eut-color-picker) {
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+  :where(.page) :global(.eut-color-dot) {
+    width: 2rem;
+    height: 2rem;
+    position: relative;
+  }
+  :where(.page) :global(.eut-color-dot::after) {
+    content: "";
+    position: absolute;
+    inset: -0.375rem;
+    border-radius: 50%;
+  }
+}
+
+/* confirmação inline de excluir área */
+
+/* -------- MODAL de criação (galeria como porta primária) -------- */
+:where(.page):global(.eut-modal-backdrop) {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--bg) 50%, rgba(0, 0, 0, 0.6));
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  padding: 1.5rem 1.5rem max(1.5rem, env(safe-area-inset-bottom));
+}
+:where(.page) :global(.eut-modal) {
+  width: 100%;
+  max-width: 30rem;
+  max-height: 84vh;
+  overflow-y: auto;
+  background: var(--material-floating);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-card);
+  /* N9: sombra de elevação — separa o popup da tela de trás sem escurecer tudo */
+  padding: var(--space-5);
+  box-shadow:
+    var(--glass-shadow),
+    0 24px 56px -28px rgba(0, 0, 0, 0.52);
+}
+:where(.page) :global(.eut-modal-eyebrow) {
+  /* eyebrow: caixa-alta fica (é a exceção da ETAPA 3.2), mas Cinzel sai — a fonte é exclusiva
+     do wordmark (ETAPA 3.1). */
+  font-family: var(--font-label);
+  text-transform: uppercase;
+  letter-spacing: var(--ls-label);
+  font-size: var(--fs-caption);
+  color: var(--accent-ink);
+}
+/* rework 2026-09-01: o popup fala a mesma voz da página — legenda + título editorial. A CAIXA
+   fica (camada flutuante precisa se descolar do fundo); o que muda é a tipografia. */
+:where(.page) :global(.eut-modal-title) {
+  font-family: var(--font-display);
+  font-weight: var(--fw-heading);
+  font-size: clamp(1.75rem, 3.4vw, 2.125rem);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--text-bright);
+  margin: 0.5rem 0 0.375rem;
+}
+:where(.page) :global(.eut-modal-text) {
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  color: var(--text-muted);
+  margin: 0 0 var(--space-4);
+}
+:where(.page) :global(.eut-modal-cancel) {
+  display: block;
+  width: 100%;
+  margin-top: var(--space-4);
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: var(--font-label);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  padding: var(--space-2);
+  min-height: var(--touch-min);
+}
+:where(.page) :global(.eut-modal-cancel:hover) {
+  color: var(--text);
+}
+
+/* alternador Simples | Avançado */
+
+/* -------- formulário de nova fonte (conteúdo do modal) -------- */
+:where(.page) :global(.eut-hub-new-form) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+:where(.page) :global(.eut-hub-new-input) {
+  background: var(--bg-2);
+  border: 1px solid var(--control-border);
+  min-height: var(--touch-min);
+  border-radius: var(--radius-input);
+  padding: 0.625rem 0.75rem;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-body); /* input ≥16px */
+  width: 100%;
+  box-sizing: border-box;
+}
+:where(.page) :global(.eut-hub-new-input:focus-visible) {
+  outline: none;
+  border-color: var(--accent);
+}
+:where(.page) :global(.eut-hub-new-submit) {
+  background: var(--accent);
+  color: var(--on-accent);
+  border: none;
+  border-radius: var(--radius-input);
+  padding: 0.625rem 1rem;
+  min-height: var(--touch-min);
+  font-family: var(--font-label);
+  font-size: var(--fs-caption);
+  cursor: pointer;
+  flex: 1;
+  box-shadow: 0 calc(var(--press-depth) - var(--pressed, 0px)) 0 var(--accent-lo);
+  transform: translateY(var(--pressed, 0px));
+  transition:
+    transform 90ms ease-out,
+    box-shadow 90ms ease-out,
+    background var(--dur-fast) var(--ease-soft);
+}
+:where(.page) :global(.eut-hub-new-submit:disabled) {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* -------- galeria de templates (dentro do modal) -------- */
+:where(.page) :global(.eut-tpl-grid) {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(2, 1fr);
+  padding: 2px 0 0.875rem;
+}
+@media (max-width: 480px) {
+  :where(.page) :global(.eut-tpl-grid) {
+    grid-template-columns: 1fr;
+  }
+}
+/* N9: no desktop o modal abre na HORIZONTAL (antes ficava coluna estreita "de celular") */
+@media (min-width: 720px) {
+  :where(.page) :global(.eut-modal) {
+    max-width: 46rem;
+  }
+  :where(.page) :global(.eut-tpl-grid) {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.625rem;
+  }
+}
+:where(.page) :global(.eut-tpl-card) {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3125rem;
+  text-align: left;
+  padding: 0.75rem 0.8125rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--bg-1);
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast),
+    transform var(--dur-fast);
+}
+:where(.page) :global(.eut-tpl-card::before) {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0.1875rem;
+  background: var(--tpl-color, var(--accent));
+}
+:where(.page) :global(.eut-tpl-card:hover) {
+  border-color: var(--tpl-color, var(--accent));
+  transform: none;
+  background: var(--bg-1);
+}
+:where(.page) :global(.eut-tpl-card:disabled) {
+  opacity: 0.55;
+  cursor: progress;
+}
+:where(.page) :global(.eut-tpl-icon) {
+  display: inline-flex;
+  color: var(--tpl-color, var(--accent));
+}
+:where(.page) :global(.eut-tpl-name) {
+  font-family: var(--font-body);
+  font-size: 1.0625rem;
+  color: var(--text-bright);
+}
+:where(.page) :global(.eut-tpl-blurb) {
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+/* -------- galeria essencialista: passo de escolha interna -------- */
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   A PRATELEIRA — tela-de-botões de Áreas (2026-07-13, mudança de CAMADA).
+   Cada botão é PASTA (▸ abre a área) ou FONTE/ATALHO (↗ vai direto). Forma editorial
+   (cabeçalho monumental, fita na cor, sussurro do conteúdo) sobre os tokens do eutimea.
+   Namespace eut-ax- (não colide com o hub antigo, que sai desta tela).
+   ══════════════════════════════════════════════════════════════════════════════ */
+:where(.page):global(.eut-ax) {
+  width: 100%;
+}
+:where(.page) :global(.eut-ax-wrap) {
+  width: 100%;
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 0 clamp(1rem, 2vw, 2rem) 1rem;
+  display: flex;
+  flex-direction: column;
+}
+:where(.page):global(.eut-ax h1),
+:where(.page):global(.eut-ax h2),
+:where(.page):global(.eut-ax p) {
+  margin: 0;
+}
+
+/* topo: voltar (área) à esquerda, Editar à direita */
+:where(.page) :global(.eut-ax-topbar) {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px 16px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding-top: 12px;
+  min-height: 40px;
+}
+:where(.page) :global(.eut-ax-topbar .eut-scen) {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+/* o "?" — reabre o ensino aposentado (só aparece quando você já aprendeu a tela) */
+:where(.page) :global(.eut-ax-back) {
+  margin-right: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  min-height: var(--touch-min);
+  /* breadcrumb: caixa-baixa em sans (ETAPA 3.2) — só o wordmark e o eyebrow de página ficam
+     em versalete. */
+  font-family: var(--font-label);
+  font-weight: 600;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  transition: color var(--dur-fast) var(--ease-soft);
+}
+:where(.page) :global(.eut-ax-back::before) {
+  content: "←";
+  font-size: 13px;
+  letter-spacing: 0;
+}
+:where(.page) :global(.eut-ax-back:hover) {
+  color: var(--accent-text);
+}
+
+/* ── cabeçalho monumental ── */
+:where(.page) :global(.eut-ax-header) {
+  --hd: var(--accent);
+  --hd-glow: var(--accent-glow);
+  padding: 2.4rem 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+:where(.page) :global(.eut-ax-header.is-area) {
+  padding-top: 1.2rem;
+}
+/* ETAPA 3.5: a haste vertical + a gema ◆ acima do eyebrow saíram — ornamento raro demais pra
+   repetir em toda página de área (o rework anterior já tinha tirado o ✦ daqui). */
+:where(.page) :global(.eut-ax-eyebrow) {
+  /* eyebrow DE PÁGINA de verdade: a única exceção de caixa-alta fora do wordmark (ETAPA 3.2) —
+     mas a fonte segue sans (ETAPA 3.1, Cinzel só no wordmark). */
+  font-family: var(--font-label);
+  font-weight: 600;
+  font-size: var(--fs-caption);
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+  color: var(--hd);
+  opacity: 0.95;
+  margin-bottom: 1rem;
+}
+/* Peso/tracking/line-height/cor vêm de .eut-type-page-title (typography.css, Fase 2) — mesma
+   voz do Hoje e do hub de Áreas. Só o tamanho muda (a página de UMA área não precisa do mesmo
+   fôlego do índice) e a margem, que o canônico não define. */
+:where(.page) :global(.eut-ax-title) {
+  font-size: var(--fs-app-title, clamp(32px, 5vw, 52px));
+  margin-bottom: 1rem;
+}
+:where(.page) :global(.eut-ax-title.is-sm) {
+  font-size: clamp(25px, 3.6vw, 38px);
+}
+:where(.page) :global(.eut-ax-sub) {
+  font-family: var(--font-reading);
+  font-style: italic;
+  font-size: 1.0625rem;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin-bottom: 1.3rem;
+}
+:where(.page) :global(.eut-ax-rule) {
+  display: flex;
+  align-items: center;
+  width: min(560px, 100%);
+  margin-bottom: 1.05rem;
+}
+:where(.page) :global(.eut-ax-rule i) {
+  flex: 1;
+  height: 1px;
+}
+:where(.page) :global(.eut-ax-rule i:first-child) {
+  background: linear-gradient(to right, transparent, var(--border));
+}
+:where(.page) :global(.eut-ax-rule i:last-child) {
+  background: linear-gradient(to left, transparent, var(--border));
+}
+:where(.page) :global(.eut-ax-header.is-area .eut-ax-rule) {
+  margin-bottom: 1.9rem;
+}
+:where(.page) :global(.eut-ax-date) {
+  font-family: var(--font-reading);
+  font-style: italic;
+  font-size: var(--fs-caption);
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  opacity: 0.85;
+  margin-bottom: 2rem;
+}
+
+/* Cabeçalho de índice, não hero cerimonial: simples, alinhado ao conteúdo e sem data duplicada. */
+:where(.page) :global(.eut-ax-hero2) {
+  text-align: left;
+  padding-top: clamp(2.25rem, 4vw, 3.25rem);
+}
+/* rework 2026-09-01: mesma voz do herói do Hoje (Literata leve) — era Cinzel bold caps. */
+:where(.page) :global(.eut-ax-hero2-title) {
+  font-family: var(--font-display);
+  font-weight: var(--fw-heading);
+  text-transform: none;
+  font-size: clamp(2.5rem, 4.5vw, 3.5rem);
+  letter-spacing: -0.02em;
+  color: var(--text-bright);
+  line-height: 1.05;
+}
+:where(.page) :global(.eut-ax-hero2 .eut-ax-hero2-sub) {
+  margin: 0.75rem 0 0;
+  max-width: 52ch;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+  opacity: 0.92;
+}
+
+/* ── OS QUATRO FIXOS: uma FAIXA discreta (utilidades, não protagonistas) ── */
+/* Direção A (Respiro): os 4 fixos são painéis calmos, com tique de cor no topo e conteúdo
+   alinhado à esquerda. */
+/* utilidades superiores: painéis leves, alinhados à esquerda, com a mesma transparência dos
+   cards do app. A régua colorida mantém a identidade sem criar quatro blocos pesados. */
+:where(.page) :global(.eut-ax-fixos) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap-card);
+  margin-top: clamp(2rem, 4.5vw, 3.5rem);
+  animation: eut-ax-arise 0.8s 0.1s cubic-bezier(0.16, 0.84, 0.44, 1) both;
+}
+:where(.page) :global(.eut-ax-fixo) {
+  --p: var(--accent);
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 0.625rem;
+  align-items: start;
+  text-align: left;
+  text-decoration: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  background: var(--surface-glass-soft);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--glass-shadow);
+  padding: 1rem;
+  transition: color var(--dur-base) var(--ease-soft);
+}
+/* a régua na cor, no topo da coluna — a assinatura do Hoje, não uma moldura */
+:where(.page) :global(.eut-ax-fixo::before) {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--p) 62%, var(--divider));
+}
+:where(.page) :global(.eut-ax-fixo:hover::before) {
+  background: var(--p);
+}
+:where(.page) :global(.eut-ax-fixo-ic) {
+  color: var(--p);
+  opacity: 0.8;
+  display: inline-flex;
+  align-items: center;
+  width: auto;
+  height: auto;
+  margin-bottom: 0;
+}
+:where(.page) :global(.eut-ax-fixo-tx) {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+/* legibilidade (queixa direta do autor 2026-07-25): o nome era 14px CRAVADO — não acompanhava
+   a raiz fluida (18px no desktop) e encolhia proporcionalmente onde mais se lê. Agora rem
+   (var(--fs-label)) e a assinatura sobe a 1rem — itálico + muted já atenuam o bastante. */
+/* nome do portal fixo é nome de OBJETO (Ritmo, A fazer, Caderno, Sorteio) — mesma voz de
+   leitura do nome de área/fonte (ETAPA 3.3), não a fonte de rótulo. */
+:where(.page) :global(.eut-ax-fixo-name) {
+  font-family: var(--font-reading);
+  font-weight: 400;
+  font-size: 1.0625rem;
+  color: var(--text);
+  line-height: 1.25;
+  transition: color var(--dur-base) var(--ease-soft);
+}
+:where(.page) :global(.eut-ax-fixo:hover .eut-ax-fixo-name) {
+  color: var(--text-bright);
+}
+/* o sinal é o CONTEÚDO da coluna (o que existe lá dentro), então fala na voz de leitura do Hoje */
+:where(.page) :global(.eut-ax-fixo-sig) {
+  font-family: var(--font-reading);
+  font-size: 1.3rem;
+  color: var(--text-bright);
+  line-height: 1.2;
+}
+:where(.page) :global(.eut-ax-fixo-desc) {
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+:where(.page) :global(.eut-ax-fixo-go),
+:where(.page) :global(.eut-ax-card-go) {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  align-self: center;
+  border: 1px solid color-mix(in srgb, var(--p, var(--accent)) 35%, var(--border));
+  border-radius: 50%;
+  color: var(--text-muted);
+  font-size: 1rem;
+  line-height: 1;
+  transition:
+    color var(--dur-fast) var(--ease-soft),
+    border-color var(--dur-fast) var(--ease-soft),
+    transform var(--dur-fast) var(--ease-soft);
+}
+:where(.page) :global(.eut-ax-fixo:hover .eut-ax-fixo-go),
+:where(.page) :global(.eut-ax-card:hover .eut-ax-card-go) {
+  color: var(--p, var(--accent));
+  border-color: var(--p, var(--accent));
+  transform: translateX(1px);
+}
+
+/* nota do seletor de rotina (a rotina troca a conta inteira) — no topbar fica à esquerda */
+:where(.page) :global(.eut-scen-note) {
+  text-align: center;
+  font-family: var(--font-reading);
+  font-style: italic;
+  font-size: 0.92rem;
+  color: var(--text-muted);
+  margin: 10px 0 0;
+  opacity: 0.92;
+}
+:where(.page) :global(.eut-ax-topbar .eut-scen-note) {
+  text-align: left;
+  width: 100%;
+  margin: 5px 0 0;
+}
+/* porta discreta do Scott quando a conta já tem vida (o glifo 🐾 saiu da navbar) */
+
+/* MOBILE — os 4 fixos (cards) viram 2×2. Sem scroll X. */
+@media (max-width: 900px) {
+  :where(.page) :global(.eut-ax-fixos) {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 3.4rem;
+  }
+  :where(.page) :global(.eut-ax-fixo) {
+    padding: 0.6875rem 0.75rem 0.75rem;
+  }
+}
+
+/* separação calma antes de "suas áreas" — o antigo divisor ✦ criava ~9rem de vão pra um ornamento
+   minúsculo (ornamento raro; o cabeçalho da seção já separa). Saiu; fica só um respiro modesto. */
+:where(.page) :global(.eut-ax-a3) {
+  margin-top: clamp(1.75rem, 4vw, 2.5rem);
+}
+
+/* ── cabeça de seção ── */
+:where(.page) :global(.eut-ax-sechead) {
+  --hd: var(--accent);
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 0 22px 10px 0;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--divider);
+}
+:where(.page) :global(.eut-ax-sechead::before) {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 28px;
+  height: 1px;
+  background: color-mix(in srgb, var(--hd) 65%, transparent);
+}
+/* ::after com ✦ saiu (anti-assinatura) — a régua da esquerda já pontua a seção */
+/* título de seção ("Suas áreas") — não é o eyebrow de página nem o wordmark: volta a
+   caixa-baixa em sans (ETAPA 3.2/3.1). */
+:where(.page) :global(.eut-ax-sectitle) {
+  font-family: var(--font-label);
+  font-weight: 700;
+  font-size: var(--fs-caption);
+  color: var(--hd);
+  opacity: 0.92;
+}
+:where(.page) :global(.eut-ax-secsub) {
+  font-family: var(--font-reading);
+  font-style: italic;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  opacity: 0.9;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+:where(.page) :global(.eut-ax-secsub b) {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--text);
+  opacity: 0.9;
+}
+
+/* ── A GRADE de cards-botão ── */
+:where(.page) :global(.eut-ax-grid) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(258px, 1fr));
+  gap: var(--gap-card);
+}
+:where(.page) :global(.eut-ax-grid.is-area) {
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+@media (min-width: 901px) {
+  :where(.page) :global(.eut-ax-grid),
+  :where(.page) :global(.eut-ax-grid.is-area) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+/* ETAPA 4 do redesign (2026-09-01→correção): o rework anterior tirou a CAIXA do card e virou
+   texto solto com régua colorida — reprovado em tela ("algumas coisas podiam ter uma moldura
+   bem discreta por trás"). Devolve o PAINEL: --surface + --border + --shadow-card + o raio
+   do próprio tema (cada tema guarda o seu, não se unifica). O filete de 3px na cor da fonte
+   vira a borda de cima DE VERDADE (não mais um ::before sobreposto) — assim o padding começa
+   sozinho depois dele, sem cálculo manual (regra ETAPA 6: "o filete não conta como ar"). */
+:where(.page) :global(.eut-ax-card) {
+  --cat-color: var(--accent);
+  --p: var(--cat-color);
+  position: relative;
+  text-decoration: none;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  min-height: 0;
+  padding: 1.125rem 3.5rem 1rem 1.125rem;
+  background: var(--surface-glass);
+  border: 1px solid var(--glass-border);
+  border-top: 3px solid var(--cat-color);
+  border-radius: var(--radius-card);
+  box-shadow: var(--glass-shadow);
+  transition:
+    border-color var(--dur-fast) var(--ease-soft),
+    box-shadow var(--dur-fast) var(--ease-soft);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+:where(.page) :global(.eut-ax-card:hover) {
+  border-color: color-mix(in srgb, var(--cat-color) 45%, var(--border));
+  border-top-color: var(--cat-color);
+}
+:where(.page) :global(.eut-ax-card:focus-visible),
+:where(.page) :global(.eut-ax-back:focus-visible) {
+  outline: 2px solid var(--accent-hi);
+  outline-offset: 2px;
+}
+:where(.page) :global(.eut-ax-card.is-dim) {
+  opacity: 0.5;
+}
+:where(.page) :global(.eut-ax-card.is-edit) {
+  cursor: default;
+}
+:where(.page) :global(.eut-ax-card-icon) {
+  color: var(--cat-color);
+  opacity: 1;
+  margin-bottom: 1.1rem;
+  display: inline-flex;
+}
+:where(.page) :global(.eut-ax-card-kind) {
+  /* selo do card (↗ + nome de quem compartilhou, quando houver) — não é eyebrow de página,
+     então fica em caixa natural (ETAPA 3.2); versalete forçaria até o nome de quem compartilhou,
+     que é dado do usuário. */
+  position: absolute;
+  top: var(--space-4);
+  right: 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: var(--selo-fs);
+  color: var(--text-muted);
+  opacity: 0.8;
+}
+:where(.page) :global(.eut-ax-card-kind b) {
+  font-weight: 400;
+  color: var(--cat-color);
+}
+:where(.page) :global(.eut-ax-card-name) {
+  font-family: var(--font-display);
+  font-weight: var(--fw-heading);
+  font-size: 1.375rem;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  color: var(--text-bright);
+  margin-bottom: 6px;
+}
+/* no HUB (não na página de área) o card segue o B: sem ícone, nome serifado, régua+conteúdo */
+:where(.page) :global(.eut-ax-a3 .eut-ax-card-icon) {
+  display: inline-flex;
+}
+:where(.page) :global(.eut-ax-a3 .eut-ax-card-name) {
+  margin-bottom: 9px;
+}
+/* "Sem título" é etiqueta do app, não nome de ninguém — a cor muted já distingue de algo que a
+   pessoa escreveu; itálico saiu (ETAPA 3.4: nunca em rótulo). */
+:where(.page) :global(.eut-ax-card-name[data-untitled="1"]) {
+  color: var(--text-muted);
+}
+
+:where(.page) :global(.eut-ax-card-whisper) {
+  font-family: var(--font-reading);
+  font-size: 1rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+/* fantasma — peso "fantasma" da ETAPA 7 (transparente, moldura tracejada): criar algo que ainda
+   não existe nunca ganha o mesmo painel sólido do que já existe. */
+:where(.page) :global(.eut-ax-card.is-ghost) {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: transparent;
+  box-shadow: none;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-card);
+  color: var(--text-muted);
+  padding: var(--pad-card);
+  min-height: var(--touch-min);
+}
+:where(.page) :global(.eut-ax-card.is-ghost:hover) {
+  color: var(--text);
+  background: transparent;
+  border-color: var(--text-muted);
+}
+/* formulário ativo (nomeando a área/fonte nova): já é um objeto em construção, não mais um
+   convite vazio — volta a ter o painel sólido, moldura contínua. */
+:where(.page) :global(.eut-ax-card.is-ghost.is-form) {
+  border-style: solid;
+  background: var(--surface);
+}
+:where(.page) :global(.eut-ax-plus) {
+  font-family: var(--font-body);
+  font-weight: 300;
+  font-size: 22px;
+  line-height: 1;
+  opacity: 0.8;
+}
+:where(.page) :global(.eut-ax-ghost-lbl) {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: var(--fs-caption);
+  letter-spacing: var(--ls-label);
+  text-transform: none;
+  opacity: 0.9;
+}
+:where(.page) :global(.eut-ax-ghostwrap) {
+  display: contents;
+}
+:where(.page) :global(.eut-ax-card.is-form) {
+  align-items: stretch;
+  justify-content: center;
+  gap: 10px;
+  cursor: default;
+}
+:where(.page) :global(.eut-ax-ghostactions) {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* nota de editor + vazio */
+:where(.page) :global(.eut-ax-note) {
+  margin: 1.8rem auto 0;
+  max-width: 56ch;
+  font-family: var(--font-reading);
+  font-style: italic;
+  font-size: 1rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+  border-left: 2px solid color-mix(in srgb, var(--hd, var(--accent)) 45%, transparent);
+  padding: 9px 15px;
+  background: var(--bg-1);
+  border-radius: 0 var(--radius-card) var(--radius-card) 0;
+}
+/* mora ACIMA da grade agora (a frase antes da porta), então o respiro é embaixo */
+:where(.page) :global(.eut-ax-emptyarea) {
+  margin: 0 0 1rem;
+  color: var(--text-muted);
+}
+
+/* gestão da categoria (Editar) */
+
+/* Scott (tela vazia) */
+:where(.page) :global(.eut-ax-shared) {
+  margin-top: 2rem;
+}
+
+/* rodapé ritual "Cada coisa no seu lugar." saiu (ETAPA 3.5) — mantra fora do escopo do
+   redesign, .eut-ax-footer* morreu com ele (AreaFooter não é mais chamado por nenhuma tela). */
+
+/* ícones — traço fino */
+:where(.page) :global(.eut-ax-card-icon svg) {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ── movimento (sutil) ── */
+@keyframes :global(eut-ax-arise) {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+:where(.page) :global(.eut-ax-a1) {
+  animation: eut-ax-arise 0.8s cubic-bezier(0.16, 0.84, 0.44, 1) both;
+}
+:where(.page) :global(.eut-ax-a2) {
+  animation: eut-ax-arise 0.8s 0.08s cubic-bezier(0.16, 0.84, 0.44, 1) both;
+}
+:where(.page) :global(.eut-ax-a3) {
+  animation: eut-ax-arise 0.8s 0.16s cubic-bezier(0.16, 0.84, 0.44, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(.page) :global(.eut-ax-a1),
+  :where(.page) :global(.eut-ax-a2),
+  :where(.page) :global(.eut-ax-a3) {
+    animation: none !important;
+  }
+}
+
+/* ── mobile — áreas em 2 colunas; a faixa de fixos embrulha; sem scroll horizontal ── */
+@media (max-width: 640px) {
+  :where(.page) :global(.eut-ax-wrap) {
+    padding: 0 16px 1rem;
+  }
+  :where(.page) :global(.eut-ax-hero2) {
+    padding-top: 1.75rem;
+  }
+  :where(.page) :global(.eut-ax-hero2-title) {
+    font-size: clamp(2.1rem, 9vw, 2.6rem);
+  }
+  :where(.page) :global(.eut-ax-grid),
+  :where(.page) :global(.eut-ax-grid.is-area) {
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--gap-card);
+  }
+  :where(.page) :global(.eut-ax-card) {
+    min-height: 0;
+  }
+  :where(.page) :global(.eut-ax-card-name) {
+    font-size: 1.1875rem;
+  }
+  :where(.page) :global(.eut-ax-fixos) {
+    gap: 1.25rem 1rem;
+  }
+  :where(.page) :global(.eut-ax-fixo-sig) {
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+  :where(.page) :global(.eut-ax-card-whisper) {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* ── seletor de ROTINAS (perfis) — chips calmas no cabeçalho de Áreas ── */
+:where(.page) :global(.eut-scen) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 0.25rem 0 0.5rem;
+}
+:where(.page) :global(.eut-scen-label) {
+  font-family: var(--font-label);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+:where(.page) :global(.eut-scen-chips) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+:where(.page) :global(.eut-scen-chipwrap) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+:where(.page) :global(.eut-scen-chip) {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: 0.3125rem 0.75rem;
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    color var(--dur-fast),
+    background var(--dur-fast),
+    border-color var(--dur-fast);
+}
+:where(.page) :global(.eut-scen-chip:hover) {
+  color: var(--text);
+}
+:where(.page) :global(.eut-scen-chip[data-active="1"]) {
+  color: var(--text-bright);
+  background: var(--bg-2);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+@media (max-width: 40rem) {
+  :where(.page) :global(.eut-scen-chip) {
+    min-height: var(--touch-min);
+    display: inline-flex;
+    align-items: center;
+  }
+}
+:where(.page) :global(.eut-scen-new) {
+  background: none;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-action);
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3125rem 0.75rem;
+  min-height: var(--touch-min); /* alvo de toque (rodada mesa 2026-07-25) */
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--accent-text, var(--accent));
+  cursor: pointer;
+}
+:where(.page) :global(.eut-scen-form) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+}
+:where(.page) :global(.eut-scen-input) {
+  min-height: var(--touch-min);
+  max-width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+  padding: 0.4375rem 0.625rem;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  min-width: 12rem;
+}
+:where(.page) :global(.eut-scen-input:focus-visible) {
+  outline: none;
+  border-color: var(--accent);
+}
+:where(.page) :global(.eut-scen-modes) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+:where(.page) :global(.eut-scen-mode) {
+  min-height: var(--touch-min);
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-action);
+  padding: 0.375rem 0.75rem;
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text);
+  cursor: pointer;
+}
+:where(.page) :global(.eut-scen-mode:hover) {
+  border-color: var(--accent);
+}
+:where(.page) :global(.eut-scen-mode:disabled) {
+  opacity: 0.5;
+  cursor: default;
+}
+:where(.page) :global(.eut-scen-busy) {
+  font-style: italic;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+
+/* aviso calmo: fonte compartilhada saiu de vista ao trocar de rotina (o convidado segue vendo) —
+   informação, não alarme; mesma língua visual das superfícies discretas (nada de amarelo/erro). */
+:where(.page) :global(.eut-scen-sharedgone) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-top: 0.625rem;
+  padding: 0.5rem 0.75rem;
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-card);
+}
+:where(.page) :global(.eut-scen-sharedgone-text) {
+  flex: 1 1 16rem;
+  margin: 0;
+  min-width: 0;
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text);
+  line-height: 1.4;
+}
+:where(.page) :global(.eut-scen-sharedgone-dismiss) {
+  flex: 0 0 auto;
+  margin-left: auto;
+  min-height: var(--touch-min);
+  padding: 0 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  cursor: pointer;
+  transition:
+    color var(--dur-fast),
+    border-color var(--dur-fast),
+    background var(--dur-fast);
+}
+:where(.page) :global(.eut-scen-sharedgone-dismiss:hover) {
+  color: var(--text);
+  border-color: var(--accent);
+}
+:where(.page) :global(.eut-scen-sharedgone-dismiss:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* select compacto de mover-rotina no Editar (dentro dos tools do card) */
+:where(.page) :global(.eut-scen-move) {
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  background: var(--bg-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+  padding: 0.1875rem 0.375rem;
+  max-width: 8rem;
+  cursor: pointer;
+}
+:where(.page) :global(.eut-scen-move:focus-visible) {
+  outline: none;
+  border-color: var(--accent);
+}
+
+/* ── 3B (decisão do autor 2026-07-18): pasta com CORPO de pasta ──
+   Volumes empilhados + ícone dentro da moldura + régua da ESQUERDA (a aba de cima saiu — juízo do autor 2026-07-19: duas barras coloridas era demais). Fonte é card liso com prévia; o ↗ fica, quieto. */
+/* no hub o ícone volta SÓ nas pastas (a fonte já tem prévia; a pasta ganha o glifo de pasta) */
+:where(.page) :global(.eut-ax-a3 .eut-ax-card.is-folder .eut-ax-card-icon) {
+  display: inline-flex;
+  opacity: 0.55;
+  margin-bottom: 8px;
+}
+/* sem a palavra, o ↗ pode falar um tico mais alto */
+:where(.page) :global(.eut-ax-card-kind b) {
+  font-size: 1rem;
+}
+
+/* ── 1B (decisão do autor 2026-07-18): 2ª etapa da criação — nomear antes de nascer ── */
+:where(.page) :global(.eut-tpl-step2) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 2px 0 0.875rem;
+}
+:where(.page) :global(.eut-tpl-step2-head) {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+:where(.page) :global(.eut-tpl-step2-head .eut-tpl-icon) {
+  align-self: center;
+}
+:where(.page) :global(.eut-tpl-step2-type) {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 1.05rem;
+  color: var(--text-bright);
+}
+:where(.page) :global(.eut-tpl-step2-q) {
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  color: var(--text-muted);
+}
+:where(.page) :global(.eut-tpl-chips) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+:where(.page) :global(.eut-tpl-chip) {
+  border: 1px dashed color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  cursor: pointer;
+  padding: 0.3rem 0.75rem;
+  min-height: var(--touch-min);
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  transition:
+    color var(--dur-fast) var(--ease-soft),
+    border-color var(--dur-fast) var(--ease-soft);
+}
+:where(.page) :global(.eut-tpl-chip:hover),
+:where(.page) :global(.eut-tpl-chip[data-active="1"]) {
+  color: var(--accent-ink);
+  border-color: var(--accent);
+  border-style: solid;
+}
+:where(.page) :global(.eut-tpl-step2-actions) {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  margin-top: 0.25rem;
+}
+:where(.page) :global(.eut-tpl-step2-back) {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0.4rem 0.25rem;
+  min-height: var(--touch-min);
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+:where(.page) :global(.eut-tpl-step2-back:hover) {
+  color: var(--text);
+}
+
+/* ── 2A (decisão do autor 2026-07-18): Editar sem inchar — seleção no card, ações na BARRA ── */
+
+/* -------- o "⋯" por objeto (2026-07-25 — o modo Editar morreu) --------
+   O menu pousa no canto do card, FORA do link (abrir nunca navega), sempre visível
+   (nunca só-no-hover — toque). O ↗ das fontes desliza pra esquerda pra dar lugar. */
+:where(.page) :global(.eut-ax-cardwrap) {
+  position: relative;
+  display: grid;
+}
+:where(.page) :global(.eut-ax-cardwrap > .eut-ax-card) {
+  min-width: 0;
+}
+:where(.page) :global(.eut-ax-card-menu) {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 3;
+}
+/* menu ABERTO sobe o próprio contexto de empilhamento: sem isto o ⋯ do card vizinho
+   (mesmo z-index 3, depois no DOM) pintava por cima do painel */
+:where(.page) :global(.eut-ax-card-menu:has(.eut-omenu-btn[aria-expanded="true"])) {
+  z-index: 45;
+}
+:where(.page) :global(.eut-ax-a2:has(.eut-omenu-btn[aria-expanded="true"])),
+:where(.page) :global(.eut-ax-a3:has(.eut-omenu-btn[aria-expanded="true"])) {
+  position: relative;
+  z-index: 50;
+}
+:where(.page) :global(.eut-ax-cardwrap .eut-ax-card-kind) {
+  right: 2.75rem;
+}
+/* o painel do menu pode ser maior que o card — nada de clipping */
+:where(.page) :global(.eut-ax-cardwrap:has(.eut-omenu-btn[aria-expanded="true"]) > .eut-ax-card) {
+  overflow: visible;
+}
+
+/* ocultos: linha quieta no pé da grade — revelar é leitura, não um modo */
+:where(.page) :global(.eut-ax-hiddenline) {
+  display: block;
+  margin: 0.875rem auto 0;
+  padding: 0.25rem 0.625rem;
+  min-height: var(--touch-min);
+  border: 0;
+  background: none;
+  font-family: var(--font-body);
+  font-style: italic;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-soft);
+}
+:where(.page) :global(.eut-ax-hiddenline:hover) {
+  color: var(--text);
+}
+
+@media (max-width: 40rem) {
+  :where(.page):global(.eut-modal-backdrop) {
+    place-items: end center;
+    padding: max(0.75rem, env(safe-area-inset-top)) 0 0;
+    overscroll-behavior: contain;
+  }
+  :where(.page) :global(.eut-modal) {
+    max-width: none;
+    max-height: calc(100dvh - max(0.75rem, env(safe-area-inset-top)));
+    border-right: 0;
+    border-bottom: 0;
+    border-left: 0;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+    padding-bottom: max(var(--space-5), env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
+  }
+}

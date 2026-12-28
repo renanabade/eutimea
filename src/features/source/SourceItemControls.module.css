@@ -1,0 +1,82 @@
+.item {
+  min-width: 0;
+}
+.editor {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  grid-column: 2 / -1;
+}
+.editor .input {
+  flex-basis: 100%;
+}
+.input {
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-input);
+  background: var(--bg-2);
+  color: var(--text);
+  font: inherit;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.button {
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-input);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.icon.icon {
+  opacity: 1;
+  min-width: 44px;
+  min-height: 44px;
+  flex-shrink: 0;
+}
+.icon.icon::after {
+  content: none;
+}
+.trigger.trigger {
+  min-height: 44px;
+}
+.quickAdd.quickAdd {
+  flex-wrap: wrap;
+}
+.quickAdd .input {
+  flex: 1 1 12rem;
+}
+.confirm .button {
+  min-height: 44px;
+}
+.error {
+  flex-basis: 100%;
+  color: var(--danger, var(--tone-urgente));
+  font-size: var(--fs-caption);
+  line-height: 1.5;
+}
+.input:focus-visible,
+.button:focus-visible,
+.icon:focus-visible,
+.trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.item :global(.src-item-check-input:focus-visible + .src-item-check) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}

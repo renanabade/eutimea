@@ -1,0 +1,1108 @@
+/* cycle.css — fonte `cycle` (Casa): MATRIZ da semana (1 linha por tarefa × 7 dias) + navegador do
+   ciclo + gerenciador. Cor por frequência via --cat tokens. H3: saiu da planilha (28× repetido). */
+
+.cyc {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.cyc-hint {
+  font-family: var(--font-body);
+  font-style: italic;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  margin: 0;
+  max-width: 70ch;
+  line-height: 1.5;
+}
+
+/* cor por frequência do pontinho no gerenciador (.cyc-mi-dot, CycleView.tsx) — a matriz antiga
+   (.cyc-mx-row) que dividia este seletor morreu junto com o resto do bloco velho, mas o
+   gerenciador continua usando isto. */
+.cyc-mi-dot[data-freq="diaria"] {
+  --f: var(--cat-1);
+}
+.cyc-mi-dot[data-freq="semanal"] {
+  --f: var(--cat-2);
+}
+.cyc-mi-dot[data-freq="quinzenal"] {
+  --f: var(--cat-3);
+}
+.cyc-mi-dot[data-freq="mensal"] {
+  --f: var(--cat-4);
+}
+.cyc-mi-dot[data-freq="especifica"] {
+  --f: var(--accent);
+}
+
+/* semana sem tarefa (ex.: só há mensais e você está numa semana onde nada cai): nota quieta */
+.cyc-week-free {
+  margin: 0;
+  padding: 1rem 0.25rem;
+  text-align: center;
+  font-family: var(--font-body);
+  font-style: italic;
+  font-size: var(--fs-caption);
+  color: var(--text-faint, var(--text-muted));
+  opacity: 0.8;
+}
+
+/* ── GERENCIADOR (modo edição) ──────────────────────────────────────────────── */
+.cyc-manage {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  margin-top: 0.375rem;
+  padding: clamp(0.75rem, 1.6vw, 1rem);
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+.cyc-manage-title {
+  margin: 0;
+  font-family: var(--font-label);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+
+/* seletor de N semanas do ciclo (1–13, ~1 trimestre) — segmented radiogroup.
+   Quebra em linhas (era inline-flex sem wrap): 13 opções de 44px não cabem numa fileira
+   só no celular — travava a caixa e a estourava pra fora do card. */
+.cyc-weeks-sel {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+}
+.cyc-weeks-lbl {
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  color: var(--text);
+}
+.cyc-weeks-hint {
+  flex: 1 1 100%;
+  max-width: var(--measure);
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--info-fs);
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+/* radius-card, não radius-pill: com 13 opções o grupo quase sempre quebra em
+   2+ linhas, e um raio de pílula (999px) numa caixa de várias linhas distorce
+   pra um blob torto em vez de cantos redondos limpos. */
+.cyc-weeks-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  max-width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+.cyc-weeks-opt {
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  padding: 0 0.5rem;
+  background: none;
+  border: none;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  font-family: var(--font-label);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  transition:
+    background var(--dur-fast),
+    color var(--dur-fast);
+}
+.cyc-weeks-opt:hover {
+  color: var(--text);
+}
+.cyc-weeks-opt[aria-checked="true"],
+.cyc-weeks-opt[data-selected="1"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.cyc-manage-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cyc-manage-empty {
+  font-family: var(--font-body);
+  font-style: italic;
+  font-size: 0.9375rem;
+  color: var(--text-muted);
+  padding: 0.25rem 0;
+}
+.cyc-manage-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5625rem;
+  padding: 0.3125rem 0.25rem;
+  border-radius: var(--radius-input);
+}
+.cyc-manage-item:hover {
+  background: var(--surface);
+}
+.cyc-manage-item:has(.eut-cd-confirm) {
+  flex-wrap: wrap;
+}
+.cyc-manage-item .eut-cd-confirm {
+  flex-basis: 100%;
+  width: 100%;
+  padding-block: 0.5rem;
+}
+.cyc-manage-item .eut-cd-q {
+  flex-basis: 100%;
+}
+.cyc-manage-item:has(.eut-cd-confirm) .cyc-mi-edit {
+  display: none;
+}
+.cyc-mi-dot {
+  width: 0.5625rem;
+  height: 0.5625rem;
+  border-radius: 50%;
+  flex: none;
+  background: var(--f, var(--accent));
+}
+.cyc-mi-title {
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  color: var(--text);
+}
+/* título vira botão de editar (rename/campos), sem virar link visual */
+.cyc-mi-titlebtn {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+.cyc-mi-titlebtn:hover {
+  color: var(--accent-ink);
+}
+/* lápis discreto — mesmo padrão de revelação/alvo do ✕ (hover no desktop, sempre no toque) */
+.cyc-mi-edit {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  border-radius: var(--radius-action);
+  flex: none;
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition:
+    opacity var(--dur-fast),
+    color var(--dur-fast);
+}
+.cyc-manage-item:hover .cyc-mi-edit {
+  opacity: 0.7;
+}
+.cyc-mi-edit:hover {
+  color: var(--accent-ink);
+  opacity: 1;
+}
+@media (hover: none) {
+  .cyc-mi-edit {
+    opacity: 0.7;
+  }
+}
+/* linha em edição: empilha o form (nome + campos) ocupando a largura toda */
+.cyc-mi-editing {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+  background: var(--surface);
+  padding: 0.5rem;
+}
+.cyc-mi-editing:hover {
+  background: var(--surface);
+}
+.cyc-mi-cancel {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-action);
+  padding: 0.5rem 0.75rem;
+  cursor: pointer;
+  flex: none;
+  color: var(--text-muted);
+  font-family: var(--font-label);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: var(--fs-caption);
+}
+.cyc-mi-meta {
+  margin-left: auto;
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.cyc-mi-del {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  border-radius: var(--radius-action);
+  flex: none;
+  min-width: var(--touch-min);
+  min-height: var(--touch-min); /* alvo de toque >=44px (auditoria T7) */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition:
+    opacity var(--dur-fast),
+    color var(--dur-fast);
+}
+.cyc-manage-item:hover .cyc-mi-del {
+  opacity: 0.7;
+}
+.cyc-mi-del:hover {
+  color: var(--urgent);
+  opacity: 1;
+}
+/* touch não tem hover: o ✕ ficaria invisível e a Casa (lotada) prende o usuário nas tarefas */
+@media (hover: none) {
+  .cyc-mi-del {
+    opacity: 0.7;
+  }
+}
+
+.cyc-add {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+.cyc-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+.cyc-field-label {
+  font-family: var(--font-body);
+  font-size: var(--info-fs);
+  color: var(--text-muted);
+}
+/* resumo vivo do que vai ser salvo ("Seg · Sáb") — mata o dia pré-marcado invisível */
+.cyc-add-summary {
+  margin: 0;
+  font-family: var(--font-reading);
+  font-style: italic;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+/* linha-fantasma "+ tarefa" no uso comum (teste geral 2026-07: criar não exige o Editar)
+   tracejado — mesmo padrão do .wkt-ghost (auditoria mesa 2026-07-25: texto "+ " pelado
+   não parecia ação; ação precisa de moldura). */
+.cyc-add-ghost {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: transparent;
+  cursor: pointer;
+  border: 1px dashed color-mix(in srgb, var(--text) 24%, transparent);
+  border-radius: var(--radius-action);
+  min-height: var(--touch-min);
+  padding: 0.4375rem 0.875rem;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  color: var(--text-muted);
+  transition:
+    color var(--dur-fast) var(--ease-soft),
+    border-color var(--dur-fast) var(--ease-soft);
+}
+.cyc-add-ghost:hover {
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.cyc-add-ghost-plus {
+  font-weight: 300;
+  opacity: 0.7;
+}
+.cyc-add-label,
+.cyc-add-sel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-body); /* input >=16px, sem zoom iOS */
+  padding: 0.5rem 0.625rem;
+}
+.cyc-add-label:focus-visible,
+.cyc-add-sel:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+}
+.cyc-add-row {
+  display: flex;
+  gap: 0.4375rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.cyc-add-sel {
+  font-size: var(--fs-body);
+  cursor: pointer;
+  flex: 1;
+  min-width: 6.875rem;
+}
+.cyc-add-btn {
+  background: var(--accent);
+  color: var(--on-accent);
+  border: none;
+  border-radius: var(--radius-action);
+  padding: 0.5rem 0.9375rem;
+  cursor: pointer;
+  flex: none;
+  font-family: var(--font-label);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: var(--fs-caption);
+}
+.cyc-add-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ── D1 · chips de dia da semana ──────────────────────────────────────────────
+   Era um <select> de UM dia: "varrer seg/qua/sex" exigia criar "varrer" 3×, e o usuário fugia
+   pro Ritmo (que já aceitava vários). Mesma linguagem visual do Ritmo (.src-wl-day-chip), mesma
+   regra: nenhum aceso = todo dia. A matriz acima já desenhava 1 tarefa × 7 dias — agora é verdade. */
+/* Sete dias no desktop; telas estreitas usam duas linhas com alvos de toque preservados. */
+.cyc-days-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+.cyc-day-all {
+  align-self: flex-start;
+  min-height: var(--touch-min);
+  padding: 0.375rem 0.75rem;
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-action);
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  cursor: pointer;
+}
+.cyc-day-all[aria-pressed="true"] {
+  color: var(--accent-ink);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.cyc-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0;
+}
+.cyc-day-chip {
+  min-width: 0;
+  min-height: var(--touch-min);
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: 0.25rem 0.375rem;
+  color: var(--text-muted);
+  font-family: var(--font-label);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: var(--info-fs);
+  cursor: pointer;
+  transition:
+    color var(--dur-fast),
+    background var(--dur-fast),
+    border-color var(--dur-fast);
+}
+.cyc-day-chip[aria-pressed="true"] {
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+@media (max-width: 600px) {
+  .cyc-days {
+    grid-template-columns: repeat(4, minmax(var(--touch-min), 1fr));
+  }
+  .cyc-day-chip {
+    padding-inline: 0.25rem;
+    letter-spacing: 0.02em;
+  }
+}
+@media (max-width: 64rem) {
+  .cyc-manage-item {
+    display: grid;
+    grid-template-columns: 0.5625rem minmax(0, 1fr) var(--touch-min) var(--touch-min);
+    align-items: center;
+  }
+  .cyc-mi-dot {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: start;
+    margin-top: 0.5rem;
+  }
+  .cyc-mi-titlebtn {
+    grid-column: 2 / -1;
+    grid-row: 1;
+    min-width: 0;
+    min-height: var(--touch-min);
+    overflow-wrap: anywhere;
+  }
+  .cyc-mi-meta {
+    grid-column: 2 / -1;
+    grid-row: 2;
+    margin-left: 0;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .cyc-mi-edit {
+    grid-column: 3;
+    grid-row: 3;
+  }
+  .cyc-mi-del {
+    grid-column: 4;
+    grid-row: 3;
+  }
+  .cyc-manage-item .eut-cd-confirm {
+    grid-column: 2 / -1;
+    grid-row: 3;
+  }
+  .cyc-add-label,
+  .cyc-mi-cancel,
+  .cyc-add-btn {
+    min-height: var(--touch-min);
+    min-width: 0;
+  }
+  /* A linha em edição é um formulário: não pode herdar a grade compacta da linha resumida. */
+  .cyc-manage-item.cyc-mi-editing {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+.cyc-repeat-options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.375rem;
+}
+.cyc-repeat-option {
+  min-height: var(--touch-min);
+  padding: 0.5rem 0.625rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-action);
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: var(--info-fs);
+  cursor: pointer;
+  transition:
+    color var(--dur-fast),
+    border-color var(--dur-fast),
+    background var(--dur-fast);
+}
+.cyc-repeat-option[aria-checked="true"] {
+  color: var(--text);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 11%, var(--surface));
+}
+.cyc-specific-weeks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+.cyc-specific-hint {
+  flex: 1 1 100%;
+  font-family: var(--font-body);
+  font-size: var(--info-fs);
+  color: var(--text-muted);
+}
+@media (max-width: 680px) {
+  .cyc-repeat-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════
+   CASA · direção "MATRIZ" (Fase B) — bandas por cadência × 7 dias, círculo na cor da
+   frequência. Porta do mockup direction-c-a. Namespace cyc2- (não colide com o velho).
+   ══════════════════════════════════════════════════════════════════════════════ */
+.cyc2-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.25rem;
+}
+.cyc2-h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-headline);
+  font-weight: var(--fw-heading);
+  line-height: var(--lh-tight);
+  color: var(--text-bright);
+}
+.cyc2-sub {
+  margin: 0.5rem 0 0;
+  font-family: var(--font-reading);
+  font-style: italic;
+  font-size: var(--fs-read);
+  color: var(--text-muted);
+}
+.cyc2-hoje {
+  color: var(--accent-hi);
+  font-style: normal;
+  white-space: nowrap;
+}
+.cyc2-wknav {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4375rem;
+  max-width: 100%;
+}
+.cyc2-wknav-row {
+  display: grid;
+  grid-template-columns: var(--touch-min) minmax(0, 1fr) var(--touch-min);
+  align-items: center;
+  gap: 0.75rem;
+  max-width: 100%;
+}
+.cyc2-navb {
+  width: var(--touch-min);
+  height: var(--touch-min);
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-action);
+  color: var(--text-muted);
+  font-size: 1.25rem;
+  line-height: 1;
+  font-family: var(--font-reading);
+  cursor: pointer;
+  padding: 0 0 2px;
+}
+.cyc2-navb:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--text-muted);
+}
+.cyc2-navb:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.cyc2-wknav-cap {
+  font-size: var(--fs-caption);
+  color: var(--text);
+  text-align: center;
+  font-family: var(--font-body);
+}
+/* botão com seta funcional — ação nunca usa ornamento (✦ é só o ritual do Hoje) */
+.cyc2-voltar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-action);
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--accent-text);
+  padding: 0.375rem 0.875rem;
+  min-height: var(--touch-min);
+  transition:
+    color var(--dur-fast) var(--ease-soft),
+    border-color var(--dur-fast) var(--ease-soft);
+}
+.cyc2-voltar:hover {
+  color: var(--accent-ink);
+  border-color: var(--accent-lo);
+}
+.cyc2-voltar-arrow {
+  font-size: 0.8125rem;
+}
+
+/* fundo/borda vêm do retrofit Surface (mesma razão do .wkt-run-card, Fase 5). */
+.cyc2-card {
+  --mtx: minmax(14rem, 2.5fr) repeat(7, minmax(3.375rem, 1fr));
+  margin-top: 1.5rem;
+  border: 1px solid var(--material-border);
+  border-radius: var(--radius-card);
+  padding: 1.125rem 1.25rem;
+  background: var(--surface);
+  box-shadow: var(--material-shadow-card, none);
+}
+.cyc2-matrix {
+  overflow-x: auto;
+}
+.cyc2-scroll-hint {
+  display: none;
+}
+.cyc2-matrix:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.cyc2-grid {
+  min-width: 20.625rem;
+}
+.cyc2-row {
+  display: grid;
+  grid-template-columns: var(--mtx);
+  align-items: stretch;
+}
+.cyc2-mhead {
+  border-bottom: 1px solid var(--border);
+}
+.cyc2-dh {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 0.5rem 0.25rem 0.625rem;
+}
+.cyc2-dow {
+  font-family: var(--font-label);
+  font-size: var(--fs-caption);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.cyc2-num {
+  font-size: var(--info-fs);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  opacity: 0.75;
+}
+.cyc2-dh.is-today .cyc2-dow,
+.cyc2-dh.is-today .cyc2-num {
+  color: var(--accent-hi);
+  opacity: 1;
+}
+.cyc2-cell.is-today,
+.cyc2-dh.is-today {
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+.cyc2-cell.is-wkend,
+.cyc2-dh.is-wkend {
+  background: rgba(255, 255, 255, 0.015);
+}
+.cyc2-cell.is-today.is-wkend,
+.cyc2-dh.is-today.is-wkend {
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+
+.cyc2-band {
+  border-left: 2px solid var(--f-br);
+  margin-top: 0.875rem;
+}
+.cyc2-band-diaria {
+  --f: var(--tone-tranquilo);
+  --f-bg: var(--tone-tranquilo-bg);
+  --f-br: var(--tone-tranquilo-br);
+}
+.cyc2-band-semanal {
+  --f: var(--tone-leve);
+  --f-bg: var(--tone-leve-bg);
+  --f-br: var(--tone-leve-br);
+}
+.cyc2-band-quinzenal {
+  --f: var(--tone-foco);
+  --f-bg: var(--tone-foco-bg);
+  --f-br: var(--tone-foco-br);
+}
+.cyc2-band-mensal {
+  --f: var(--tone-livre);
+  --f-bg: var(--tone-livre-bg);
+  --f-br: var(--tone-livre-br);
+}
+.cyc2-band-especifica {
+  --f: var(--accent);
+  --f-bg: var(--accent-glow);
+  --f-br: var(--accent-lo);
+}
+.cyc2-band .cyc2-row {
+  min-height: 3.25rem;
+  border-bottom: 1px solid var(--divider);
+}
+.cyc2-band .cyc2-row:last-child {
+  border-bottom: none;
+}
+.cyc2-name {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 0.375rem 0.75rem 0.375rem 0.875rem;
+  font-family: var(--font-reading);
+  font-size: var(--fs-read);
+  font-weight: var(--fw-medium);
+  line-height: 1.3;
+  color: var(--text);
+}
+.cyc2-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cyc2-mark {
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.cyc2-mark:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+  border-radius: 6px;
+}
+.cyc2-sig {
+  position: relative;
+  flex: none;
+  width: var(--check-grid);
+  height: var(--check-grid);
+  border-radius: var(--radius-dot);
+  border: var(--check-stroke) solid var(--f);
+  transition:
+    background var(--dur-fast) var(--ease-soft),
+    box-shadow var(--dur-fast) var(--ease-soft);
+}
+.cyc2-mark.is-today .cyc2-sig {
+  border-width: 2px;
+  box-shadow: 0 0 0 4px var(--f-bg);
+}
+.cyc2-mark[aria-pressed="true"] .cyc2-sig {
+  background: var(--f);
+  border-color: var(--f);
+}
+.cyc2-mark[aria-pressed="true"] .cyc2-sig::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 4.5px;
+  height: 8.5px;
+  border-right: 2px solid var(--bg-1);
+  border-bottom: 2px solid var(--bg-1);
+  transform: translate(-50%, -58%) rotate(45deg);
+}
+/* FC1: marca de OUTRO membro = inicial no círculo (a minha segue ✓); nome completo no title */
+.cyc2-mark[aria-pressed="true"] .cyc2-sig[data-by="1"]::after {
+  content: none;
+}
+.cyc2-by {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-label);
+  font-weight: 600;
+  font-size: 10px;
+  line-height: 1;
+  color: var(--bg-1);
+}
+@media (hover: hover) {
+  .cyc2-mark:hover .cyc2-sig {
+    box-shadow: 0 0 0 4px var(--f-bg);
+  }
+}
+.cyc2-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-dot);
+  background: var(--f);
+  opacity: 0.42;
+}
+
+.cyc2-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem 1.5rem;
+  margin-top: 1.125rem;
+  padding: 0.875rem 0.25rem 0;
+  border-top: 1px solid var(--divider);
+}
+.cyc2-leg {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--fs-caption);
+}
+.cyc2-leg i {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--lg);
+}
+.cyc2-leg span,
+.cyc2-leg {
+  color: var(--lg);
+}
+.cyc2-leg-diaria {
+  --lg: var(--tone-tranquilo);
+}
+.cyc2-leg-semanal {
+  --lg: var(--tone-leve);
+}
+.cyc2-leg-quinzenal {
+  --lg: var(--tone-foco);
+}
+.cyc2-leg-mensal {
+  --lg: var(--tone-livre);
+}
+.cyc2-leg-especifica {
+  --lg: var(--accent);
+}
+.cyc2-foot {
+  margin: 1rem 0.125rem 0;
+  font-family: var(--font-reading);
+  font-style: italic;
+  font-size: var(--fs-body);
+  color: var(--text-muted);
+}
+
+@media (max-width: 640px) {
+  /* A grade mantém alvos de 44px; apenas esta região rola, com o nome sempre visível. */
+  .cyc2-card {
+    --mtx: minmax(9rem, 1fr) repeat(7, var(--touch-min));
+    padding: 0.875rem 0.75rem;
+  }
+  .cyc2-grid {
+    min-width: calc(9rem + 7 * var(--touch-min));
+  }
+  .cyc2-scroll-hint {
+    display: block;
+    margin: 0 0 0.75rem;
+    color: var(--text-muted);
+    font-size: var(--fs-caption);
+  }
+  .cyc2-name,
+  .cyc2-corner {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--surface-solid);
+  }
+  .cyc2-dh {
+    padding: 0.4375rem 0.125rem 0.5rem;
+  }
+  .cyc2-dow {
+    letter-spacing: 0.04em;
+  }
+  .cyc2-name {
+    font-size: var(--pill-fs);
+    padding: 0.375rem 0.5rem 0.375rem 0.625rem;
+  }
+  .cyc2-band .cyc2-row {
+    min-height: var(--touch-min);
+  }
+  .cyc2-head {
+    align-items: flex-start;
+  }
+  .cyc2-wknav {
+    align-items: flex-start;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cyc2-sig,
+  .cyc2-mark {
+    transition: none !important;
+  }
+}
+.cyc2-dow-min {
+  display: none;
+}
+@media (max-width: 640px) {
+  .cyc2-dow-full {
+    display: none;
+  }
+  .cyc2-dow-min {
+    display: inline;
+    /* Abreviações curtas deixam respiro sem reduzir a fonte. */
+    letter-spacing: 0.02em;
+  }
+}
+
+/* #15 · "Começar como…" — sabores da Rotina no empty-state (Casa/Auto-cuidado/Beleza/Pets).
+   Cada pílula carrega o próprio acento (--flavor-accent) pra prévia da cor que a fonte terá. */
+.cyc-flavors {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: var(--space-4) auto 0;
+  max-width: 40rem;
+}
+.cyc-flavors-lbl {
+  font-family: var(--font-reading);
+  font-style: italic;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  margin-right: 4px;
+}
+.cyc-flavors-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.cyc-flavor-opt {
+  font-family: var(--font-label);
+  font-size: var(--fs-caption);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: 6px 15px;
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    border-color 0.15s,
+    background 0.15s;
+}
+.cyc-flavor-opt:hover {
+  color: var(--text);
+  border-color: var(--flavor-accent, var(--border));
+}
+.cyc-flavor-opt[data-on="1"] {
+  color: var(--text);
+  border-color: var(--flavor-accent);
+  background: color-mix(in srgb, var(--flavor-accent) 12%, transparent);
+}
+
+@media (max-width: 420px) {
+  .cyc2-card {
+    padding: 0.875rem 0.5rem;
+  }
+}
+
+/* Primary actions and editing remain visible beside the weekly view. */
+.cyc-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem;
+}
+.cyc .cyc-toolbar .cyc-add-ghost {
+  background: var(--accent);
+  color: var(--on-accent);
+  border: 1px solid var(--accent);
+}
+.cyc .cyc-manage-toggle {
+  min-height: var(--touch-min);
+  padding: 0.5rem 0.875rem;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-action);
+  font: inherit;
+  cursor: pointer;
+}
+.cyc :is(.cyc-add, .cyc-mi-editing) fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.cyc :is(.cyc-add, .cyc-mi-editing) legend {
+  margin-bottom: 0.75rem;
+  padding: 0;
+  font: inherit;
+  color: var(--text);
+}
+.cyc .cyc-add {
+  padding: 1rem 0;
+}
+.cyc :is(.cyc-add-label, .cyc-add-btn, .cyc-mi-cancel, .cyc-flavor-opt) {
+  min-height: var(--touch-min);
+  box-sizing: border-box;
+}
+.cyc :is(.cyc-mi-edit, .cyc-mi-del) {
+  opacity: 1;
+}
+.cyc :is(.cyc-add-btn, .cyc-mi-cancel, .cyc-manage-title) {
+  text-transform: none;
+  letter-spacing: 0;
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+}
+.cyc .cyc-error {
+  color: var(--tone-urgente);
+  font-size: var(--fs-body);
+}
+.cyc .cyc2-card {
+  border: 0;
+  border-radius: 0;
+  padding-inline: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.cyc .cyc2-dow {
+  text-transform: none;
+  letter-spacing: 0;
+}
+.cyc .cyc2-sub {
+  font-family: var(--font-body);
+  font-style: normal;
+}
+.cyc .cyc-mi-titlebtn {
+  min-height: var(--touch-min);
+}
+@media (max-width: 640px) {
+  .cyc .cyc2-dow-full {
+    display: inline;
+  }
+  .cyc .cyc2-dow-min {
+    display: none;
+  }
+  .cyc .cyc2-dow {
+    font-size: 0.75rem;
+  }
+  .cyc .cyc-mi-meta {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

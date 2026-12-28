@@ -1,0 +1,241 @@
+.page {
+  width: 100%;
+}
+.page h1 {
+  margin: 0;
+}
+.form {
+  container-type: inline-size;
+  margin-block: var(--space-4);
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid var(--material-border);
+  background: var(--material-surface);
+  box-shadow: var(--material-shadow-card, none);
+  border-radius: var(--radius-card);
+  width: 100%;
+  max-width: 38rem;
+}
+.form fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+.field {
+  display: grid;
+  gap: var(--space-3);
+  font-size: var(--fs-body);
+  line-height: 1.5;
+}
+.help {
+  color: var(--text-muted);
+  font-size: var(--fs-caption);
+  line-height: 1.45;
+}
+.field input,
+.field select {
+  min-width: 0;
+  width: 100%;
+  min-height: var(--touch);
+  border: 1px solid var(--control-border, var(--border));
+  border-radius: var(--radius-input);
+  background: var(--material-elevated);
+  color: var(--text);
+  padding: 0.625rem var(--space-3);
+  font: inherit;
+  box-sizing: border-box;
+}
+.days {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--touch-gap);
+}
+.days button {
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  padding: var(--space-1);
+  border: 1px solid var(--control-border, var(--border));
+  border-radius: var(--radius-action);
+  background: var(--material-elevated);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-caption);
+  cursor: pointer;
+}
+.days button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+.days button:hover {
+  border-color: var(--accent);
+}
+.allDays {
+  justify-self: start;
+  font-size: var(--fs-caption);
+  white-space: normal;
+}
+.allDays[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+.form summary {
+  min-height: var(--touch-min);
+  padding-block: var(--space-2);
+  cursor: pointer;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+.options {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-3);
+}
+.actions {
+  display: flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+.actions button {
+  margin: 0;
+  font-size: var(--fs-body);
+}
+.add {
+  align-self: flex-start;
+  font-size: var(--fs-body);
+}
+.rhythm {
+  max-width: 42rem;
+  margin: 0;
+}
+.rhythmAdd {
+  margin-left: 0;
+}
+.heading {
+  margin: 0 0 var(--space-4);
+  font: 800 1.25rem/1.4 var(--font-body);
+  color: var(--text-bright);
+}
+.form button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.form :focus-visible,
+.add:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+@container (min-width: 25rem) {
+  .days {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+}
+.title {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  padding: var(--space-2) 0;
+  min-height: var(--touch-min);
+  cursor: pointer;
+}
+.timeError {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--fs-body);
+  line-height: 1.5;
+}
+.onboarding {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  margin: 0;
+}
+.onboarding fieldset {
+  gap: var(--space-5);
+}
+.onboarding .field {
+  gap: var(--space-2);
+}
+.onboarding .help {
+  display: none;
+}
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: calc(-1 * var(--space-4));
+}
+.suggestions button {
+  min-height: var(--touch-min);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--material-border);
+  border-radius: var(--radius-action);
+  background: var(--material-surface);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--fs-caption);
+  cursor: pointer;
+}
+.suggestions button:hover {
+  border-color: var(--accent);
+  color: var(--text-bright);
+}
+.onboarding .days {
+  gap: var(--space-1);
+}
+.onboarding .allDays {
+  border: 0;
+  background: transparent;
+  padding-inline: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.onboarding .actions {
+  display: grid;
+}
+.onboarding .actions button {
+  min-height: var(--touch);
+  white-space: normal;
+}
+@media (max-width: 360px) {
+  .onboarding fieldset {
+    gap: var(--space-2);
+  }
+  .onboarding .suggestions {
+    margin-top: 0;
+  }
+}
+@container (min-width: 21rem) {
+  .onboarding .days {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+}
+
+/* Primeiro hábito: dias e horário recolhidos numa linha que diz o que está valendo. */
+.when > summary {
+  min-height: var(--touch-min);
+  display: flex;
+  align-items: center;
+  color: var(--text-muted);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  list-style: none;
+}
+.when > summary::-webkit-details-marker {
+  display: none;
+}
+.when[open] > summary {
+  margin-bottom: var(--space-2, 0.5rem);
+}
+.proposal {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-caption);
+  line-height: 1.5;
+}

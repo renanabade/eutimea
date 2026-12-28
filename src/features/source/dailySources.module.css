@@ -1,0 +1,141 @@
+/* Private refinements for the three daily sources; no cross-source selectors. */
+.list :global(.src-list-hint) {
+  font-style: normal;
+  line-height: 1.5;
+  margin-bottom: 1rem;
+}
+.list :global(.src-item-title) {
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.list :global(.src-item-edit),
+.list :global(.src-item-del),
+.shopping :global(.src-shop-rowedit) {
+  opacity: 1;
+  min-width: 44px;
+  min-height: 44px;
+}
+.list :global(.src-item-del::after),
+.shopping :global(.src-item-del::after) {
+  content: none;
+}
+.list :global(.src-quickadd-trigger) {
+  min-height: 44px;
+  color: var(--accent-text, var(--accent));
+}
+
+.note :global(.src-write-area) {
+  overflow-wrap: anywhere;
+  border-radius: var(--radius-input);
+}
+.note :global(.src-write-area:focus-visible) {
+  outline: 2px solid var(--divider);
+  outline-offset: 6px;
+}
+.note :global(.src-write-status) {
+  font-family: var(--font-body);
+  text-transform: none;
+  letter-spacing: normal;
+  line-height: 1.5;
+  min-height: 1.5rem;
+}
+
+.shopping :global(.src-shop-item) {
+  padding-block: 0.75rem;
+  border-radius: 0;
+}
+.shopping :global(.src-shop-name) {
+  line-height: 1.5;
+}
+.shopping :global(.src-shop-metaline) {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.shopping :global(.src-shop-name-input),
+.shopping :global(.src-shop-num) {
+  min-height: 44px;
+}
+.shopping :global(.src-shop-edit-top) {
+  flex-wrap: wrap;
+}
+.shopping :global(.src-shop-edit-top .src-shop-name-input) {
+  flex-basis: 100%;
+}
+.shopping :global(.src-shop-edit-top .src-del-confirm) {
+  flex-wrap: wrap;
+}
+.shopping :global(.src-shop-field-label) {
+  text-transform: none;
+  letter-spacing: normal;
+}
+.shopping :global(.src-shop-edit-fields) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
+.shopping :global(.src-shop-edit-fields .src-shop-num) {
+  width: 100%;
+}
+.shopping :global(.src-shop-compose-row .src-shop-name-input) {
+  flex-basis: 15rem;
+}
+.shopping :global(.src-shop-num:focus-visible),
+.shopping :global(.src-shop-name-input:focus-visible),
+.shopping :global(.eut-check-input:focus-visible + .src-shop-check) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.cancel {
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+.cancel:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.error {
+  margin: 0.5rem 0;
+  color: var(--danger, var(--tone-urgente));
+  font-size: var(--fs-caption);
+  line-height: 1.5;
+}
+
+@media (max-width: 40rem) {
+  .shopping :global(.src-shop-item) {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) auto 44px;
+    gap: 0.5rem;
+    padding-block: 0.5rem;
+  }
+  .shopping :global(.src-shop-check) {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .shopping :global(.src-shop-body) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .shopping :global(.src-shop-line) {
+    grid-column: 3;
+    grid-row: 1;
+    white-space: nowrap;
+  }
+  .shopping :global(.src-shop-rowedit) {
+    grid-column: 4;
+    grid-row: 1;
+    margin: 0;
+  }
+  .shopping :global(.src-shop-total),
+  .shopping :global(.src-shop-subtotal) {
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  .shopping :global(.src-shop-total-value) {
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+}

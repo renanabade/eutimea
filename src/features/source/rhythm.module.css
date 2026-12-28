@@ -1,0 +1,512 @@
+.root {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+  container-type: inline-size;
+  container-name: weekly-rhythm;
+}
+.intro {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+}
+.tabs {
+  justify-self: start;
+}
+.root button:focus-visible,
+.extras summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.panel {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+  outline: none;
+}
+.panel:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+.sectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.sectionHead h2,
+.paused h2 {
+  font: 800 var(--fs-section-title, 1.375rem)/1.3 var(--font-body);
+  color: var(--text-bright);
+  margin: 0;
+}
+.sectionHead p,
+.sectionHead > span,
+.paused > p {
+  margin: var(--space-2) 0 0;
+  color: var(--text-muted);
+  font-size: var(--fs-caption);
+  line-height: 1.5;
+}
+.sectionHead > span {
+  max-width: 28ch;
+  text-align: right;
+}
+.weekNav {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+}
+.weekNav button {
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  padding-inline: var(--space-3);
+}
+.weekHelp {
+  margin: calc(-1 * var(--space-2)) 0 0;
+  color: var(--text-muted);
+  font-size: var(--fs-caption);
+  line-height: 1.5;
+}
+.week {
+  border: 1px solid var(--material-border);
+  border-radius: var(--radius-card);
+  background: var(--material-surface);
+  min-width: 0;
+  overflow: hidden;
+}
+.weekHead,
+.weekRow {
+  display: grid;
+  grid-template-columns: minmax(11rem, 1fr) minmax(21rem, 1.3fr);
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+}
+.weekHead {
+  background: var(--material-elevated);
+  color: var(--text-muted);
+  font-size: var(--fs-caption);
+}
+.weekHead > span:first-child {
+  padding-inline-end: var(--space-4);
+}
+.dayHead {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(44px, 1fr));
+}
+.dayHead > span {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+}
+.weekHead b {
+  font-weight: 500;
+}
+.weekHead small {
+  font-variant-numeric: tabular-nums;
+}
+.weekHead [data-today="true"] {
+  color: var(--accent-text, var(--accent));
+}
+.weekRow {
+  border-top: 1px solid var(--divider);
+}
+.weekName {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding-block: var(--space-2);
+}
+.weekName strong {
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--text-bright);
+  overflow-wrap: anywhere;
+}
+.weekName small {
+  color: var(--text-muted);
+  font-size: var(--fs-caption);
+  line-height: 1.5;
+}
+.dayStrip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(44px, 1fr));
+  min-width: 0;
+}
+.day {
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  border-radius: var(--radius-input);
+  padding-block: var(--space-1);
+}
+.day[data-today="true"] {
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+.mobileDay {
+  display: none;
+}
+.check {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-width: 44px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.check input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.check span {
+  display: grid;
+  place-items: center;
+  height: 28px;
+  width: 28px;
+  border: 2px solid color-mix(in srgb, var(--text-muted) 55%, transparent);
+  border-radius: 50%;
+  color: var(--on-accent);
+  font-size: 0.85rem;
+  font-weight: 700;
+  pointer-events: none;
+}
+.check[data-done="true"] span {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.check:hover span {
+  border-color: var(--accent);
+}
+.check input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+/* semanas anteriores: só leitura */
+.check:has(input:disabled),
+.check input:disabled {
+  cursor: default;
+}
+.check:has(input:disabled):hover span {
+  border-color: var(--text-muted);
+}
+/* Dia que ainda não chegou (ou de antes da conta): o círculo fica apagado e tracejado. */
+.check[data-locked="true"] span {
+  border-style: dashed;
+  opacity: 0.45;
+}
+.check:has(input:disabled)[data-done="true"]:hover span {
+  border-color: var(--accent);
+}
+.inactive {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 44px;
+  color: var(--text-muted);
+}
+.activities {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  border-block-start: 1px solid var(--divider);
+}
+.activity {
+  min-width: 0;
+  border-bottom: 1px solid var(--divider);
+  padding-block: var(--space-4);
+}
+.activityRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.activityName {
+  min-width: 0;
+}
+.activityName h3 {
+  margin: 0;
+  font: 700 var(--fs-body)/1.45 var(--font-body);
+  color: var(--text-bright);
+  overflow-wrap: anywhere;
+}
+.activityName p {
+  color: var(--text-muted);
+  margin: var(--space-2) 0 0;
+  font-size: var(--fs-caption);
+  line-height: 1.5;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+.actions button,
+.remove {
+  min-height: var(--touch-min);
+  border: 1px solid var(--control-border, var(--border));
+  border-radius: var(--radius-action);
+  padding: 0.5rem 0.875rem;
+  background: var(--material-surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-caption);
+  cursor: pointer;
+}
+.actions button:disabled,
+.remove:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.actions button:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--text-bright);
+}
+.paused {
+  margin-top: var(--space-4);
+  display: grid;
+  gap: var(--space-3);
+}
+.paused > p {
+  margin: 0;
+}
+.activity[data-paused="true"] .activityName h3 {
+  color: var(--text-muted);
+}
+.inlineEditor {
+  margin-top: var(--space-4);
+}
+.editor {
+  max-width: 42rem;
+  container-type: inline-size;
+  container-name: rhythm-editor;
+}
+.editorTitle {
+  margin: 0 0 var(--space-3);
+  font: 700 1.125rem/1.4 var(--font-body);
+}
+.editor fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+.editor fieldset > label,
+.editor fieldset > span {
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+.editor :global(.src-wl-days) {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(44px, 1fr));
+  gap: var(--space-1);
+}
+.editor :global(.src-wl-day-chip) {
+  width: 100%;
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 0;
+}
+.editor :global(.src-wl-moments) {
+  gap: var(--space-2);
+}
+.editor :global(.src-wl-moment) {
+  min-height: 44px;
+}
+.editor :global(.src-wl-timefield) {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+.editor :global(.src-wl-input),
+.editor :global(.src-wl-time) {
+  min-height: var(--touch);
+}
+.editor :global(.src-wl-ok),
+.editor :global(.src-wl-cancel) {
+  min-height: 44px;
+}
+.remove {
+  margin-top: var(--space-3);
+  background: transparent;
+}
+.removeConfirm {
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--material-border);
+  border-radius: var(--radius-card);
+}
+.removeConfirm p {
+  margin: 0 0 var(--space-3);
+  line-height: 1.5;
+}
+.empty {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  padding-block: var(--space-4);
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+.empty p {
+  margin: 0;
+}
+.error {
+  color: var(--text);
+  line-height: 1.5;
+  margin: 0;
+}
+.extras {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--divider);
+}
+.extras summary {
+  width: fit-content;
+  min-height: var(--touch-min);
+  display: list-item;
+  align-content: center;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: var(--fs-caption);
+}
+.extraContent {
+  display: grid;
+  gap: var(--space-5);
+  margin-top: var(--space-4);
+}
+@container rhythm-editor (min-width: 25rem) {
+  .editor :global(.src-wl-days) {
+    grid-template-columns: repeat(7, minmax(44px, 1fr));
+  }
+}
+@container weekly-rhythm (max-width: 45rem) {
+  /* Uma fileira de dias no topo vale para todas as práticas; antes cada prática repetia
+     "Seg 28 … Dom 4". Colunas iguais às das linhas mantêm o alinhamento. */
+  .weekHead {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0 0 var(--space-2);
+    background: transparent;
+  }
+  .weekHead > span:first-child {
+    display: none;
+  }
+  .week {
+    border: 0;
+    background: transparent;
+    overflow: visible;
+  }
+  .weekRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+    padding: var(--space-3) 0;
+  }
+  .weekName {
+    padding-block: 0;
+  }
+  .dayStrip {
+    overflow-x: auto;
+    padding-bottom: var(--space-1);
+    scrollbar-width: thin;
+  }
+  .mobileDay {
+    display: none;
+  }
+  .sectionHead {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .sectionHead > span {
+    max-width: none;
+    text-align: left;
+    margin: 0;
+  }
+  /* A semana e as setas dividem a linha no celular: as setas embaixo custavam uma fileira inteira. */
+  .weekHeadRow {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+  .weekHeadRow > div:first-child {
+    flex: 1 1 10rem;
+    min-width: 0;
+  }
+  .activityRow {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+}
+
+/* Abaixo de sete colunas de 44px as linhas rolam de lado: cada dia volta a levar o próprio rótulo. */
+@container weekly-rhythm (max-width: 19.24rem) {
+  .weekHead {
+    display: none;
+  }
+  .mobileDay {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-1);
+    color: var(--text-muted);
+    font-size: var(--fs-caption);
+    padding-top: var(--space-2);
+  }
+  .mobileDay small {
+    font-size: var(--fs-caption);
+    font-variant-numeric: tabular-nums;
+  }
+  .day[data-today="true"] .mobileDay {
+    color: var(--accent-text, var(--accent));
+    font-weight: 500;
+  }
+}
+
+/* Padrão do Hoje (2026-10-08): a semana é um cartão translúcido também no celular, em vez de
+   linhas soltas no fundo. Vem por último. */
+.week {
+  border: 1px solid color-mix(in srgb, var(--material-border) 72%, transparent);
+  border-radius: var(--today-card-radius);
+  background: var(--material-surface-base);
+  box-shadow: var(--today-card-shadow);
+  backdrop-filter: var(--today-card-filter);
+  -webkit-backdrop-filter: var(--today-card-filter);
+}
+@container weekly-rhythm (max-width: 45rem) {
+  .week {
+    border: 1px solid color-mix(in srgb, var(--material-border) 72%, transparent);
+    background: var(--material-surface-base);
+    padding: 0.25rem 0.875rem;
+    overflow: hidden;
+  }
+}
+
+/* Tela bem estreita (320px): os sete dias cabem na largura, em vez de o sábado ficar atrás de uma
+   rolagem lateral que ninguém procura. A célula fica com ~36px de largura e 44px de altura. */
+@media (max-width: 380px) {
+  .dayHead,
+  .dayStrip {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+  .dayStrip {
+    overflow-x: visible;
+  }
+}
+.proposal {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-caption);
+  line-height: 1.5;
+}

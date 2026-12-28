@@ -1,0 +1,109 @@
+/* First-visit hint — compact contextual note, never a structural band. */
+.eut-hint {
+  --cat-color: var(--accent);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: fit-content;
+  max-width: min(100%, 58rem);
+  min-height: 46px;
+  padding: 0.45rem 0.55rem 0.45rem 0.9rem;
+  margin: 0 0 var(--space-4);
+  background: var(--material-surface);
+  border: 0;
+  border-left: 2px solid color-mix(in srgb, var(--cat-color) 70%, transparent);
+  border-radius: 0 8px 8px 0;
+  transition:
+    opacity var(--dur-base) var(--ease-soft),
+    transform var(--dur-base) var(--ease-soft),
+    max-height var(--dur-slow) var(--ease-soft),
+    margin var(--dur-slow) var(--ease-soft),
+    padding var(--dur-slow) var(--ease-soft),
+    border-width var(--dur-slow) var(--ease-soft);
+  max-height: 8rem;
+}
+
+.eut-hint--leaving {
+  opacity: 0;
+  transform: translateY(-3px);
+  max-height: 0;
+  margin: 0;
+  padding-block: 0;
+  border-left-width: 0;
+}
+
+.eut-hint-text {
+  flex: 1 1 auto;
+  margin: 0;
+  min-width: 0;
+  max-width: 48rem;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-label);
+  line-height: 1.4;
+}
+
+.eut-hint-dismiss {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-min);
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--material-border);
+  border-radius: 8px;
+  background: var(--material-elevated);
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  cursor: pointer;
+  transition:
+    color var(--dur-fast) var(--ease-soft),
+    border-color var(--dur-fast) var(--ease-soft),
+    background var(--dur-fast) var(--ease-soft);
+}
+.eut-hint-dismiss:hover {
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+}
+.eut-hint-dismiss:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (hover: none) {
+  .eut-hint-dismiss {
+    color: var(--text);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eut-hint {
+    transition-property: opacity;
+    transition-duration: var(--dur-fast);
+  }
+  .eut-hint--leaving {
+    transform: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .eut-hint {
+    /* width:100% não desconta margin-inline — quando um consumidor (ex.: now.css, .eut-hint:has(+
+       .eut-now)) soma uma margem lateral pra alinhar com o conteúdo, a dica vazava exatamente essa
+       margem pra fora da viewport (achado real via npm run qa:responsivo, não cosmético). auto
+       resolve a largura contra o espaço disponível JÁ descontando a margem — mesmo resultado
+       quando a margem é zero, correto quando não é. */
+    width: auto;
+    align-items: flex-start;
+    gap: var(--space-2);
+    padding: 0.5rem 0.45rem 0.5rem 0.75rem;
+    max-height: 20rem; /* em tela estreita e idioma longo o texto passa de 8rem */
+  }
+  .eut-hint-text {
+    font-size: var(--fs-caption);
+  }
+  .eut-hint-dismiss {
+    min-height: var(--touch-min);
+  }
+}

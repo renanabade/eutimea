@@ -1,0 +1,1203 @@
+/* Estilos privados de Finanças. Tema, materiais e tipografia usam os tokens do app. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  /* A paleta das contas e das categorias sai dos tokens de tema, então ela muda junto com o tema
+     em vez de carregar seis hex fixos que só combinam com um. */
+  --eut-fin-c1: var(--cat-1);
+  --eut-fin-c2: var(--cat-2);
+  --eut-fin-c3: var(--cat-3);
+  --eut-fin-c4: var(--cat-4);
+  --eut-fin-c5: var(--cat-5);
+  --eut-fin-c6: var(--cat-6);
+}
+
+/* O template financeiro usa a medida ampla: os quatro números precisam respirar e a coluna de
+   movimentações não pode parecer uma lista estreita no centro da tela. */
+.wrap {
+  width: 100%;
+  max-width: calc(var(--layout-wide, 90rem) + (2 * var(--layout-gutter, 3rem)));
+  margin-inline: auto;
+  padding: 0 var(--layout-gutter, 3rem) var(--space-6);
+}
+.message {
+  padding: var(--space-6) var(--space-4);
+  color: var(--text-muted);
+}
+.quiet {
+  margin: 0;
+  padding: var(--space-4) 0.9rem var(--space-5);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+/* ── cabeçalho ──────────────────────────────────────────────────────────────────────────── */
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-5);
+  padding-top: clamp(1.35rem, 2.4vw, 2rem);
+}
+.kicker {
+  margin: 0;
+  font-family: var(--font-label);
+  font-size: 0.68rem;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--cat-5);
+}
+.title {
+  margin: 0.15rem 0 0;
+  font-size: var(--fs-app-title, clamp(2.4rem, 4vw, 3.4rem));
+}
+.subtitle {
+  margin: 0.5rem 0 0;
+  max-width: 46rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 0 0 auto;
+  margin-top: 0.3rem;
+}
+.bookSwitch,
+.addWrap {
+  position: relative;
+}
+
+.switchButton {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: var(--touch-min);
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--material-border);
+  border-radius: var(--radius-input, 9px);
+  background: var(--surface);
+  font-family: var(--font-body);
+  color: var(--text-bright);
+  cursor: pointer;
+  text-align: left;
+}
+.switchButton strong {
+  display: block;
+  font-size: 0.86rem;
+  font-weight: 550;
+}
+.switchButton small {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+.switchButton:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--material-border));
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  left: auto;
+  right: 0;
+  z-index: 30;
+  width: min(19rem, calc(100vw - 2rem));
+  max-height: var(--finance-menu-max-height, calc(100dvh - 6rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.3rem;
+  border: 1px solid var(--material-border);
+  border-radius: var(--radius-card, 11px);
+  background: var(--material-floating);
+  backdrop-filter: var(--material-filter-floating);
+  -webkit-backdrop-filter: var(--material-filter-floating);
+  box-shadow: var(--material-shadow-floating);
+}
+.menu.right {
+  left: auto;
+  right: 0;
+}
+.menuItem {
+  display: block;
+  width: 100%;
+  min-height: var(--touch-min);
+  padding: 0.45rem 0.55rem;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  font-family: var(--font-body);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.menuItem:hover,
+.menuItem[data-active="1"] {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--text-bright);
+}
+.menuItem strong {
+  display: block;
+  font-size: var(--fs-caption);
+  font-weight: 550;
+}
+.menuItem small {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: var(--fs-caption);
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+.menuSeparator {
+  height: 1px;
+  margin: 0.3rem 0.25rem;
+  background: var(--divider);
+}
+
+.add,
+.pitchCta,
+.save {
+  min-height: var(--touch-min);
+  padding: 0.42rem 0.95rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-input, 9px);
+  background: var(--accent);
+  font-family: var(--font-body);
+  font-size: 0.84rem;
+  color: var(--on-accent);
+  cursor: pointer;
+}
+.add:hover,
+.pitchCta:hover,
+.save:hover:not(:disabled) {
+  border-color: var(--accent-hi);
+  background: var(--accent-hi);
+}
+.save:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* "adicionar", "gerenciar", "+ assinatura": leves de olhar, mas são BOTÃO. O protótipo os desenhou
+   com 34px de altura e o QA de toque pegou os três — 34px é menos que um dedo, e num painel de
+   dinheiro o erro de alvo custa uma movimentação lançada na conta errada. O peso visual continua
+   miúdo (fonte e cor), a ÁREA é que cresce. */
+.tiny {
+  min-height: var(--touch-min);
+  padding: 0.2rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--bg-2) 68%, transparent);
+  font-family: var(--font-body);
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.tiny:hover {
+  color: var(--text-bright);
+  background: color-mix(in srgb, var(--text-bright) 5%, transparent);
+}
+
+.iconButton {
+  display: inline-grid;
+  place-items: center;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font-size: 1.35rem;
+  line-height: 1;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.iconButton:hover {
+  color: var(--text-bright);
+  background: color-mix(in srgb, var(--text-bright) 5%, transparent);
+}
+
+/* ── barra do mês ───────────────────────────────────────────────────────────────────────── */
+.monthBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-top: var(--space-5);
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--divider);
+}
+.monthNav {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+.monthLabel {
+  min-width: 11rem;
+  text-align: center;
+  font-family: var(--font-reading);
+  font-size: 1.02rem;
+  color: var(--text-bright);
+}
+
+/* ── resumo ─────────────────────────────────────────────────────────────────────────────── */
+.summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 0.8fr));
+  gap: 0.6rem;
+  margin-top: var(--space-4);
+}
+.card {
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--material-border);
+  border-radius: var(--radius-card, 11px);
+  background: var(--surface);
+}
+.label {
+  display: block;
+  font-family: var(--font-label);
+  font-size: 0.63rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.card strong {
+  display: block;
+  margin-top: 0.28rem;
+  font-family: var(--font-reading);
+  font-size: 1.4rem;
+  font-weight: 500;
+  color: var(--text-bright);
+  font-variant-numeric: tabular-nums;
+}
+.card.balance strong {
+  font-size: clamp(1.9rem, 3.2vw, 2.6rem);
+}
+.card p {
+  margin: 0.3rem 0 0;
+  font-size: 0.7rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+/* ── área de trabalho ───────────────────────────────────────────────────────────────────── */
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(20rem, 1fr);
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  align-items: start;
+}
+.main,
+.side {
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+  min-width: 0;
+}
+.panel {
+  border: 1px solid var(--material-border);
+  border-radius: var(--radius-card, 11px);
+  background: var(--surface);
+  overflow: hidden;
+}
+.panelHeader,
+.miniHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: 0.85rem 0.9rem 0.6rem;
+}
+.panelHeader {
+  border-bottom: 1px solid var(--divider);
+}
+.panelHeader strong,
+.miniHeader strong {
+  display: block;
+  font-family: var(--font-reading);
+  font-size: 1.02rem;
+  font-weight: 500;
+  color: var(--text-bright);
+}
+.panelHeader span,
+.miniHeader span {
+  display: block;
+  margin-top: 0.08rem;
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+.empty {
+  padding: var(--space-5) 0.9rem;
+  text-align: center;
+}
+.empty p {
+  margin: 0 0 0.7rem;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+.empty small {
+  display: block;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+/* ── movimentações ──────────────────────────────────────────────────────────────────────── */
+.transactionRow {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  min-height: 56px;
+  padding: 0.5rem 0.9rem;
+  border: 0;
+  border-top: 1px solid var(--divider);
+  background: none;
+  font-family: var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+.transactionRow:hover {
+  background: color-mix(in srgb, var(--text-bright) 3%, transparent);
+}
+.transactionMark {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c, var(--accent));
+}
+.transactionName {
+  min-width: 0;
+}
+.transactionName strong {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 550;
+  color: var(--text-bright);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.transactionName small {
+  display: block;
+  margin-top: 0.06rem;
+  font-size: 0.71rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.transactionAmount {
+  font-size: 0.88rem;
+  color: var(--text-bright);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.transactionAmount[data-kind="income"] {
+  color: var(--cat-3);
+}
+/* Transferência não é gasto nem receita — a cor diz isso antes do texto dizer. */
+.transactionAmount[data-kind="transfer"] {
+  color: var(--text-muted);
+}
+
+/* ── contas, cartões e assinaturas ──────────────────────────────────────────────────────── */
+.assets {
+  padding: 0 0.6rem 0.6rem;
+}
+.assetRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.7rem;
+  width: 100%;
+  padding: 0.65rem 0.3rem;
+  border: 0;
+  border-top: 1px solid var(--divider);
+  background: none;
+  font-family: var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+.assets > .assetRow:first-child {
+  border-top: 0;
+}
+.assetRow:hover {
+  background: color-mix(in srgb, var(--text-bright) 3%, transparent);
+}
+/* Assinatura cancelada continua na lista: é histórico, não lixo. Só perde peso. */
+.assetRow[data-inactive="1"] {
+  opacity: 0.55;
+}
+.assetRow[data-inactive="1"] .assetName strong {
+  text-decoration: line-through;
+}
+.chargeRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.4rem;
+  border-top: 1px solid var(--divider);
+}
+.assets > .chargeRow:first-child {
+  border-top: 0;
+}
+.chargeRow[data-inactive="1"] {
+  opacity: 0.55;
+}
+.chargeRow[data-inactive="1"] .assetName strong {
+  text-decoration: line-through;
+}
+.chargeMain {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.65rem 0.3rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+/* "Paguei": alvo de toque inteiro, sempre visível. Pago vira um selo tocável para desfazer. */
+.payToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-width: 5.5rem;
+  min-height: var(--touch-min);
+  padding: 0 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-action);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  cursor: pointer;
+}
+.payToggle:hover {
+  border-color: var(--accent);
+  color: var(--text-bright);
+}
+.payToggle[data-paid="1"] {
+  border-color: color-mix(in srgb, var(--cat-3) 45%, transparent);
+  background: color-mix(in srgb, var(--cat-3) 12%, transparent);
+  color: var(--cat-3);
+}
+.payToggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.assetAmount small[data-status="paid"] {
+  color: var(--cat-3);
+}
+.assetAmount small[data-status="overdue"] {
+  color: var(--tone-urgente, var(--danger));
+}
+.disclosure {
+  width: 100%;
+  min-height: var(--touch-min);
+  padding: 0 0.3rem;
+  border: 0;
+  border-top: 1px solid var(--divider);
+  background: none;
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  text-align: left;
+  cursor: pointer;
+}
+.disclosure::before {
+  content: "▸ ";
+}
+.disclosure[aria-expanded="true"]::before {
+  content: "▾ ";
+}
+.disclosure:hover {
+  color: var(--text-bright);
+}
+.assetAmount small[data-status="unrecorded"],
+.assetAmount small[data-status="scheduled"],
+.assetAmount small[data-status="foreign"] {
+  color: var(--text-muted);
+  font-style: italic;
+}
+.askValue {
+  font-size: var(--fs-caption);
+  color: var(--accent);
+  white-space: normal;
+}
+.groupLabel {
+  margin: 0;
+  padding: 0.75rem 0.3rem 0.25rem;
+  border-top: 1px solid var(--divider);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+/* Aviso de "salvo em outro mês": ocupa espaço só quando existe. */
+.savedNotice {
+  margin: 0;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+.savedNotice:not(:empty) {
+  margin-top: var(--space-3);
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-input, 9px);
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  color: var(--text);
+}
+.linkButton {
+  min-height: var(--touch-min);
+  padding: 0 0.25rem;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+/* Registro do mês aberto no editor da cobrança: valor que veio e pagamento. */
+.monthBlock {
+  margin-bottom: var(--space-4);
+  padding: 0.85rem;
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-card, 11px);
+  background: var(--bg-1);
+}
+.monthBlockActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.6rem;
+}
+.dot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  margin-top: 0.35rem;
+  border-radius: 50%;
+  background: var(--c, var(--accent));
+}
+.assetName {
+  display: flex;
+  gap: 0;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
+  margin-left: 0.5rem;
+}
+.assetName strong {
+  font-size: 0.82rem;
+  font-weight: 550;
+  color: var(--text-bright);
+  overflow-wrap: anywhere;
+}
+.assetName small {
+  margin-top: 0.06rem;
+  font-size: 0.68rem;
+  line-height: 1.35;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.assetRow > .dot + .assetName {
+  margin-left: 0.55rem;
+}
+.assetAmount {
+  flex: 0 0 auto;
+  text-align: right;
+  font-size: 0.8rem;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.assetAmount small {
+  display: block;
+  margin-top: 0.06rem;
+  font-size: 0.63rem;
+  color: var(--text-muted);
+}
+.usage {
+  display: block;
+  width: 5.5rem;
+  height: 4px;
+  margin-top: 0.3rem;
+  margin-left: auto;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--text-bright) 8%, transparent);
+  overflow: hidden;
+}
+.usage i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--c, var(--accent));
+}
+
+/* ── onde o dinheiro foi ────────────────────────────────────────────────────────────────── */
+.spend {
+  padding: 0.85rem 0.9rem 1rem;
+}
+.spendHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: 0.7rem;
+}
+.spendHeader strong {
+  font-family: var(--font-reading);
+  font-size: 1.02rem;
+  font-weight: 500;
+  color: var(--text-bright);
+}
+.spendHeader span {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+.barRow {
+  display: grid;
+  grid-template-columns: minmax(5.5rem, 0.7fr) minmax(0, 2fr) auto;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 32px;
+}
+.barLabel {
+  font-size: 0.78rem;
+}
+.barTrack {
+  height: 5px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--text-bright) 8%, transparent);
+  overflow: hidden;
+}
+.barTrack i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--c, var(--accent));
+}
+.barAmount {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+/* Orçamento: categoria e valores em cima, barra inteira embaixo (cabe a 320px em qualquer idioma). */
+.budgetRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "label amount" "track track";
+  align-items: baseline;
+  column-gap: 0.7rem;
+  row-gap: 0.3rem;
+  padding: 0.35rem 0;
+}
+.budgetRow .barLabel {
+  grid-area: label;
+}
+.budgetAmount {
+  grid-area: amount;
+  text-align: end;
+}
+.budgetTrack {
+  grid-area: track;
+}
+/* Quanto falta ou quanto passou, embaixo do valor; passar só muda o texto, sem alarme. */
+.budgetLeft {
+  display: block;
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+.budgetLeft[data-over="1"] {
+  color: var(--text);
+  font-weight: 600;
+}
+.budgetEdit {
+  margin-top: 0.7rem;
+  min-height: var(--touch-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.budgetEdit:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-action);
+}
+
+/* ── diálogos ───────────────────────────────────────────────────────────────────────────── */
+.modalBack {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: rgba(0, 0, 0, 0.55);
+  overflow: auto;
+}
+.modal {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  width: min(36rem, 100%);
+  max-height: min(46rem, calc(100dvh - 2 * var(--space-4)));
+  overflow: auto;
+  padding: var(--space-5);
+  border: 1px solid var(--material-border);
+  border-radius: var(--radius-card, 12px);
+  background: var(--material-floating);
+  backdrop-filter: var(--material-filter-floating);
+  -webkit-backdrop-filter: var(--material-filter-floating);
+  box-shadow: var(--material-shadow-floating);
+}
+.modal[data-wide="1"] {
+  width: min(46rem, 100%);
+}
+.modalHead {
+  flex: none;
+  margin-bottom: var(--space-4);
+}
+.modalBody {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 3px;
+  margin: -3px;
+}
+.modalTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: var(--fw-heading);
+  color: var(--text-bright);
+}
+.modalSub {
+  margin: 0.35rem 0 0;
+  font-size: var(--fs-caption);
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.money {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: var(--space-4) 0 0.8rem;
+  padding: 0.85rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input, 9px);
+  background: var(--bg-1);
+}
+.money > span {
+  font-family: var(--font-reading);
+  font-size: 1.1rem;
+  color: var(--text-muted);
+}
+.money input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-family: var(--font-reading);
+  font-size: 1.9rem;
+  color: var(--text-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+.form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+.field.full {
+  grid-column: 1 / -1;
+}
+.field > span {
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+.field input,
+.field select {
+  min-width: 0;
+  width: 100%;
+  min-height: var(--touch-min);
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-input, 9px);
+  background: var(--bg-1);
+  font-family: var(--font-body);
+  font-size: 0.9rem; /* ≥16px no celular vem do piso global; aqui é desktop */
+  color: var(--text);
+}
+.field input:focus-visible,
+.field select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.callout {
+  margin: 0.8rem 0 0;
+  padding: 0.65rem 0.75rem;
+  border-left: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  font-size: var(--fs-caption);
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.modalActions {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--divider);
+}
+/* A destruição fica à ESQUERDA, longe de Salvar: o dedo que erra o alvo erra pra um lugar inócuo. */
+.deleteAction {
+  margin-right: auto;
+}
+.modalActions:has(:global(.eut-cd-confirm)) > button {
+  display: none;
+}
+.cancel {
+  min-height: var(--touch-min);
+  padding: 0.42rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input, 9px);
+  background: none;
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.cancel:hover {
+  color: var(--text-bright);
+}
+
+/* ── fatura ─────────────────────────────────────────────────────────────────────────────── */
+.statementTotal {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+.statementTotal strong {
+  font-family: var(--font-reading);
+  font-size: 2rem;
+  font-weight: 500;
+  color: var(--text-bright);
+  font-variant-numeric: tabular-nums;
+}
+.statementTotal span {
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+.statementTotal span[data-status="paid"] {
+  color: var(--cat-3);
+}
+.field .money {
+  margin: 0;
+}
+.fieldHint {
+  margin: 0.4rem 0 0;
+  font-size: var(--fs-caption);
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+.money + .fieldHint {
+  margin: -0.4rem 0 0.8rem;
+}
+.statementHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-top: var(--space-5);
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--divider);
+}
+.statementHead strong {
+  font-family: var(--font-reading);
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--text-bright);
+}
+.statementLines {
+  display: grid;
+}
+.statementLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 52px;
+  padding: 0.45rem 0.2rem;
+  border: 0;
+  border-bottom: 1px solid var(--divider);
+  background: none;
+  font-family: var(--font-body);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.statementLine:hover {
+  background: color-mix(in srgb, var(--text-bright) 3%, transparent);
+}
+.statementLine > span:first-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.statementLine strong {
+  font-size: 0.88rem;
+  font-weight: 550;
+  color: var(--text-bright);
+  overflow-wrap: anywhere;
+}
+.statementLine small {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+.statementLine > span:last-child {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ── apresentação (sem plano) ───────────────────────────────────────────────────────────── */
+.pitch {
+  max-width: 44rem;
+  margin: clamp(2rem, 6vw, 4rem) auto 0;
+  padding: clamp(1.75rem, 4vw, 2.75rem);
+  border: 1px solid var(--material-border);
+  border-radius: var(--radius-card, 12px);
+  background:
+    radial-gradient(90% 120% at 50% 0, color-mix(in srgb, var(--accent) 9%, transparent), transparent 58%),
+    var(--surface);
+  text-align: center;
+}
+.pitchMark {
+  display: block;
+  margin: 0 auto var(--space-4);
+}
+.pitchTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 3vw, 2.1rem);
+  font-weight: var(--fw-heading);
+  color: var(--text-bright);
+}
+.pitchLead {
+  margin: 0.7rem auto 0;
+  max-width: 34rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+.pitchList {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  margin: var(--space-4) 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.82rem;
+  color: var(--text);
+}
+
+/* ── telas estreitas ────────────────────────────────────────────────────────────────────── */
+@media (max-width: 62rem) {
+  .summary {
+    grid-template-columns: 1fr 1fr;
+  }
+  .card.balance {
+    grid-column: 1 / -1;
+  }
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+  /* Uma coluna: cartões e recorrentes primeiro, porque é o que vence no mês. */
+  .workspace {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .main,
+  .side {
+    display: contents;
+  }
+  .cardsPanel {
+    order: 1;
+  }
+  .recurringPanel {
+    order: 2;
+  }
+  .spendingPanel {
+    order: 3;
+  }
+  .spend {
+    order: 4;
+  }
+}
+
+@media (max-width: 40rem) {
+  .wrap {
+    width: auto;
+    padding-inline: var(--space-4);
+  }
+  .header {
+    display: block;
+  }
+  /* Os dois botões do topo passam a dividir a linha inteira: no toque, um alvo de 44px que ocupa
+     metade da largura é mais fácil de acertar do que dois encolhidos num canto. */
+  .actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    margin-top: var(--space-4);
+  }
+  .switchButton {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .switchButton > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .card strong {
+    overflow-wrap: anywhere;
+  }
+  .transactionRow {
+    grid-template-columns: 8px minmax(0, 1fr);
+  }
+  .transactionName strong,
+  .transactionName small {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .transactionAmount {
+    grid-column: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .assetRow,
+  .chargeMain {
+    flex-wrap: wrap;
+  }
+  .assetAmount {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    margin-left: auto;
+  }
+  .menu {
+    left: 0;
+    right: auto;
+    width: min(20rem, calc(100vw - 2rem));
+  }
+  .menu.right {
+    left: auto;
+    right: 0;
+  }
+  .monthLabel {
+    min-width: 8rem;
+  }
+  /* O total do mês ocupa a linha toda: é o número que a pessoa veio ver. */
+  .card.balance {
+    grid-column: 1 / -1;
+  }
+  .card strong {
+    font-size: 1.2rem;
+  }
+  .card.balance strong {
+    font-size: 2.1rem;
+  }
+  .form {
+    grid-template-columns: 1fr;
+  }
+  .field.full {
+    grid-column: auto;
+  }
+  .field input,
+  .field select {
+    font-size: 1rem;
+  } /* piso de 16px no toque */
+  .money input {
+    font-size: 1.6rem;
+  }
+  .barRow {
+    grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+  }
+  .modal {
+    padding: var(--space-4);
+  }
+  .modalActions {
+    justify-content: stretch;
+  }
+  .modalActions .save,
+  .modalActions .cancel {
+    flex: 1 1 8rem;
+  }
+  .deleteAction {
+    margin-right: 0;
+    flex-basis: 100%;
+  }
+}
+
+/* Prévia gratuita (#90 A7): aparece só quando a pessoa tenta sair do mês corrente. */
+.previewLimit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding: 1rem 1.2rem;
+  border: 1px solid var(--material-border);
+  border-radius: var(--radius-card);
+  background: var(--material-surface);
+}
+.previewLimit > div {
+  display: grid;
+  gap: 0.35rem;
+  max-width: 36rem;
+}
+.previewLimit strong {
+  color: var(--text-bright);
+}
+.previewLimit p {
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+.previewHint {
+  margin: var(--space-3) 0 0;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}

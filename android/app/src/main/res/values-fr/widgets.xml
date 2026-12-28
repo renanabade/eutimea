@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_signed_out">Connectez-vous à eutimea pour voir votre routine ici.</string>
+    <string name="widget_rhythm_name">Rythme hebdomadaire</string>
+    <string name="widget_rhythm_description">La pratique du moment, un geste pour la cocher ; en grand, toute la journée par moment</string>
+    <string name="widget_today_name">Aujourd’hui</string>
+    <string name="widget_today_description">Matin, après-midi et soir côte à côte, à cocher ici</string>
+    <string name="widget_week_name">Cette semaine</string>
+    <string name="widget_week_description">Jours complets du rythme ; en grand, chaque pratique sur la semaine</string>
+    <string name="widget_tasks_name">Tâches</string>
+    <string name="widget_tasks_description">Tâches ouvertes à cocher ici ; en grand, avec leurs dates</string>
+    <string name="widget_calendar_name">Calendrier</string>
+    <string name="widget_calendar_description">Votre prochain rendez-vous, ceux du jour ou tout le mois</string>
+    <string name="widget_agenda_week_name">Semaine de l’agenda</string>
+    <string name="widget_agenda_week_description">Les sept jours de la semaine et les rendez-vous du jour choisi</string>
+    <string name="widget_discreet_name">Discret</string>
+    <string name="widget_discreet_description">Pour l’écran verrouillé : seulement des nombres et des heures, sans noms</string>
+    <string name="widget_streak_name">Série</string>
+    <string name="widget_streak_description">Votre série, qui change de couleur au fil de la journée jusqu’à ce qu’aujourd’hui compte</string>
+    <string name="widget_shopping_name">Courses</string>
+    <string name="widget_shopping_description">La liste de courses à cocher en magasin, avec le reste</string>
+    <string name="widget_now_name">Maintenant</string>
+    <string name="widget_now_description">Une bonne chose tirée au sort pour maintenant</string>
+</resources>

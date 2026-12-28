@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only: tools to look at the widgets with synthetic data. Never in a release. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <application android:networkSecurityConfig="@xml/network_security_config" android:usesCleartextTraffic="false" tools:replace="android:usesCleartextTraffic">
+        <activity android:name=".debug.WidgetGalleryActivity" android:exported="true" android:theme="@style/AppTheme.NoActionBar" />
+        <receiver android:name=".debug.DebugSnapshotReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="com.eutimea.app.DEBUG_SNAPSHOT" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

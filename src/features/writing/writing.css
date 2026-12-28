@@ -1,0 +1,1482 @@
+/* writing.css — "Caderno": navegação por pasta + editor com autosave. Tokens do app
+   (px só em borda/raio/hairline; tipografia e layout em rem/var). */
+
+.eut-writing {
+  width: 100%; /* sem isto, num pai flex-column a moldura encolhe pro conteúdo (~bug da moldura minúscula) */
+  max-width: 62.5rem;
+  margin: 0 auto;
+  padding: clamp(1rem, 2.2vw, 1.75rem) clamp(1.25rem, 4vw, 3rem) 5rem;
+}
+/* a superfície de escrita fica numa medida confortável de leitura, mesmo no container largo */
+.wr-editor {
+  max-width: 47.5rem;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.wr-sync-status {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 0 var(--space-3) var(--space-3);
+  border-left: 3px solid var(--accent);
+  border-bottom: 1px solid var(--divider);
+  font-family: var(--font-body);
+}
+.wr-sync-status p {
+  margin: 0;
+}
+.wr-sync-status button,
+.wr-recovery-actions button {
+  min-height: var(--touch-min);
+  padding: var(--space-2) 0;
+  border: 0;
+  border-bottom: 1px solid var(--divider);
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  font: var(--fw-medium) var(--fs-body) var(--font-body);
+}
+.wr-sync-status button:hover,
+.wr-recovery-actions button:hover {
+  color: var(--accent-ink);
+  border-bottom-color: var(--accent);
+}
+.wr-recovery {
+  display: grid;
+  gap: var(--space-5);
+  font-family: var(--font-body);
+  color: var(--text);
+}
+.wr-recovery header h2 {
+  margin: 0;
+  font: 500 1.5rem/1.2 var(--font-body);
+}
+.wr-recovery header p,
+.wr-recovery-notes p {
+  margin: var(--space-1) 0 0;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+.wr-recovery-versions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-5);
+}
+.wr-recovery-version {
+  min-width: 0;
+}
+.wr-recovery-version h3 {
+  margin: 0 0 var(--space-3);
+  font: 600 var(--fs-body) var(--font-body);
+}
+.wr-recovery-version h4 {
+  margin: 0 0 var(--space-2);
+  overflow-wrap: anywhere;
+  font: 600 var(--fs-body) var(--font-body);
+}
+.wr-recovery-body {
+  max-height: 16rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+.wr-recovery-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  flex-wrap: wrap;
+}
+.wr-recovery-actions button:disabled {
+  color: var(--text-muted);
+  cursor: default;
+  opacity: 0.6;
+}
+.wr-recovery-error {
+  color: var(--urgent);
+}
+
+@media (max-width: 30rem) {
+  .wr-sync-status {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .wr-recovery-versions {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* -------- breadcrumb -------- */
+.wr-crumbs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2); /* ≥8px entre segmentos — vizinhos são alvos de toque */
+  margin-bottom: var(--space-2);
+  min-height: var(--touch-min);
+}
+.wr-crumb {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  padding: var(--space-2) var(--space-1);
+  min-height: var(--touch-min); /* o alvo é o PRÓPRIO segmento, não só a linha */
+  border-radius: var(--radius-action);
+  /* título longo (dado do usuário) não explode o breadcrumb em 390px: corta com ellipsis
+     e o flex-wrap acima quebra em linhas limpas quando nem assim cabe */
+  max-width: min(14rem, 48vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wr-crumb:hover {
+  color: var(--accent-ink);
+}
+/* o "current" é span, não alvo: display pro ellipsis valer, sem o piso de 44px
+   (inline-block não centraria o texto numa caixa alta — o flex do seg alinha) */
+.wr-crumb.current {
+  cursor: default;
+  color: var(--text);
+  display: inline-block;
+  min-height: 0;
+}
+.wr-crumb.current:hover {
+  color: var(--text);
+}
+.wr-crumb-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.wr-crumb-sep {
+  color: var(--text-muted);
+  opacity: 0.5;
+  font-size: var(--fs-caption);
+}
+
+/* "Mover para…" — um CAMPO com no máximo 5 destinos, nunca a árvore inteira.
+   A versão anterior despejava a hierarquia achatada aqui dentro e ganhava barra de rolagem
+   PRÓPRIA, dentro de um popover que fecha a qualquer clique fora: encostar na barra desfazia
+   tudo. Cinco linhas cabem sem rolar, e o resto é o campo que filtra. */
+.wr-move {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  min-width: 12rem;
+}
+.wr-move-input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--touch-min);
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+  padding: var(--space-2);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  color: var(--text);
+}
+.wr-move-input:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+}
+.wr-move-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.wr-move-opt {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+  padding: var(--space-1) var(--space-2);
+  background: none;
+  border: none;
+  border-radius: var(--radius-input);
+  cursor: pointer;
+  text-align: left;
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text);
+}
+.wr-move-opt:hover {
+  background: var(--bg-2);
+}
+.wr-move-opt-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* onde essa página mora — desempata duas "Sem título" sem virar caminho completo */
+.wr-move-opt-under {
+  flex: none;
+  margin-left: auto;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  opacity: 0.8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 45%;
+}
+.wr-move-none {
+  margin: 0;
+  padding: var(--space-2);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+.wr-move-error {
+  margin: 0;
+  color: var(--urgent);
+  font-size: var(--fs-caption);
+}
+
+/* (o vazio seco .wr-empty e o link de rodapé .wr-areas-link morreram: o vazio agora é o
+   SourceEmpty canônico e o voltar mora no topo — substituir, não acumular) */
+
+/* ("Compartilhado comigo" mudou de lugar: mora na coluna da árvore, junto com o resto da
+   navegação. Repetir a lista no painel dobraria a mesma informação em duas colunas — as
+   regras dela agora são .wr-tree-shared, no fim deste arquivo.) */
+
+/* -------- editor (superfície de escrita, reusa o espírito do note) -------- */
+.wr-editor {
+  display: flex;
+  flex-direction: column;
+  min-height: 70vh;
+}
+.wr-editor-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap; /* em 390px, a confirmação de apagar (2 toques) quebra linha em vez de estourar */
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-3);
+  cursor: default;
+}
+/* Regras de Tela §2: o voltar do editor diz o DESTINO ("← <pasta>", dado do usuário) com seta —
+   pílula com moldura, nunca botão genérico. Nome longo corta em ellipsis (390px; o `title`
+   completo garante que a informação não se perde — regra 10). */
+.wr-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: min(14rem, 44vw);
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-action);
+  min-height: var(--touch-min);
+  padding: var(--space-2) var(--space-3);
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.wr-back:hover {
+  color: var(--text);
+  border-color: var(--text-muted);
+}
+.wr-back-arrow {
+  flex: none;
+  font-size: 0.875rem;
+}
+.wr-back-dest {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* o caminho ocupa o meio da faixa; o status e o ⋯ ficam encostados à direita */
+.wr-editor-bar .wr-crumbs {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.wr-status {
+  flex: none;
+  color: var(--text-muted);
+  font-size: var(--fs-caption);
+}
+.wr-editor-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+}
+/* falha de save é informação, não drama: cor de atenção, mesma voz baixa do status */
+.wr-status.error {
+  color: var(--urgent);
+}
+
+@media (max-width: 40rem) {
+  .wr-editor-bar {
+    gap: var(--space-2);
+  }
+  .wr-back {
+    max-width: 40vw;
+  }
+}
+
+/* O título MANDA na página. Ele tinha o mesmo peso de um subtítulo qualquer, e a tela abria sem
+   hierarquia nenhuma: título, texto e barra no mesmo tom. Aqui ele é o monumento da página (é o
+   que o Notion e o Apple Notes fazem) e o corpo entra depois, mais quieto. */
+.wr-title-input {
+  display: block;
+  width: 100%;
+  min-height: 1.15em;
+  background: none;
+  border: none;
+  /* Literata, não Cinzel (capitular): mostra a caixa do que se digita */
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 3.4vw, 2.375rem);
+  font-weight: var(--fw-heading);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--text-bright);
+  padding: var(--space-2) 0 0;
+  margin-bottom: var(--space-3);
+  overflow: hidden;
+  resize: none;
+  cursor: text;
+}
+.wr-title-input:focus-visible {
+  outline: none;
+}
+.wr-title-input::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
+/* contador de caracteres — discreto por padrão, alarma perto do teto (nada some em silêncio) */
+.wr-count {
+  align-self: flex-end;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  padding-top: 0.25rem;
+}
+.wr-count[data-warn="1"] {
+  color: var(--urgent);
+  font-weight: 600;
+}
+/* aviso proeminente antes de bater o teto de caracteres */
+.wr-limit-warn {
+  margin-top: 0.5rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--urgent);
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--urgent) 10%, transparent);
+  color: var(--text);
+  font-size: var(--fs-caption);
+  line-height: 1.5;
+}
+
+/* -------- toolbar mínima do modo edição (insere sintaxe no cursor) -------- */
+/* -------- a bolha de formatação (aparece na seleção, some com ela) --------
+   Substituiu a fileira de seis botões que ficava parada em cima do texto: numa tela de escrever,
+   uma página em branco com barra de ferramentas parece formulário, não papel. Aqui a formatação
+   só existe quando há texto marcado — como no Notion, no Apple Notes, no Bear, no Medium. Quem
+   quer criar bloco sem seleção digita o atalho ("# ", "- ", "[] ", "> ") e ele vira na hora. */
+/* QUEM POSICIONA É O FLOATING-UI (Fase 1), não esta folha: o BubbleMenu do Tiptap escreve
+   `position`, `left` e `top` inline, já com o `shift` que mantém a bolha DENTRO da tela.
+   Aqui morava `transform: translate(-50%, calc(-100% - 0.5rem))` — a centragem manual da Fase 0,
+   quando éramos nós que calculávamos a posição. Com o motor novo isso virou um deslocamento
+   PARASITA: arrastava a bolha meia largura pra esquerda DEPOIS do clamp, e num celular de 390px
+   ela nascia em x = -133 — os botões de negrito e itálico simplesmente fora da tela, sem jeito de
+   tocar. O teste antigo só perguntava "a bolha apareceu?" e passava. Nada de transform de layout
+   aqui: só opacidade e um empurrãozinho vertical na entrada. */
+/* fundo/borda/sombra/blur vêm do retrofit Floating (app-surfaces-v2.css :where(), Fase 4). */
+.wr-bubble {
+  position: absolute;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 3px;
+  border: 1px solid var(--material-border);
+  border-radius: var(--radius-pill);
+  animation: wr-bubble-in var(--dur-fast, 140ms) var(--ease-soft, ease);
+}
+@keyframes wr-bubble-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wr-bubble {
+    animation: none;
+  }
+}
+
+.wr-bubble-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.875rem;
+  min-height: 1.875rem;
+  background: none;
+  border: none;
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  font-family: var(--font-reading);
+  font-size: var(--fs-body);
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    color var(--dur-fast) var(--ease-soft),
+    background var(--dur-fast) var(--ease-soft);
+}
+.wr-bubble-btn:hover {
+  color: var(--text-bright);
+  background: var(--bg-2);
+}
+/* estado LIGADO: mostra o que já vale na seleção — sem isso não dá pra saber se o negrito está no ar */
+.wr-bubble-btn[aria-pressed="true"] {
+  color: var(--accent-ink);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.wr-bb-bold {
+  font-weight: 700;
+}
+.wr-bb-em {
+  font-style: italic;
+  font-family: var(--font-reading);
+}
+.wr-bb-strike {
+  text-decoration: line-through;
+}
+.wr-bb-h {
+  font-weight: 600;
+}
+/* no toque o alvo cresce, e a seleção do sistema já usa a metade de cima da tela */
+@media (hover: none) {
+  .wr-bubble-btn {
+    min-width: var(--touch-min);
+    min-height: var(--touch-min);
+  }
+}
+
+/* -------- a superfície de escrita: UMA só, formatação ao vivo (contentEditable) --------
+   Herda a mesma tipografia do modo leitura de antes — quem escreve vê exatamente o que fica. */
+/* min-width:0 nos dois: item de flex sem isso recusa encolher além do conteúdo mais largo (o
+   default é min-width:auto) — um comando comprido dentro de um <pre> (que já tem overflow-x:auto
+   próprio) empurrava a PÁGINA inteira pro lado no celular em vez de rolar só o bloco de código. */
+.wr-doc-wrap {
+  position: relative;
+  flex: 1;
+  display: flex;
+  min-width: 0;
+}
+
+/* O menu só existe depois de '/' numa linha vazia. Ele não reserva altura nem cria uma barra:
+   é uma escolha no ponto onde a pessoa já está escrevendo. */
+.wr-slash-menu {
+  position: fixed;
+  z-index: 60;
+  display: grid;
+  min-width: min(18rem, calc(100vw - 2rem));
+  max-width: calc(100vw - 2rem);
+  padding: var(--space-1);
+  border: 1px solid var(--material-border, var(--border));
+  border-radius: var(--radius-card);
+  background: var(--material-bg, var(--bg-2));
+  box-shadow: var(--shadow-float, 0 14px 34px rgba(0, 0, 0, 0.22));
+}
+.wr-slash-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--touch-min);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-input);
+  background: none;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  text-align: start;
+  cursor: pointer;
+}
+.wr-slash-item:hover,
+.wr-slash-item:focus-visible {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  outline: none;
+}
+.wr-slash-item:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.wr-slash-item small {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: var(--fs-caption);
+}
+.wr-slash-icon {
+  width: 1.25rem;
+  color: var(--accent-ink);
+  text-align: center;
+  font-size: var(--fs-caption);
+}
+.wr-slash-error {
+  margin: var(--space-1) var(--space-2);
+  color: var(--urgent);
+  font-size: var(--fs-caption);
+}
+
+/* Referência de página: bloco compacto, clicável e sem o "cartaz" de subpáginas no fim. */
+.wr-doc .wr-page-ref {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: fit-content;
+  max-width: 100%;
+  min-height: var(--touch-min);
+  margin: 0;
+  padding: var(--space-1) var(--space-1);
+  border: 0;
+  border-radius: var(--radius-input);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  cursor: pointer;
+}
+.wr-doc .wr-page-ref:hover,
+.wr-doc .wr-page-ref:focus-visible {
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  outline: none;
+}
+.wr-page-ref-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--accent-ink);
+}
+.wr-page-ref-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+.wr-doc {
+  flex: 1;
+  min-width: 0;
+  min-height: 50vh;
+  max-width: var(--measure);
+  font-family: var(--font-reading);
+  font-size: var(--fs-read);
+  line-height: 1.7;
+  color: var(--text);
+  outline: none;
+  caret-color: var(--accent);
+  cursor: text;
+}
+.wr-doc-static {
+  cursor: default;
+}
+/* placeholder de verdade — FASE 1: a extensão Placeholder do Tiptap marca o bloco vazio com
+   `data-placeholder` (e as classes `is-empty`/`is-editor-empty`); quem desenha é este ::before,
+   convenção documentada do próprio Tiptap. `float:left` + `height:0` é o truque de sempre pra um
+   pseudo-elemento não empurrar a ALTURA do bloco (senão a primeira linha ficaria mais alta que as
+   demais só por existir um placeholder atrás dela). */
+.wr-doc p.is-empty::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: var(--text-muted);
+}
+.wr-doc > * {
+  margin: 0 0 var(--space-3);
+}
+.wr-doc > *:last-child {
+  margin-bottom: 0;
+}
+.wr-doc h1,
+.wr-doc h2,
+.wr-doc h3 {
+  /* ETAPA 3.1/3.3: título dentro do texto é DADO DO USUÁRIO, não rótulo do app — Cinzel é
+     capitular (sem minúsculas de verdade) e escondia a caixa do que a pessoa escreveu (o mesmo
+     bug já corrigido no título da página). Literata mantém a voz de prosa da casa. */
+  font-family: var(--font-reading);
+  font-weight: 600;
+  line-height: 1.3;
+  margin: var(--space-5) 0 var(--space-2);
+}
+.wr-doc > h1:first-child,
+.wr-doc > h2:first-child,
+.wr-doc > h3:first-child {
+  margin-top: 0;
+}
+.wr-doc h1 {
+  font-size: var(--fs-title);
+}
+.wr-doc h2 {
+  font-size: var(--fs-subtitle);
+}
+.wr-doc h3 {
+  font-size: var(--fs-read);
+}
+/* O marcador precisa ser dito: o preflight do Tailwind zera `list-style` de ul/ol, então a lista
+   saía como um parágrafo indentado — sem bolinha, sem número. Quem escreve uma lista tem que ver
+   uma lista. */
+.wr-doc ul,
+.wr-doc ol {
+  padding-left: var(--space-5);
+}
+.wr-doc ul {
+  list-style: disc;
+}
+.wr-doc ol {
+  list-style: decimal;
+}
+.wr-doc li {
+  margin-bottom: var(--space-1);
+}
+.wr-doc li::marker {
+  color: var(--text-muted);
+}
+.wr-doc a {
+  color: var(--accent-text, var(--accent));
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.wr-doc blockquote {
+  padding-left: var(--space-4);
+  border-left: 2px solid var(--card-rule, var(--border));
+  color: var(--text-muted);
+  font-style: italic;
+}
+.wr-doc code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  background: var(--bg-2);
+  border-radius: var(--radius-input);
+  padding: 0.1em 0.35em;
+}
+.wr-doc pre {
+  padding: var(--space-3);
+  background: var(--bg-2);
+  border-radius: var(--radius-card);
+  overflow-x: auto;
+}
+.wr-doc pre code {
+  background: none;
+  padding: 0;
+}
+.wr-doc hr {
+  border: 0;
+  border-top: 1px solid var(--divider, var(--border));
+  margin: var(--space-5) 0;
+}
+
+/* Tarefa dentro do texto editável — FASE 1: o Tiptap (TaskList/TaskItem) renderiza estrutura
+   própria (<li data-type="taskItem"><label><input type="checkbox">…</label><div>…</div></li>),
+   diferente do `li[data-task]` que a Fase 0 desenhava à mão. O círculo continua o mesmo desenho
+   (mesmos tokens --check/--check-stroke), só que agora é um <input type="checkbox"> REAL — melhor
+   pra acessibilidade e tamanho de alvo de toque do que o ::before de antes, que dependia de medir
+   28px a partir da borda no JS pra saber se o clique foi na caixa ou no texto. */
+/* ARMADILHA MEDIDA: o spec da extensão declara `data-type="taskItem"` no `renderHTML` estático,
+   mas a NodeView de verdade (a que o editor realmente usa — `addNodeView()`) constrói o <li> na
+   mão e NUNCA seta esse atributo, só `data-checked`. Mirar `li[data-type="taskItem"]` combinaria
+   com o HTML gerado por `generateHTML()` (fora do editor) e com NADA na tela real — provado com
+   `npm run qa:caderno` antes de existir aqui. O `ul[data-type="taskList"]` (esse sim real) já
+   escopa certo: todo <li> filho dele É uma tarefa. */
+.wr-doc ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0;
+}
+.wr-doc ul[data-type="taskList"] li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.wr-doc ul[data-type="taskList"] li > label {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  padding-top: 0.3em;
+  cursor: pointer;
+}
+/* ALVO DE TOQUE. O círculo tem 18px por desenho, mas 18px é menos da metade do mínimo do app
+   (--touch-min: 44px) — e MENOR que a faixa de 28px que o editor anterior usava, então seria
+   regressão no celular. Este ::after estende só a ÁREA CLICÁVEL, sem tocar no tamanho do
+   círculo: ancorado pela direita no respiro até o texto e crescendo pra esquerda, onde só existe
+   a margem vazia da página. Nunca passa POR CIMA do texto — senão tocar na primeira palavra
+   marcaria a tarefa em vez de pôr o cursor ali. */
+.wr-doc ul[data-type="taskList"] li > label::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: calc(-1 * var(--space-2));
+  width: var(--touch-min);
+  height: var(--touch-min);
+  transform: translateY(-50%);
+}
+.wr-doc ul[data-type="taskList"] li > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.wr-doc ul[data-type="taskList"] li > div > p:only-child {
+  margin: 0;
+}
+.wr-doc ul[data-type="taskList"] input[type="checkbox"] {
+  appearance: none;
+  width: var(--check, 18px);
+  height: var(--check, 18px);
+  margin: 0;
+  border: var(--check-stroke, 1.5px) solid var(--text-muted);
+  border-radius: 50%;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.wr-doc ul[data-type="taskList"] input[type="checkbox"]:checked {
+  border-color: var(--accent);
+}
+.wr-doc ul[data-type="taskList"] input[type="checkbox"]:checked::after {
+  content: "✓";
+  font-family: var(--font-body);
+  font-size: 0.7em;
+  color: var(--accent-text, var(--accent));
+}
+.wr-doc ul[data-type="taskList"] li[data-checked="true"] > div {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+/* .wr-task-box / .wr-task-done seguem vivos: renderMarkdownLite (markdown.tsx) é usado FORA do
+   Caderno também (Assistente) e desenha o checkbox de tarefa com estas classes soltas,
+   sem depender de um wrapper .wr-read (esse morreu com o modo leitura dedicado — o Caderno lê e
+   escreve na MESMA superfície Tiptap, ver .wr-doc). Tarefa: o quadradinho é botão PRÓPRIO (nunca
+   envolve o texto — senão aninha interativo quando o item tem link). Recuo negativo pra caixa não
+   empurrar a medida do texto. */
+.wr-task-box {
+  flex: none;
+  width: var(--check, 20px);
+  height: var(--check, 20px);
+  min-width: var(--check, 20px);
+  margin-left: calc(-1 * var(--space-5));
+  margin-top: 0.15em;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: var(--check-stroke, 1.5px) solid var(--text-muted);
+  border-radius: 50%;
+  color: var(--accent-text, var(--accent));
+  font-size: 0.75em;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+}
+.wr-task-box[aria-checked="true"] {
+  border-color: var(--accent);
+}
+.wr-task-box:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.wr-task-done {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+/* alvo de toque cheio no dedo, sem inchar o desenho no desktop */
+@media (hover: none) {
+  .wr-task-box {
+    width: var(--touch-min);
+    height: var(--touch-min);
+    min-width: var(--touch-min);
+    margin-left: calc(-1 * var(--touch-min) + var(--space-2));
+  }
+}
+
+/* -------- busca no caderno --------
+   Até aqui o Caderno não tinha busca nenhuma: com teto de 500 nós, escrever era fácil e
+   reencontrar era impossível. Campo visível (nada de atalho escondido), procura no caderno
+   INTEIRO — não só na pasta aberta, que é o que a pessoa espera de uma busca. */
+.wr-search-input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--touch-min);
+  padding: var(--space-2) var(--space-3);
+  background: color-mix(in srgb, var(--bg-2) 70%, transparent);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+  font-family: var(--font-body);
+  color: var(--text);
+}
+.wr-search-input::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+.wr-search-input:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+}
+.wr-search-none {
+  /* ETAPA 3.4: itálico nunca em empty-state */
+  color: var(--text-muted);
+  font-family: var(--font-reading);
+  padding: var(--space-4) 0;
+}
+
+/* ==========================================================================
+   ÁRVORE FIXA — a coluna que não sai da tela
+   ==========================================================================
+   O Caderno era navegação em PILHA: entrar numa pasta trocava a tela inteira, e ir de uma
+   página a outra em pasta diferente custava subir e descer. A coluna de IRMÃS que existia
+   aqui antes resolvia meio problema (via as vizinhas, não a estrutura). Agora a hierarquia
+   inteira fica visível e qualquer nó está a um clique.
+
+   No celular a coluna vira GAVETA: largura de tela não comporta árvore ao lado de texto, e
+   espremer as duas deixaria as duas ruins. */
+
+.wr-shell {
+  display: block;
+  position: relative;
+}
+
+/* --- a coluna ---
+   No celular ela é a PRÓPRIA TELA (a página aberta não está montada junto), então nada de
+   position:fixed, véu ou transform: é conteúdo em fluxo, largura cheia. */
+.wr-tree-col {
+  display: flex;
+  flex-direction: column;
+  cursor: default;
+}
+.wr-tree-inner {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.wr-tree-search {
+  padding: 0 var(--space-3) var(--space-2);
+}
+.wr-tree-search .wr-search-input {
+  width: 100%;
+  font-size: var(--fs-caption);
+}
+
+.wr-tree-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 var(--space-2) var(--space-4);
+}
+
+/* --- cabeça da coluna: só o nome do lugar. A criação fica na primeira linha da árvore. */
+.wr-tree-roothead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+}
+
+.wr-tree-root {
+  flex: 1;
+  min-width: 0;
+  text-align: start;
+  background: none;
+  border: none;
+  border-radius: var(--radius-input);
+  padding: var(--space-2);
+  font-family: var(--font-reading);
+  font-weight: 500;
+  font-size: 1.25rem;
+  letter-spacing: -0.018em;
+  color: var(--text);
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wr-tree-root:hover {
+  background: var(--bg-2);
+}
+.wr-tree-root[aria-current="page"] {
+  color: var(--text-bright);
+}
+.wr-tree-root.dropping {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.wr-tree-new-page {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--touch-min);
+  margin: 0 0 var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-input);
+  background: none;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  text-align: start;
+  cursor: pointer;
+}
+.wr-tree-new-page > span {
+  color: var(--accent-ink);
+  font-size: 1.125rem;
+  line-height: 1;
+}
+/* "Nova página" e "Nova pasta" lado a lado. */
+.wr-tree-new {
+  display: flex;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-1);
+}
+.wr-tree-new > .wr-tree-new-page {
+  flex: 1 1 0;
+  width: auto;
+  margin: 0;
+}
+.wr-tree-empty-folder {
+  margin: 0;
+  padding: var(--space-1) var(--space-2) var(--space-2) calc(var(--depth, 0) * 1.125rem + 1.5rem);
+  color: var(--text-muted);
+  font: var(--fs-caption) var(--font-body);
+}
+.wr-tree-new-page:hover,
+.wr-tree-new-page:focus-visible {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  outline: none;
+}
+
+.wr-tree-create-slot:empty {
+  display: none;
+}
+.wr-tree-create-slot {
+  padding-inline-start: calc(var(--depth, 0) * 1.125rem);
+}
+.wr-tree-create {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0 0 var(--space-2);
+  padding: 0.5rem;
+  border-left: 2px solid color-mix(in srgb, var(--accent) 62%, transparent);
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+.wr-tree-create input {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.25rem;
+  padding: 0.42rem 0.55rem;
+  border: 1px solid var(--material-border);
+  border-radius: var(--radius-input);
+  background: var(--material-elevated-base);
+  color: var(--text);
+  font: var(--fs-body) var(--font-body);
+}
+.wr-tree-create input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.wr-tree-create-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.wr-tree-create-actions button {
+  min-height: 2rem;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--material-border);
+  border-radius: var(--radius-action);
+  background: transparent;
+  color: var(--text-muted);
+  font: var(--fs-caption) var(--font-body);
+  cursor: pointer;
+}
+.wr-tree-create-actions button[type="submit"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.wr-tree-create-actions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.wr-tree-create > p {
+  margin: 0;
+  color: var(--tone-urgente);
+  font-size: var(--fs-caption);
+}
+
+.wr-tree-pinned {
+  margin: 0.35rem 0 var(--space-2);
+  padding: 0 0 var(--space-2);
+  border-bottom: 1px solid var(--divider);
+}
+.wr-tree-pinned-head {
+  margin: 0;
+  padding: 0.25rem var(--space-2);
+  color: var(--text-muted);
+  font: 600 var(--fs-caption)/1.3 var(--font-body);
+}
+.wr-tree-pinned-row {
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-input);
+}
+.wr-tree-pinned-row:hover {
+  background: var(--bg-2);
+}
+.wr-tree-pinned-open {
+  flex: 1;
+  min-width: 0;
+  min-height: 2rem;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: var(--fs-body) var(--font-reading);
+  text-align: start;
+  cursor: pointer;
+}
+.wr-tree-pinned-open .wr-tree-icon {
+  color: var(--accent-ink);
+  opacity: 1;
+}
+.wr-tree-pinned-remove {
+  flex: none;
+  width: 2rem;
+  min-height: 2rem;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.wr-tree-pinned-remove:hover {
+  color: var(--text);
+  background: var(--bg-3);
+}
+
+/* --- linhas da árvore --- */
+.wr-tree-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.wr-tree-item {
+  margin: 0;
+}
+
+.wr-tree-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: var(--radius-input);
+  /* A indentação é o único sinal de profundidade: sem ela a árvore vira lista. Ela é PADDING da
+     linha inteira (não margem), pra que o realce e o hover varram a coluna toda e o degrau apareça
+     só no conteúdo — a mesma escada do Notion. 1.125rem ≈ a largura do caret: a filha começa
+     exatamente embaixo do ícone da mãe. */
+  padding-inline-start: calc(var(--depth, 0) * 1.125rem);
+}
+.wr-tree-row:hover {
+  background: var(--bg-2);
+}
+.wr-tree-row.dragging {
+  opacity: 0.45;
+}
+.wr-tree-row.dropping.drop-inside {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.wr-tree-row.dropping.drop-before::before,
+.wr-tree-row.dropping.drop-after::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset-inline: calc(var(--depth, 0) * 1.125rem) var(--space-1);
+  height: 2px;
+  border-radius: 999px;
+  background: var(--accent);
+  pointer-events: none;
+}
+.wr-tree-row.dropping.drop-before::before {
+  top: -1px;
+}
+.wr-tree-row.dropping.drop-after::after {
+  bottom: -1px;
+}
+
+.wr-tree-caret {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  width: var(--touch-min);
+  min-height: var(--touch-min);
+  padding: 0;
+  cursor: pointer;
+  border-radius: 4px;
+}
+/* o chevron gira em vez de trocar de glifo: o movimento é o que diz "isto abre" */
+.wr-tree-caret svg {
+  transition: transform var(--dur-fast, 140ms) var(--ease-soft, ease);
+}
+.wr-tree-caret[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+.wr-tree-caret:hover {
+  color: var(--text);
+  background: var(--bg-3);
+}
+/* linha sem filha: o espaço do caret continua reservado, senão os nomes desalinham */
+.wr-tree-caret-gap {
+  flex: none;
+  width: var(--touch-min);
+}
+
+/* o MESMO ícone pra pasta e página: a diferença que importa é ter filha, e quem diz isso é o
+   caret. Um ícone diferente pra cada tipo era distinção sem consequência, e minúscula demais. */
+.wr-tree-icon {
+  flex: none;
+  display: flex;
+  color: var(--text-muted);
+  opacity: 0.75;
+}
+.wr-tree-name[aria-current="page"] .wr-tree-icon {
+  color: var(--accent-ink);
+  opacity: 1;
+}
+
+.wr-tree-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: start;
+  background: none;
+  border: none;
+  padding: var(--space-1) var(--space-2) var(--space-1) 0;
+  min-height: var(--touch-min);
+  font-family: var(--font-reading);
+  font-size: var(--fs-body);
+  color: var(--text);
+  cursor: pointer;
+}
+.wr-tree-name[draggable="true"] {
+  cursor: grab;
+}
+.wr-tree-name[draggable="true"]:active {
+  cursor: grabbing;
+}
+/* Bug 1.3 / Regra 10: nome de item nunca corta no meio da palavra. Índice de navegação pode
+   truncar, mas em DUAS linhas com reticências — nunca uma linha só cortando cru. O texto
+   completo mora no `title` do botão (WritingPage.tsx). */
+.wr-tree-label {
+  /* ocupa a sobra do botão: com largura de conteúdo, a caixa arredondava pra baixo (58px pra um
+     texto de 58,4px) e um nome curto como "Viagem" virava "Via…" com espaço sobrando. */
+  flex: 1;
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+/* A página aberta fica marcada: sem isso a coluna não diz onde você está.
+   O realce é a LINHA INTEIRA arredondada — antes era `inset 2px 0 0 accent`, uma barrinha colada
+   na margem esquerda da coluna, longe do nome quando a linha estava indentada: lida como um traço
+   solto na tela, não como "esta é a página aberta". O que marca agora é o fundo + o ícone na cor
+   da fonte. */
+.wr-tree-name[aria-current="page"] {
+  color: var(--text-bright);
+  font-weight: 600;
+}
+.wr-tree-row:has(.wr-tree-name[aria-current="page"]) {
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+
+/* Criar uma subpágina e abrir suas ações ficam visíveis em todos os dispositivos. */
+.wr-tree-add,
+.wr-tree-row .eut-omenu-btn {
+  flex: none;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  border-radius: 4px;
+  font-size: var(--fs-caption);
+}
+.wr-tree-add:hover,
+.wr-tree-row .eut-omenu-btn:hover {
+  color: var(--text);
+  background: var(--bg-3);
+}
+
+/* aviso de falha ao mover: mora no topo da coluna, onde a pessoa está olhando */
+.wr-tree-col .wr-move-error {
+  padding: 0 var(--space-3) var(--space-2);
+}
+
+/* painel do editor sem nada aberto (só existe no desktop, onde a árvore está do lado) */
+.wr-pane-idle {
+  padding: var(--space-3) 0;
+}
+
+/* ponto na cor da Área vinculada (N17) — mesma régua da casa, discreta */
+.wr-tree-area {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: none;
+}
+
+/* marca de "esta página é dividida com alguém" (só nas MINHAS, quando têm convidados).
+   Contorno fino na cor apagada: informação de contexto, nunca selo. Some no hover da linha pra
+   não brigar por espaço com o "+" e o "⋯", que aparecem ali. */
+.wr-tree-shared-mark {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-muted);
+  opacity: 0.75;
+  transition: opacity var(--dur-fast, 140ms) var(--ease-soft, ease);
+}
+.wr-tree-row:hover .wr-tree-shared-mark {
+  opacity: 0.4;
+}
+.wr-tree-name[aria-current="page"] .wr-tree-shared-mark {
+  color: var(--accent-ink);
+  opacity: 1;
+}
+
+/* (o botão-fantasma tracejado ".wr-tree-new" morreu: criar virou o "+" da cabeça da coluna —
+   substituir, não acumular) */
+
+/* --- galhos de outra conta: seção própria, fora da minha árvore --- */
+.wr-tree-shared {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--divider, var(--border));
+}
+.wr-tree-shared-head {
+  margin: 0 0 var(--space-2);
+  padding-inline: var(--space-2);
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+/* (".wr-tree-row-flat" morreu: a seção compartilhada usa a MESMA árvore da minha, com caret e
+   filhas à vista — botão chapado escondia tudo que existia dentro do galho.) */
+
+/* --- resultado de busca dentro da coluna --- */
+.wr-tree-hits {
+  display: flex;
+  flex-direction: column;
+}
+.wr-tree-hit {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  text-align: start;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--divider, var(--border));
+  padding: var(--space-2);
+  cursor: pointer;
+}
+.wr-tree-hit:hover {
+  background: var(--bg-2);
+}
+.wr-tree-hit-title {
+  font-family: var(--font-reading);
+  font-size: var(--fs-body);
+  color: var(--text);
+  /* Bug 1.3 / Regra 10: índice de navegação trunca em duas linhas, nunca cru numa linha só */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+.wr-tree-hit-snippet {
+  font-family: var(--font-reading);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+.wr-tree-hit-snippet mark {
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+  color: var(--text);
+  border-radius: 2px;
+}
+
+/* --- celular: a árvore É a tela ---
+   A coluna nasceu como gaveta de 19rem, e por isso trazia padding próprio, tipografia de item de
+   menu e alvos de 1.9rem. Como tela de 390px isso lê torto: o recuo dobra com o da página, o nome
+   do Caderno vira mais um item no meio do nada e a linha fica fina demais pro dedo. Aqui ela vira
+   o que é — o índice do Caderno em largura cheia, com o Notion no celular como régua. */
+@media (max-width: 61.99rem) {
+  /* o recuo horizontal já vem do .eut-writing; repeti-lo empurrava tudo pra dentro sem motivo */
+  .wr-tree-head,
+  .wr-tree-search,
+  .wr-tree-col .wr-move-error {
+    padding-inline: 0;
+  }
+  .wr-tree-head {
+    padding-top: 0;
+  }
+  /* a raiz deixa de ser um item e passa a ser o TÍTULO da tela (é onde você está) — ETAPA 3.3:
+     título de página é Literata, não a Cinzel Decorative do wordmark */
+  .wr-tree-roothead {
+    margin-bottom: var(--space-2);
+  }
+  .wr-tree-root {
+    font-family: var(--font-reading);
+    font-weight: 500;
+    font-size: clamp(1.5rem, 6vw, 2rem);
+    letter-spacing: -0.01em;
+    color: var(--text-bright);
+    min-height: var(--touch-min);
+    padding-inline: 0;
+  }
+  /* linha de dedo: 44px de alvo em toda a largura, como qualquer lista de celular. O "+" e o "⋯"
+     nasceram com 26px porque na coluna estreita do desktop eles são ícones de hover; no toque eles
+     são o ÚNICO jeito de criar dentro e de mover/apagar, então valem o piso inteiro. */
+  .wr-tree-name,
+  .wr-tree-caret,
+  .wr-tree-add,
+  .wr-tree-row .eut-omenu-btn {
+    min-height: var(--touch-min);
+  }
+  .wr-tree-create input,
+  .wr-tree-create-actions button {
+    min-height: var(--touch-min);
+  }
+  .wr-tree-add,
+  .wr-tree-row .eut-omenu-btn {
+    min-width: var(--touch-min);
+  }
+  .wr-tree-scroll {
+    overflow: visible;
+    padding-inline: 0;
+  } /* o recuo já vem da página */
+}
+
+/* --- desktop: a coluna e o texto dividem a tela (no celular são duas telas) --- */
+@media (min-width: 62rem) {
+  .wr-shell {
+    display: grid;
+    grid-template-columns: clamp(20rem, 26vw, 23rem) minmax(0, 1fr);
+    gap: clamp(1.5rem, 3vw, 2.5rem);
+    max-width: 82rem;
+    align-items: start;
+    /* a tela ocupa a altura que sobra da janela (o .eut-main é flex-column): é isso que faz a
+       régua da coluna descer até o pé em vez de parar na última linha da árvore */
+    flex: 1;
+    padding-bottom: var(--space-5);
+  }
+  /* A CASCA desenha a régua e acompanha a altura do conteúdo da tela (o grid estica as duas
+     colunas). Antes ela era também o bloco sticky, medido pelo próprio conteúdo: a borda direita
+     terminava na última linha da árvore e deixava um traço vertical curto boiando no meio da tela
+     — sem começo nem fim, parecendo defeito de render. Era o "bug da barra vertical". */
+  .wr-tree-col {
+    position: static;
+    inset: auto;
+    transform: none;
+    width: auto;
+    height: auto;
+    align-self: stretch;
+    background: none;
+    border-right: 1px solid var(--divider, var(--border));
+    z-index: auto;
+    overflow: visible;
+  }
+  /* O MIOLO é quem gruda na rolagem e rola por dentro. */
+  .wr-tree-inner {
+    position: sticky;
+    top: var(--space-4);
+    max-height: calc(100vh - var(--space-6));
+  }
+  /* O "← Caderno" some AQUI: a coluna da árvore está do lado, sempre, mostrando onde você está e
+     levando a qualquer lugar num clique. Com ela na tela, o botão de voltar é uma pílula com
+     moldura no alto de uma página em branco — exatamente o peso que uma tela de escrever não pode
+     ter. No celular ele fica: lá a árvore é a tela anterior da pilha e o "←" é como se volta. */
+  .wr-pane .wr-back {
+    display: none;
+  }
+  /* piso de altura da tela: com o painel da direita vazio, a régua não pode virar um toco */
+  .wr-pane {
+    min-width: 0;
+    min-height: 70vh;
+  }
+  .wr-pane .wr-editor {
+    margin: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wr-tree-col {
+    transition: none;
+  }
+}
+
+/* Imagem privada do Caderno (CONTRACTS §20): ocupa a largura da coluna, sem estourar no celular. */
+.wr-image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0.75rem 0;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--material-border);
+}
+.wr-image.ProseMirror-selectednode {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.wr-slash-item {
+  position: relative;
+  cursor: pointer;
+}
+.wr-slash-item[data-busy="1"] {
+  cursor: progress;
+  opacity: 0.7;
+}
+.wr-file-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: inherit;
+}
+.wr-slash-item:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

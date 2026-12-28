@@ -1,0 +1,1469 @@
+@import "tailwindcss";
+
+/* ============================================================================
+   eutimea — tokens.css  ·  REFINO 2026-07-18 (protótipo)
+   ----------------------------------------------------------------------------
+   Base: o tokens.merged.css v4-prod (contrato multi-tema [data-theme]×[data-mode]).
+   REGRA DURA (DESIGN_HOOKS): mudar VALORES sim, renomear tokens NUNCA.
+
+   O QUE MUDOU NESTE REFINO (cada bloco marcado com  ← REFINO):
+   1) LEGIBILIDADE / ESCALA — a raiz fluida estava travada em 16px (root-max:1rem):
+      no desktop TUDO ficava pequeno. Agora cresce até 18px em telas largas, piso 16
+      no mobile (a11y preservada, tudo em rem). Selo 13→14 (fim do sub-14).
+   2) TINTA — reescrito: identidades de fonte (cat-N) com cor de verdade (eram cinza
+      demais), mais definição (borda/divisor) e um respiro sutil de atmosfera — "tinta
+      & papel" que não é sem-alma. Mono no chrome/urgência fica.
+   3) TONS NO CLARO — firelink/cosmos claros lavavam manhã/tarde/noite pro mesmo
+      cinza; devolvida a assinatura cromática por período (matiz distinta + ≥4.5:1).
+   4) TIPOGRAFIA: uma voz só (editorial). As 5 vozes selecionáveis saíram em 2026-09-03
+      junto com a densidade — preferência de aparelho que ninguém pedia e que dobrava a
+      superfície visual a manter. Os blocos [data-font] não-padrão foram removidos.
+
+   CONFORTO (2026-10-13): todo tema × modo cumpre o contrato de conforto
+   (página sem branco nem preto chapados, card mais claro que a página, teto de contraste no
+   escuro, texto secundário legível, categorias de mesmo peso).
+
+   Componentes consomem APENAS estes nomes. Re-skin = trocar valores.
+============================================================================ */
+
+/* ---------------------------------------------------------------------------
+   1 · BASE — independente de tema/modo
+--------------------------------------------------------------------------- */
+:root,
+[data-theme] {
+  /* Famílias — Fraunces (a fonte da marca, 2026-09-19) = SÓ o wordmark (brand); Literata = títulos
+     (display) e PROSA (reading: itens, nomes de área, notas — o conteúdo); sans humanista = corpo/UI.
+     Os títulos saíram da Fraunces no mesmo dia: o "j" de cauda curva e o "f" dela, em tamanho de
+     título, liam como erro ("Hoje", "Tarefas", "Ajustes"). --font-label = a voz dos rótulos pequenos. */
+  --font-brand: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-display: "Literata", Georgia, "Times New Roman", serif;
+  --font-body: "Instrument Sans", system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-reading: "Literata", Georgia, "Times New Roman", serif;
+  --font-label: var(--font-body);
+
+  /* Escala — REM sobre a raiz FLUIDA (§7). @root=16px: piso 14, corpo 16, leitura 18.
+     No desktop a raiz sobe p/ 18px → toda a UI cresce junto (legibilidade), sem perder
+     a a11y (é rem, respeita zoom). */
+  --fs-caption: 0.875rem; /* 14 — meta / rótulos — PISO, nunca abaixo */
+  --fs-label: 0.875rem; /* 14 — eyebrows / nav / tags */
+  --fs-body: 1rem; /* 16 — corpo mínimo; inputs também >=1rem */
+  --fs-read: 1.125rem; /* 18 — leitura / itens de lista / nomes de fonte */
+  --fs-subtitle: 1.25rem; /* 20 */
+  --fs-title: 1.5625rem; /* 25 */
+  --fs-headline: 1.9375rem; /* 31 */
+  --fs-display: 2.4375rem; /* 39 */
+
+  --fw-body: 400;
+  --fw-medium: 500;
+  --fw-display: 600;
+  --fw-heading: 700; /* Caminho 1: peso máximo nativo de Instrument Sans */
+  --lh-body: 1.55; /* ← REFINO: 1.5→1.55, leitura corrida respira mais */
+  --lh-heading: 1.25;
+  --lh-tight: 1.15;
+  --ls-label: 0.12em; /* ← ANTI-ASSINATURA: versalete contido (era .16 — espaçado demais) */
+  --ls-display: 0.02em;
+  --measure: 65ch;
+
+  /* Espaçamento — grade 8px, em rem (@root=16px) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+
+  /* Alvos de toque (WCAG 2.5.8 AA 24 · 2.5.5 AAA / Apple 44 · Material 48) */
+  --touch-min: 44px;
+  --touch: 48px;
+  --touch-gap: 8px;
+
+  /* Círculos de check — SINAL, não botão: 1 traço, 3 diâmetros. Alvo = a LINHA. */
+  --check-grid: 1.375rem; /* 22 — grades densas (Energia: era 18) */
+  --check: 1.625rem; /* 26 — linha comum (Energia: era 20) */
+  --check-lg: 1.875rem; /* 30 — molduras herói (Energia: era 24) */
+  --check-stroke: 2px;
+
+  /* Pills, comandos, selos, informação — informativo >=14px. */
+  --pill-fs: 0.9375rem; /* 15 */
+  --pill-min-h: 2.25rem; /* 36 */
+  --pill-pad: 0.375rem 0.9375rem; /* ← REFINO: 5 14 → 6 15, pill respira */
+  --cmd-fs: 0.875rem; /* 14 — comando CAPS */
+  --cmd-ls: 0.14em; /* ← ANTI-ASSINATURA: teto de tracking em versalete (era .16) */
+  --cmd-pad: 0.6875rem 1.1875rem; /* ← REFINO: alvo de comando um respiro maior */
+  /* Ação principal. Calendário e Grade já consumiam estes nomes, mas eles nunca tinham sido
+     definidos: o navegador descartava background/borda/cor e “Novo evento” virava texto solto. */
+  --cmd-bg: var(--accent);
+  /* Texto sobre o acento (botão sólido, segmento ativo, selo). Quase sempre é o próprio fundo;
+     um tema de acento claro sobre fundo claro (Rosa) troca só este token. */
+  --on-accent: var(--bg);
+  /* Texto desenhado na cor do acento. É o próprio acento; o Rosa claro, de acento pastel, fecha o tom. */
+  --accent-ink: var(--accent);
+  --cmd-text: var(--on-accent);
+  --cmd-border: var(--accent);
+  --selo-fs: 0.875rem; /* ← REFINO: 13→14 — fim do único sub-14 do sistema */
+  --selo-ls: 0.14em;
+  --info-fs: 0.875rem; /* 14 — hora, data, contagem */
+
+  /* Régua do card na cor da fonte; barras de tom/área (dark engrossa) */
+  --card-rule: color-mix(in srgb, var(--cat-color, currentColor) 34%, transparent);
+  --tone-bar-w: 3px;
+  --area-bar-h: 3px;
+
+  /* Halo do "· agora" */
+  --now-glow: var(--accent-glow);
+  --now-ink: var(--accent);
+
+  /* Raios — cada tema sobrescreve --radius-card. input/action seguiam soltos (10px e 4px fixos,
+     NUNCA acompanhavam o tema) — um botão "quase reto" ao lado de um card bem arredondado lia
+     como bug, não hierarquia (2026-07-30, queixa do autor). Os três agora seguem o MESMO raio:
+     card/input/botão de ação formam uma família só por tema. Pílula/chip e ponto/avatar
+     continuam formas categoricamente diferentes (estádio e círculo), não "menos arredondadas" —
+     essa distinção segue de propósito. */
+  --radius-card: 12px;
+  --radius-input: var(--radius-card);
+  --radius-pill: 999px;
+  --radius-action: var(--radius-card);
+  --radius-dot: 50%;
+
+  /* Movimento */
+  --ease-soft: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-breath: cubic-bezier(0.45, 0, 0.55, 1);
+  --dur-fast: 140ms;
+  --dur-base: 240ms;
+  --dur-slow: 480ms;
+  /* Sem degrau 3D nos botões (Caminho 1): toque limpo sem peso visual. */
+  --press-depth: 0px;
+  --press-sink: 0px;
+
+  --atmosphere: none;
+  --accent-2: var(--accent-hi); /* fallback: temas que não definem accent-2 herdam o hi */
+
+  /* ---- As três superfícies (2026-09-01) -----------------------------------
+     Faltava um nível INTERMEDIÁRIO entre o fundo e o conteúdo: sem ele o tema claro vira
+     luz vazia e cada bloco flutua sem endereço. A escada é:
+       --bg      a página, nunca recebe conteúdo direto — só zonas
+       --bg-1    a ZONA, que agrupa o que é da mesma natureza
+       --surface o PAINEL: um objeto (uma fonte, um diálogo, um item aberto)
+     Painel e zona são translúcidos — a referência é papel-vegetal, não vidro Apple: blur
+     baixo, ZERO saturate() (é o saturate que dá o tom eletrônico) e sombra curta, do tipo
+     que uma folha faz. Onde se lê linha após linha (página de fonte, editor) a
+     translucidez derruba a legibilidade: ali entra --surface-solid. */
+  --surface-blur: 8px;
+  --glass-blur: 10px;
+  --surface-glass:
+    linear-gradient(180deg, color-mix(in srgb, var(--text-bright) 4%, transparent), transparent 42%), var(--surface);
+  --surface-glass-soft:
+    linear-gradient(180deg, color-mix(in srgb, var(--text-bright) 2.5%, transparent), transparent 55%),
+    color-mix(in srgb, var(--surface) 72%, transparent);
+  --surface-glass-strong:
+    linear-gradient(180deg, color-mix(in srgb, var(--text-bright) 5%, transparent), transparent 48%),
+    color-mix(in srgb, var(--surface) 92%, var(--bg-2));
+  --glass-border: color-mix(in srgb, var(--border) 88%, transparent);
+  --glass-highlight: color-mix(in srgb, var(--text-bright) 7%, transparent);
+  --glass-shadow: var(--shadow-card);
+  --chrome-blur: 3px;
+  --paper-rule: none; /* matéria do canvas: hoje só o Linho (a trama do tecido) */
+  /* Trama parada sobre a atmosfera, com ladrilho próprio: hoje só a grade de pontos do Mono claro.
+     Partículas (estrelas, fagulhas, bokeh) ficaram de fora: paradas atrás do texto, liam como
+     sujeira na tela. Pintada no ::after da .eut-atmo (app/shell.css). */
+  --stars: none;
+  --stars-size: auto;
+  /* Card do Para hoje: os temas v3 trocam pelos próprios raio/sombra/vidro; os demais mantêm
+     o card de 8px e sombra curta (today.module.css). */
+  --today-card-radius: 8px;
+  --today-card-shadow: 0 12px 28px -26px rgba(0, 0, 0, 0.68);
+  --today-card-filter: none;
+
+  /* Régua de espaçamento — cinco medidas, nenhuma outra. Os espaçamentos irregulares
+     vinham de cada bloco inventar o próprio respiro. */
+  --pad-card: 15px 18px 17px; /* base 2px maior: compensa a descida da última linha */
+  --pad-card-head: 15px 18px 14px; /* fecha mais curto — a divisória já separa */
+  --pad-card-list: 8px 18px 16px; /* topo curto: cada linha tem 44px e centra o seu texto */
+  --gap-card: 16px; /* na grade e na coluna. Um valor só. */
+  --pad-page: 34px; /* 16px no mobile — a única medida que muda por tela */
+}
+
+@media (max-width: 47.9375rem) {
+  :root,
+  [data-theme] {
+    --pad-page: 16px;
+  }
+}
+
+/* UM token de sombra, não dois. `box-shadow: var(--a), var(--b)` com um dos dois em `none`
+   é CSS inválido e derruba a declaração inteira — o card ficaria sem separação nos DOIS
+   modos. No claro é sombra de folha; no escuro, um fio de luz na borda de cima. */
+[data-mode="light"] {
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+[data-mode="dark"],
+[data-theme]:not([data-mode="light"]) {
+  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 24px -20px rgba(0, 0, 0, 0.5);
+}
+
+/* ===========================================================================
+   2..6 · O CATÁLOGO — Tinta livre + Premium (temas v3, 2026-10-01)
+   ---------------------------------------------------------------------------
+   Livre:   Tinta (tinta)
+   Premium: Linho (neutro) · Ametista (cosmos) · Abissal (firelink) · Glass (mono) ·
+            Rosa (rosa) · Aurora (aurora) · Terracota (terracota)
+            + Nord, Everforest e Catppuccin (community-themes.css)
+
+   Temas v3 (proposta do protótipo, conferida contra o Hoje de produção):
+
+   • Os escuros mantêm cards fumê e luz ambiental difusa; matiz e distribuição da luz
+     distinguem Linho, Rosa, Terracota e Mono sem clarear o corpo dos cards.
+     Os claros preservam a composição original.
+     Ametista = nebulosa/opala; Abissal = prussian green com luz de fogueira no canto de baixo;
+     Rosa = fim de tarde ameixa/pétala; Linho = abajur âmbar/luz de janela; Aurora = noite
+     polar/manhã gelada; Terracota = brasa/argila ao sol; Glass (chave mono) = o Tinta de antes do
+     papel: vidro fumê sobre preto no escuro, cinza neutro no claro. Tinta, Nord, Everforest e Catppuccin não mudaram.
+
+   • --stars/--stars-size: trama parada com ladrilho próprio, pintada no ::after da .eut-atmo
+     (app/shell.css); só o Mono claro usa (grade de pontos). As partículas da proposta (estrelas da
+     Aurora, fagulhas da Terracota, bokeh do Rosa) saíram, como as da Ametista/Abissal em 09-03.
+     --paper-rule continua sendo a matéria do canvas (trama do Linho).
+
+   • O card do Para hoje lê --today-card-radius/-shadow/-filter. Os temas v3 apontam para os
+     próprios --radius-card/--shadow-card/--material-filter-surface; os outros mantêm o card de
+     8px e sombra curta, sem vidro.
+
+   • SAIU o Caderno (a fonte manuscrita derrubava a leitura em lista). Tema removido cai no
+     padrão pela normalizeTheme (applyTheme.ts), como Papel/Safira/Granada/Musgo em 09-03.
+
+   As chaves são históricas e não se renomeiam (DESIGN_HOOKS): `firelink` é o
+   Abissal e `cosmos` é a Ametista. Os rótulos visíveis vivem no i18n
+   (settings.theme.*), e é lá que o nome muda.
+=========================================================================== */
+
+[data-theme="neutro"][data-mode="light"] {
+  /* Trama a ~55% da proposta: na tela inteira, o valor original lia como papel quadriculado. */
+  --bg: #efe5d4;
+  --bg-1: #f3ebdc;
+  --bg-2: #e6dac5;
+  --bg-3: #fbf7ef;
+  --surface: rgba(255, 251, 243, 0.7);
+  --surface-solid: #fbf6ec;
+  --material-surface-base: rgba(255, 251, 242, 0.72);
+  --material-elevated-base: #fbf6ec;
+  --material-floating-base: #fbf6ec;
+  --material-border: rgba(90, 64, 30, 0.17);
+  --material-filter-surface: blur(10px);
+  --text: #2d2418;
+  --text-muted: #665640;
+  --text-bright: #1a130a;
+  --accent: #8c5e24;
+  --accent-hi: #77501d;
+  --accent-lo: #654318;
+  --accent-text: #77501d;
+  --accent-ink: #77501d;
+  --on-accent: #fff9ef;
+  --accent-2: #4e7a52;
+  --accent-glow: transparent;
+  --border: rgba(70, 50, 25, 0.16);
+  --divider: rgba(70, 50, 25, 0.09);
+  --tone-tranquilo: #4e7a52;
+  --tone-foco: #8c5e24;
+  --tone-leve: #3e6e8c;
+  --tone-urgente: #a4502e;
+  --tone-livre: #665640;
+  --cat-1: #4c7650;
+  --cat-2: #3c6b88;
+  --cat-3: #8a6212;
+  --cat-4: #a04e2c;
+  --cat-5: #784d83;
+  --cat-6: #1f6f7e;
+  --cat-7: #9a4858;
+  --shadow-card: 0 20px 40px -30px rgba(90, 60, 20, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  --atmosphere:
+    linear-gradient(118deg, rgba(255, 250, 232, 0.62) 0%, rgba(255, 250, 232, 0.18) 28%, transparent 46%),
+    radial-gradient(circle 50vmax at 8% -6%, rgba(255, 236, 190, 0.55) 0%, transparent 72%),
+    radial-gradient(40% 36% at 100% 100%, rgba(170, 130, 80, 0.12) 0%, transparent 72%);
+  --paper-rule:
+    repeating-linear-gradient(4deg, rgba(90, 64, 30, 0.022) 0 1px, transparent 1px 7px),
+    repeating-linear-gradient(94deg, rgba(90, 64, 30, 0.016) 0 1px, transparent 1px 9px);
+  --atmosphere-vignette: inset 0 0 160px rgba(110, 80, 40, 0.08);
+  --stars: none;
+  --stars-size: auto;
+  --radius-card: 14px;
+  --urgent: #a04e2c;
+  --glass-border: var(--material-border);
+  --material-shadow-surface: var(--shadow-card);
+  --urgent-ring-strong: color-mix(in srgb, var(--urgent) 50%, transparent);
+  --urgent-ring-fade: transparent;
+  --today-card-radius: var(--radius-card);
+  --today-card-shadow: var(--shadow-card);
+  --today-card-filter: var(--material-filter-surface);
+  color-scheme: light;
+}
+[data-theme="neutro"][data-mode="dark"],
+[data-theme="neutro"]:not([data-mode="light"]) {
+  /* Fumê mineral sobre luz quente difusa; superfícies flutuantes opacas e escuras. */
+  --bg: #10100f;
+  --bg-1: #191816;
+  --bg-2: #24211d;
+  --bg-3: #302b24;
+  --surface: rgba(255, 255, 255, 0.04);
+  --surface-solid: #1b1a17;
+  --material-surface-base: rgba(255, 255, 255, 0.04);
+  --material-elevated-base: #22201c;
+  --material-floating-base: #1b1a17;
+  --material-border: rgba(211, 199, 178, 0.19);
+  --material-filter-surface: blur(24px) saturate(0.55);
+  --material-filter-elevated: none;
+  --material-filter-floating: none;
+  --text: #e3dfd4;
+  --text-muted: #c4beaf;
+  --text-bright: #eae6dc;
+  --accent: #d2b17c;
+  --accent-hi: #e5c998;
+  --accent-lo: #a88958;
+  --accent-text: #debe8b;
+  --accent-ink: #debe8b;
+  --on-accent: #1e150c;
+  --accent-2: #a9cc9a;
+  --accent-glow: transparent;
+  --border: rgba(211, 201, 178, 0.16);
+  --divider: rgba(211, 201, 178, 0.08);
+  --tone-tranquilo: #a9cc9a;
+  --tone-foco: #eab572;
+  --tone-leve: #a3c2dc;
+  --tone-urgente: #e7a07a;
+  --tone-livre: #cfbda4;
+  --cat-1: #a9cc9a;
+  --cat-2: #a3c2dc;
+  --cat-3: #e8c67a;
+  --cat-4: #e7a07a;
+  --cat-5: #cfa8d1;
+  --cat-6: #9fcfc4;
+  --cat-7: #e5a5aa;
+  --shadow-card: 0 24px 50px -30px rgba(0, 0, 0, 0.8);
+  --atmosphere:
+    radial-gradient(
+      ellipse 66% 72% at 25% 55%,
+      rgba(151, 124, 82, 0.2) 0%,
+      rgba(119, 103, 77, 0.07) 48%,
+      transparent 80%
+    ),
+    radial-gradient(ellipse 48% 50% at 84% 18%, rgba(137, 130, 115, 0.13) 0%, transparent 78%),
+    linear-gradient(165deg, #121211 0%, #15140f 54%, #0c0e0d 100%);
+  --paper-rule: none;
+  --atmosphere-vignette: inset 0 0 160px rgba(0, 0, 0, 0.35);
+  --stars: none;
+  --stars-size: auto;
+  --radius-card: 14px;
+  --urgent: #e7a07a;
+  --glass-border: var(--material-border);
+  --material-shadow-surface: var(--shadow-card);
+  --urgent-ring-strong: color-mix(in srgb, var(--urgent) 50%, transparent);
+  --urgent-ring-fade: transparent;
+  --today-card-radius: var(--radius-card);
+  --today-card-shadow: var(--shadow-card);
+  --today-card-filter: var(--material-filter-surface);
+  color-scheme: dark;
+}
+
+/* TINTA (2026-10-13): cinza neutro, medido pelo contrato de conforto (npm run themes:comfort).
+   Em 10-08 o Tinta passou aos neutros do Mono (branco #FFF sobre #FAFAFA, vidro preto sobre
+   #0D0D0D): no claro, card e página viravam um branco só; no escuro, o card ficava MAIS escuro
+   que a página e o texto quase branco estourava no preto. Agora a página é papel amarelado
+   (claro, pedido do autor: a sensação do Tinta antigo, fora dos cremes vetados) ou grafite (escuro), o card fica sempre mais claro que ela e o texto do escuro tem teto. As cores
+   de tom e categoria seguem as do Tinta. */
+[data-theme="tinta"][data-mode="light"] {
+  /* Caminho 1: fundo neutro limpo, cartões brancos, tinta grafite escura nas ações. */
+  --bg: #f4f5f6;
+  --bg-1: #eceef0;
+  --bg-2: #e4e7eb;
+  --bg-3: #ffffff;
+  --surface: #ffffff;
+  --surface-solid: #ffffff;
+  --material-surface-base: #ffffff;
+  --material-elevated-base: #ffffff;
+  --material-floating-base: #ffffff;
+  --material-border: rgba(18, 22, 28, 0.11);
+  --material-filter-surface: none;
+  --text: #1a1d21;
+  --text-muted: #575e68;
+  --text-bright: #0f1115;
+  --accent: #181b1f;
+  --accent-hi: #2b3038;
+  --accent-lo: #0d0f12;
+  --accent-text: #181b1f;
+  --accent-ink: #181b1f;
+  --on-accent: #ffffff;
+  --accent-2: #3a4049;
+  --accent-glow: rgba(24, 27, 31, 0.12);
+  --border: rgba(18, 22, 28, 0.11);
+  --divider: rgba(18, 22, 28, 0.07);
+  --tone-tranquilo: #8a6a1f;
+  --tone-leve: #1f7a4f;
+  --tone-foco: #2456b8;
+  --tone-urgente: #c0392b;
+  --tone-livre: #5b636e;
+  --cat-1: #0f8f7e;
+  --cat-2: #3e5bd8;
+  --cat-3: #4f8a1b;
+  --cat-4: #d9480f;
+  --cat-5: #8e44c4;
+  --cat-6: #1c74c9;
+  --cat-7: #c2255c;
+  --shadow-card: 0 1px 2px rgba(16, 20, 26, 0.04), 0 8px 20px -16px rgba(16, 20, 26, 0.16);
+  --atmosphere: none;
+  --atmosphere-vignette: none;
+  --paper-rule: none;
+  --stars: none;
+  --stars-size: auto;
+  --radius-card: 14px;
+  --urgent: #c0392b;
+  --glass-border: var(--material-border);
+  --material-shadow-surface: var(--shadow-card);
+  --urgent-ring-strong: color-mix(in srgb, var(--urgent) 45%, transparent);
+  --urgent-ring-fade: transparent;
+  --today-card-radius: var(--radius-card);
+  --today-card-shadow: var(--shadow-card);
+  --today-card-filter: var(--material-filter-surface);
+  color-scheme: light;
+}
+[data-theme="tinta"][data-mode="dark"],
+[data-theme="tinta"]:not([data-mode="light"]) {
+  /* Caminho 1: grafite frio, cartões elevados sem excesso, ação em tinta clara. */
+  --bg: #131518;
+  --bg-1: #181b20;
+  --bg-2: #21252c;
+  --bg-3: #2b3039;
+  --surface: #1d2126;
+  --surface-solid: #1d2126;
+  --material-surface-base: #1d2126;
+  --material-elevated-base: #242930;
+  --material-floating-base: #242930;
+  --material-border: rgba(255, 255, 255, 0.1);
+  --material-filter-surface: none;
+  --material-filter-elevated: none;
+  --material-filter-floating: none;
+  --text: #dfe3e8;
+  --text-muted: #b1b9c5;
+  --text-bright: #e5e9ee;
+  --accent: #eceff3;
+  --accent-hi: #ffffff;
+  --accent-lo: #c5cbd3;
+  --accent-text: #eceff3;
+  --accent-ink: #eceff3;
+  --on-accent: #131518;
+  --accent-2: #c9cfd8;
+  --accent-glow: rgba(236, 239, 243, 0.14);
+  --border: rgba(255, 255, 255, 0.1);
+  --divider: rgba(255, 255, 255, 0.06);
+  --tone-tranquilo: #e0c06a;
+  --tone-leve: #6fd3a0;
+  --tone-foco: #8fb0ff;
+  --tone-urgente: #ff8a7a;
+  --tone-livre: #a9b1bc;
+  --cat-1: #4fd1c1;
+  --cat-2: #94a7ff;
+  --cat-3: #a6d85b;
+  --cat-4: #ff8a3d;
+  --cat-5: #c99bf2;
+  --cat-6: #6fb4ff;
+  --cat-7: #ff8fb4;
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+  --material-shadow-floating: 0 24px 48px -24px rgba(0, 0, 0, 0.6);
+  --atmosphere: none;
+  --atmosphere-vignette: none;
+  --paper-rule: none;
+  --stars: none;
+  --stars-size: auto;
+  --radius-card: 14px;
+  --urgent: #ff8a7a;
+  --glass-border: var(--material-border);
+  --material-shadow-surface: var(--shadow-card);
+  --urgent-ring-strong: color-mix(in srgb, var(--urgent) 45%, transparent);
+  --urgent-ring-fade: transparent;
+  --today-card-radius: var(--radius-card);
+  --today-card-shadow: var(--shadow-card);
+  --today-card-filter: var(--material-filter-surface);
+  color-scheme: dark;
+}
+
+[data-theme="cosmos"][data-mode="light"] {
+  --bg: #eeeaf8;
+  --bg-1: #f3f0fb;
+  --bg-2: #e5dff4;
+  --bg-3: #ffffff;
+  --surface: rgba(255, 255, 255, 0.58);
+  --surface-solid: #fbfaff;
+  --material-surface-base: rgba(255, 255, 255, 0.56);
+  --material-elevated-base: #fbfaff;
+  --material-floating-base: #fbfaff;
+  --material-border: rgba(110, 80, 200, 0.18);
+  --material-filter-surface: blur(20px) saturate(1.4);
+  --text: #241c3f;
+  --text-muted: #5b5280;
+  --text-bright: #140d2b;
+  --accent: #6a4fd6;
+  --accent-hi: #5a3fc4;
+  --accent-lo: #4c33ae;
+  --accent-text: #5a3fc4;
+  --accent-ink: #5a3fc4;
+  --on-accent: #ffffff;
+  --accent-2: #a33fa0;
+  --accent-glow: transparent;
+  --border: rgba(70, 50, 140, 0.16);
+  --divider: rgba(70, 50, 140, 0.09);
+  --tone-tranquilo: #6a4fd6;
+  --tone-foco: #9a6410;
+  --tone-leve: #2f6ac0;
+  --tone-urgente: #c23c78;
+  --tone-livre: #5b5280;
+  --cat-1: #6a4fd6;
+  --cat-2: #2f6ac0;
+  --cat-3: #946210;
+  --cat-4: #c0453a;
+  --cat-5: #9c3c9a;
+  --cat-6: #18796f;
+  --cat-7: #bc3a74;
+  --shadow-card: 0 24px 48px -30px rgba(90, 60, 180, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --atmosphere:
+    radial-gradient(46% 42% at 88% 4%, rgba(255, 182, 228, 0.62) 0%, transparent 70%),
+    radial-gradient(48% 50% at 4% 18%, rgba(168, 198, 255, 0.62) 0%, transparent 72%),
+    radial-gradient(56% 42% at 62% 102%, rgba(186, 255, 234, 0.48) 0%, transparent 72%),
+    radial-gradient(36% 32% at 42% 46%, rgba(214, 194, 255, 0.48) 0%, transparent 72%);
+  --atmosphere-vignette: none;
+  --stars: none;
+  --stars-size: auto;
+  --radius-card: 16px;
+  --urgent: #c0453a;
+  --glass-border: var(--material-border);
+  --material-shadow-surface: var(--shadow-card);
+  --urgent-ring-strong: color-mix(in srgb, var(--urgent) 50%, transparent);
+  --urgent-ring-fade: transparent;
+  --today-card-radius: var(--radius-card);
+  --today-card-shadow: var(--shadow-card);
+  --today-card-filter: var(--material-filter-surface);
+  color-scheme: light;
+}
+[data-theme="cosmos"][data-mode="dark"],
+[data-theme="cosmos"]:not([data-mode="light"]) {
+  /* Vidro fumê sobre luz violeta difusa: presença moderada, sem focos elétricos ou iridescência. */
+  --bg: #0d0c18;
+  --bg-1: #151625;
+  --bg-2: #1b1d31;
+  --bg-3: #24273d;
+  --surface: rgba(255, 255, 255, 0.04);
+  --surface-solid: #141626;
+  --material-surface-base: rgba(255, 255, 255, 0.04);
+  --material-elevated-base: #1b1e31;
+  --material-floating-base: #141626;
+  --material-border: rgba(195, 190, 231, 0.22);
+  --material-filter-surface: blur(24px) saturate(0.55);
+  --text: #e0ddea;
+  --text-muted: #bcb7cf;
+  --text-bright: #e7e5ed;
+  --accent: #b4a1e5;
+  --accent-hi: #cfbfef;
+  --accent-lo: #8974bf;
+  --accent-text: #c1b0e9;
+  --accent-ink: #c1b0e9;
+  --on-accent: #140c2c;
+  --accent-2: #cc9fc8;
+  --accent-glow: rgba(180, 161, 229, 0.16);
+  --border: rgba(195, 190, 231, 0.18);
+  --divider: rgba(195, 190, 231, 0.1);
+  --tone-tranquilo: #a99cff;
+  --tone-foco: #f2cd88;
+  --tone-leve: #8fbaff;
+  --tone-urgente: #ff9ec4;
+  --tone-livre: #b2a8da;
+  --cat-1: #c4a8ff;
+  --cat-2: #8fbaff;
+  --cat-3: #f2cd88;
+  --cat-4: #ffa87c;
+  --cat-5: #f09ce6;
+  --cat-6: #7fe0d6;
+  --cat-7: #ff9ec4;
+  --shadow-card: 0 26px 54px -30px rgba(0, 0, 0, 0.82);
+  --atmosphere:
+    radial-gradient(
+      ellipse 54% 45% at 76% 18%,
+      rgba(151, 113, 191, 0.25) 0%,
+      rgba(136, 108, 170, 0.08) 48%,
+      transparent 78%
+    ),
+    radial-gradient(
+      ellipse 52% 52% at 14% 34%,
+      rgba(90, 105, 173, 0.16) 0%,
+      rgba(86, 96, 146, 0.04) 52%,
+      transparent 78%
+    ),
+    radial-gradient(ellipse 64% 38% at 52% 104%, rgba(107, 96, 147, 0.1) 0%, transparent 78%),
+    linear-gradient(165deg, #141222 0%, #0d0c18 56%, #090a12 100%);
+  --atmosphere-vignette: inset 0 0 160px rgba(4, 3, 12, 0.38);
+  --stars: none;
+  --stars-size: auto;
+  --radius-card: 16px;
+  --urgent: #ff9f9f;
+  --glass-border: var(--material-border);
+  --material-shadow-surface: var(--shadow-card);
+  --urgent-ring-strong: color-mix(in srgb, var(--urgent) 50%, transparent);
+  --urgent-ring-fade: transparent;
+  --today-card-radius: var(--radius-card);
+  --today-card-shadow: var(--shadow-card);
+  --today-card-filter: var(--material-filter-surface);
+  color-scheme: dark;
+}
+
+[data-theme="firelink"][data-mode="light"] {
+  --bg: #e3ecea;
+  --bg-1: #eaf2f0;
+  --bg-2: #d6e2df;
+  --bg-3: #f6faf9;
+  --surface: rgba(255, 255, 255, 0.58);
+  --surface-solid: #f5f9f8;
+  --material-surface-base: rgba(255, 255, 255, 0.56);
+  --material-elevated-base: #f5f9f8;
+  --material-floating-base: #f5f9f8;
+  --material-border: rgba(30, 90, 88, 0.17);
+  --material-filter-surface: blur(18px) saturate(1.3);
+  --text: #122826;
+  --text-muted: #36544f;
+  --text-bright: #061a18;
+  --accent: #2a7774;
+  --accent-hi: #22625f;
+  --accent-lo: #1c524f;
+  --accent-text: #1c524f;
+  --accent-ink: #1c524f;
+  --on-accent: #ffffff;
+  --accent-2: #3c64a8;
+  --accent-glow: transparent;
+  --border: rgba(20, 70, 68, 0.15);
+  --divider: rgba(20, 70, 68, 0.085);
+  --tone-tranquilo: #2a7774;
+  --tone-foco: #8a6414;
+  --tone-leve: #3c64a8;
+  --tone-urgente: #ae4e3a;
+  --tone-livre: #36544f;
+  --cat-1: #2a7774;
+  --cat-2: #3c64a8;
+  --cat-3: #4b7425;
+  --cat-4: #ae4e3a;
+  --cat-5: #6a50ae;
+  --cat-6: #1f6e86;
+  --cat-7: #8a6414;
+  --shadow-card: 0 22px 44px -30px rgba(20, 80, 78, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --atmosphere:
+    radial-gradient(
+      ellipse 46% 60% at 34% 108%,
+      rgba(48, 130, 128, 0.22) 0%,
+      rgba(48, 130, 128, 0.1) 50%,
+      transparent 74%
+    ),
+    radial-gradient(circle 14vmax at 34% 102%, rgba(150, 225, 215, 0.4) 0%, transparent 72%),
+    radial-gradient(ellipse 60% 40% at 80% -6%, rgba(255, 255, 255, 0.65) 0%, transparent 72%),
+    linear-gradient(0deg, #d3e3e0 0%, #e6eeec 60%, #edf2f1 100%);
+  --atmosphere-vignette: none;
+  --stars: none;
+  --stars-size: auto;
+  --radius-card: 12px;
+  --urgent: #ae4e3a;
+  --glass-border: var(--material-border);
+  --material-shadow-surface: var(--shadow-card);
+  --urgent-ring-strong: color-mix(in srgb, var(--urgent) 50%, transparent);
+  --urgent-ring-fade: transparent;
+  --today-card-radius: var(--radius-card);
+  --today-card-shadow: var(--shadow-card);
+  --today-card-filter: var(--material-filter-surface);
+  color-scheme: light;
+}
+[data-theme="firelink"][data-mode="dark"],
+[data-theme="firelink"]:not([data-mode="light"]) {
+  /* Vidro fumê neutro sobre luz difusa em verde-prússia. O campo passa atrás do conteúdo;
+     a região inferior e o extremo direito ficam em sombra, sem um foco branco no rodapé. */
+  --bg: #080f13;
+  --bg-1: #0b1419;
+  --bg-2: #131e25;
+  --bg-3: #1b2b33;
+  --surface: rgba(8, 14, 18, 0.62);
+  --surface-solid: #111a20;
+  --material-surface-base: rgba(8, 14, 18, 0.62);
+  --material-elevated-base: #152028;
+  --material-floating-base: #111a20;
+  --material-border: rgba(161, 196, 207, 0.24);
+  --material-filter-surface: blur(24px) saturate(1.08);
+  --text: #ddece9;
+  --text-muted: #b4d1cc;
+  --text-bright: #f2fbf9;
+  --accent: #5bbfb6;
+  --accent-hi: #8ed6cf;
+  --accent-lo: #308280;
+  --accent-text: #8ad8d0;
+  --accent-ink: #8ad8d0;
+  --on-accent: #041110;
+  --accent-2: #8fb8e0;
+  --accent-glow: rgba(91, 191, 182, 0.32);
+  --border: rgba(161, 196, 207, 0.18);
+  --divider: rgba(161, 196, 207, 0.09);
+  --tone-tranquilo: #6cc6bc;
+  --tone-foco: #e3c88e;
+  --tone-leve: #8fb8e0;
+  --tone-urgente: #f0a090;
+  --tone-livre: #b4d1cc;
+  --cat-1: #6cc6bc;
+  --cat-2: #8fb8e0;
+  --cat-3: #a9d69a;
+  --cat-4: #f0a090;
+  --cat-5: #b9a8e6;
+  --cat-6: #7cc2d9;
+  --cat-7: #e3c88e;
+  --shadow-card: 0 24px 48px -28px rgba(0, 0, 0, 0.78);
+  --atmosphere:
+    radial-gradient(
+      ellipse 64% 75% at 34% 54%,
+      rgba(28, 112, 115, 0.42) 0%,
+      rgba(24, 80, 84, 0.15) 46%,
+      transparent 78%
+    ),
+    radial-gradient(ellipse 40% 48% at 82% 16%, rgba(24, 71, 86, 0.22) 0%, transparent 76%),
+    radial-gradient(ellipse 60% 50% at 22% 108%, rgba(40, 138, 123, 0.22) 0%, transparent 78%),
+    linear-gradient(165deg, #070d11 0%, #0a1c20 52%, #081414 100%);
+  --atmosphere-vignette: inset 0 0 140px rgba(0, 3, 6, 0.32);
+  --stars: none;
+  --stars-size: auto;
+  --radius-card: 12px;
+  --urgent: #f0a090;
+  --glass-border: var(--material-border);
+  --material-shadow-surface: var(--shadow-card);
+  --urgent-ring-strong: color-mix(in srgb, var(--urgent) 50%, transparent);
+  --urgent-ring-fade: transparent;
+  --today-card-radius: var(--radius-card);
+  --today-card-shadow: var(--shadow-card);
+  --today-card-filter: var(--material-filter-surface);
+  color-scheme: dark;
+}
+
+/* GLASS (chave `mono`, 2026-10-13): o Tinta de antes do papel. Escuro: página preta com luz
+   grafite, vidro fumê e borda fina, com as cores do Tinta; a única mudança foi o texto (teto no
+   brilho, Lc 95/108 → 89/90, e secundário legível, Lc 52 → 63). Claro: cinza neutro com cards
+   brancos. Antes era o Mono (preto, branco e cinzas); o rótulo visível mudou, a chave não. */
+[data-theme="mono"][data-mode="light"] {
+  --bg: #f4f4f4;
+  --bg-1: #f8f8f8;
+  --bg-2: #eaeaea;
+  --bg-3: #ffffff;
+  --surface: #ffffff;
+  --surface-solid: #ffffff;
+  --material-surface-base: #ffffff;
+  --material-elevated-base: #ffffff;
+  --material-floating-base: #ffffff;
+  --material-border: rgba(0, 0, 0, 0.11);
+  --material-filter-surface: none;
+  --text: #1a1a1a;
+  --text-muted: #5c5c5c;
+  --text-bright: #111111;
+  --accent: #1a1a1a;
+  --accent-hi: #000000;
+  --accent-lo: #000000;
+  --accent-text: #111111;
+  --accent-ink: #111111;
+  --on-accent: #ffffff;
+  --accent-2: #444444;
+  --accent-glow: transparent;
+  --border: rgba(0, 0, 0, 0.11);
+  --divider: rgba(0, 0, 0, 0.07);
+  --tone-tranquilo: #6c5a3a;
+  --tone-leve: #3f6653;
+  --tone-foco: #263f68;
+  --tone-urgente: #874637;
+  --tone-livre: #5c5c5c;
+  --cat-1: #1f756c;
+  --cat-2: #394a9e;
+  --cat-3: #5b7b32;
+  --cat-4: #a64827;
+  --cat-5: #784184;
+  --cat-6: #276091;
+  --cat-7: #9a3b56;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.05), 0 12px 28px -22px rgba(0, 0, 0, 0.22);
+  --atmosphere: none;
+  --atmosphere-vignette: none;
+  --paper-rule: none;
+  --stars: none;
+  --stars-size: auto;
+  --radius-card: 10px;
+  --urgent: #333333;
+  --glass-border: var(--material-border);
+  --material-shadow-surface: var(--shadow-card);
+  --urgent-ring-strong: color-mix(in srgb, var(--urgent) 45%, transparent);
+  --urgent-ring-fade: transparent;
+  --today-card-radius: var(--radius-card);
+  --today-card-shadow: var(--shadow-card);
+  --today-card-filter: var(--material-filter-surface);
+  color-scheme: light;
+}
+[data-theme="mono"][data-mode="dark"],
+[data-theme="mono"]:not([data-mode="light"]) {
+  --bg: #0d0d0d;
+  --bg-1: #141414;
+  --bg-2: #1c1c1c;
+  --bg-3: #2d2d2d;
+  --surface: rgba(9, 9, 9, 0.62);
+  --surface-solid: #181818;
+  --material-surface-base: rgba(9, 9, 9, 0.62);
+  --material-elevated-base: #202020;
+  --material-floating-base: #181818;
+  --material-border: rgba(220, 220, 220, 0.19);
+  --material-filter-surface: blur(24px);
+  --material-filter-elevated: none;
+  --material-filter-floating: none;
+  --text: #e2e2e2;
+  --text-muted: #b8b8b8;
+  --text-bright: #e4e4e4;
+  --accent: #f2f2f2;
+  --accent-hi: #ffffff;
+  --accent-lo: #cfcfcf;
+  --accent-text: #ffffff;
+  --accent-ink: #ffffff;
+  --on-accent: #0b0b0b;
+  --accent-2: #d8d8d8;
+  --accent-glow: transparent;
+  --border: rgba(255, 255, 255, 0.13);
+  --divider: rgba(255, 255, 255, 0.075);
+  --tone-tranquilo: #c9b485;
+  --tone-leve: #82b49d;
+  --tone-foco: #91a8c9;
+  --tone-urgente: #d58a78;
+  --tone-livre: #b8b8b8;
+  --cat-1: #62c8ba;
+  --cat-2: #9aa4df;
+  --cat-3: #b4cd79;
+  --cat-4: #e3946f;
+  --cat-5: #c094c5;
+  --cat-6: #83afde;
+  --cat-7: #de96ad;
+  --shadow-card: 0 24px 48px -28px rgba(0, 0, 0, 0.78);
+  --material-shadow-floating: 0 30px 64px -30px rgba(0, 0, 0, 0.75);
+  --atmosphere:
+    radial-gradient(ellipse 62% 64% at 70% 18%, rgba(128, 128, 128, 0.16) 0%, transparent 80%),
+    radial-gradient(ellipse 64% 70% at 20% 65%, rgba(104, 104, 104, 0.13) 0%, transparent 80%),
+    linear-gradient(165deg, #131313 0%, #101010 54%, #0b0b0b 100%);
+  --atmosphere-vignette: inset 0 0 160px rgba(0, 0, 0, 0.35);
+  --paper-rule: none;
+  --stars: none;
+  --stars-size: auto;
+  --radius-card: 14px;
+  --urgent: #d6d6d6;
+  --glass-border: var(--material-border);
+  --material-shadow-surface: var(--shadow-card);
+  --urgent-ring-strong: color-mix(in srgb, var(--urgent) 45%, transparent);
+  --urgent-ring-fade: transparent;
+  --today-card-radius: var(--radius-card);
+  --today-card-shadow: var(--shadow-card);
+  --today-card-filter: var(--material-filter-surface);
+  color-scheme: dark;
+}
+
+[data-theme="rosa"][data-mode="light"] {
+  --bg: #fbeef3;
+  --bg-1: #fdf4f7;
+  --bg-2: #f5e1e9;
+  --bg-3: #ffffff;
+  --surface: rgba(255, 255, 255, 0.6);
+  --surface-solid: #fffafc;
+  --material-surface-base: rgba(255, 255, 255, 0.58);
+  --material-elevated-base: #fffafc;
+  --material-floating-base: #fffafc;
+  --material-border: rgba(170, 60, 110, 0.16);
+  --material-filter-surface: blur(20px) saturate(1.35);
+  --text: #3d1f2d;
+  --text-muted: #77506a;
+  --text-bright: #2a1220;
+  --accent: #c93f7a;
+  --accent-hi: #b0306a;
+  --accent-lo: #9a285c;
+  --accent-text: #a12a60;
+  --accent-ink: #a12a60;
+  --on-accent: #ffffff;
+  --accent-2: #7e52c2;
+  --accent-glow: transparent;
+  --border: rgba(120, 40, 80, 0.14);
+  --divider: rgba(120, 40, 80, 0.08);
+  --tone-tranquilo: #c93f7a;
+  --tone-foco: #a0601a;
+  --tone-leve: #7e52c2;
+  --tone-urgente: #c4473b;
+  --tone-livre: #77506a;
+  --cat-1: #c23c76;
+  --cat-2: #7a50be;
+  --cat-3: #9e5f16;
+  --cat-4: #bf4539;
+  --cat-5: #9e3c99;
+  --cat-6: #2a7a66;
+  --cat-7: #386ab4;
+  --shadow-card: 0 22px 44px -30px rgba(190, 70, 120, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --atmosphere:
+    radial-gradient(50% 44% at 92% 0%, rgba(255, 184, 212, 0.7) 0%, transparent 70%),
+    radial-gradient(50% 46% at 0% 100%, rgba(255, 210, 194, 0.62) 0%, transparent 72%),
+    radial-gradient(38% 34% at 18% 12%, rgba(255, 255, 255, 0.8) 0%, transparent 70%),
+    radial-gradient(44% 40% at 76% 86%, rgba(232, 198, 255, 0.42) 0%, transparent 72%);
+  --atmosphere-vignette: none;
+  --stars: none;
+  --stars-size: auto;
+  --radius-card: 17px;
+  --urgent: #bf4539;
+  --glass-border: var(--material-border);
+  --material-shadow-surface: var(--shadow-card);
+  --urgent-ring-strong: color-mix(in srgb, var(--urgent) 50%, transparent);
+  --urgent-ring-fade: transparent;
+  --today-card-radius: var(--radius-card);
+  --today-card-shadow: var(--shadow-card);
+  --today-card-filter: var(--material-filter-surface);
+  color-scheme: light;
+}
+[data-theme="rosa"][data-mode="dark"],
+[data-theme="rosa"]:not([data-mode="light"]) {
+  /* Fumê ameixa sobre luz rosada contida; profundidade vem do ambiente. */
+  --bg: #120d13;
+  --bg-1: #19121b;
+  --bg-2: #241a27;
+  --bg-3: #302234;
+  --surface: rgba(255, 255, 255, 0.04);
+  --surface-solid: #1c151d;
+  --material-surface-base: rgba(255, 255, 255, 0.04);
+  --material-elevated-base: #261c27;
+  --material-floating-base: #1c151d;
+  --material-border: rgba(198, 166, 189, 0.18);
+  --material-filter-surface: blur(24px) saturate(0.55);
+  --material-filter-elevated: none;
+  --material-filter-floating: none;
+  --text: #e6dce3;
+  --text-muted: #cdb9c7;
+  --text-bright: #ebe4e9;
+  --accent: #dca5be;
+  --accent-hi: #edc2d4;
+  --accent-lo: #b97f9c;
+  --accent-text: #e5b4cb;
+  --accent-ink: #e5b4cb;
+  --on-accent: #2a0e1d;
+  --accent-2: #bdaad8;
+  --accent-glow: transparent;
+  --border: rgba(217, 184, 210, 0.18);
+  --divider: rgba(217, 184, 210, 0.09);
+  --tone-tranquilo: #ffb2cf;
+  --tone-foco: #ffc89e;
+  --tone-leve: #c8aaff;
+  --tone-urgente: #ff8f8f;
+  --tone-livre: #d0b0c0;
+  --cat-1: #ff9fc9;
+  --cat-2: #c8aaff;
+  --cat-3: #ffc89e;
+  --cat-4: #ff8f8f;
+  --cat-5: #e79cea;
+  --cat-6: #9fdac1;
+  --cat-7: #a9c7ff;
+  --shadow-card: 0 26px 54px -30px rgba(0, 0, 0, 0.8);
+  --material-shadow-floating: 0 30px 64px -30px rgba(0, 0, 0, 0.75);
+  --atmosphere:
+    radial-gradient(
+      ellipse 60% 62% at 74% 28%,
+      rgba(164, 97, 137, 0.18) 0%,
+      rgba(131, 76, 112, 0.055) 50%,
+      transparent 80%
+    ),
+    radial-gradient(ellipse 62% 64% at 18% 70%, rgba(132, 79, 93, 0.17) 0%, transparent 80%),
+    linear-gradient(165deg, #17101b 0%, #120d15 52%, #100b13 100%);
+  --atmosphere-vignette: inset 0 0 160px rgba(6, 2, 8, 0.35);
+  --stars: none;
+  --stars-size: auto;
+  --radius-card: 16px;
+  --urgent: #ff8f8f;
+  --glass-border: var(--material-border);
+  --material-shadow-surface: var(--shadow-card);
+  --urgent-ring-strong: color-mix(in srgb, var(--urgent) 50%, transparent);
+  --urgent-ring-fade: transparent;
+  --today-card-radius: var(--radius-card);
+  --today-card-shadow: var(--shadow-card);
+  --today-card-filter: var(--material-filter-surface);
+  color-scheme: dark;
+}
+
+[data-theme="aurora"][data-mode="light"] {
+  --bg: #e8f2f0;
+  --bg-1: #eff7f5;
+  --bg-2: #dceae7;
+  --bg-3: #fafdfc;
+  --surface: rgba(255, 255, 255, 0.58);
+  --surface-solid: #f8fcfb;
+  --material-surface-base: rgba(255, 255, 255, 0.56);
+  --material-elevated-base: #f8fcfb;
+  --material-floating-base: #f8fcfb;
+  --material-border: rgba(20, 100, 80, 0.16);
+  --material-filter-surface: blur(20px) saturate(1.35);
+  --text: #12302a;
+  --text-muted: #41665d;
+  --text-bright: #061d18;
+  --accent: #137a55;
+  --accent-hi: #0f6646;
+  --accent-lo: #0c553a;
+  --accent-text: #0f6646;
+  --accent-ink: #0f6646;
+  --on-accent: #ffffff;
+  --accent-2: #7550b8;
+  --accent-glow: transparent;
+  --border: rgba(15, 80, 65, 0.15);
+  --divider: rgba(15, 80, 65, 0.085);
+  --tone-tranquilo: #137a55;
+  --tone-foco: #866a0e;
+  --tone-leve: #2d66b5;
+  --tone-urgente: #b54e36;
+  --tone-livre: #41665d;
+  --cat-1: #137a55;
+  --cat-2: #2d66b5;
+  --cat-3: #856b0e;
+  --cat-4: #b24c35;
+  --cat-5: #7550b8;
+  --cat-6: #137485;
+  --cat-7: #ad3e72;
+  --shadow-card: 0 22px 44px -30px rgba(20, 90, 80, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --atmosphere:
+    radial-gradient(60% 30% at 28% 0%, rgba(150, 250, 205, 0.55) 0%, transparent 72%),
+    radial-gradient(44% 28% at 70% 0%, rgba(160, 215, 255, 0.55) 0%, transparent 72%),
+    radial-gradient(36% 26% at 92% 14%, rgba(215, 190, 255, 0.45) 0%, transparent 72%),
+    linear-gradient(180deg, #f1faf7 0%, #e2eeec 100%);
+  --atmosphere-vignette: none;
+  --stars: none;
+  --stars-size: auto;
+  --radius-card: 14px;
+  --urgent: #b24c35;
+  --glass-border: var(--material-border);
+  --material-shadow-surface: var(--shadow-card);
+  --urgent-ring-strong: color-mix(in srgb, var(--urgent) 50%, transparent);
+  --urgent-ring-fade: transparent;
+  --today-card-radius: var(--radius-card);
+  --today-card-shadow: var(--shadow-card);
+  --today-card-filter: var(--material-filter-surface);
+  color-scheme: light;
+}
+[data-theme="aurora"][data-mode="dark"],
+[data-theme="aurora"]:not([data-mode="light"]) {
+  /* Faixas suaves de luz sobre azul-noturno; painéis opacos em ardósia preservam o contraste. */
+  --bg: #0b1019;
+  --bg-1: #101925;
+  --bg-2: #182232;
+  --bg-3: #253449;
+  --surface: #182232;
+  --surface-solid: #182232;
+  --material-surface-base: #182232;
+  --material-elevated-base: #202c3c;
+  --material-floating-base: #182232;
+  --material-border: rgba(163, 197, 213, 0.22);
+  --material-filter-surface: none;
+  --text: #e5eef2;
+  --text-muted: #b4c7d0;
+  --text-bright: #f4fafb;
+  --accent: #8ad9ba;
+  --accent-hi: #b7ebd7;
+  --accent-lo: #56ad8e;
+  --accent-text: #a3e4cb;
+  --accent-ink: #a3e4cb;
+  --on-accent: #04140e;
+  --accent-2: #b6aedc;
+  --accent-glow: rgba(138, 217, 186, 0.12);
+  --border: rgba(163, 197, 213, 0.18);
+  --divider: rgba(163, 197, 213, 0.09);
+  --tone-tranquilo: #6ee7b2;
+  --tone-foco: #e9d27c;
+  --tone-leve: #80c6ff;
+  --tone-urgente: #ff9e8a;
+  --tone-livre: #aad3c7;
+  --cat-1: #6ee7b2;
+  --cat-2: #80c6ff;
+  --cat-3: #e9d27c;
+  --cat-4: #ff9e8a;
+  --cat-5: #c3a2ff;
+  --cat-6: #5fd8e0;
+  --cat-7: #ff9ec9;
+  --shadow-card: 0 16px 36px -28px rgba(0, 0, 0, 0.55);
+  --atmosphere:
+    radial-gradient(
+      ellipse 64% 24% at 30% 22%,
+      rgba(90, 176, 145, 0.24) 0%,
+      rgba(90, 176, 145, 0.07) 48%,
+      transparent 78%
+    ),
+    radial-gradient(ellipse 26% 50% at 26% 12%, rgba(84, 164, 136, 0.12) 0%, transparent 78%),
+    radial-gradient(ellipse 50% 28% at 68% 14%, rgba(89, 139, 193, 0.18) 0%, transparent 78%),
+    radial-gradient(ellipse 45% 24% at 88% 25%, rgba(148, 128, 186, 0.18) 0%, transparent 78%),
+    linear-gradient(180deg, #0d1b29 0%, #0b101a 60%, #090d15 100%);
+  --atmosphere-vignette: inset 0 0 150px rgba(0, 3, 8, 0.3);
+  --stars: none;
+  --stars-size: auto;
+  --radius-card: 14px;
+  --urgent: #ff9e8a;
+  --glass-border: var(--material-border);
+  --material-shadow-surface: var(--shadow-card);
+  --urgent-ring-strong: color-mix(in srgb, var(--urgent) 50%, transparent);
+  --urgent-ring-fade: transparent;
+  --today-card-radius: var(--radius-card);
+  --today-card-shadow: var(--shadow-card);
+  --today-card-filter: var(--material-filter-surface);
+  color-scheme: dark;
+}
+
+[data-theme="terracota"][data-mode="light"] {
+  --bg: #f3e5d9;
+  --bg-1: #f7ece2;
+  --bg-2: #ead8c9;
+  --bg-3: #fdf8f3;
+  --surface: rgba(255, 250, 245, 0.64);
+  --surface-solid: #fdf7f1;
+  --material-surface-base: rgba(255, 250, 244, 0.64);
+  --material-elevated-base: #fdf7f1;
+  --material-floating-base: #fdf7f1;
+  --material-border: rgba(140, 60, 30, 0.16);
+  --material-filter-surface: blur(14px) saturate(1.2);
+  --text: #3a2016;
+  --text-muted: #71503f;
+  --text-bright: #241008;
+  --accent: #b4532a;
+  --accent-hi: #9c4521;
+  --accent-lo: #853a1b;
+  --accent-text: #9c4521;
+  --accent-ink: #9c4521;
+  --on-accent: #ffffff;
+  --accent-2: #3d6a9e;
+  --accent-glow: transparent;
+  --border: rgba(110, 50, 25, 0.15);
+  --divider: rgba(110, 50, 25, 0.085);
+  --tone-tranquilo: #5a7426;
+  --tone-foco: #b4532a;
+  --tone-leve: #3d6a9e;
+  --tone-urgente: #a23f3f;
+  --tone-livre: #71503f;
+  --cat-1: #5a7426;
+  --cat-2: #3d6a9e;
+  --cat-3: #7e6512;
+  --cat-4: #a84a28;
+  --cat-5: #85508e;
+  --cat-6: #2f7462;
+  --cat-7: #a0466a;
+  --shadow-card: 0 22px 44px -30px rgba(140, 60, 20, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  --atmosphere:
+    radial-gradient(56% 48% at 88% -4%, rgba(255, 214, 166, 0.68) 0%, transparent 72%),
+    radial-gradient(50% 40% at 0% 104%, rgba(226, 148, 108, 0.3) 0%, transparent 72%),
+    radial-gradient(40% 32% at 30% 30%, rgba(255, 240, 224, 0.4) 0%, transparent 72%);
+  --atmosphere-vignette: none;
+  --stars: none;
+  --stars-size: auto;
+  --radius-card: 12px;
+  --urgent: #a84a28;
+  --glass-border: var(--material-border);
+  --material-shadow-surface: var(--shadow-card);
+  --urgent-ring-strong: color-mix(in srgb, var(--urgent) 50%, transparent);
+  --urgent-ring-fade: transparent;
+  --today-card-radius: var(--radius-card);
+  --today-card-shadow: var(--shadow-card);
+  --today-card-filter: var(--material-filter-surface);
+  color-scheme: light;
+}
+[data-theme="terracota"][data-mode="dark"],
+[data-theme="terracota"]:not([data-mode="light"]) {
+  /* Fumê escuro com luz de argila no ambiente; superfícies flutuantes opacas. */
+  --bg: #0f0d0c;
+  --bg-1: #191310;
+  --bg-2: #241a15;
+  --bg-3: #30231b;
+  --surface: rgba(255, 255, 255, 0.04);
+  --surface-solid: #1e1713;
+  --material-surface-base: rgba(255, 255, 255, 0.04);
+  --material-elevated-base: #251c17;
+  --material-floating-base: #1e1713;
+  --material-border: rgba(202, 171, 150, 0.18);
+  --material-filter-surface: blur(24px) saturate(0.55);
+  --material-filter-elevated: none;
+  --material-filter-floating: none;
+  --text: #e8ddd6;
+  --text-muted: #cbb8ad;
+  --text-bright: #ede4de;
+  --accent: #d69776;
+  --accent-hi: #e8b69b;
+  --accent-lo: #aa6f52;
+  --accent-text: #e4ad91;
+  --accent-ink: #e4ad91;
+  --on-accent: #22140d;
+  --accent-2: #9dafbb;
+  --accent-glow: transparent;
+  --border: rgba(217, 165, 132, 0.18);
+  --divider: rgba(217, 165, 132, 0.09);
+  --tone-tranquilo: #b9d38e;
+  --tone-foco: #f0c674;
+  --tone-leve: #9fc0e8;
+  --tone-urgente: #ff9478;
+  --tone-livre: #d8baa9;
+  --cat-1: #b9d38e;
+  --cat-2: #9fc0e8;
+  --cat-3: #f0c674;
+  --cat-4: #ff9478;
+  --cat-5: #d9a3d6;
+  --cat-6: #8fd1c1;
+  --cat-7: #f29bb0;
+  --shadow-card: 0 24px 50px -30px rgba(0, 0, 0, 0.8);
+  --material-shadow-floating: 0 30px 64px -30px rgba(0, 0, 0, 0.75);
+  --atmosphere:
+    radial-gradient(
+      ellipse 64% 70% at 24% 72%,
+      rgba(135, 77, 50, 0.2) 0%,
+      rgba(102, 63, 43, 0.055) 50%,
+      transparent 80%
+    ),
+    radial-gradient(ellipse 48% 50% at 80% 16%, rgba(132, 113, 91, 0.1) 0%, transparent 78%),
+    linear-gradient(165deg, #130e0c 0%, #1a110e 54%, #0e0c0c 100%);
+  --atmosphere-vignette: inset 0 0 160px rgba(3, 1, 0, 0.35);
+  --stars: none;
+  --stars-size: auto;
+  --radius-card: 12px;
+  --urgent: #ff9478;
+  --glass-border: var(--material-border);
+  --material-shadow-surface: var(--shadow-card);
+  --urgent-ring-strong: color-mix(in srgb, var(--urgent) 50%, transparent);
+  --urgent-ring-fade: transparent;
+  --today-card-radius: var(--radius-card);
+  --today-card-shadow: var(--shadow-card);
+  --today-card-filter: var(--material-filter-surface);
+  color-scheme: dark;
+}
+
+/* ===========================================================================
+   7 · OVERRIDES POR MODO + FONTE + EXCEÇÕES DE TEMA
+=========================================================================== */
+[data-mode="light"] {
+  --accent-text: var(--accent-lo);
+  --control-border: color-mix(in srgb, var(--text) 60%, var(--bg));
+}
+[data-mode="dark"] {
+  --accent-text: var(--accent);
+  --control-border: color-mix(in srgb, var(--text) 38%, var(--bg));
+  --card-rule: color-mix(in srgb, var(--cat-color, currentColor) 54%, transparent);
+  --tone-bar-w: 4px;
+  --area-bar-h: 4px;
+}
+/* Tinta: no claro o "texto de acento" (links) é preto puro; o accent-lo já é #000. OK. */
+
+/* --------- VOZ TIPOGRÁFICA ---------
+   3 papéis: display (títulos, Literata; a marca é --font-brand, Fraunces) · body (UI) · READING (Literata) (o conteúdo em prosa — nome de área, assinatura, notas). O reading nasceu em
+   2026-07-25: 74 declarações de feature cravavam 'Literata' na mão e o seletor de voz
+   não alcançava o site todo (queixa do autor). Agora TODA prosa passa por --font-reading —
+   e a voz "Legível" finalmente troca o site inteiro, que é o papel dela. */
+:root,
+[data-theme] {
+  /* Caminho 1: Instrument Sans em títulos, UI e itens; Fraunces fica só no wordmark */
+  --font-brand: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-display: "Instrument Sans", system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Instrument Sans", system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-reading: "Instrument Sans", system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+
+/* ===========================================================================
+   8 · BASE GLOBAL + MOVIMENTO
+=========================================================================== */
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  height: 100%;
+}
+
+/* RAIZ FLUIDA — ← REFINO: teto subido de 16px p/ 18px (desktop legível). Piso 16 (mobile). */
+:root {
+  --root-min: 1rem; /* 16px — piso do corpo (mobile) */
+  --root-base: 0.79rem; /* âncora do termo fluido */
+  --root-slope: 0.42vw; /* ← REFINO: inclinação maior p/ alcançar o teto no desktop */
+  --root-max: 1.125rem; /* ← REFINO: 18px — teto (telas largas) */
+}
+html {
+  font-size: clamp(var(--root-min), calc(var(--root-base) + var(--root-slope)), var(--root-max));
+
+  /* BARRA DE ROLAGEM — política ÚNICA do app, aqui e em lugar nenhum mais.
+     `stable` reserva a canaleta desde sempre: sem isto a barra NASCE quando o conteúdo passa da
+     dobra e empurra a página inteira alguns pixels pro lado. Era o "shift" que se via ao adicionar
+     ou remover uma tarefa — o botão na ponta direita da barra de controle dançava, e parecia
+     defeito do botão. Não era: era o documento inteiro andando.
+     Propriedades PADRÃO (não `::-webkit-scrollbar`): as duas convivem mal, e `scrollbar-color`
+     ganha do pseudo-elemento no Chrome atual. Cor vem de token, então a barra acompanha os dez
+     temas sozinha, clara e escura, sem uma linha por tema. */
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+/* rolagem suave nas âncoras internas da landing — só quando a pessoa NÃO pediu menos movimento. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Superfícies principais: transparência baixa e blur curto dão profundidade sem transformar
+   o app em uma vitrine de efeitos. Componentes de leitura longa continuam livres para usar
+   --surface-solid quando a legibilidade exigir. */
+@supports (backdrop-filter: blur(1px)) {
+  :where(
+    .eut-rhythm-block,
+    .eut-source-card,
+    .eut-ax-fixo,
+    .eut-ax-card,
+    .eut-settings-section,
+    .eut-cal-grade-form,
+    .eut-cal-dayview,
+    .eut-cal-daypanel,
+    .ast-window,
+    .src-anchor-card,
+    .src-reading-card,
+    .src-law-card,
+    .src-maint-card,
+    .pl-materia,
+    .pl-cad,
+    .pl-row,
+    .pl-cal,
+    .pl-deadline,
+    .wkt-run-card,
+    .cyc2-card
+  ) {
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+  }
+}
+
+/* CAMPOS SEMPRE >=16px RENDERIZADOS — nunca dão zoom no foco do iOS */
+input,
+textarea,
+select {
+  font-size: max(16px, 1rem);
+}
+
+/* REGRA 9 · COR — nenhum elemento herda cor de agente (2026-09-01).
+   "Nada aqui é obrigatório…", "Beber água", os números do calendário e trechos do Ritmo
+   saíam AZUIS: são <a> e <button> sem `color` declarada, herdando o padrão do navegador.
+   Azul de link dentro do app é sempre defeito. Quem precisa PARECER link pede a classe
+   explícita abaixo; cor com significado é só --accent (ação), --tone-urgente (destruição)
+   e --cat-N (identidade de fonte). */
+a,
+button,
+input,
+select,
+textarea,
+summary {
+  color: inherit;
+}
+.eut-link {
+  color: var(--accent-text, var(--accent));
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1px;
+}
+.eut-link:hover {
+  color: var(--accent-hi);
+}
+
+/* o seletor de idioma agora é o <Select/> próprio (globo + nome nativo) — ver components/select.css.
+   As classes .eut-langselect* nativas antigas saíram (substituir, não acumular). */
+
+.eut-atmo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.eut-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.eut-row {
+  min-height: var(--touch-min);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+@keyframes eut-beacon {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 var(--urgent-ring-strong);
+    opacity: 0.85;
+  }
+  50% {
+    box-shadow: 0 0 0 9px var(--urgent-ring-fade);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .eut-beacon,
+  .eut-gem {
+    animation: none !important;
+  }
+  .eut-atmo {
+    background-image: none !important;
+    box-shadow: none !important;
+  }
+}
+
+/* disclosure do estrutural (fase 2 do fim do Editar): mesma família das ações
+   de fonte — controle que PARECE controle, no desktop e no toque. Texto em caixa normal, como
+   os demais botões; versalete fica para rótulos. */
+.eut-more-toggle {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.25rem;
+  padding: 0.5625rem 1rem;
+  min-height: var(--touch-min);
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-action);
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  cursor: pointer;
+  transition:
+    color var(--dur-fast) var(--ease-soft),
+    border-color var(--dur-fast) var(--ease-soft),
+    background var(--dur-fast) var(--ease-soft);
+}
+.eut-more-toggle:hover {
+  color: var(--text);
+  border-color: var(--text-muted);
+}
+/* estado visível de verdade: seta direcional (fundo creme sobre creme não bastava) */
+.eut-more-toggle::after {
+  content: "▾";
+  margin-left: 0.375rem;
+  font-size: 0.75em;
+}
+.eut-more-toggle[aria-expanded="true"]::after {
+  content: "▴";
+}
+.eut-more-toggle[aria-expanded="true"] {
+  color: var(--text-bright);
+  border-color: var(--text-muted);
+  background: var(--bg-2);
+}

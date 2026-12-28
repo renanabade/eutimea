@@ -1,0 +1,137 @@
+/* A tela da chama (StreakCelebration). Laranja da chama local, como no cartão da sequência. */
+.backdrop {
+  --streak: #c84b1c;
+  --streak: light-dark(#c84b1c, #f28c52);
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(6px);
+}
+.panel {
+  width: min(100%, 22rem);
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-5) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius-card) + 8px);
+  background: var(--surface-solid, var(--surface));
+  box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.35);
+  text-align: center;
+}
+.panel :global(.eut-btn-solid) {
+  width: 100%;
+  margin: var(--space-2) 0 0;
+  min-height: 52px;
+  font-size: 1.05rem;
+}
+.flame {
+  width: 104px;
+  height: 104px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--streak);
+  background: color-mix(in srgb, var(--streak) 16%, transparent);
+  box-shadow: 0 0 0 10px color-mix(in srgb, var(--streak) 8%, transparent);
+}
+.flameMark {
+  width: 60px;
+  height: 60px;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+.count {
+  margin: 0;
+  line-height: 1;
+}
+.number {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-size: 4.25rem;
+  font-weight: 700;
+  color: var(--streak);
+  font-variant-numeric: tabular-nums;
+}
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--fw-heading);
+  font-size: 1.5rem;
+  line-height: 1.2;
+  color: var(--text-bright);
+}
+.week {
+  width: 100%;
+  margin-top: var(--space-2);
+}
+.line {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .backdrop {
+    animation: cheerFade 220ms ease-out;
+  }
+  .panel {
+    animation: cheerRise 420ms cubic-bezier(0.34, 1.4, 0.64, 1);
+  }
+  .flame {
+    animation: cheerFlame 900ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .number {
+    animation: cheerNumber 380ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+}
+@keyframes cheerFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes cheerRise {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes cheerFlame {
+  0% {
+    transform: scale(0.4) rotate(-8deg);
+  }
+  55% {
+    transform: scale(1.18) rotate(4deg);
+  }
+  75% {
+    transform: scale(0.96) rotate(-2deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+@keyframes cheerNumber {
+  0% {
+    transform: translateY(40%) scale(0.7);
+    opacity: 0;
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}

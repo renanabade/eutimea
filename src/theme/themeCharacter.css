@@ -1,0 +1,86 @@
+/* ============================================================================
+   src/theme/themeCharacter.css — o que um tema faz ALÉM de trocar cor.
+
+   Até 2026-09-03 o app inteiro cabia em tokens: todo tema era a mesma
+   composição pintada de outro jeito, e nenhum precisava de uma regra própria.
+   Tinta e os temas da comunidade ainda pedem regra própria de card; os temas v3
+   (2026-10-01) voltaram a caber em tokens: atmosfera, vidro e partículas vêm de
+   tokens.css. Esta é a camada de estrutura dos temas.
+
+   REGRAS DA CASA, pra ela não virar depósito:
+
+   1. Toda regra começa por [data-theme="…"]. Nada aqui vale pro app inteiro —
+      isso é tokens.css.
+   2. Nenhum valor de cor solto que já exista como token. `var(--surface-solid)`,
+      não o hex dele: quem ajustar o tema mexe num lugar só.
+   3. ZERO declarações forçadas. [data-theme="x"] .classe é (0,2,0) e já vence
+      qualquer .classe de feature, venha ela antes ou depois no bundle. Onde der,
+      a troca é de TOKEN — mais barata e mais completa.
+   4. Estrutura que carrega INFORMAÇÃO não se apaga por estilo. O filete de 3px
+      no topo do card (a régua na cor da fonte) e a indicação do período corrente
+      sobrevivem em todos os temas.
+
+   Carregada em main.tsx logo depois de app-surfaces-v2.css.
+============================================================================ */
+
+/* Community adaptations: separate catalog entries, without changing existing themes.
+   Their opaque material ladder also applies to forms, calendars and dialogs. */
+[data-theme="nord"] .eut-source-card,
+[data-theme="nord"] .eut-rhythm-v2-period {
+  background: var(--material-surface-base);
+  border-radius: var(--radius-card);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+[data-theme="nord"]:not([data-mode="light"]) .eut-source-card {
+  box-shadow: var(--shadow-card);
+}
+[data-theme="everforest"] .eut-source-card,
+[data-theme="everforest"] .eut-rhythm-v2-period {
+  background: var(--material-surface-base);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  backdrop-filter: none;
+}
+[data-theme="everforest"] .eut-source-title {
+  font-family: var(--font-reading);
+  font-weight: 500;
+}
+[data-theme="catppuccin"] .eut-source-card,
+[data-theme="catppuccin"] .eut-rhythm-v2-period {
+  background: var(--material-surface-base);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  backdrop-filter: none;
+}
+[data-theme="catppuccin"] .eut-source-card {
+  border-top-color: color-mix(in srgb, var(--cat-color, var(--accent)) 48%, var(--material-border));
+}
+:is([data-theme="nord"], [data-theme="everforest"], [data-theme="catppuccin"]) .eut-source-card {
+  border-color: var(--divider);
+}
+
+/* ---------------------------------------------------------------------------
+   TINTA — o material do Mono (vidro fumê no escuro, cartão branco com sombra curta no claro) e
+   as cores do Tinta. Do caráter editorial antigo fica só o título em serifa de leitura.
+--------------------------------------------------------------------------- */
+:is([data-theme="tinta"], [data-theme="mono"]) .eut-source-title,
+:is([data-theme="tinta"], [data-theme="mono"]) .eut-rhythm-v2-identity,
+:is([data-theme="tinta"], [data-theme="mono"]) .eut-rhythm-v2-label {
+  font-family: var(--font-reading);
+  font-weight: 520;
+  letter-spacing: -0.012em;
+}
+[data-theme="tinta"] .eut-sidenav-item.active {
+  background: color-mix(in srgb, var(--text-bright) 8%, transparent);
+  color: var(--text-bright);
+}
+
+/* ---------------------------------------------------------------------------
+   GLASS (chave mono) — o Tinta de antes do papel: mesma serifa nos títulos (acima)
+   e o mesmo item ativo na navegação.
+--------------------------------------------------------------------------- */
+[data-theme="mono"] .eut-sidenav-item.active {
+  background: color-mix(in srgb, var(--text-bright) 8%, transparent);
+  color: var(--text-bright);
+}

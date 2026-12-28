@@ -1,0 +1,646 @@
+/* assistant.css — o Assistente de Rotina como CAMADA sobre o app.
+   Desktop/tablet: janela flutuante ancorada no canto inferior direito (o app segue visível atrás).
+   Mobile (≤600px): tela cheia própria, respeitando safe-area e teclado.
+   A conversa (AssistantPanel) é a mesma nos dois; só a moldura muda. */
+
+/* ============================ CAMADA / MOLDURA ============================ */
+.ast-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-end;
+  padding: clamp(1rem, 4vh, 2.75rem) clamp(1rem, 4vw, 2.75rem);
+  pointer-events: none; /* o vão ao redor da janela não captura clique — só o scrim e a janela */
+}
+
+.ast-scrim {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  background: color-mix(in srgb, var(--bg) 22%, transparent);
+  opacity: 0;
+  pointer-events: auto;
+  animation: ast-scrim-in var(--dur-base) var(--ease-soft) forwards;
+}
+@keyframes ast-scrim-in {
+  to {
+    opacity: 1;
+  }
+}
+
+.ast-window {
+  position: relative;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  width: min(30rem, 100%);
+  height: min(40rem, 100%);
+  background: var(--surface-glass-strong);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-card);
+  box-shadow:
+    var(--glass-shadow),
+    0 18px 44px -28px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  overflow: hidden;
+  transform-origin: bottom right;
+  animation: ast-window-in 0.2s var(--ease-soft) both;
+}
+@keyframes ast-window-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* cabeçalho enxuto: só a identidade e o fechar. O foco é a conversa.
+   ETAPA 6: padding vira --pad-card-head — era um valor 4-lados só desta janela. */
+.ast-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--pad-card-head);
+  border-bottom: 1px solid var(--divider);
+  background: var(--surface-glass-soft);
+}
+.ast-head-id {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.ast-brand-mark {
+  display: block;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--accent);
+}
+.ast-brand-mark.ast-breath {
+  animation: ast-brand-breath 2.4s var(--ease-breath) infinite;
+}
+@keyframes ast-brand-breath {
+  0%,
+  100% {
+    opacity: 0.6;
+    filter: none;
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 0 4px var(--accent-glow));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ast-brand-mark.ast-breath {
+    animation: none;
+  }
+}
+/* ETAPA 3.1/3.2: "Assistente" no cabeçalho é nome de painel, não wordmark — sans, caixa-baixa. */
+.ast-head-id > span:last-child {
+  font-family: var(--font-body);
+  font-size: var(--fs-label);
+  color: var(--text-muted);
+}
+.ast-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: var(--radius-action);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    color var(--dur-fast) var(--ease-soft),
+    background var(--dur-fast) var(--ease-soft);
+}
+.ast-close:hover {
+  color: var(--text-bright);
+  background: var(--bg-2);
+}
+.ast-close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.ast-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* ETAPA 6: padding vira --pad-card — era 1.25rem inventado só aqui. */
+.ast-body > section {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--pad-card);
+}
+/* portões (onboarding / conhecer o plano): conteúdo curto — centraliza na janela em vez de
+   empilhar no topo com um vão grande embaixo. */
+.ast-body > .assistant-onboarding,
+.ast-body > .assistant-upgrade,
+.ast-body > .assistant-verify,
+.ast-body > .assistant-checkout-wait {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ast-scrim,
+  .ast-window {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+/* ---------------------------- MOBILE: tela cheia ---------------------------- */
+@media (max-width: 600px) {
+  .ast-overlay {
+    padding: 0;
+  }
+  .ast-scrim {
+    display: none;
+  }
+  .ast-window {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    transform-origin: bottom center;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  @keyframes ast-window-in {
+    from {
+      opacity: 0;
+      transform: translateY(2%);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  .ast-close {
+    width: var(--touch-min);
+    height: var(--touch-min);
+  }
+}
+:root.ast-open {
+  overflow: hidden;
+}
+@media (min-width: 601px) {
+  :root.ast-open {
+    overflow: auto;
+  } /* no desktop a janela é pequena — deixa rolar o app atrás */
+}
+
+/* ============================== A CONVERSA =============================== */
+/* ETAPA 6: mesma --pad-card do resto do corpo do painel — era 1.1rem/0.4rem, um respiro só
+   deste bloco (o Assistente é onde os espaçamentos irregulares mais apareciam, brief). */
+.assistant-chat {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--pad-card);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.assistant-count {
+  margin: 0;
+  color: var(--accent-text, var(--accent));
+  font-size: var(--fs-label);
+}
+
+/* rework 2026-09-01: a saudação vira voz editorial (Literata leve, como o herói do Hoje) e as
+   sugestões trocam o botão com borda por linhas hairline com seta — a mesma gramática do
+   protótipo novo (e da "Livre hoje"/"Comece por"), menos chrome, mais leitura. */
+.assistant-welcome {
+  margin: 0.25rem 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.375rem;
+}
+.assistant-welcome-lede {
+  margin: 0;
+  max-width: 32ch;
+  font-family: var(--font-reading);
+  font-weight: 300;
+  font-size: 1.375rem;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--text-bright);
+}
+/* ETAPA 3.1/3.2: rótulo da lista de sugestões volta a sans/caixa-baixa (era Cinzel versalete). */
+.assistant-starters-label {
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  padding-bottom: 0.375rem;
+  border-bottom: 1px solid var(--divider);
+}
+/* ETAPA 6: o ritmo vertical de --pad-card-list (topo curto 8px / fecho 16px) — sem repetir o
+   horizontal, que já vem de --pad-card no .assistant-chat (a lista mora DENTRO do corpo do
+   card, não é um card à parte; duplicar a margem lateral desalinharia com a saudação acima). */
+.assistant-starters {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 0 16px;
+}
+.assistant-starters button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.875rem;
+  min-height: 3.25rem;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--divider);
+  padding: 0.5rem 0;
+  text-align: left;
+  font-family: var(--font-reading);
+  font-size: 1rem;
+  line-height: 1.35;
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-soft);
+}
+/* sem divisória na última linha da lista quando nada vem depois dela (ETAPA 6). */
+.assistant-starters button:last-child {
+  border-bottom: none;
+}
+.assistant-starter-go {
+  flex: none;
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  color: var(--text-muted);
+  transition:
+    color var(--dur-fast) var(--ease-soft),
+    transform var(--dur-fast) var(--ease-soft);
+}
+.assistant-starters button:hover:not(:disabled) {
+  color: var(--accent-ink);
+}
+.assistant-starters button:hover:not(:disabled) .assistant-starter-go {
+  color: var(--accent-ink);
+  transform: translateX(1px);
+}
+.assistant-starters button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.assistant-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.assistant-turn {
+  max-width: 92%;
+}
+/* ETAPA 3.2: "você"/"assistente" volta a caixa-baixa — não é eyebrow de página. */
+.assistant-turn span {
+  display: block;
+  margin-bottom: 0.24rem;
+  font-size: var(--fs-label);
+  color: var(--text-muted);
+}
+.assistant-turn p {
+  white-space: pre-wrap;
+  margin: 0;
+  line-height: 1.6;
+}
+.assistant-turn--user {
+  align-self: flex-end;
+  width: fit-content;
+  max-width: 88%;
+  padding: 0.25rem 0 0.35rem 0.75rem;
+  border-left: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  background: transparent;
+}
+.assistant-turn--user span {
+  text-align: right;
+}
+.assistant-turn--assistant {
+  align-self: flex-start;
+}
+.assistant-turn--pending span {
+  color: var(--text);
+}
+
+.assistant-message {
+  color: var(--text);
+  line-height: 1.6;
+}
+.assistant-message > :first-child {
+  margin-top: 0;
+}
+.assistant-message > :last-child {
+  margin-bottom: 0;
+}
+/* ETAPA 3.1: título dentro de uma resposta é conteúdo lido, não wordmark — Literata, não Cinzel. */
+.assistant-message h1,
+.assistant-message h2,
+.assistant-message h3 {
+  color: var(--text-bright);
+  font-family: var(--font-reading);
+  line-height: 1.2;
+}
+.assistant-message h1 {
+  font-size: 1.3rem;
+}
+.assistant-message h2 {
+  font-size: 1.1rem;
+}
+.assistant-message h3 {
+  font-size: 1rem;
+}
+.assistant-message p,
+.assistant-message ul,
+.assistant-message ol,
+.assistant-message blockquote,
+.assistant-message pre {
+  margin: 0.5rem 0;
+}
+.assistant-message ul,
+.assistant-message ol {
+  padding-left: 1.15rem;
+}
+.assistant-message code {
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+.assistant-message a,
+.assistant-message .wr-task-box {
+  pointer-events: none;
+}
+
+.assistant-cancelled {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-caption);
+}
+
+/* O Assistente está gerando: símbolo com pulso e segundos decorridos. */
+.ast-activity {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--text-muted);
+}
+.ast-elapsed {
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-caption);
+  letter-spacing: 0.01em;
+}
+
+/* ============================== A ESCRITA =============================== */
+.assistant-compose {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  padding: 0.75rem 0.85rem calc(0.85rem + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--divider);
+  background: var(--surface-glass-soft);
+}
+.assistant-compose textarea {
+  flex: 1;
+  resize: none;
+  min-height: 2.875rem;
+  max-height: 8rem;
+  padding: 0.75rem 1rem;
+  color: var(--text);
+  background: var(--surface-glass-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+  font: inherit;
+  line-height: 1.5;
+  field-sizing: content; /* cresce com o texto onde suportado; o max-height segura */
+}
+.assistant-compose {
+  position: relative;
+}
+/* Discreto e fora do caminho: só aparece perto do teto, e nunca empurra o campo nem o botão. */
+.assistant-compose-count {
+  position: absolute;
+  right: 0.85rem;
+  top: -1.4rem; /* flutua ACIMA do compositor: não cobre o texto nem empurra o campo ao aparecer */
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  color: var(--text-muted);
+  background: var(--surface-glass-soft);
+  border: 1px solid var(--divider);
+  font-size: var(--fs-caption);
+  pointer-events: none;
+}
+.assistant-compose textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.assistant-compose textarea::placeholder {
+  color: var(--text-muted);
+}
+
+/* um único slot de controle: envia OU interrompe. Sempre um círculo compacto, nunca um botão largo. */
+/* ETAPA 7 (quieto, na forma redonda do controle único): --bg-1 + --divider em repouso; vira
+   "cheio" (accent) só quando há o que enviar — ver .ast-control--send abaixo. */
+.ast-control {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.875rem;
+  height: 2.875rem;
+  border: 1px solid var(--divider);
+  border-radius: 50%;
+  background: var(--surface-glass-soft);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    color var(--dur-fast) var(--ease-soft),
+    border-color var(--dur-fast) var(--ease-soft),
+    background var(--dur-fast) var(--ease-soft);
+}
+.ast-control--send:not(:disabled) {
+  color: var(--on-accent);
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.ast-control--send:not(:disabled):hover {
+  background: var(--accent-hi);
+  border-color: var(--accent-hi);
+}
+.ast-control--send:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.ast-control--stop {
+  color: var(--text-bright);
+  border-color: var(--border);
+}
+.ast-control--stop:hover {
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.ast-control:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.assistant-state {
+  margin: 0;
+  padding: 1.25rem;
+  color: var(--text-muted);
+}
+
+/* ==================== PORTÕES: conhecer / onboarding ==================== */
+/* Confirmar o e-mail e esperar o pagamento são portões pela mesma razão dos outros dois: a
+   pessoa está parada diante de algo que ainda não abriu. Mesma voz, mesmo centro — o que muda é
+   só o caminho de saída que cada um oferece. */
+.assistant-onboarding,
+.assistant-upgrade,
+.assistant-verify,
+.assistant-checkout-wait {
+  color: var(--text);
+}
+/* rework 2026-09-01: em Cinzel o título do portão saía em CAIXA ALTA inteira ("SEU EUTIMEA,
+   AGORA CONVERSÁVEL.") — a única frase gritada do app, e logo na porta de uma cobrança. Voz
+   editorial do Hoje, em caixa natural. */
+.assistant-onboarding h2,
+.assistant-upgrade h2,
+.assistant-verify h2,
+.assistant-checkout-wait h2 {
+  margin: 0.375rem 0 0;
+  font-family: var(--font-display);
+  font-weight: var(--fw-heading);
+  font-size: clamp(1.5rem, 2.6vw, 1.875rem);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--text-bright);
+}
+.assistant-upgrade > p,
+.assistant-verify > p,
+.assistant-checkout-wait > p {
+  margin: 0.5rem 0 0;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+.assistant-onboarding > .eut-btn-solid,
+.assistant-upgrade > .eut-btn-solid,
+.assistant-verify > .eut-btn-solid,
+.assistant-checkout-wait > .eut-btn-outline {
+  margin-top: 1.25rem;
+  width: 100%;
+}
+.assistant-verify-note {
+  margin: 0.75rem 0 0;
+  color: var(--text-muted);
+  font-size: var(--fs-caption);
+  line-height: 1.45;
+}
+/* o anel respira enquanto a confirmação não chega — mesma marca do "trabalhando" do chat */
+.assistant-checkout-wait > .ast-activity {
+  margin: 0 0 0.5rem;
+}
+.assistant-checkout-error {
+  margin: 0.75rem 0 0;
+  color: var(--danger, #b4473f);
+  font-size: var(--fs-caption);
+  line-height: 1.45;
+}
+.assistant-onboarding-price,
+.assistant-payment-note {
+  margin: 0.9rem 0 0;
+  color: var(--text-muted);
+  font-size: var(--fs-caption);
+  line-height: 1.45;
+}
+.assistant-upgrade-benefits {
+  display: grid;
+  gap: 0.4rem;
+  margin: 1rem 0 0;
+  padding-left: 1.1rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+.assistant-trial-meter {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.assistant-trial-meter button {
+  border: 0;
+  padding: 0;
+  color: var(--accent-text, var(--accent));
+  background: none;
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--fs-caption);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.assistant-trial-meter button:hover {
+  color: var(--text);
+}
+.assistant-explainer {
+  display: grid;
+  gap: 0.8rem;
+  margin-top: 1.1rem;
+}
+.assistant-explainer p {
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+.assistant-explainer strong {
+  display: block;
+  color: var(--text);
+  margin-bottom: 0.15rem;
+}
+.assistant-plans {
+  display: grid;
+  margin: 1.25rem 0;
+  padding: 0;
+  border: 0;
+}
+.assistant-plans legend {
+  margin-bottom: 0.4rem;
+  color: var(--text-muted);
+  font-size: var(--fs-label);
+}
+.assistant-plan {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.65rem;
+  align-items: center;
+  min-height: var(--touch-min);
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--divider);
+  cursor: pointer;
+}
+.assistant-plan:first-of-type {
+  border-top: 1px solid var(--divider);
+}
+.assistant-plan input {
+  accent-color: var(--accent);
+}
+.assistant-plan strong {
+  color: var(--text-bright);
+  font-weight: 600;
+}

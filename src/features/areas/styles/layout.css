@@ -1,0 +1,762 @@
+/* Areas — golden screen. The hub is an index, not a dashboard full of equal-weight boxes. */
+:where(.page):global(.eut-areas-shell) {
+  width: 100%;
+  padding: 0 var(--layout-gutter) 3rem;
+}
+:where(.page):global(.eut-areas-shell > .eut-ax-wrap) {
+  width: min(100%, var(--layout-wide));
+  max-width: 100%;
+  margin-inline: auto;
+  padding: 0;
+}
+
+:where(.page):global(.eut-areas-shell .eut-ax-topbar) {
+  min-height: 0;
+  padding-top: 0;
+}
+:where(.page):global(.eut-areas-shell .eut-ax-hero2) {
+  padding-top: clamp(1.35rem, 2.4vw, 2rem);
+}
+/* Hierarquia compartilhada do app; a composição e a medida continuam próprias de Áreas. */
+:where(.page):global(.eut-areas-shell .eut-ax-hero2-title) {
+  margin: 0;
+  font-size: var(--fs-app-title, clamp(2.35rem, 3vw, 2.65rem));
+}
+:where(.page):global(.eut-areas-shell .eut-ax-hero2-sub) {
+  max-width: 46rem;
+  margin: 0.58rem 0 0;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+/* HERO DA BIBLIOTECA — composição editorial curta. Ajustes já está na navegação global. */
+:where(.page):global(.eut-areas-shell .eut-ax-libhero) {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.25rem;
+}
+:where(.page) :global(.eut-ax-libhero-copy) {
+  min-width: 0;
+}
+/* AJUDA CONTEXTUAL — texto, não botão. Vive na mesma linha do subtítulo (por isso é inline e
+   herda o tamanho de lá) e nunca disputa o canto com a engrenagem de Ajustes, que é o único
+   redondo do topo. `is-quiet` entra depois que a pessoa já aprendeu a tela: a affordance não
+   some — quem quiser rever o guia continua achando —, só para de pedir atenção. */
+:where(.page) :global(.eut-ax-helplink) {
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  color: var(--accent-hi);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+:where(.page) :global(.eut-ax-helplink:hover) {
+  color: var(--text-bright);
+}
+:where(.page) :global(.eut-ax-helplink.is-quiet) {
+  color: var(--text-muted);
+  text-decoration-color: color-mix(in srgb, var(--text-muted) 45%, transparent);
+}
+:where(.page) :global(.eut-ax-helplink.is-quiet:hover) {
+  color: var(--text);
+}
+:where(.page) :global(.eut-ax-helplink:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+@media (hover: none) {
+  /* alvo de toque: o link é inline e mede a altura do texto — o ::after dá os 44px sem crescer
+     a linha (mesmo truque do .eut-cal-daynum). */
+  :where(.page) :global(.eut-ax-helplink) {
+    position: relative;
+  }
+  :where(.page) :global(.eut-ax-helplink::after) {
+    content: "";
+    position: absolute;
+    inset: -0.7rem -0.5rem;
+  }
+}
+:where(.page) :global(.eut-areas-portals) {
+  margin-top: 1.65rem;
+}
+:where(.page) :global(.eut-areas-portals .eut-ax-fixos) {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+/* selo Premium no portal: pequeno, ao lado do nome, sem virar cadeado */
+:where(.page) :global(.eut-ax-fixo-badge) {
+  margin-left: 0.4rem;
+  padding: 0.08rem 0.34rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+  border-radius: 999px;
+  font-family: var(--font-label);
+  font-size: 0.54rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  vertical-align: middle;
+  color: color-mix(in srgb, var(--accent-hi) 84%, var(--text));
+}
+:where(.page) :global(.eut-areas-portals .eut-ax-fixo) {
+  position: relative;
+  min-height: 5.25rem;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.68rem;
+  padding: 0.82rem 0.95rem;
+  border: 1px solid color-mix(in srgb, var(--material-border) 76%, transparent);
+  border-radius: 7px;
+  background: var(--material-surface-base);
+  box-shadow: 0 10px 24px -22px rgba(0, 0, 0, 0.65);
+}
+:where(.page) :global(.eut-areas-portals .eut-ax-fixo::before) {
+  display: none;
+}
+:where(.page) :global(.eut-areas-portals .eut-ax-fixo-ic) {
+  margin-top: 0.02rem;
+  opacity: 1;
+}
+:where(.page) :global(.eut-areas-portals .eut-ax-fixo-tx) {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+:where(.page) :global(.eut-areas-portals .eut-ax-fixo-name) {
+  font-family: var(--font-reading);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text);
+}
+:where(.page) :global(.eut-areas-portals .eut-ax-fixo-sig) {
+  margin-top: 0.18rem;
+  display: flex;
+  align-items: baseline;
+  gap: 0.32rem;
+  font-family: var(--font-body);
+  font-size: 0.74rem;
+  font-weight: 450;
+  line-height: 1.3;
+  letter-spacing: 0;
+  color: var(--text-muted);
+}
+/* O numeral repete o mockup aprovado: número grande em serifa + palavra pequena ao lado, não uma
+   frase de peso uniforme. Estados vazios ("monte o seu", "sortear") não passam por <n>/<w> e ficam
+   com o peso grande do container — mesma dignidade visual de um portal com dado. */
+:where(.page) :global(.eut-areas-portals .eut-ax-fixo-num) {
+  font-size: 0.9rem;
+}
+:where(.page) :global(.eut-areas-portals .eut-ax-fixo-w) {
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  font-weight: 480;
+  letter-spacing: 0;
+  color: var(--text-muted);
+}
+:where(.page) :global(.eut-areas-portals .eut-ax-fixo-desc) {
+  display: none;
+}
+:where(.page) :global(.eut-areas-portals .eut-ax-fixo-go) {
+  display: none;
+}
+:where(.page) :global(.eut-areas-portals .eut-ax-fixo:hover .eut-ax-fixo-go) {
+  transform: translateX(1px);
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--p, var(--accent)) 34%, var(--material-border));
+}
+
+:where(.page) :global(.eut-areas-library) {
+  margin-top: 1.45rem;
+}
+:where(.page) :global(.eut-areas-library .eut-ax-sechead),
+:where(.page) :global(.eut-areas-portals .eut-ax-sechead) {
+  margin: 0 0 0.72rem;
+  padding: 0 0 0.55rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--divider) 88%, transparent);
+}
+:where(.page) :global(section.eut-areas-library .eut-ax-sechead .eut-ax-sectitle),
+:where(.page) :global(section.eut-areas-portals .eut-ax-sechead .eut-ax-sectitle) {
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  font-weight: 520;
+  color: var(--text-muted);
+  opacity: 1;
+}
+:where(.page) :global(.eut-areas-library .eut-ax-sechead::before),
+:where(.page) :global(.eut-areas-portals .eut-ax-sechead::before) {
+  width: 1.35rem;
+  height: 1px;
+  background: var(--accent);
+  opacity: 0.54;
+}
+:where(.page) :global(.eut-areas-library .eut-ax-grid) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* align-items:start — sem isto, um card sem sussurro (2ª linha) estica pra igualar a altura do
+     vizinho mais alto na mesma linha do grid, e a régua interna (justify-content:space-between em
+     .eut-area-card-main) empurra o título pra baixo, abrindo um vão morto acima dele. Card curto só
+     termina mais cedo; a folga vira respiro do grid, não buraco dentro do card. */
+  align-items: start;
+  gap: 0.82rem;
+}
+
+/* Na raiz, pasta é um grupo que revela sua estrutura. A miniatura do sistema usa a pasta como
+   contêiner e as fontes como linhas; os cards isolados continuam reservados às fontes soltas. */
+:where(.page) :global(.eut-area-folder-list) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+:where(.page) :global(.eut-area-folder-group) {
+  --cat-color: var(--accent);
+  overflow: visible;
+  border: 1px solid color-mix(in srgb, var(--material-border) 78%, transparent);
+  border-radius: 7px;
+  background: var(--material-surface-base);
+  box-shadow: 0 14px 32px -28px rgba(0, 0, 0, 0.68);
+}
+:where(.page) :global(.eut-area-folder-group.is-dim) {
+  opacity: 0.58;
+}
+:where(.page) :global(.eut-area-folder-head) {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  min-height: 3.35rem;
+}
+:where(.page) :global(.eut-area-folder-link) {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.72rem;
+  padding: 0.72rem 3.25rem 0.72rem 0.95rem;
+  color: inherit;
+  text-decoration: none;
+}
+:where(.page) :global(.eut-area-folder-mark) {
+  width: 0.34rem;
+  height: 0.34rem;
+  border-radius: 50%;
+  background: var(--cat-color);
+}
+:where(.page) :global(.eut-area-folder-name) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 600 1.08rem/1.2 var(--font-reading);
+  color: var(--text-bright);
+}
+:where(.page) :global(.eut-area-folder-count) {
+  font: 400 0.72rem/1.2 var(--font-body);
+  color: var(--text-muted);
+}
+:where(.page) :global(.eut-area-folder-menu) {
+  position: absolute;
+  top: 0.42rem;
+  right: 0.45rem;
+  z-index: 2;
+}
+:where(.page) :global(.eut-area-folder-menu .eut-omenu-btn) {
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-muted);
+  opacity: 0.5;
+}
+:where(.page) :global(.eut-area-folder-group:hover .eut-area-folder-menu .eut-omenu-btn),
+:where(.page) :global(.eut-area-folder-group:focus-within .eut-area-folder-menu .eut-omenu-btn) {
+  opacity: 1;
+}
+:where(.page) :global(.eut-area-folder-rows) {
+  border-top: 1px solid var(--divider);
+}
+:where(.page) :global(.eut-area-folder-row) {
+  min-height: var(--touch-min);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(6rem, 42%);
+  align-items: center;
+  gap: 0.68rem;
+  padding: 0.56rem 0.95rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--divider) 80%, transparent);
+  color: inherit;
+  text-decoration: none;
+}
+:where(.page) :global(.eut-area-folder-row:last-child) {
+  border-bottom: 0;
+}
+:where(.page) :global(.eut-area-folder-row:hover) {
+  background: color-mix(in srgb, var(--cat-color) 4%, transparent);
+}
+:where(.page) :global(.eut-area-folder-row-icon) {
+  display: inline-flex;
+  color: var(--cat-color);
+  opacity: 0.72;
+}
+:where(.page) :global(.eut-area-folder-row-name) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 500 0.87rem/1.3 var(--font-body);
+  color: var(--text);
+}
+:where(.page) :global(.eut-area-folder-row-meta) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+  font: 400 0.69rem/1.3 var(--font-body);
+  color: var(--text-muted);
+}
+:where(.page) :global(.eut-area-folder-empty) {
+  padding: 0.72rem 0.95rem;
+  font: 400 0.76rem/1.4 var(--font-body);
+  color: var(--text-muted);
+}
+:where(.page) :global(.eut-area-loose-row) {
+  position: relative;
+}
+:where(.page) :global(.eut-area-loose-row.is-dim) {
+  opacity: 0.58;
+}
+:where(.page) :global(.eut-area-loose-row .eut-area-folder-row) {
+  padding-right: 3.4rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--divider) 80%, transparent);
+}
+:where(.page) :global(.eut-area-loose-row:last-child .eut-area-folder-row) {
+  border-bottom: 0;
+}
+:where(.page) :global(.eut-area-loose-menu) {
+  position: absolute;
+  top: 0.08rem;
+  right: 0.38rem;
+  z-index: 2;
+}
+:where(.page) :global(.eut-area-loose-menu .eut-omenu-btn) {
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-muted);
+}
+:where(.page) :global(.eut-area-create-actions) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.65rem;
+}
+:where(.page) :global(.eut-area-create-action) {
+  min-height: var(--touch-min);
+  padding: 0.55rem 0.8rem;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: 450 0.8rem/1.2 var(--font-body);
+  cursor: pointer;
+}
+:where(.page) :global(.eut-area-create-action:hover) {
+  color: var(--text);
+}
+:where(.page) :global(.eut-area-create-folder) {
+  flex: 1 1 24rem;
+  display: grid;
+  grid-template-columns: minmax(12rem, 1fr) auto;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.55rem;
+  border: 1px dashed var(--border);
+  border-radius: 7px;
+}
+:where(.page) :global(.eut-area-create-folder .eut-ax-ghostactions) {
+  display: flex;
+  gap: 0.4rem;
+}
+
+:where(.page) :global(.eut-area-card-wrap) {
+  position: relative;
+  min-width: 0;
+}
+/* areas.css faz .eut-ax-cardwrap virar display:grid e zera min-width só pro filho .eut-ax-card
+   (classe antiga) — .eut-area-card (AreaCardV2) não casava com esse seletor, ficava com
+   min-width:auto (não encolhe abaixo do texto sem quebra do sussurro) e vazava pro card vizinho
+   no grid da PÁGINA de uma área (auto-fill, onde isso aparece — Fase 3, onda A5). */
+:where(.page) :global(.eut-ax-cardwrap > .eut-area-card) {
+  min-width: 0;
+}
+:where(.page) :global(.eut-area-card) {
+  --cat-color: var(--accent);
+  position: relative;
+  min-height: 6.15rem;
+  height: auto;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 0.8rem;
+  padding: 0.82rem 3.15rem 0.85rem 0.95rem;
+  border: 1px solid color-mix(in srgb, var(--material-border) 78%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--cat-color) 60%, var(--material-border));
+  border-radius: 10px;
+  background:
+    radial-gradient(104% 78% at 0% 0%, color-mix(in srgb, var(--cat-color) 3.5%, transparent), transparent 56%),
+    color-mix(in srgb, var(--material-surface-base) 75%, transparent);
+  box-shadow: 0 16px 38px -36px rgba(0, 0, 0, 0.7);
+  color: inherit;
+  text-decoration: none;
+  backdrop-filter: var(--material-filter-surface);
+  -webkit-backdrop-filter: var(--material-filter-surface);
+  transition:
+    border-color var(--dur-fast) var(--ease-soft),
+    background var(--dur-fast) var(--ease-soft),
+    transform var(--dur-fast) var(--ease-soft);
+}
+:where(.page) :global(.eut-area-card:hover) {
+  border-color: color-mix(in srgb, var(--cat-color) 26%, var(--material-border));
+  transform: translateY(-1px);
+}
+:where(.page) :global(.eut-area-card.is-dim) {
+  opacity: 0.56;
+}
+:where(.page) :global(.eut-area-card-main) {
+  min-width: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.8rem;
+}
+:where(.page) :global(.eut-area-card-icon) {
+  display: inline-flex;
+  width: max-content;
+  color: var(--cat-color);
+  opacity: 0.72;
+}
+:where(.page) :global(.eut-area-card-icon svg) {
+  width: 1rem;
+  height: 1rem;
+}
+:where(.page) :global(.eut-area-card-copy) {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+}
+:where(.page) :global(.eut-area-card-badge) {
+  order: -1;
+  font-family: var(--font-body);
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+:where(.page) :global(.eut-area-card-name) {
+  font-family: var(--font-display);
+  font-size: clamp(1.24rem, 1.4vw, 1.48rem);
+  font-weight: var(--fw-heading);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  color: var(--text-bright);
+}
+:where(.page) :global(.eut-area-card-whisper) {
+  max-width: 28rem;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 400;
+  line-height: 1.34;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:where(.page) :global(.eut-area-card-open) {
+  position: absolute;
+  right: 0.88rem;
+  top: 50%;
+  width: 1.5rem;
+  height: 1.5rem;
+  display: grid;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--material-border) 76%, transparent);
+  border-radius: 50%;
+  background: transparent;
+  color: color-mix(in srgb, var(--text-muted) 78%, transparent);
+  transform: translateY(-50%);
+  font-size: 0.72rem;
+  transition:
+    color var(--dur-fast) var(--ease-soft),
+    border-color var(--dur-fast) var(--ease-soft),
+    transform var(--dur-fast) var(--ease-soft);
+}
+:where(.page) :global(.eut-area-card:hover .eut-area-card-open) {
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--cat-color) 40%, var(--material-border));
+  transform: translate(1px, -50%);
+}
+
+/* The management menu is chrome, not card content: glyph only at rest, material only while open.
+   `opacity` NUNCA mora aqui: este wrapper CONTÉM o painel aberto, e opacity < 1 rebaixa a subárvore
+   inteira — o painel herdava a translucidez e o conteúdo de trás atravessava mesmo com fundo
+   opaco. Foi o mecanismo real do incidente de 2026-09-01 (texto lido através de menu/Assistente),
+   que a contenção de então não pegou porque mexeu no fundo, não no ancestral. A discrição mora no
+   GATILHO; o painel nunca é rebaixado. Medido: 4,87% dos pixels do painel vazavam. */
+:where(.page) :global(.eut-area-card-menu) {
+  top: 0.48rem;
+  right: 0.48rem;
+  background: transparent;
+}
+:where(.page) :global(.eut-area-card-menu .eut-omenu-btn) {
+  opacity: 0.22;
+}
+:where(.page) :global(.eut-area-card-wrap:hover .eut-area-card-menu .eut-omenu-btn),
+:where(.page) :global(.eut-area-card-wrap:focus-within .eut-area-card-menu .eut-omenu-btn) {
+  opacity: 0.86;
+}
+/* menu aberto = está em uso: o gatilho para de ser discreto */
+:where(.page) :global(.eut-area-card-menu .eut-omenu-btn[aria-expanded="true"]) {
+  opacity: 1;
+}
+:where(.page) :global(.eut-area-card-wrap .eut-area-card-menu .eut-omenu-btn) {
+  min-width: 1.65rem;
+  min-height: 1.65rem;
+  padding: 0;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+}
+@media (hover: none) {
+  :where(.page) :global(.eut-area-card-menu .eut-omenu-btn) {
+    opacity: 0.7;
+  }
+  :where(.page) :global(.eut-area-card-wrap .eut-area-card-menu .eut-omenu-btn) {
+    min-width: var(--touch-min);
+    min-height: var(--touch-min);
+  }
+}
+:where(.page) :global(.eut-area-card-wrap .eut-area-card-menu .eut-omenu-btn:hover),
+:where(.page) :global(.eut-area-card-wrap .eut-area-card-menu .eut-omenu-btn[aria-expanded="true"]) {
+  background: var(--material-elevated-base);
+  border-color: var(--material-border);
+  color: var(--text);
+}
+
+:where(.page) :global(.eut-areas-library .eut-ax-ghostwrap),
+:where(.page) :global(.eut-areas-library .eut-ax-card.is-ghost) {
+  min-height: 5.9rem;
+}
+:where(.page) :global(.eut-areas-library .eut-ax-card.is-ghost) {
+  background: transparent;
+  border: 1px dashed color-mix(in srgb, var(--material-border) 66%, transparent);
+  box-shadow: none;
+}
+
+@media (max-width: 1180px) {
+  :where(.page):global(.eut-areas-shell > .eut-ax-wrap) {
+    width: 100%;
+  }
+}
+
+@media (max-width: 1024px) {
+  :where(.page) :global(.eut-areas-portals .eut-ax-fixos) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  :where(.page) :global(.eut-areas-library .eut-ax-grid) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  :where(.page):global(.eut-areas-shell) {
+    padding-inline: 1rem;
+    padding-bottom: 2rem;
+  }
+  :where(.page):global(.eut-areas-shell > .eut-ax-wrap) {
+    width: 100%;
+  }
+  :where(.page):global(.eut-areas-shell .eut-ax-topbar) {
+    padding-top: 0.35rem;
+  }
+  :where(.page):global(.eut-areas-shell .eut-ax-hero2) {
+    padding-top: 1rem;
+  }
+  :where(.page):global(.eut-areas-shell .eut-ax-hero2-title) {
+    font-size: var(--fs-app-title, clamp(2.2rem, 10vw, 2.55rem));
+  }
+  :where(.page) :global(.eut-areas-portals) {
+    margin-top: 1.2rem;
+  }
+  :where(.page) :global(.eut-areas-portals .eut-ax-fixos) {
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
+  }
+  :where(.page) :global(.eut-areas-portals .eut-ax-fixo) {
+    min-height: 4.85rem;
+    padding: 0.72rem;
+    grid-template-columns: auto 1fr;
+  }
+  :where(.page) :global(.eut-areas-portals .eut-ax-fixo-go) {
+    display: none;
+  }
+  :where(.page) :global(.eut-areas-portals .eut-ax-fixo-sig) {
+    font-size: 0.72rem;
+  }
+  :where(.page) :global(.eut-areas-library) {
+    margin-top: 1.15rem;
+  }
+  :where(.page) :global(.eut-areas-library .eut-ax-grid) {
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
+  }
+  :where(.page) :global(.eut-area-card) {
+    min-height: 5.55rem;
+  }
+  :where(.page) :global(.eut-area-card-whisper) {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  :where(.page) :global(.eut-area-folder-link) {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding-right: 3rem;
+  }
+  :where(.page) :global(.eut-area-folder-count) {
+    display: none;
+  }
+  :where(.page) :global(.eut-area-folder-row) {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  :where(.page) :global(.eut-area-folder-row-meta) {
+    grid-column: 2;
+    margin-top: -0.18rem;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  :where(.page) :global(.eut-area-create-actions) {
+    align-items: stretch;
+  }
+  :where(.page) :global(.eut-area-create-action) {
+    flex: 1 1 8rem;
+    text-align: left;
+  }
+  :where(.page) :global(.eut-area-create-folder) {
+    grid-template-columns: 1fr;
+    flex-basis: 100%;
+  }
+}
+
+/* AreaPage (/areas/$categoryId, a página de UMA área) — Fase 3, onda A5. Mesma medida do hub;
+   os cards já vieram de graça ao trocar AreaCard (AreaShared.tsx, pré-golden-screen) por
+   AreaCardV2 no componente (AreaPage.tsx) — aqui só falta a calha. */
+:where(.page):global(.eut-ax--area .eut-ax-wrap) {
+  width: min(100%, var(--layout-wide));
+  max-width: 100%;
+}
+:where(.page) :global(.eut-area-page-head) {
+  padding: clamp(0.9rem, 2.4vw, 1.7rem) 0 clamp(1.35rem, 3vw, 2.2rem);
+  border-bottom: 1px solid var(--divider);
+}
+:where(.page) :global(.eut-area-page-kicker) {
+  display: block;
+  margin-bottom: 0.42rem;
+  font: 600 0.7rem/1.2 var(--font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--hd, var(--accent));
+}
+:where(.page) :global(.eut-area-page-head h1) {
+  margin: 0;
+  font: var(--fw-heading) clamp(2.15rem, 4vw, 3rem)/1.08 var(--font-display);
+  letter-spacing: -0.035em;
+  color: var(--text-bright);
+}
+:where(.page) :global(.eut-area-page-head p) {
+  margin: 0.45rem 0 0;
+  font: 400 0.86rem/1.45 var(--font-body);
+  color: var(--text-muted);
+}
+:where(.page):global(.eut-ax--area .eut-ax-a2) {
+  margin-top: 1.35rem;
+}
+:where(.page):global(.eut-ax--area .eut-ax-grid.is-area) {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  overflow: visible;
+  border: 1px solid color-mix(in srgb, var(--material-border) 78%, transparent);
+  border-radius: 7px;
+  background: var(--material-surface-base);
+  box-shadow: 0 14px 32px -28px rgba(0, 0, 0, 0.68);
+}
+:where(.page):global(.eut-ax--area .eut-area-card-wrap) {
+  border-bottom: 1px solid color-mix(in srgb, var(--divider) 82%, transparent);
+}
+:where(.page):global(.eut-ax--area .eut-area-card-wrap:last-of-type) {
+  border-bottom: 0;
+}
+:where(.page):global(.eut-ax--area .eut-area-card) {
+  min-height: 3.45rem;
+  padding: 0.62rem 3.15rem 0.62rem 0.9rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+:where(.page):global(.eut-ax--area .eut-area-card:hover) {
+  transform: none;
+  background: color-mix(in srgb, var(--cat-color) 4%, transparent);
+}
+:where(.page):global(.eut-ax--area .eut-area-card-icon) {
+  width: 1rem;
+}
+:where(.page):global(.eut-ax--area .eut-area-card-name) {
+  font: 520 0.9rem/1.25 var(--font-body);
+  letter-spacing: 0;
+}
+:where(.page):global(.eut-ax--area .eut-area-card-whisper) {
+  font-size: 0.72rem;
+}
+:where(.page):global(.eut-ax--area .eut-area-card-open) {
+  display: none;
+}
+:where(.page):global(.eut-ax--area .eut-area-create-actions) {
+  padding: 0.35rem 0.5rem;
+  border-top: 1px solid color-mix(in srgb, var(--divider) 82%, transparent);
+}
+:where(.page):global(.eut-ax--area .eut-ax-emptyarea) {
+  margin-bottom: 0.75rem;
+}
+@media (max-width: 1180px) {
+  :where(.page):global(.eut-ax--area .eut-ax-wrap) {
+    width: 100%;
+  }
+}
+@media (max-width: 600px) {
+  :where(.page):global(.eut-ax--area .eut-ax-wrap) {
+    width: 100%;
+  }
+  :where(.page) :global(.eut-area-page-head) {
+    padding-top: 0.6rem;
+  }
+  :where(.page):global(.eut-ax--area .eut-area-card) {
+    min-height: 3.65rem;
+  }
+}

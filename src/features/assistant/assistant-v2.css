@@ -1,0 +1,173 @@
+/* Assistant — Design System V2 floating layer. */
+.ast-overlay {
+  padding: clamp(1rem, 3vh, 2rem) clamp(1rem, 2.5vw, 2rem);
+}
+.ast-scrim {
+  background: color-mix(in srgb, var(--bg) 16%, transparent);
+}
+.ast-window {
+  width: min(34rem, calc(100vw - 2rem));
+  height: min(78vh, 44rem);
+  background: var(--material-floating);
+  border: 1px solid var(--material-border);
+  border-radius: 14px;
+  box-shadow: var(--material-shadow-floating);
+  backdrop-filter: var(--material-filter-floating);
+  -webkit-backdrop-filter: var(--material-filter-floating);
+}
+.ast-head {
+  min-height: 52px;
+  padding: 0.7rem 0.9rem;
+  background: var(--material-elevated);
+  border-bottom-color: color-mix(in srgb, var(--border) 72%, transparent);
+}
+.ast-head-id > span:last-child {
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+.ast-close {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 8px;
+}
+.ast-close:hover {
+  background: var(--bg-2);
+}
+
+.assistant-chat {
+  padding: 1rem 1.05rem 1.15rem;
+  gap: 0.9rem;
+}
+.assistant-welcome {
+  margin: 0.15rem 0 auto;
+  gap: 1.15rem;
+}
+.assistant-welcome-lede {
+  max-width: 34ch;
+  font-family: var(--font-reading);
+  font-weight: 450;
+  font-size: 1.3rem;
+  line-height: 1.32;
+}
+.assistant-starters {
+  padding: 0.35rem 0 0.7rem;
+}
+.assistant-starters button {
+  min-height: 46px;
+  padding: 0.45rem 0;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+
+.assistant-thread {
+  gap: 0.9rem;
+}
+.assistant-turn {
+  max-width: 94%;
+}
+.assistant-turn span {
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+}
+.assistant-turn p,
+.assistant-message {
+  font-family: var(--font-body);
+  font-size: 0.96rem;
+  line-height: 1.58;
+}
+.assistant-turn--user {
+  max-width: 86%;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--border));
+  border-left: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  border-radius: 10px;
+  background: var(--material-surface);
+}
+.assistant-turn--assistant {
+  padding-inline: 0.1rem;
+}
+
+.assistant-compose {
+  gap: 0.55rem;
+  padding: 0.65rem 0.75rem calc(0.7rem + env(safe-area-inset-bottom, 0px));
+  background: var(--material-elevated);
+  border-top-color: var(--material-border);
+  box-shadow: 0 -12px 28px -28px rgba(0, 0, 0, 0.72);
+}
+.assistant-compose textarea {
+  min-height: 2.75rem;
+  padding: 0.68rem 0.82rem;
+  background: var(--material-surface);
+  border-color: var(--material-border);
+  border-radius: 10px;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+}
+.ast-control {
+  width: 2.75rem;
+  height: 2.75rem;
+  background: var(--material-surface);
+  border-color: var(--material-border);
+}
+.ast-control--send:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 86%, var(--text-bright));
+  border-color: color-mix(in srgb, var(--accent) 86%, var(--text-bright));
+}
+
+/* Os quatro portões (conhecer, assinar, confirmar e-mail, esperar o pagamento) são a MESMA
+   superfície: a pessoa parada diante de algo que ainda não abriu. Quem entrar aqui depois entra
+   nesta lista junto — deixar um de fora é ele aparecer com o material antigo ao lado dos outros. */
+.assistant-onboarding,
+.assistant-upgrade,
+.assistant-verify,
+.assistant-checkout-wait {
+  max-width: 30rem;
+  margin-inline: auto;
+}
+.assistant-onboarding h2,
+.assistant-upgrade h2,
+.assistant-verify h2,
+.assistant-checkout-wait h2 {
+  font-family: var(--font-display);
+  font-weight: var(--fw-heading);
+}
+
+/* O contador de caracteres flutua sobre o compositor, então acompanha o material dele: sem isso
+   ele ficaria com a borda e o fundo da camada base sobre o vidro novo. */
+.assistant-compose-count {
+  background: var(--material-elevated);
+  border-color: var(--material-border);
+}
+
+@media (max-width: 600px) {
+  .ast-overlay {
+    padding: 0;
+  }
+  .ast-window {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .ast-head {
+    min-height: 50px;
+  }
+  .assistant-chat {
+    padding-inline: 1rem;
+    scroll-padding-bottom: 5rem;
+  }
+  .assistant-compose {
+    padding-inline: 1rem;
+  }
+  .assistant-trial-meter {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+}

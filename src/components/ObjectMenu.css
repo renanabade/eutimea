@@ -1,0 +1,133 @@
+/* ObjectMenu.css — o "⋯" por objeto e seu painel. Piso tipográfico 14px e alvo de 44px. */
+
+/* Wrapper do gatilho — NUNCA ganha pintura (fundo/borda/sombra/blur). Ele não tem
+   raio; qualquer material aplicado aqui vira um quadrado borrado atrás de um "⋯" redondo. Quem é
+   superfície flutuante é o .eut-omenu-panel lá embaixo. */
+.eut-omenu {
+  position: relative;
+  display: inline-flex;
+}
+.eut-omenu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 1.125rem;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    color var(--dur-fast) var(--ease-soft),
+    background var(--dur-fast) var(--ease-soft);
+}
+.eut-omenu-btn:hover,
+.eut-omenu-btn[aria-expanded="true"] {
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+
+/* fundo/borda/sombra vêm do retrofit Floating (app-surfaces-v2.css :where(), Fase 6) — já estava
+   listado lá mas as declarações próprias aqui sempre venciam por especificidade, retrofit morto. */
+/* Vive no body (portal) e é posicionado pelo ObjectMenu.tsx: nenhum card, transform ou
+   overflow de tela consegue cobri-lo ou cortá-lo. */
+.eut-omenu-panel {
+  position: fixed;
+  z-index: 300;
+  min-width: 13rem;
+  max-width: min(20rem, calc(100vw - 1.5rem));
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 0.375rem;
+  border: 1px solid var(--material-border);
+  border-radius: var(--radius-card);
+  max-height: var(--object-menu-max-height, calc(100dvh - 1rem));
+  overflow-y: var(--object-menu-overflow, visible);
+  overscroll-behavior: contain;
+}
+
+.eut-omenu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--touch-min);
+  padding: 0.3125rem 0.625rem;
+  border: 0;
+  border-radius: var(--radius-action);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.eut-omenu-item:hover {
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+.eut-omenu-item:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* linha composta: rótulo pequeno + controle (Select de mover, ColorPicker…) */
+.eut-omenu-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.3125rem 0.625rem;
+}
+/* ETAPA 3.1/3.2: era Cinzel versalete — rótulo de menu não é eyebrow de página. */
+.eut-omenu-rowlabel {
+  font-family: var(--font-label);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+
+.eut-omenu-input {
+  min-width: 0;
+  min-height: var(--touch-min);
+  margin: 0.25rem;
+  padding: 0.4375rem 0.625rem;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-input);
+  background: var(--bg-2);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+}
+
+/* o apagar do painel: gatilho de TEXTO calmo; armado, a pergunta quebra em linha própria */
+.eut-omenu-del {
+  display: flex;
+  flex-direction: column;
+}
+.eut-omenu-del .eut-cd-text {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  padding: 0.3125rem 0.625rem;
+  border: 0;
+  border-radius: var(--radius-action);
+  background: transparent;
+  color: var(--tone-urgente, var(--text));
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  text-align: left;
+  cursor: pointer;
+}
+.eut-omenu-del .eut-cd-text:hover {
+  background: color-mix(in srgb, var(--tone-urgente) 9%, transparent);
+}
+.eut-omenu-del .eut-cd-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.3125rem 0.625rem;
+}

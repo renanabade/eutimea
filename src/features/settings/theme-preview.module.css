@@ -1,0 +1,325 @@
+/* theme-preview.css — a prévia de um tema Premium.
+   O truque inteiro está em .eut-tprev-shot: ele carrega data-theme + data-mode, e como os
+   seletores de tokens.css não são presos ao :root, a paleta do tema desce por ali. Tudo abaixo
+   dele usa var(--...) normalmente — é o app de verdade, em miniatura. */
+
+.modes {
+  display: flex;
+  gap: 0.5rem;
+  padding: var(--space-3) var(--space-4);
+}
+.modes button {
+  min-height: var(--touch-min);
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-action);
+  font: inherit;
+  color: var(--text);
+  background: none;
+  cursor: pointer;
+}
+.modes button[aria-pressed="true"] {
+  background: var(--text);
+  color: var(--bg);
+}
+.modes button:focus-visible,
+.credit a:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+.credit {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+.credit a {
+  color: var(--text);
+  text-underline-offset: 3px;
+}
+
+:where(.page):global(.eut-tprev-back) {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: rgba(0, 0, 0, 0.58);
+  overflow: auto;
+}
+:where(.page) :global(.eut-tprev) {
+  width: min(52rem, 100%);
+  max-height: calc(100dvh - 2 * var(--space-4));
+  border: 1px solid var(--material-border);
+  border-radius: var(--radius-card, 12px);
+  background: var(--material-floating);
+  backdrop-filter: var(--material-filter-floating);
+  -webkit-backdrop-filter: var(--material-filter-floating);
+  box-shadow: var(--material-shadow-floating);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+:where(.page) :global(.eut-tprev-head) {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface-solid);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-bottom: 1px solid var(--divider);
+}
+:where(.page) :global(.eut-tprev-kicker) {
+  font-family: var(--font-label);
+  font-size: 0.875rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+:where(.page) :global(.eut-tprev-title) {
+  margin: 0.1rem 0 0;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: var(--fw-heading);
+  color: var(--text-bright);
+}
+:where(.page) :global(.eut-tprev-close) {
+  flex: none;
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: none;
+  font-size: 1.1rem;
+  line-height: 1;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+:where(.page) :global(.eut-tprev-close:hover) {
+  color: var(--text);
+}
+
+/* o palco é neutro de propósito: ele não pode emprestar cor pro tema em exibição */
+:where(.page) :global(.eut-tprev-stage) {
+  padding: var(--space-4);
+  background: #08080a;
+}
+
+:where(.page) :global(.eut-tprev-shot) {
+  position: relative;
+  min-height: 22rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: calc(var(--radius-card, 12px) + 2px);
+  overflow: hidden;
+  /* daqui pra baixo, as variáveis são as do TEMA EM EXIBIÇÃO */
+  background: var(--bg);
+  color: var(--text);
+}
+:where(.page) :global(.eut-tprev-atmo) {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: var(--atmosphere);
+  box-shadow: var(--atmosphere-vignette, none);
+}
+:where(.page) :global(.eut-tprev-inner) {
+  position: relative;
+  z-index: 1;
+}
+:where(.page) :global(.eut-tprev-nav) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  height: 2.7rem;
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--divider);
+}
+:where(.page) :global(.eut-tprev-brand) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+:where(.page) :global(.eut-tprev-brand) {
+  color: var(--text-bright);
+}
+:where(.page) :global(.eut-tprev-brand > span:last-child) {
+  font-family: var(--font-display, var(--font-label));
+  font-weight: 400;
+  font-size: 1rem;
+  letter-spacing: -0.01em;
+  font-variation-settings: "opsz" 144;
+}
+:where(.page) :global(.eut-tprev-links) {
+  display: inline-flex;
+  gap: 0.8rem;
+  font-size: 0.62rem;
+  color: var(--text-muted);
+}
+:where(.page) :global(.eut-tprev-links b) {
+  color: var(--text-bright);
+  font-weight: 500;
+}
+
+:where(.page) :global(.eut-tprev-body) {
+  padding: var(--space-4) var(--space-4) var(--space-5);
+}
+:where(.page) :global(.eut-tprev-date) {
+  font-size: 0.66rem;
+  color: var(--text-muted);
+}
+:where(.page) :global(.eut-tprev-hero) {
+  margin: 0.15rem 0 var(--space-4);
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+  font-weight: var(--fw-heading);
+  color: var(--text-bright);
+}
+:where(.page) :global(.eut-tprev-rhythm) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card, 12px) var(--radius-card, 12px) 0 0;
+  overflow: hidden;
+}
+:where(.page) :global(.eut-tprev-col) {
+  min-height: 5.2rem;
+  padding: 0.6rem 0.7rem;
+  border-left: 1px solid var(--divider);
+}
+:where(.page) :global(.eut-tprev-col:first-child) {
+  border-left: 0;
+}
+:where(.page) :global(.eut-tprev-col[data-current="1"]) {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 7%, transparent), transparent 72%);
+  box-shadow: inset 2px 0 0 color-mix(in srgb, var(--accent) 62%, transparent);
+}
+:where(.page) :global(.eut-tprev-label) {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-family: var(--font-label);
+  font-size: 0.55rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--accent) 76%, var(--text));
+}
+:where(.page) :global(.eut-tprev-line) {
+  display: block;
+  height: 5px;
+  margin: 0.45rem 0;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--text) 14%, transparent);
+}
+:where(.page) :global(.eut-tprev-line.is-short) {
+  width: 66%;
+}
+:where(.page) :global(.eut-tprev-line.is-tiny) {
+  width: 42%;
+  height: 4px;
+}
+:where(.page) :global(.eut-tprev-cards) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+}
+:where(.page) :global(.eut-tprev-card) {
+  min-height: 4.2rem;
+  padding: 0.6rem;
+  border: 1px solid var(--material-border);
+  border-top: 2px solid color-mix(in srgb, var(--c, var(--accent)) 60%, var(--material-border));
+  border-radius: var(--radius-card, 12px);
+  background: var(--surface);
+}
+
+:where(.page) :global(.eut-tprev-foot) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-top: 1px solid var(--divider);
+}
+:where(.page) :global(.eut-tprev-note) {
+  margin: 0;
+  max-width: 46ch;
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+:where(.page) :global(.eut-tprev-actions) {
+  display: flex;
+  gap: 0.5rem;
+  flex: none;
+}
+:where(.page) :global(.eut-tprev-back-btn),
+:where(.page) :global(.eut-tprev-cta) {
+  min-height: var(--touch-min);
+  padding: 0.45rem 0.9rem;
+  border-radius: var(--radius-input, 9px);
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+:where(.page) :global(.eut-tprev-back-btn) {
+  border: 1px solid var(--border);
+  background: none;
+  color: var(--text-muted);
+}
+:where(.page) :global(.eut-tprev-back-btn:hover) {
+  color: var(--text);
+}
+:where(.page) :global(.eut-tprev-cta) {
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--material-border));
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--text-bright);
+}
+:where(.page) :global(.eut-tprev-cta:hover) {
+  background: color-mix(in srgb, var(--accent) 21%, transparent);
+}
+
+@media (max-width: 600px) {
+  :where(.page):global(.eut-tprev-back) {
+    padding: var(--space-2);
+    align-items: start;
+  }
+  :where(.page) :global(.eut-tprev-stage) {
+    padding: var(--space-2);
+  }
+  :where(.page) :global(.eut-tprev-shot) {
+    min-height: 18rem;
+  }
+  :where(.page) :global(.eut-tprev-rhythm),
+  :where(.page) :global(.eut-tprev-cards) {
+    grid-template-columns: 1fr;
+  }
+  :where(.page) :global(.eut-tprev-col) {
+    border-left: 0;
+    border-top: 1px solid var(--divider);
+    min-height: 0;
+  }
+  :where(.page) :global(.eut-tprev-col:first-child) {
+    border-top: 0;
+  }
+  :where(.page) :global(.eut-tprev-hero) {
+    font-size: 1.5rem;
+  }
+  :where(.page) :global(.eut-tprev-foot) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  :where(.page) :global(.eut-tprev-actions) {
+    justify-content: flex-end;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.page) :global(.eut-tprev-atmo) {
+    background-image: none;
+    box-shadow: none;
+  }
+}

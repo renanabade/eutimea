@@ -1,0 +1,154 @@
+/* history.css — Histórico do concluído. Refino 3b: momento centrado (catedral: gema + Decorative),
+   dias agrupados, check verde calmo, a fonte espia em itálico. Acolhimento, nunca placar. */
+
+.eut-history {
+  width: 100%; /* num pai flex-column a moldura encolheria pro conteúdo (mesmo laço do .eut-writing) */
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: clamp(1rem, 3vw, 2rem) clamp(1rem, 4vw, 1.5rem) clamp(2.5rem, 6vw, 4rem);
+  /* BUG 1.2 (pé seguro) já é responsabilidade de .eut-main (shell.css, fora do domínio deste
+     passe): duplicar o padding aqui só empilharia dois respiros. */
+}
+/* Alargar esta página pro desktop foi TENTADO e reprovado em tela (2026-07-26): com poucos
+   dias, a linha estica e o nome da fonte fica órfão na margem direita. O histórico é uma lista
+   naturalmente estreita — o "desktop = mobile esticado" que o diagnóstico aponta é problema das
+   telas com muito conteúdo, não desta. Fica em 40rem. */
+
+/* momento centrado (linguagem da catedral) */
+.hist-hero {
+  text-align: left;
+  padding-top: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+/* Peso/tracking/line-height/cor vêm de .eut-type-section-title (typography.css, Fase 4) — só o
+   tamanho e a margem são próprios desta página. */
+.hist-title {
+  margin: 0;
+  font-size: var(--fs-app-title, clamp(2.25rem, 5vw, 3.25rem));
+}
+/* Linha de acolhimento (CRITERIOS §3: parcial é vitória) — serena, itálica, nunca placar. */
+.hist-reassure {
+  margin: 0.75rem auto 0;
+  max-width: 46ch;
+  font-family: var(--font-body);
+  font-style: italic;
+  font-size: 1.03rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+  text-wrap: balance;
+}
+
+/* ETAPA 3.4: itálico nunca em empty-state — este É o empty-state do Histórico. */
+.hist-empty {
+  font-family: var(--font-body);
+  font-size: 1rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.hist-days {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(1.75rem, 4vw, 2.5rem);
+}
+.hist-day {
+  display: flex;
+  flex-direction: column;
+}
+.hist-day-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.375rem;
+}
+/* ETAPA 3.1/3.2: o dia agrupador é título de seção da lista, não eyebrow — sans, caixa-baixa. */
+.hist-day-label {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+.hist-day-label[data-today="1"] {
+  color: var(--accent-ink);
+}
+.hist-day-rule {
+  flex: 1;
+  height: 1px;
+  background: var(--divider);
+}
+
+.hist-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.hist-item {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 3.25rem;
+  padding: 0.375rem 0.25rem;
+  border-bottom: 1px solid var(--divider);
+}
+.hist-item:last-child {
+  border-bottom: none;
+}
+/* check verde CALMO (tom tranquilo): registro sereno do feito, nunca troféu */
+.hist-item-check {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  /* Energia: o mesmo círculo verde cheio da marca no Hoje. */
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.hist-item-title {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-body);
+  font-size: var(--fs-read);
+  color: var(--text);
+}
+/* a fonte só ESPIA, em itálico quieto (não o selo-pill de antes) */
+.hist-item-src {
+  flex: none;
+  font-family: var(--font-body);
+  font-style: italic;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+
+/* volta pro Hoje, no rodapé, centrada */
+.hist-foot {
+  text-align: center;
+  margin-top: clamp(2.5rem, 6vw, 3.5rem);
+}
+/* ETAPA 3.1/3.2: link de volta é navegação — sans, caixa-baixa, sem versalete. */
+.hist-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  padding: 0.25rem 0.5rem;
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  text-decoration: none;
+  transition: color var(--dur-fast) var(--ease-soft);
+}
+.hist-back:hover {
+  color: var(--accent-ink);
+}
+
+@media (max-width: 560px) {
+  .hist-item-src {
+    display: none;
+  } /* no celular o dia já dá o contexto; poupa a linha */
+}

@@ -1,0 +1,38 @@
+/* Canonical page geometry — Design System V2. Pages opt into a measure; the shell never forces one. */
+:root,
+[data-theme] {
+  --layout-wide: 90rem;
+  --layout-standard: 84rem;
+  --layout-content: 70rem;
+  --layout-reading: 52rem;
+  --layout-gutter: clamp(1.5rem, 3vw, 3rem);
+}
+
+.eut-layout-wide,
+.eut-layout-standard,
+.eut-layout-content,
+.eut-layout-reading {
+  width: 100%;
+  margin-inline: auto;
+  padding-inline: var(--layout-gutter);
+}
+
+.eut-layout-wide {
+  max-width: calc(var(--layout-wide) + (2 * var(--layout-gutter)));
+}
+.eut-layout-standard {
+  max-width: calc(var(--layout-standard) + (2 * var(--layout-gutter)));
+}
+.eut-layout-content {
+  max-width: calc(var(--layout-content) + (2 * var(--layout-gutter)));
+}
+.eut-layout-reading {
+  max-width: calc(var(--layout-reading) + (2 * var(--layout-gutter)));
+}
+
+@media (max-width: 600px) {
+  :root,
+  [data-theme] {
+    --layout-gutter: 1rem;
+  }
+}

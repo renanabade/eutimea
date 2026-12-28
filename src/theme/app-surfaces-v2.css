@@ -1,0 +1,120 @@
+/* Shared authenticated-app surfaces and page measures — Design System V2. */
+
+/* Work surfaces: wide enough to use desktop space without turning into edge-to-edge chrome. */
+.eut-cal-page {
+  width: 100%;
+  max-width: calc(var(--layout-wide) + (2 * var(--layout-gutter)));
+  margin-inline: auto;
+  padding: 2rem var(--layout-gutter) 2.75rem;
+}
+
+/* Focused settings stay compact on purpose. */
+.eut-settings {
+  width: 100%;
+  max-width: calc(var(--layout-reading) + (2 * var(--layout-gutter)));
+  margin-inline: auto;
+  padding: 2rem var(--layout-gutter) 2.75rem;
+}
+
+/* Source pages get a functional reading/work measure instead of inheriting the shell width. */
+.eut-source-page {
+  width: 100%;
+  max-width: calc(var(--layout-content) + (2 * var(--layout-gutter)));
+  margin-inline: auto;
+  padding: 1.75rem var(--layout-gutter) 3rem;
+}
+
+/* Normal structural panels. */
+:where(
+  .eut-settings-section,
+  .eut-cal-grade-form,
+  .eut-cal-dayview,
+  .eut-cal-daypanel,
+  .pl-materia,
+  .pl-cad,
+  .pl-row,
+  .pl-cal,
+  .pl-deadline,
+  .wkt-run-card,
+  .cyc2-card
+) {
+  background: var(--material-surface);
+  border-color: var(--material-border);
+  box-shadow: var(--material-shadow-surface);
+  backdrop-filter: var(--material-filter-surface);
+  -webkit-backdrop-filter: var(--material-filter-surface);
+}
+
+/* Reading-oriented objects: slightly more opaque, never frosted for effect. */
+:where(.src-anchor-card, .src-reading-card, .src-law-card, .src-maint-card) {
+  background: var(--material-elevated);
+  border-color: var(--material-border);
+  box-shadow: var(--material-shadow-surface);
+}
+
+/* Floating interaction surfaces.
+   `.eut-omenu` NÃO entra aqui: ele é só o <span> de ~30×30 que embrulha o gatilho "⋯" (o painel
+   de verdade é .eut-omenu-panel, logo abaixo). Como o wrapper não tem border-radius próprio, ele
+   recebia fundo com gradiente, sombra de 26px, bisel e blur de 14px em formato QUADRADO atrás de
+   um glifo redondo — o "botão bugado" que aparecia no Caderno, no Calendário e em toda tela com
+   menu de objeto. Superfície flutuante é o painel aberto, nunca o wrapper do gatilho. */
+:where(
+  .eut-sheet,
+  .eut-dropdown-list,
+  .eut-omenu-panel,
+  .eut-modal,
+  .eut-dialog,
+  .wr-bubble,
+  .tasks-more-menu,
+  .pl-more-menu
+) {
+  background: var(--material-floating);
+  border-color: var(--material-border);
+  box-shadow: var(--material-shadow-floating);
+  backdrop-filter: var(--material-filter-floating);
+  -webkit-backdrop-filter: var(--material-filter-floating);
+}
+
+/* Dense task pages intentionally remain narrow; only the outer rhythm becomes canonical. */
+.tasks-page {
+  width: 100%;
+  margin-inline: auto;
+  padding: 1.75rem var(--layout-gutter) 3rem;
+  gap: 1.5rem;
+}
+
+@media (max-width: 600px) {
+  .eut-cal-page,
+  .eut-settings,
+  .eut-source-page,
+  .tasks-page {
+    padding: 1rem var(--layout-gutter) 1.75rem;
+  }
+}
+
+/* Quiet exit pill — a card is the object; an affordance that navigates AWAY from it (not an
+   inline action that stays inside) earns a border, matching the golden mock's "Abrir o ritmo →".
+   Values proven against Today (.eut-rhythm-v2-open) in Fase 1; canonicalized here at zero
+   specificity so any feature can opt in with the bare class and only override what differs. */
+:where(.eut-pill-quiet) {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--control-border, var(--material-border));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--material-elevated-base) 72%, transparent);
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  text-decoration: none;
+  transition:
+    color var(--dur-fast) var(--ease-soft),
+    border-color var(--dur-fast) var(--ease-soft),
+    background var(--dur-fast) var(--ease-soft);
+}
+:where(.eut-pill-quiet:hover) {
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--material-border));
+  background: var(--material-elevated-base);
+}

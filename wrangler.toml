@@ -1,0 +1,191 @@
+# eutimea — 1 Worker único com Static Assets (SPA) + API /api/*.
+# Deliberadamente NÃO usamos o "advanced mode" do Pages (_worker.js) que causava
+# o bug de sincronizar 2 scripts no firelink. Ver docs/ARCHITECTURE.md §3.
+
+name = "eutimea"
+main = "worker/entry.ts"
+compatibility_date = "2024-09-23"
+compatibility_flags = ["nodejs_compat"]
+
+# Domínio próprio: troque pelo seu e descomente. Sem ele, o Worker sai em *.workers.dev.
+# routes = [
+#   { pattern = "exemplo.com", custom_domain = true },
+# ]
+workers_dev = true
+
+# SPA buildada pelo Vite. O Worker serve a API e delega o resto aos assets.
+# `not_found_handling` fica em "none" (padrão) DE PROPÓSITO: o fallback de SPA passou a ser
+# explícito no worker/index.ts. Com "single-page-application" aqui, o ASSETS respondia 200 +
+# index.html para QUALQUER caminho — soft 404 em todo lixo rastreado. Agora o ASSETS devolve
+# 404 quando o arquivo não existe e o Worker decide: rota conhecida vira 200, o resto vira 404.
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "none"
+
+# O D1 fica longe do Brasil (~115 ms por consulta medidos em GRU, 2026-10-12) e uma requisição da
+# API faz várias consultas em sequência. Smart Placement roda o Worker perto do banco: a pessoa
+# paga uma ida longa por requisição, não uma por consulta. Assets estáticos seguem na borda.
+[placement]
+mode = "smart"
+
+# Banco — fonte única da verdade. Rode `wrangler d1 create eutimea` e cole o id aqui.
+[[d1_databases]]
+binding = "DB"
+database_name = "eutimea"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+# Rate limiting NA BORDA (edge-backed): conta em toda a PoP da Cloudflare, não por isolate como o
+# middleware em memória (worker/middleware/ratelimit.ts) — é o "muro" que o WAF do painel daria,
+# mas em código (sem depender do plano/painel). `period` só aceita 10 ou 60s: login/register, os
+# alvos de força-bruta, cabem em 60s; o resto (janelas de 5 min) segue no limitador em memória.
+# Ausente no dev local → o middleware degrada pro Map em memória, sem quebrar.
+[[unsafe.bindings]]
+name = "RL_LOGIN"
+type = "ratelimit"
+namespace_id = "1001"
+simple = { limit = 10, period = 60 }
+
+[[unsafe.bindings]]
+name = "RL_REGISTER"
+type = "ratelimit"
+namespace_id = "1002"
+simple = { limit = 5, period = 60 }
+
+# Buscar o link público de calendário (/agenda/ics/fetch) é a ÚNICA rota onde o servidor sai à
+# rede atrás de um endereço que veio de fora. O middleware em memória segurava por isolate; aqui o
+# teto passa a valer na PoP inteira. Mesmo número do middleware (6/min): ninguém importa a agenda
+# do iPhone seis vezes por minuto.
+[[unsafe.bindings]]
+name = "RL_ICS_FETCH"
+type = "ratelimit"
+namespace_id = "1003"
+simple = { limit = 6, period = 60 }
+
+# Assistente: teto por conta na borda. O Worker ainda limita saída/trocas de tool por turno;
+# assim uma sessão não vira consumo inesperado de inferência.
+[[unsafe.bindings]]
+name = "RL_ASSISTANT"
+type = "ratelimit"
+namespace_id = "1004"
+simple = { limit = 12, period = 60 }
+
+[ai]
+binding = "AI"
+
+# E-mail transacional pelo Cloudflare Email Service. Troque pelo seu domínio, habilitado no painel.
+[[send_email]]
+name = "EMAIL"
+allowed_sender_addresses = ["no-reply@exemplo.com"]
+
+# Cron de 10 minutos: Google Calendar, assinaturas de calendário, compras nativas e web push.
+# Lembretes de evento por e-mail (worker/reminders.ts) estão desligados para preservar a cota do
+# Cloudflare Email Service para e-mails transacionais de conta (cadastro e redefinição de senha).
+[triggers]
+crons = ["*/10 * * * *"]
+
+# Workflow de backfill da cifra (docs/CIFRA.md, item D): converte TODAS as contas, disparável
+# só pelo CLI (`wrangler workflows trigger eutimea-crypto-backfill`) — sem rota HTTP pública. A
+# classe é exportada por `main` (worker/index.ts re-exporta de worker/workflows/cryptoBackfill.ts).
+[[workflows]]
+binding = "BACKFILL_WORKFLOW"
+name = "eutimea-crypto-backfill"
+class_name = "CryptoBackfillWorkflow"
+
+# Segredos (NÃO commitar): definir via `wrangler secret put`.
+#   STRIPE_SECRET_KEY — API Stripe (test/live conforme a conta configurada)
+#   STRIPE_WEBHOOK_SECRET — assinatura do endpoint /api/billing/webhook
+#   STRIPE_ASSISTANT_*_PRICE_ID — só reconhecem o ciclo das assinaturas antigas de 5/45; o preço
+#     novo e os Price IDs por país ficam em shared/pricing.ts (#67)
+#   CONTENT_KEK — cifra de conteúdo (docs/CIFRA.md); ausente = cifra desligada
+#   CRYPTO_ADMIN_SECRET — ativa a cifra obrigatória (worker/routes/adminCrypto.ts)
+#   Lote Fundador 2027 (worker/founder), todos opcionais:
+#     FOUNDER_BATCH_ACTIVE ("1" liga, "preview" só mostra), FOUNDER_PIX_KEY, FOUNDER_PIX_BRCODE,
+#     FOUNDER_PIX_NAME, FOUNDER_PIX_CITY, FOUNDER_STRIPE_BRL_URL, FOUNDER_STRIPE_USD_URL,
+#     FOUNDER_SUPPORT_EMAIL, FOUNDER_ADMIN_SECRET (disparo das ondas) e MARKETING_UNSUB_SECRET
+#     (assina o descadastro; sem ele nenhum e-mail de onda sai)
+# Este arquivo É o que sobe no deploy, então o valor daqui é o de PRODUÇÃO — o /api/health
+# diria "development" em produção.
+# O dev local se identifica pelo .dev.vars (que tem precedência sobre [vars] e não é versionado);
+# sem ele, o pior caso é a máquina de alguém dizer "production" numa resposta de saúde — nenhum
+# comportamento do worker depende deste valor, ele só aparece no /health.
+[vars]
+APP_ENV = "production"
+# Contas internas fora das métricas (#74): domínios da equipe, com subdomínios. Não é segredo.
+INTERNAL_EMAIL_DOMAINS = ""
+# Conta com papel de moderador (users.role = 'mod') e destino dos avisos internos. Vazio = sem área interna.
+MOD_EMAIL = ""
+EMAIL_FROM_ADDRESS = "no-reply@exemplo.com"
+# Services ID do Sign in with Apple na web (não é segredo). A chave fica nos segredos:
+# APPLE_TEAM_ID, APPLE_KEY_ID e APPLE_PRIVATE_KEY (conteúdo do .p8).
+APPLE_SERVICES_ID = ""
+# App Links do Android para /invite/* e /friend/*: SHA-256 do certificado de assinatura do Play
+# (Play Console › Integridade do app › Assinatura), separados por vírgula. Não é segredo. Vazio,
+# /.well-known/assetlinks.json responde 404 e o convite abre no navegador.
+ANDROID_APP_SIGNING_SHA256 = ""
+# Compras no iOS (RevenueCat). A chave appl_ é a pública do SDK, não é segredo; a secreta
+# (REVENUECAT_SECRET_KEY) e a do webhook ficam nos segredos.
+REVENUECAT_IOS_PUBLIC_KEY = ""
+REVENUECAT_IOS_MONTHLY_PRODUCT_ID = "com.eutimea.premium.monthly"
+REVENUECAT_IOS_ANNUAL_PRODUCT_ID = "com.eutimea.premium.annual"
+# Android: assinatura "premium" do Play com os planos básicos "monthly" e "annual", no formato do
+# SDK (assinatura:plano). A chave goog_ fica nos segredos (REVENUECAT_ANDROID_PUBLIC_KEY).
+REVENUECAT_ANDROID_MONTHLY_PRODUCT_ID = "premium:monthly"
+REVENUECAT_ANDROID_ANNUAL_PRODUCT_ID = "premium:annual"
+# Workers Paid: acima da franquia de 10.000 Neurons/dia a Cloudflare cobra ~US$ 0,011 por mil.
+# Estes números são só disjuntores contra loop ou abuso, bem acima do uso real (decisão 2026-09-23):
+# ~US$ 33/dia no app todo e ~US$ 1,65/dia por pessoa (umas dez tarefas grandes).
+ASSISTANT_DAILY_NEURONS = "3000000"
+ASSISTANT_USER_DAILY_NEURONS = "150000"
+# Free: conversas do Assistente por mês (UTC) e teto diário de neurons por pessoa (#68).
+# O Assistente saiu da interface na reforma de 2026-11: nenhuma conversa grátis nova.
+ASSISTANT_FREE_TRIAL_USES = "0"
+ASSISTANT_FREE_USER_DAILY_NEURONS = "20000"
+# Web push do lembrete diário (#73): chave pública VAPID. A privada é o segredo VAPID_PRIVATE_JWK.
+VAPID_PUBLIC_KEY = ""
+ASSISTANT_MONTHLY_SEARCHES = "0"
+ASSISTANT_MONTHLY_STEPS = "500000"
+ASSISTANT_BUDGET_ENFORCED = "1"
+# Frase curta em segundos ("Vou apagar as 50 tarefas…") enquanto o plano é montado.
+ASSISTANT_QUICK_ACK = "1"
+
+# Chave PÚBLICA do par de resgate da cifra de conteúdo (migrations/0045_kek_rescue.sql).
+# Não é segredo: serve só para FECHAR o segundo envelope de cada DEK. A privada correspondente
+# nunca encosta na Cloudflare: guarde em dois lugares independentes. Fica
+# versionada de propósito: dá para ver, lendo o repositório, qual chave de resgate está em vigor,
+# e trocá-la vira um commit visível em vez de um ajuste silencioso.
+# Gere o par com scripts/gerar-chave-resgate.mjs. Conferir com o selftest:
+#   curl -X POST https://exemplo.com/api/admin/crypto/selftest -H "x-crypto-admin-secret: ..."
+# `checks.rescue_ok` true E `rescue_fingerprint` == CONTENT_KEK_RESCUE_FP abaixo.
+CONTENT_KEK_RESCUE_PUB = ""
+# Impressão digital (16 hex do SHA-256 da pública acima). Gravada junto de cada embrulho de
+# resgate: é o que diz, no dia ruim, QUAL privada abre QUAL linha depois de uma troca de chave.
+CONTENT_KEK_RESCUE_FP = ""
+
+# Workers Logs LIGADO. Sem isto, o `console.error("unhandled_error", ...)` do onError (e todo
+# `console.warn` de turnstile/cron) escreve no vazio: um 500 em produção não deixa rastro nenhum
+# e a gente só descobre pela pessoa que desistiu de usar. É o item de logging/alerting do OWASP —
+# o único que estava genuinamente aberto quando o app passou a receber gente de fora.
+# head_sampling_rate = 1 → guarda 100% das invocações; no volume deste app isso é barato, e
+# amostrar logo na estreia esconderia justamente o erro raro que a gente precisa ver.
+[observability]
+enabled = true
+head_sampling_rate = 1
+
+[[durable_objects.bindings]]
+name = "ASSISTANT_COORDINATOR"
+class_name = "AssistantCoordinator"
+
+[[migrations]]
+tag = "assistant-v1"
+new_sqlite_classes = ["AssistantCoordinator"]
+
+[[workflows]]
+name = "eutimea-assistant"
+binding = "ASSISTANT_WORKFLOW"
+class_name = "AssistantWorkflow"
+
+[[durable_objects.bindings]]
+name = "ASSISTANT_ACCOUNT_BUDGET"
+class_name = "AssistantCoordinator"

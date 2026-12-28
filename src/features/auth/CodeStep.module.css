@@ -1,0 +1,47 @@
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.step p {
+  margin: 0;
+  line-height: 1.6;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.95rem;
+}
+.code {
+  min-height: 3.25rem;
+  border-radius: 0.85rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  padding: 0.6rem 0.9rem;
+  font: inherit;
+  font-size: 1.5rem;
+  letter-spacing: 0.3em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.hint {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  justify-content: space-between;
+}
+.step button.link {
+  background: transparent;
+  color: var(--text);
+  border: 0;
+  min-height: 2.75rem;
+  padding: 0.5rem 0;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}

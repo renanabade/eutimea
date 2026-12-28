@@ -1,0 +1,41 @@
+.offer {
+  margin: 0.75rem 0;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card, 14px);
+  background: var(--surface);
+}
+.offer p {
+  margin: 0;
+}
+.title {
+  font-weight: 600;
+  color: var(--text-bright);
+  overflow-wrap: anywhere;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem;
+  margin-top: 0.625rem;
+}
+.time {
+  display: grid;
+  gap: 0.25rem;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+.time input {
+  min-height: var(--touch-min);
+  font: inherit;
+  color: var(--text);
+}
+.row button {
+  min-height: var(--touch-min);
+}
+.error {
+  margin-top: 0.5rem !important;
+  color: var(--danger, light-dark(#b3261e, #ff8a80));
+  font-size: var(--fs-caption);
+}

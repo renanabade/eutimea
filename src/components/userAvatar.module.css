@@ -1,0 +1,63 @@
+/* userAvatar.module.css — avatar circular com inicial ou ícone predefinido. */
+.avatar {
+  --streak: #c84b1c;
+  --streak: light-dark(#c84b1c, #f28c52);
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--text-muted) 16%, transparent);
+  color: var(--text-bright);
+  font-family: var(--font-body);
+  font-weight: 600;
+  line-height: 1;
+  user-select: none;
+}
+
+.avatar[data-preset="1"] {
+  background: var(--av-bg-light);
+  background: light-dark(var(--av-bg-light), var(--av-bg-dark));
+  color: var(--av-fg-light);
+  color: light-dark(var(--av-fg-light), var(--av-fg-dark));
+}
+
+.avatar[data-ring="1"] {
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 4px var(--streak);
+}
+
+.avatar[data-size="xs"] {
+  width: 1.75rem;
+  height: 1.75rem;
+  font-size: 0.78rem;
+}
+.avatar[data-size="sm"] {
+  width: 2.25rem;
+  height: 2.25rem;
+  font-size: 0.95rem;
+}
+.avatar[data-size="md"] {
+  width: 2.75rem;
+  height: 2.75rem;
+  font-size: 1.15rem;
+}
+.avatar[data-size="lg"] {
+  width: 3.5rem;
+  height: 3.5rem;
+  font-size: 1.45rem;
+}
+
+.icon {
+  width: 56%;
+  height: 56%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.initial {
+  line-height: 1;
+}

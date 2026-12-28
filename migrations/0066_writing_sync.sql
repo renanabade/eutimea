@@ -1,0 +1,11 @@
+CREATE TABLE writing_sync_clock (singleton INTEGER PRIMARY KEY CHECK(singleton=1), version INTEGER NOT NULL CHECK(version BETWEEN 0 AND 9007199254740991));
+INSERT INTO writing_sync_clock(singleton,version) VALUES(1,0);
+CREATE TABLE writing_sync_versions (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL, version INTEGER NOT NULL CHECK(version BETWEEN 1 AND 9007199254740991), deleted INTEGER NOT NULL CHECK(deleted IN (0,1)));
+CREATE UNIQUE INDEX idx_writing_sync_version ON writing_sync_versions(version);
+INSERT INTO writing_sync_versions(id,owner_id,version,deleted) SELECT id,user_id,ROW_NUMBER() OVER (ORDER BY id),0 FROM note_pages;
+UPDATE writing_sync_clock SET version=COALESCE((SELECT MAX(version) FROM writing_sync_versions),0) WHERE singleton=1;
+CREATE TABLE writing_sync_receipts (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, operation_id TEXT NOT NULL, id TEXT NOT NULL, input_hash TEXT NOT NULL, base_version INTEGER, version INTEGER, created_at TEXT NOT NULL DEFAULT(datetime('now')), PRIMARY KEY(user_id,operation_id));
+CREATE TRIGGER writing_sync_compare BEFORE INSERT ON writing_sync_receipts WHEN NEW.base_version IS NOT (SELECT version FROM writing_sync_versions WHERE id=NEW.id AND deleted=0) BEGIN SELECT RAISE(ABORT,'writing_version_conflict'); END;
+CREATE TRIGGER sync_writing_insert AFTER INSERT ON note_pages BEGIN UPDATE writing_sync_clock SET version=version+1 WHERE singleton=1; INSERT INTO writing_sync_versions VALUES(NEW.id,NEW.user_id,(SELECT version FROM writing_sync_clock),0) ON CONFLICT(id) DO UPDATE SET owner_id=excluded.owner_id,version=excluded.version,deleted=0; END;
+CREATE TRIGGER sync_writing_update AFTER UPDATE ON note_pages BEGIN UPDATE writing_sync_clock SET version=version+1 WHERE singleton=1; INSERT INTO writing_sync_versions VALUES(NEW.id,NEW.user_id,(SELECT version FROM writing_sync_clock),0) ON CONFLICT(id) DO UPDATE SET owner_id=excluded.owner_id,version=excluded.version,deleted=0; END;
+CREATE TRIGGER sync_writing_delete AFTER DELETE ON note_pages BEGIN UPDATE writing_sync_clock SET version=version+1 WHERE singleton=1; INSERT INTO writing_sync_versions VALUES(OLD.id,OLD.user_id,(SELECT version FROM writing_sync_clock),1) ON CONFLICT(id) DO UPDATE SET version=excluded.version,deleted=1; END;

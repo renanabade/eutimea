@@ -1,0 +1,94 @@
+/* sheet.css — a superfície de criação estruturada. Mobile: bottom-sheet (borda de baixo,
+   raio só em cima, respeita teclado e safe-area). Desktop (≥700px): painel ancorado na borda
+   direita, altura inteira, sem escurecer o mundo. */
+
+.eut-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  background: color-mix(in srgb, var(--text) 14%, transparent);
+}
+
+/* fundo/cor-de-borda/blur vêm do retrofit Floating (app-surfaces-v2.css :where(), Fase 6) — já
+   estava listado lá mas as declarações próprias aqui sempre venciam por especificidade, retrofit
+   morto. A sombra direcional (empurra "de baixo"/"do lado", conforme o breakpoint) é própria desta
+   folha — soma em cima da sombra canônica, não substitui. */
+.eut-sheet {
+  position: relative;
+  max-height: min(88dvh, 100%);
+  overflow-y: auto;
+  padding: 0.5rem 1rem calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  border: 1px solid var(--material-border);
+  border-bottom: 0;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  box-shadow:
+    var(--material-shadow-floating),
+    0 -18px 44px -24px rgba(0, 0, 0, 0.45);
+  animation: eut-sheet-up 0.26s cubic-bezier(0.16, 0.84, 0.44, 1) both;
+}
+/* A barra visível tem 4px; a área de toque, 44px de altura, para tocar ou puxar e fechar. */
+.eut-sheet-grip {
+  width: 4.5rem;
+  height: 4px;
+  box-sizing: content-box;
+  padding: 20px 0;
+  margin: -0.75rem auto -0.25rem;
+  background: var(--border) content-box;
+  background-clip: content-box;
+  border-radius: var(--radius-pill);
+  cursor: grab;
+  touch-action: none;
+}
+@keyframes eut-sheet-up {
+  from {
+    transform: translateY(12%);
+    opacity: 0.6;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@media (min-width: 700px) {
+  .eut-sheet-backdrop {
+    flex-direction: row;
+    justify-content: flex-end;
+    background: color-mix(in srgb, var(--text) 8%, transparent);
+  }
+  .eut-sheet {
+    width: min(27rem, 92vw);
+    height: 100%;
+    max-height: none;
+    padding: 1.5rem 1.5rem calc(1.5rem + env(safe-area-inset-bottom, 0px));
+    border: 0;
+    border-left: 1px solid var(--material-border);
+    border-radius: 0;
+    box-shadow:
+      var(--material-shadow-floating),
+      -20px 0 48px -30px rgba(0, 0, 0, 0.4);
+    animation-name: eut-sheet-in;
+  }
+  .eut-sheet-grip {
+    display: none;
+  }
+}
+@keyframes eut-sheet-in {
+  from {
+    transform: translateX(8%);
+    opacity: 0.6;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eut-sheet {
+    animation: none;
+  }
+}

@@ -1,0 +1,19 @@
+# Gerado ou de terceiros
+dist
+.wrangler
+node_modules
+package-lock.json
+android
+ios
+public
+
+# O script embutido tem hash fixo na CSP (worker/index.ts e public/_headers)
+index.html
+
+# Migration publicada não muda; textos e documentos seguem a quebra de quem escreveu
+migrations
+*.md
+src/i18n/locales
+
+# Arquivo de design exportado
+Logo do Eutimea

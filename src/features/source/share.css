@@ -1,0 +1,256 @@
+/* share.css — painel de compartilhamento da fonte (SharePanel) e marcador "compartilhada".
+   Calmo: superfície discreta, régua fina, nenhum badge barulhento. */
+
+.eut-share {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  margin: var(--space-4) 0 var(--space-5);
+  padding: var(--space-4);
+  background: var(--material-elevated);
+  border: 1px solid var(--material-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--material-shadow-card, none);
+}
+
+.eut-source-options {
+  max-width: 34rem;
+}
+
+.eut-share-separated {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--divider);
+}
+
+.eut-share-fit {
+  align-self: flex-start;
+}
+
+.eut-share-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.eut-share-heading {
+  margin: 0;
+  font-family: var(--font-reading);
+  font-size: var(--fs-read);
+  font-weight: 500;
+  color: var(--text-bright);
+}
+
+.eut-share-note {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--text-muted);
+}
+
+.eut-share-error {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  color: var(--urgent, var(--accent));
+}
+
+/* --- linha do link --- */
+.eut-share-linkrow {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.eut-share-url {
+  flex: 1 1 16rem;
+  min-width: 0;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+  padding: 0 var(--space-3);
+  min-height: var(--touch-min);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+}
+.eut-share-url:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+}
+.eut-share-linkactions {
+  display: flex;
+}
+
+/* --- botões do painel --- */
+.eut-share-btn {
+  min-height: var(--touch-min);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-input);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  transition:
+    border-color var(--dur-fast) var(--ease-soft),
+    color var(--dur-fast) var(--ease-soft);
+}
+.eut-share-btn:hover {
+  border-color: var(--accent);
+}
+.eut-share-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.eut-share-btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 calc(var(--press-depth) - var(--pressed, 0px)) 0 var(--accent-lo);
+  transform: translateY(var(--pressed, 0px));
+  transition:
+    transform 90ms ease-out,
+    box-shadow 90ms ease-out,
+    background var(--dur-fast) var(--ease-soft);
+}
+.eut-share-btn.primary:hover {
+  opacity: 0.9;
+}
+.eut-share-btn.ghost {
+  background: none;
+}
+.eut-share-btn.danger {
+  color: var(--urgent, var(--accent));
+  border-color: color-mix(in srgb, var(--urgent, var(--accent)) 45%, transparent);
+}
+
+/* --- confirmação inline --- */
+.eut-share-confirm {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.eut-share-confirm-q {
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  color: var(--text-muted);
+}
+
+/* --- lista de membros --- */
+.eut-share-members {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.eut-share-member {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--touch-min);
+  padding: var(--space-1) 0;
+  border-top: 1px solid var(--divider);
+}
+.eut-share-member:first-child {
+  border-top: none;
+}
+.eut-share-friend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.eut-share-friend + .eut-share-btn {
+  flex: none;
+  padding-inline: var(--space-3);
+}
+.eut-share-friend .eut-share-member-nametext {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.eut-share-more {
+  color: var(--text);
+  text-underline-offset: 3px;
+}
+.eut-share-member-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.eut-share-member-name {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3125rem;
+  min-width: 0;
+  font-family: var(--font-body);
+  font-size: var(--fs-read);
+  color: var(--text);
+}
+.eut-share-member-nametext {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+/* FB5: índice de desambiguação quando dois membros têm o mesmo nome (dois "Ana") */
+.eut-share-member-dup {
+  flex: none;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.eut-share-member-role {
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+.eut-share-member-x {
+  flex: none;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  display: grid;
+  place-items: center;
+  background: none;
+  border: none;
+  border-radius: var(--radius-input);
+  color: var(--text-muted);
+  font-size: 1rem;
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-soft);
+}
+.eut-share-member-x:hover {
+  color: var(--text);
+}
+
+.eut-share-leave {
+  display: flex;
+  margin-top: var(--space-2);
+}
+
+/* --- marcador discreto "compartilhada" (glifo de pessoas na chrome) --- */
+.eut-shared-mark {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-muted);
+  flex: none;
+}
+/* marcador no cabeçalho da página-fonte, ao lado do tipo */
+.src-shared-mark {
+  margin-left: var(--space-2);
+  gap: 4px;
+  font-size: var(--fs-caption);
+}
+
+/* --- "quem marcou" num item de fonte compartilhada (informação, nunca placar) --- */
+.eut-mark-by {
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  white-space: nowrap;
+  flex: none;
+}

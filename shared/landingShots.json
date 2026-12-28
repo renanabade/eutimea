@@ -1,0 +1,41 @@
+{
+  "description": "Real eutimea screens captured from a local synthetic account. Paths: /landing/<locale>/<mode>/<id>-<device>.webp. Landing v2 uses complete viewports with navigation: Hoje desktop 2560x1600 (1280x800 at 2x), mobile 780x1688, except Mercado 780x2200 to show the full shopping card. Audit-only surfaces may use other dimensions.",
+  "locales": ["pt", "en", "es", "de", "fr", "it"],
+  "modes": ["light", "dark"],
+  "theme": "tinta",
+  "shots": [
+    { "id": "hoje", "route": "/", "role": "hero", "devices": ["desktop", "mobile"] },
+    { "id": "ritmo", "route": "@source:rhythm", "role": "feature", "devices": ["mobile"] },
+    { "id": "tarefas", "route": "/tasks", "role": "feature", "devices": ["desktop", "mobile"] },
+    { "id": "calendario", "route": "/calendar", "role": "feature", "devices": ["desktop", "mobile"] },
+    { "id": "calendario-mes", "route": "/calendar", "role": "audit", "devices": ["desktop", "mobile"] },
+    { "id": "calendario-fonte", "route": "@source:calendar", "role": "audit", "devices": ["desktop", "mobile"] },
+    { "id": "estudos", "route": "@source:planner", "role": "feature", "devices": ["mobile"] },
+    { "id": "leitura", "route": "/reading", "role": "audit", "devices": ["mobile"] },
+    { "id": "treino", "route": "@source:workout", "role": "audit", "devices": ["mobile"] },
+    { "id": "mercado", "route": "@source:shopping", "role": "feature", "devices": ["mobile"] },
+    { "id": "areas", "route": "/areas", "role": "audit", "devices": ["desktop", "mobile"] },
+    { "id": "area-detalhe", "route": "@area:first", "role": "audit", "devices": ["desktop", "mobile"] },
+    { "id": "assistant", "route": "@overlay:assistant", "role": "audit", "devices": ["desktop", "mobile"] },
+    { "id": "caderno", "route": "/writing", "role": "audit", "devices": ["desktop", "mobile"] },
+    { "id": "caderno-editor", "route": "@writing:first-page", "role": "audit", "devices": ["desktop", "mobile"] },
+    { "id": "caderno-busca", "route": "@writing:search", "role": "audit", "devices": ["desktop", "mobile"] },
+    { "id": "financeiro", "route": "/finance", "role": "audit", "devices": ["desktop", "mobile"] },
+    { "id": "agora", "route": "/now", "role": "audit", "devices": ["desktop", "mobile"] },
+    { "id": "historico", "route": "/history", "role": "audit", "devices": ["desktop", "mobile"] },
+    { "id": "ajustes", "route": "/settings", "role": "audit", "devices": ["desktop", "mobile"] },
+    {
+      "id": "ajustes-aparencia",
+      "route": "/settings#settings-appearance",
+      "role": "audit",
+      "devices": ["desktop", "mobile"]
+    },
+    { "id": "compartilhamento", "route": "@source:shopping/share", "role": "audit", "devices": ["desktop", "mobile"] },
+    { "id": "onboarding-inicio", "route": "@onboarding:1", "role": "audit", "devices": ["desktop", "mobile"] },
+    { "id": "onboarding-recursos", "route": "@onboarding:2", "role": "audit", "devices": ["desktop", "mobile"] },
+    { "id": "onboarding-premium", "route": "@onboarding:3", "role": "audit", "devices": ["desktop", "mobile"] },
+    { "id": "financeiro-premium", "route": "/finance", "role": "audit", "devices": ["desktop", "mobile"] },
+    { "id": "ajustes-premium", "route": "/settings", "role": "audit", "devices": ["desktop", "mobile"] },
+    { "id": "moderacao", "route": "/mod", "role": "audit", "devices": ["desktop", "mobile"] }
+  ]
+}

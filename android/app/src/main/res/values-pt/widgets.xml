@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_signed_out">Entre no eutimea para ver sua rotina aqui.</string>
+    <string name="widget_rhythm_name">Ritmo semanal</string>
+    <string name="widget_rhythm_description">A prática da vez com um toque para marcar; maior, o dia inteiro por período</string>
+    <string name="widget_today_name">Hoje</string>
+    <string name="widget_today_description">Manhã, tarde e noite lado a lado, com check direto</string>
+    <string name="widget_week_name">Esta semana</string>
+    <string name="widget_week_description">Dias completos do Ritmo; maior, cada prática nos sete dias</string>
+    <string name="widget_tasks_name">Tarefas</string>
+    <string name="widget_tasks_description">Tarefas abertas com check direto; maior, com as datas</string>
+    <string name="widget_calendar_name">Calendário</string>
+    <string name="widget_calendar_description">O próximo compromisso, os de hoje ou o mês inteiro</string>
+    <string name="widget_agenda_week_name">Semana da agenda</string>
+    <string name="widget_agenda_week_description">Os sete dias da semana e os compromissos do dia escolhido</string>
+    <string name="widget_discreet_name">Discreto</string>
+    <string name="widget_discreet_description">Para a tela de bloqueio: só contagens e horários, sem nomes</string>
+    <string name="widget_streak_name">Sequência</string>
+    <string name="widget_streak_description">Sua sequência, que muda de cor ao longo do dia até o de hoje contar</string>
+    <string name="widget_shopping_name">Mercado</string>
+    <string name="widget_shopping_description">A lista de compras para riscar no mercado, com o que falta</string>
+    <string name="widget_now_name">Agora</string>
+    <string name="widget_now_description">Uma coisa boa sorteada para fazer agora</string>
+</resources>

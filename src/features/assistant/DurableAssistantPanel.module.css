@@ -1,0 +1,537 @@
+.panel.panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.feed {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  scroll-padding-bottom: 1rem;
+}
+.thread {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+  width: 100%;
+  max-width: 46rem;
+  margin: 0 auto;
+}
+.intro {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+.emptyFeed {
+  display: flex;
+  align-items: center;
+}
+.loadState {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  color: var(--text-muted);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+.loadState p {
+  margin: 0;
+}
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  max-width: 30rem;
+  margin: auto;
+  padding: 1.5rem 0.5rem;
+  text-align: center;
+}
+.emptyMark {
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--accent);
+}
+.empty h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 2.5vw, 2rem);
+  font-weight: var(--fw-heading);
+  line-height: 1.4;
+}
+.empty .intro {
+  max-width: 28rem;
+  line-height: 1.6;
+}
+.run {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+.user,
+.assistant {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.7;
+}
+/* A fala da pessoa fica num balão à direita; a do Assistente é texto corrido, como nos chats de referência. */
+.user {
+  align-self: flex-end;
+  max-width: min(85%, 36rem);
+  padding: 0.6rem 0.95rem;
+  border-radius: 1.15rem 1.15rem 0.35rem 1.15rem;
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 9%, var(--material-surface-base, var(--bg-2)));
+}
+.user p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.assistant {
+  align-self: stretch;
+  color: var(--text);
+}
+.assistant :first-child {
+  margin-top: 0;
+}
+.assistant :last-child {
+  margin-bottom: 0;
+}
+.assistant p,
+.assistant ul,
+.assistant ol,
+.assistant blockquote,
+.assistant pre {
+  margin: 0 0 0.75em;
+}
+.assistant ul,
+.assistant ol {
+  padding-left: 1.3rem;
+}
+.assistant ul {
+  list-style: disc;
+}
+.assistant ol {
+  list-style: decimal;
+}
+.assistant li::marker {
+  color: var(--text-muted);
+}
+.assistant li + li {
+  margin-top: 0.25em;
+}
+.assistant h1,
+.assistant h2,
+.assistant h3 {
+  margin: 1.1em 0 0.45em;
+  font-size: 1.02rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+.assistant pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.assistant a {
+  color: var(--accent-text, var(--accent));
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+.working,
+.steps summary {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  min-height: 44px;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+.pulse {
+  flex: none;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-inline: 0.2rem;
+  border-radius: 999px;
+  background: var(--accent);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.3;
+    transform: scale(0.75);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulse {
+    animation: none;
+  }
+}
+.steps {
+  min-width: 0;
+  border-radius: 0.9rem;
+}
+.steps summary {
+  padding: 0 0.6rem;
+  border-radius: 0.9rem;
+  cursor: pointer;
+  list-style: none;
+}
+.steps summary::-webkit-details-marker {
+  display: none;
+}
+@media (hover: hover) {
+  .steps summary:hover {
+    background: color-mix(in srgb, var(--text) 5%, transparent);
+  }
+}
+.steps summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.steps[open] {
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+.stepsIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--text-muted);
+}
+.ring {
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-inline: 0.2rem;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+}
+.stepsLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+.stepsCount {
+  flex: none;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.chevron {
+  display: grid;
+  flex: none;
+  place-items: center;
+  transition: transform 140ms ease;
+}
+.steps[open] .chevron {
+  transform: rotate(90deg);
+}
+.steps ol {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0.25rem 0.9rem 0.9rem;
+  list-style: none;
+}
+.steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+.steps li[data-state="current"] {
+  color: var(--text);
+}
+.stepMark {
+  display: grid;
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-top: 0.1rem;
+  border: 1.5px solid color-mix(in srgb, var(--text-muted) 60%, transparent);
+  border-radius: 999px;
+  place-items: center;
+}
+.steps li[data-state="done"] .stepMark {
+  border-color: var(--accent);
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.steps li[data-state="done"] .stepMark svg {
+  width: 10px;
+  height: 10px;
+}
+.steps li[data-state="current"] .stepMark {
+  border-color: var(--accent);
+}
+
+.notice {
+  display: grid;
+  gap: 0.7rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--control-border, var(--border));
+  border-radius: 1rem;
+  background: var(--material-surface, var(--bg-2));
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.notice p {
+  margin: 0;
+}
+.notice ul {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+.noticeTitle {
+  font-weight: 600;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.panel .primary,
+.panel .secondary {
+  padding: 0 1.1rem;
+  border-radius: 999px;
+  font-weight: 550;
+}
+.panel .primary {
+  border: 1px solid var(--text);
+  color: var(--bg);
+  background: var(--text);
+}
+.panel .secondary {
+  border: 1px solid var(--control-border, var(--border));
+  background: transparent;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 1rem;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+.sources summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+.sources ul {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+.sources a {
+  overflow-wrap: anywhere;
+}
+.compose {
+  flex: none;
+  padding: 0.75rem clamp(1.25rem, 3vw, 2rem) calc(1rem + env(safe-area-inset-bottom, 0px));
+  background: transparent;
+}
+.composerSurface {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 46rem;
+  margin: 0 auto;
+  box-sizing: border-box;
+  min-width: 0;
+  border: 1px solid var(--control-border, var(--border));
+  border-radius: 1.25rem;
+  background: var(--material-surface, var(--bg-2));
+  box-shadow: none;
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+.composerSurface:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 58%, var(--control-border, var(--border)));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.composerSurface textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 3.25rem;
+  max-height: min(11rem, 24dvh);
+  padding: 0.9rem 1rem 0.35rem;
+  border: 0;
+  resize: none;
+  overflow-y: auto;
+  font: inherit;
+  font-size: max(0.95rem, 16px);
+  line-height: 1.5;
+  color: var(--text);
+  background: transparent;
+  outline: 0;
+}
+.composerSurface textarea::placeholder {
+  color: var(--text-muted);
+  opacity: 0.9;
+}
+.panel .composerSurface textarea:focus-visible {
+  outline: 0;
+}
+.composerToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.2rem 0.4rem 0.4rem;
+}
+.error {
+  margin: 0;
+  color: var(--danger, #b3261e);
+}
+.file {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.35rem;
+  max-width: calc(100% - 2rem);
+  min-height: 44px;
+  margin: 0.7rem 1rem 0;
+  padding-left: 0.75rem;
+  border: 1px solid var(--control-border, var(--border));
+  border-radius: 0.75rem;
+  color: var(--text);
+  background: color-mix(in srgb, var(--material-elevated-base, var(--surface-solid)) 88%, transparent);
+  font-size: 0.84rem;
+}
+.file span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.file button {
+  display: grid;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0.65rem;
+  place-items: center;
+  color: var(--text-muted);
+  background: transparent;
+}
+.panel button {
+  min-height: 44px;
+  max-width: 100%;
+  font: inherit;
+  color: var(--text);
+}
+
+.attachment {
+  position: relative;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  place-items: center;
+  color: var(--text);
+  cursor: pointer;
+}
+.attachment:hover {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+.attachment input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.panel .send {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--text);
+  border-radius: 999px;
+  place-items: center;
+  color: var(--bg);
+  background: var(--text);
+}
+.send svg {
+  display: block;
+  color: currentColor;
+  stroke: currentColor;
+}
+.attachment:focus-within,
+.panel button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.panel button {
+  cursor: pointer;
+}
+.panel button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (max-width: 600px) {
+  .feed {
+    padding-inline: 1rem;
+  }
+  .compose {
+    padding-inline: 1rem;
+  }
+}
+
+/* Espera tranquila: o que ele entendeu, a fase atual, a contagem real e o aviso de que dá para sair. */
+.wait {
+  display: grid;
+  gap: 0.35rem;
+}
+.ack {
+  margin: 0;
+  color: var(--text);
+  font-size: 0.96rem;
+  line-height: 1.55;
+}
+.bar {
+  height: 4px;
+  margin: 0.1rem 0.2rem 0.2rem;
+  overflow: hidden;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+.bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 400ms ease;
+}
+.leave {
+  margin: 0 0.2rem;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}

@@ -1,0 +1,51 @@
+/* Folha do "Compartilhar para o eutimea". Escopo próprio: a Sheet vai para o body. */
+.sheet {
+  display: grid;
+  gap: var(--space-4);
+}
+.title {
+  margin: 0;
+  font: var(--fs-title, 1.25rem) / 1.2 var(--font-display, var(--font-body));
+  color: var(--text-bright);
+}
+.field {
+  display: grid;
+  gap: var(--space-2);
+}
+.label {
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+.text {
+  width: 100%;
+  min-height: 7rem;
+  padding: var(--space-3);
+  border: 1px solid var(--control-border, var(--border));
+  border-radius: var(--radius-input);
+  background: var(--bg-1);
+  color: var(--text);
+  font: var(--fs-body) / 1.5 var(--font-body);
+  resize: vertical;
+}
+.error {
+  margin: 0;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.actions > button {
+  min-height: var(--touch-min);
+  margin: 0;
+}
+.cancel {
+  padding: 0 var(--space-3);
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  cursor: pointer;
+}

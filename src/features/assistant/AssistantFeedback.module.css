@@ -1,0 +1,62 @@
+/* A folha abre de dentro do Assistente (z-index 60): só esta folha sobe acima dele. */
+:global(.eut-sheet-backdrop):has(> .sheet) {
+  z-index: 70;
+}
+.sheet {
+  background: var(--bg);
+  color: var(--text);
+}
+.sheet form {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+}
+.heading,
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.heading h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.sheet p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.sheet textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 140px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+.sheet button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.sheet button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.sheet :is(button, textarea):focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+.footer span {
+  font-size: 14px;
+}

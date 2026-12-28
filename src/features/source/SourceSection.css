@@ -1,0 +1,23 @@
+/* SourceSection: estilos próprios; independentes da tela Hoje. */
+.eut-sec-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: clamp(0.75rem, 1.6vw, 1.125rem);
+}
+.eut-sec-label {
+  font-family: var(--font-label);
+  font-size: clamp(0.9375rem, 1.4vw, 1rem); /* refino handoff: +definição no rótulo de seção (15→16) */
+  color: var(--text-bright);
+}
+.eut-sec-rule {
+  flex: 1;
+  height: 1px;
+  background: var(--divider);
+}
+.eut-sec-cap {
+  font-family: var(--font-body);
+  font-style: italic;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}

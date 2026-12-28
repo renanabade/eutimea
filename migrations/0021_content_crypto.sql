@@ -1,0 +1,22 @@
+-- 0021 · content_crypto — cifra de conteúdo no WORKER (docs/CIFRA.md v2, Fatia 1+2).
+-- Vira o rumo de 0019 (E2E, master key no cliente) pro regime 'server': o Worker cifra e decifra
+-- com uma DEK própria (envelope KEK/DEK, content_keys já existe desde 0019). Fase 2 usa
+-- `note_pages`; as demais tabelas da Classe C (agenda_events, sources, ...) vêm em migrations
+-- futuras, cada uma aditiva do mesmo jeito.
+--
+-- ADITIVA (deploy-safety): 1 coluna nova com DEFAULT, nenhuma linha existente muda de sentido.
+--
+-- Por que uma coluna nova em vez de reusar só o `enc` de 0019: até aqui `enc=1` significava
+-- EXCLUSIVAMENTE regime 'e2e' — o cliente cifrou com a própria chave (fora do alcance do Worker),
+-- title_enc/body_enc são um blob opaco que o Worker guarda e devolve sem tocar. O regime novo usa
+-- as MESMAS colunas (title_enc/body_enc) mas o comportamento de LEITURA é o OPOSTO: o Worker
+-- decifra com a DEK e devolve o claro pro cliente, que não muda em nada. `enc_mode` desambigua
+-- por LINHA (não por conta — permite o backfill andar página por página, sem parar o mundo):
+--   'e2e'    → o Worker NUNCA decifra; passa title_enc/body_enc adiante como sempre fez.
+--   'server' → o Worker decifra na leitura com a DEK do DONO da linha (worker/lib/contentCrypto.ts).
+--
+-- DEFAULT 'e2e' preserva o comportamento de toda linha que já existir quando este arquivo rodar
+-- (incluindo os testes de tests/encryption.test.ts, que exercitam o regime e2e por HTTP sem saber
+-- que esta coluna existe): se `enc=1` e `enc_mode` ficar no default, o Worker segue se comportando
+-- exatamente como antes desta migration — nunca tenta decifrar, nunca quebra o caminho E2E.
+ALTER TABLE note_pages ADD COLUMN enc_mode TEXT NOT NULL DEFAULT 'e2e' CHECK (enc_mode IN ('e2e', 'server'));

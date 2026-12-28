@@ -1,0 +1,39 @@
+.eut-updatebar {
+  position: relative;
+  z-index: 3;
+  padding: 0.55rem var(--layout-gutter, 3rem);
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
+  background: color-mix(in srgb, var(--accent) 11%, var(--bg));
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  line-height: 1.45;
+  text-align: center;
+}
+
+.eut-updatebar__action {
+  margin-inline-start: 0.6rem;
+  min-height: 2rem;
+  padding: 0.2rem 0.8rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.eut-updatebar__action:hover {
+  background: color-mix(in srgb, var(--accent) 14%, var(--bg));
+}
+.eut-updatebar__action:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .eut-updatebar {
+    padding-inline: var(--layout-gutter-mobile, 1rem);
+  }
+}

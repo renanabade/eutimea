@@ -1,0 +1,39 @@
+/* note: estilos com dono explícito; hooks de tema preservados. */
+
+:where(.page):where(:global([data-source-type="note"])) :global(.src-write) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 52rem;
+  margin-inline: auto;
+}
+:where(.page):where(:global([data-source-type="note"])) :global(.src-write-area) {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 60vh;
+  background: transparent;
+  border: none;
+  resize: vertical;
+  color: var(--text);
+  font-family: var(--font-reading);
+  font-size: clamp(1.0625rem, 1.5vw, 1.1875rem);
+  line-height: 1.8;
+  padding: var(--space-4) 2px;
+}
+:where(.page):where(:global([data-source-type="note"])) :global(.src-write-area::placeholder) {
+  color: var(--text-muted);
+  font-style: italic;
+}
+:where(.page):where(:global([data-source-type="note"])) :global(.src-write-area:focus-visible) {
+  outline: none;
+}
+:where(.page):where(:global([data-source-type="note"])) :global(.src-write-status) {
+  align-self: flex-end;
+  font-family: var(--font-label);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  min-height: 0.875rem;
+}

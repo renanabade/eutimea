@@ -1,0 +1,50 @@
+/* assistant-offer.css — a oferta do Assistente: uma linha quieta, do tamanho de uma legenda. */
+.eut-assistant-offer {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+.eut-assistant-offer-go,
+.eut-assistant-offer-off {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.eut-assistant-offer-go {
+  gap: 0.4rem;
+  padding: 0 0.25rem 0 0;
+}
+.eut-assistant-offer-go span {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 3px;
+}
+.eut-assistant-offer-go:hover {
+  color: var(--text-bright);
+}
+.eut-assistant-offer-off {
+  justify-content: center;
+  width: 32px;
+  font-size: 1rem;
+  opacity: 0.6;
+}
+.eut-assistant-offer-off:hover {
+  opacity: 1;
+  color: var(--text-bright);
+}
+.eut-assistant-offer-go:focus-visible,
+.eut-assistant-offer-off:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}

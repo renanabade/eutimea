@@ -1,0 +1,57 @@
+/* Botões das lojas. Paleta das superfícies públicas (publicSurfaces.css). */
+.eut-stores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.eut-store {
+  display: grid;
+  gap: 2px;
+  min-width: 190px;
+  min-height: 64px;
+  padding: 12px 18px;
+  border: 1px solid var(--lp-line);
+  border-radius: var(--lp-radius-btn);
+  background: var(--lp-card);
+  color: var(--lp-ink);
+  text-decoration: none;
+}
+.eut-store-kicker {
+  font-size: 13px;
+  color: var(--lp-muted);
+}
+.eut-store-name {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.eut-store-when {
+  font-size: 14px;
+  color: var(--lp-ink-2);
+}
+.eut-store--live {
+  background: var(--lp-accent);
+  border-color: var(--lp-accent);
+  color: var(--lp-accent-in);
+}
+.eut-store--live .eut-store-kicker {
+  color: color-mix(in srgb, var(--lp-accent-in) 78%, transparent);
+}
+.eut-store--live:hover {
+  background: color-mix(in srgb, var(--lp-accent) 86%, var(--lp-bg));
+}
+.eut-store--live:focus-visible {
+  outline: 2px solid var(--lp-accent);
+  outline-offset: 3px;
+}
+@media (max-width: 520px) {
+  .eut-stores > li {
+    flex: 1 1 100%;
+  }
+  .eut-store {
+    min-width: 0;
+  }
+}

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_signed_out">Sign in to eutimea to see your routine here.</string>
+    <string name="widget_rhythm_name">Weekly rhythm</string>
+    <string name="widget_rhythm_description">The practice up next, one tap to mark it; larger, the whole day by period</string>
+    <string name="widget_today_name">Today</string>
+    <string name="widget_today_description">Morning, afternoon and evening side by side, check them here</string>
+    <string name="widget_week_name">This week</string>
+    <string name="widget_week_description">Complete days of your rhythm; larger, each practice across the week</string>
+    <string name="widget_tasks_name">Tasks</string>
+    <string name="widget_tasks_description">Open tasks to check off here; larger, with their dates</string>
+    <string name="widget_calendar_name">Calendar</string>
+    <string name="widget_calendar_description">Your next event, today\'s events or the whole month</string>
+    <string name="widget_agenda_week_name">Calendar week</string>
+    <string name="widget_agenda_week_description">The seven days of the week and the events of the day you pick</string>
+    <string name="widget_discreet_name">Discreet</string>
+    <string name="widget_discreet_description">For the lock screen: only counts and times, no names</string>
+    <string name="widget_streak_name">Streak</string>
+    <string name="widget_streak_description">Your streak, changing color through the day until today counts</string>
+    <string name="widget_shopping_name">Shopping list</string>
+    <string name="widget_shopping_description">The shopping list to tick off in the store, with what\'s left</string>
+    <string name="widget_now_name">Now</string>
+    <string name="widget_now_description">One good thing drawn for you to do now</string>
+</resources>

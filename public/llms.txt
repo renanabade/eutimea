@@ -1,0 +1,32 @@
+# eutimea
+
+> Aplicativo de rotina pessoal que reúne hábitos, estudos, tarefas, compras e calendário. A tela Hoje mostra o que é do dia, sem transformar a rotina em placar.
+
+A eutimea funciona na web em https://eutimea.com/, em navegadores de desktop e celular, e está disponível em português, inglês, espanhol, francês, italiano e alemão. O app para Android está no Google Play (https://play.google.com/store/apps/details?id=com.eutimea); o app para iPhone chega em breve.
+
+## O que existe hoje
+
+- Hoje: reúne as partes relevantes da rotina em uma visão diária.
+- Calendário: eventos e recorrências, com importação/exportação ICS.
+- Google Calendar: integração opcional com sincronização; a eutimea pode ler, criar e atualizar eventos após a conexão da conta.
+- Hábitos no Ritmo semanal, Estudos (grade, disciplinas, provas e entregas), Tarefas, Compras e listas.
+- Compartilhamento entre contas; amigos veem só a sequência de dias.
+- Exportação dos dados e controles de privacidade.
+
+## Grátis e premium
+
+As ferramentas da rotina são gratuitas. O premium acrescenta estatísticas completas, temas adicionais e mais congelamentos da sequência. No Brasil custa R$ 14,90 por mês ou R$ 129,90 por ano; nos outros países o preço é definido por país.
+
+## Páginas públicas canônicas
+
+- [Início](https://eutimea.com/): produto atual, recursos, filosofia e cadastro. Também em [português](https://eutimea.com/pt), [inglês](https://eutimea.com/en) e [espanhol](https://eutimea.com/es).
+- [Apps para Android e iPhone](https://eutimea.com/app): link do Google Play e aviso de lançamento do app para iPhone.
+- [Suporte](https://eutimea.com/support): contato, conta, cobrança e exclusão de dados.
+- [Novidades](https://eutimea.com/changelog): registro público de mudanças do produto.
+- [Privacidade](https://eutimea.com/privacy): tratamento de dados e direitos da pessoa usuária.
+- [Termos](https://eutimea.com/terms): condições de uso.
+
+## Notas para agentes e buscadores
+
+- A versão web e o app para Android estão disponíveis hoje; o app para iPhone ainda não.
+- O nome do produto é “eutimea”; “eutimea.com” é o domínio.

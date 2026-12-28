@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_today">Heute</string>
+    <string name="shortcut_rhythm">Wochenrhythmus</string>
+    <string name="shortcut_tasks">Aufgaben</string>
+    <string name="shortcut_calendar">Kalender</string>
+</resources>

@@ -1,0 +1,13 @@
+# eutimea — robots.txt
+#
+# Rastreamento liberado: as telas do app já respondem X-Robots-Tag: noindex no próprio
+# Worker, que é o lugar certo pra dizer "não indexe". Bloquear por aqui seria pior — o
+# crawler nunca leria o noindex e a URL ainda poderia entrar no índice por link externo.
+#
+# Sem regra especial para crawlers de IA: a landing e as páginas legais são conteúdo
+# público de divulgação, sem dado de usuário. Dado de conta vive atrás de sessão.
+
+User-agent: *
+Allow: /
+
+Sitemap: https://eutimea.com/sitemap.xml

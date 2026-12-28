@@ -1,0 +1,70 @@
+/* DoneItem: estilos próprios; independentes da tela Hoje. */
+.eut-source-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch-min);
+  padding: var(--space-2);
+  border-radius: var(--radius-input);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-soft);
+}
+.eut-source-item:hover {
+  background: var(--bg-2);
+}
+.eut-item {
+  position: relative;
+  text-decoration: none;
+}
+.eut-check {
+  width: var(--check);
+  height: var(--check);
+  border-radius: var(--radius-dot);
+  border: var(--check-stroke) solid currentColor;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.eut-check--lg {
+  width: var(--check-lg);
+  height: var(--check-lg);
+}
+.eut-mark {
+  font-family: var(--font-label);
+  font-size: 0.6875rem; /* glifo ✓ dentro do círculo (decorativo, aria-hidden) */
+  line-height: 1;
+  color: currentColor;
+  opacity: 0;
+}
+.eut-check--lg .eut-mark {
+  font-size: 0.8125rem;
+}
+.eut-label {
+  font-family: var(--font-body);
+  font-size: var(--fs-read);
+  color: var(--text);
+}
+.eut-item[data-done="1"] .eut-mark {
+  opacity: 1;
+}
+.eut-item[data-done="1"] .eut-check {
+  background: color-mix(in srgb, currentColor 16%, transparent);
+}
+.eut-item[data-done="1"] .eut-label {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  color: var(--text-muted);
+}
+.eut-check-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  margin: 0;
+}
+.eut-item:has(.eut-check-input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: var(--radius-input);
+}

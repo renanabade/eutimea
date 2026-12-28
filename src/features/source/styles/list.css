@@ -1,0 +1,121 @@
+/* list: estilos com dono explícito; hooks de tema preservados. */
+
+:where(.page):where(:global([data-source-type="list"])) :global(.src-list) {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: 100%;
+  max-width: 44rem;
+}
+:where(.page):where(:global([data-source-type="list"])) :global(.src-list-hint) {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-reading);
+  font-style: italic;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+:where(.page):where(:global([data-source-type="list"])) :global(.src-item) {
+  min-height: var(--touch-min);
+  padding-inline: 0.25rem;
+  border-bottom: 1px solid var(--divider);
+  border-radius: 0;
+}
+:where(.page):where(:global([data-source-type="list"])) :global(.src-quickadd-trigger) {
+  justify-content: flex-start;
+  width: auto;
+  margin-top: var(--space-2);
+  border-color: transparent;
+}
+
+:where(.page):where(:global([data-source-type="list"])) :global(.src-list .src-item:has(.src-del-confirm)) {
+  flex-wrap: wrap;
+}
+:where(.page):where(:global([data-source-type="list"]))
+  :global(.src-list .src-item-check-input:focus-visible + .src-item-check),
+:where(.page):where(:global([data-source-type="list"])) :global(.src-list input.src-item-title:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+:where(.page):where(:global([data-source-type="list"])) :global(.src-list .src-del-confirm) {
+  flex-basis: 100%;
+  padding-block: 0.5rem;
+}
+:where(.page):where(:global([data-source-type="list"])) :global(.src-list .src-del-confirm-q) {
+  flex-basis: 100%;
+}
+:where(.page):where(:global([data-source-type="list"])) :global(.src-list .src-del-confirm-yes) {
+  color: var(--text-bright);
+  border-color: var(--tone-urgente);
+}
+:where(.page):where(:global([data-source-type="list"]))
+  :global(.src-list .src-item:has(.src-del-confirm) .src-item-edit) {
+  display: none;
+}
+:where(.page):where(:global([data-source-type="list"])) :global(.src-list input.src-item-title),
+:where(.page):where(:global([data-source-type="list"])) :global(.src-list .src-quickadd-input),
+:where(.page):where(:global([data-source-type="list"])) :global(.src-list .src-quickadd-submit) {
+  min-height: var(--touch-min);
+}
+
+@media (max-width: 40rem) {
+  :where(.page):where(:global([data-source-type="list"])) :global(.src-list .src-item) {
+    display: grid;
+    grid-template-columns: var(--touch-min) minmax(0, 1fr) var(--touch-min) var(--touch-min);
+    gap: 0.25rem;
+    padding: 0.75rem 0;
+  }
+  :where(.page):where(:global([data-source-type="list"])) :global(.src-list .src-item-check) {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: center;
+    align-self: start;
+    margin-top: 0.3rem;
+  }
+  :where(.page):where(:global([data-source-type="list"])) :global(.src-list .src-item-title) {
+    grid-column: 2 / -1;
+    grid-row: 1;
+    overflow-wrap: anywhere;
+  }
+  :where(.page):where(:global([data-source-type="list"])) :global(.src-list .src-item-edit) {
+    grid-column: 3;
+    grid-row: 2;
+  }
+  :where(.page):where(:global([data-source-type="list"])) :global(.src-list .src-item-del) {
+    grid-column: 4;
+    grid-row: 2;
+  }
+  :where(.page):where(:global([data-source-type="list"])) :global(.src-list .src-del-confirm) {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+  :where(.page):where(:global([data-source-type="list"])) :global(.src-list .eut-mark-by) {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  :where(.page):where(:global([data-source-type="list"])) :global(.src-list .src-quickadd) {
+    flex-wrap: wrap;
+  }
+  :where(.page):where(:global([data-source-type="list"])) :global(.src-list .src-quickadd-input) {
+    flex-basis: 12rem;
+  }
+  :where(.page):where(:global([data-source-type="list"])) :global(.src-list .src-quickadd-submit) {
+    flex: 1;
+  }
+}
+/* Do celular comum para cima, editar e apagar cabem ao lado do nome: sem uma linha a mais por item. */
+@media (min-width: 22.5rem) and (max-width: 40rem) {
+  :where(.page):where(:global([data-source-type="list"])) :global(.src-list .src-item) {
+    align-items: center;
+  }
+  :where(.page):where(:global([data-source-type="list"])) :global(.src-list .src-item-title) {
+    grid-column: 2;
+  }
+  :where(.page):where(:global([data-source-type="list"])) :global(.src-list .src-item-check) {
+    align-self: center;
+    margin-top: 0;
+  }
+  :where(.page):where(:global([data-source-type="list"])) :global(.src-list .src-item-edit),
+  :where(.page):where(:global([data-source-type="list"])) :global(.src-list .src-item-del) {
+    grid-row: 1;
+  }
+}

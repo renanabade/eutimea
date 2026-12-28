@@ -1,0 +1,9 @@
+/* Áreas: raiz do CSS Module das duas rotas (/areas e /areas/$categoryId).
+   Antes as duas folhas entravam por `import "./areas.css"` — efeito colateral global — e o router
+   importa AreasPage/AreaPage de forma ansiosa, então as regras ficavam vivas em TODA rota.
+   Agora só casam sob `.page`, que é a própria <section> raiz de cada página.
+   `:where()` tem especificidade zero: a cascata entre as regras de Áreas não mudou.
+   A ordem dos dois imports é a ordem antiga de importação (hub, depois layout) — layout sobrepõe
+   hub em alguns elementos, e inverter aqui mudaria o resultado. */
+@import "./styles/hub.css";
+@import "./styles/layout.css";

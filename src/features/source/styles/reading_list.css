@@ -1,0 +1,1211 @@
+/* reading_list: estilos com dono explícito; hooks de tema preservados. */
+
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-list) {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-item .src-item-del::after) {
+  inset: -13px -22px -13px -2px;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-book .src-item-del::after) {
+  inset: -6px -22px -6px -2px;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-item:hover .src-item-del),
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-book:hover .src-item-del) {
+  opacity: 1;
+}
+@media (max-width: 40rem) {
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-edit),
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-edit) {
+    opacity: 1;
+    width: var(--touch-min);
+    height: var(--touch-min);
+    display: inline-grid;
+    place-items: center;
+    padding: 0;
+  }
+}
+@media (max-width: 40rem) {
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-edit::after),
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-edit::after) {
+    inset: 0;
+  }
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-title) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-body);
+  font-weight: var(--fw-medium);
+  font-size: 0.9375rem;
+  color: var(--text-bright);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-group) {
+  display: flex;
+  flex-direction: column;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-group + .src-reading-group) {
+  margin-top: clamp(1.5rem, 3vw, 2.25rem);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-feature) {
+  margin: 0;
+  padding: 0.75rem 0.5rem;
+  border-bottom: 1px solid var(--divider);
+  background: transparent;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-feature .src-reading-item) {
+  min-height: 4rem;
+  padding-inline: 0;
+  border-bottom: 0;
+  background: transparent;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-feature .src-reading-title) {
+  font-family: var(--font-reading);
+  font-size: clamp(1.05rem, 2vw, 1.3rem);
+  color: var(--text-bright);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-grouphead) {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 0 0 0.375rem 0.5rem;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-groupname) {
+  font-family: var(--font-reading);
+  letter-spacing: 0;
+  font-size: var(--fs-read);
+  color: var(--text-bright);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-grouprule) {
+  flex: 1;
+  height: 1px;
+  background: var(--divider);
+}
+
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-item) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  min-height: 3.25rem;
+  padding: 0.375rem 0.5rem;
+  border-bottom: 1px solid var(--divider);
+  transition: background var(--dur-fast);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-row) {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+}
+:where(.page):where(:global([data-source-type="reading_list"]))
+  :global(.src-reading-row:has(.src-del-confirm) .src-reading-main) {
+  flex-basis: 100%;
+}
+:where(.page):where(:global([data-source-type="reading_list"]))
+  :global(.src-reading-row:has(.src-del-confirm) .src-reading-edit) {
+  display: none;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-row .src-del-confirm) {
+  width: 100%;
+  padding-block: 0.5rem;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-row .src-del-confirm-q) {
+  flex-basis: 100%;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-row .src-del-confirm-yes) {
+  color: var(--text-bright);
+  border-color: var(--tone-urgente);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-item:last-child) {
+  border-bottom: none;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-item:hover) {
+  background: var(--bg-2);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-main) {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--touch-min);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-main:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-state) {
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--text) 28%, transparent);
+  color: var(--text-muted);
+  display: grid;
+  place-items: center;
+  flex: none;
+  font-size: 0.7rem;
+  line-height: 1;
+  transition:
+    background var(--dur-fast),
+    border-color var(--dur-fast),
+    color var(--dur-fast);
+}
+:where(.page):where(:global([data-source-type="reading_list"]))
+  :global(.src-reading-item[data-state="done"] .src-reading-state) {
+  border-color: color-mix(in srgb, var(--tone-tranquilo) 55%, transparent);
+  background: color-mix(in srgb, var(--tone-tranquilo) 14%, transparent);
+  color: var(--tone-tranquilo);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-text) {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 0.25rem;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-title) {
+  font-family: var(--font-body);
+  font-size: var(--fs-read);
+  color: var(--text);
+}
+:where(.page):where(:global([data-source-type="reading_list"]))
+  :global(.src-reading-item[data-state="done"] .src-reading-title) {
+  color: var(--text-muted);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-author),
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-note) {
+  font-family: var(--font-body);
+  font-style: italic;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-editcol) {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-rename--author) {
+  font-size: 0.9375rem;
+  opacity: 0.9;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-controls) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5625rem;
+}
+
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-search) {
+  display: flex;
+  align-items: center;
+  gap: 0.5625rem;
+  min-height: var(--touch-min);
+  padding: 0 0.75rem;
+  border: 1px solid var(--border);
+  background: var(--bg-1);
+  border-radius: var(--radius-input);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-search-icon) {
+  color: var(--accent-ink);
+  opacity: 0.75;
+  font-size: 0.9375rem;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-search input) {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: max(16px, 0.875rem);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-search input:focus) {
+  outline: none;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-search input::placeholder) {
+  color: var(--text-muted);
+  opacity: 0.7;
+}
+
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-filters) {
+  display: flex;
+  gap: 0.375rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-pill) {
+  font-size: var(--fs-caption);
+  letter-spacing: 0.04em;
+  min-height: var(--touch-min);
+  padding: 0.375rem 0.6875rem;
+  border: 1px solid var(--border);
+  background: var(--bg-1);
+  color: var(--text-muted);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    border-color 0.15s,
+    background 0.15s;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-pill:hover) {
+  color: var(--text);
+  border-color: var(--accent);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-pill[data-active="1"]) {
+  color: var(--accent-ink);
+  border-color: var(--accent);
+  background: var(--accent-glow);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-count) {
+  margin-left: auto;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  opacity: 0.85;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-module) {
+  display: flex;
+  flex-direction: column;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-continue) {
+  margin-bottom: 0.875rem;
+  padding: var(--space-4);
+  border-left: 2px solid var(--c, var(--accent));
+  border-radius: var(--radius-card);
+  background: var(--material-elevated, var(--surface));
+  box-shadow: var(--material-shadow-elevated, none);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-continue-label) {
+  font-size: var(--fs-caption);
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+  color: var(--accent-ink);
+  padding: 0 2px 0.375rem;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-sections) {
+  display: flex;
+  flex-direction: column;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-secgroup) {
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-sechead) {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  padding: 0.75rem 2px;
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-bright);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-sechead:hover) {
+  color: var(--accent-ink);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-caret) {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  transition: transform var(--dur-fast) var(--ease-soft);
+}
+:where(.page):where(:global([data-source-type="reading_list"]))
+  :global(.src-shelf-sechead[data-open="1"] .src-shelf-caret) {
+  transform: rotate(90deg);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-secname) {
+  flex: 1;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-secprog) {
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  opacity: 0.7;
+  letter-spacing: normal;
+  font-variant-numeric: tabular-nums;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-secbody) {
+  padding: 0 0 0.5rem 0.375rem;
+}
+
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-module-head) {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5625rem;
+  padding: 0.625rem 2px 0.25rem;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-num) {
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  opacity: 0.6;
+  font-variant-numeric: tabular-nums;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-topic) {
+  font-size: 0.9375rem;
+  color: var(--text-bright);
+  font-weight: 500;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-module-meta) {
+  margin-left: auto;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  opacity: 0.65;
+}
+
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-books) {
+  display: flex;
+  flex-direction: column;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-book) {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-book-top) {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+:where(.page):where(:global([data-source-type="reading_list"]))
+  :global(.src-shelf-book-top:has(.src-del-confirm) .src-shelf-book-text) {
+  flex-basis: 100%;
+}
+:where(.page):where(:global([data-source-type="reading_list"]))
+  :global(.src-shelf-book-top:has(.src-del-confirm) .src-shelf-edit) {
+  display: none;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-book-top .src-del-confirm) {
+  width: 100%;
+  padding-block: 0.5rem;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-book-top .src-del-confirm-yes) {
+  color: var(--text-bright);
+  border-color: var(--tone-urgente);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-book:last-child) {
+  border-bottom: 0;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-book[data-marked="1"]) {
+  background: linear-gradient(90deg, transparent 0%, var(--accent-glow) 100%);
+}
+
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-book-text) {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.4375rem;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-body);
+  line-height: 1.4;
+  padding: 0.4375rem 0;
+  cursor: pointer;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-book-title) {
+  color: var(--text);
+}
+:where(.page):where(:global([data-source-type="reading_list"]))
+  :global(.src-shelf-book-text:hover .src-shelf-book-title) {
+  color: var(--text-bright);
+}
+:where(.page):where(:global([data-source-type="reading_list"]))
+  :global(.src-shelf-book[data-done="1"] .src-shelf-book-title) {
+  text-decoration: line-through;
+}
+:where(.page):where(:global([data-source-type="reading_list"]))
+  :global(.src-shelf-book[data-done="1"] .src-shelf-book-text) {
+  color: var(--text-muted);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-author) {
+  color: var(--text-muted);
+  font-size: var(--fs-caption);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-opt) {
+  font-size: var(--fs-caption);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border: 1px solid var(--border);
+  padding: 1px 0.3125rem;
+  border-radius: var(--radius-action);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-quickrow) {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  flex-wrap: wrap;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-adddetail) {
+  background: none;
+  border: none;
+  padding: 0.4375rem 0.25rem;
+  min-height: var(--touch-min);
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color var(--dur-fast);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-adddetail:hover) {
+  color: var(--accent-ink);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-organize) {
+  align-self: flex-start;
+  background: none;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-action);
+  padding: 0.4375rem 0.75rem;
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast),
+    background var(--dur-fast),
+    color var(--dur-fast);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-organize) {
+  color: var(--text-muted);
+  margin-top: 0.5rem;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-organize:hover) {
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-compose) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-compose-row) {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-compose-row .src-compose-input) {
+  flex: 1;
+  min-width: 8.75rem;
+  width: auto;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-compose-status) {
+  display: flex;
+  min-width: 9.5rem;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.25rem;
+  color: var(--text-muted);
+  font-family: var(--font-label);
+  font-size: var(--fs-caption);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-compose-input) {
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+  padding: 0.4375rem 0.625rem;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: max(16px, 1rem);
+  width: 100%;
+  box-sizing: border-box;
+  min-height: var(--touch-min);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-compose-input:focus-visible) {
+  outline: none;
+  border-color: var(--accent);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-compose-shelves) {
+  display: flex;
+  gap: 0.375rem;
+  flex-wrap: wrap;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-compose-actions) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-compose-spacer) {
+  flex: 1;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-compose-opt) {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-compose-add) {
+  background: var(--accent);
+  color: var(--on-accent);
+  border: none;
+  border-radius: var(--radius-action);
+  padding: 0.375rem 0.875rem;
+  font-family: var(--font-label);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: var(--fs-caption);
+  cursor: pointer;
+  min-height: var(--touch-min);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-compose-add:disabled) {
+  opacity: 0.4;
+  cursor: default;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-compose-cancel) {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-action);
+  padding: 0.375rem 0.75rem;
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+  cursor: pointer;
+  min-height: var(--touch-min);
+}
+
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-manage) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding: 0.625rem 0;
+  border-top: 1px solid var(--divider);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-manage-title) {
+  font-family: var(--font-label);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-chip) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: 0.1875rem 0.375rem 0.1875rem 0.6875rem;
+  font-size: var(--fs-caption);
+  color: var(--text);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-chip button) {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 0.875rem;
+  padding: 0 2px;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-chip button:hover) {
+  color: var(--urgent);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-manage-input) {
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+  padding: 0.3125rem 0.625rem;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  width: 8.75rem;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-manage-input:focus-visible) {
+  outline: none;
+  border-color: var(--accent);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-mod-manage) {
+  padding: 0.625rem 0;
+  border-top: 1px solid var(--divider);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-mod-manage-title) {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-family: var(--font-label);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-mod-list) {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-mod-row) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-mod-num) {
+  flex: none;
+  width: 1.375rem;
+  text-align: right;
+  font-family: var(--font-label);
+  font-size: var(--fs-caption);
+  color: var(--text-muted);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-mod-topic),
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-mod-section) {
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+  padding: 0.3125rem 0.625rem;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  min-width: 0;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-mod-topic) {
+  flex: 2;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-mod-section) {
+  flex: 3;
+  font-style: italic;
+  color: var(--text-muted);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-mod-topic:focus-visible),
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-mod-section:focus-visible) {
+  outline: none;
+  border-color: var(--accent);
+}
+@media (max-width: 600px) {
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-mod-row) {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 600px) {
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-mod-topic),
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-mod-section) {
+    flex: 1 1 100%;
+  }
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-edit) {
+  position: relative;
+  background: none;
+  border: none;
+  padding: 2px 0.375rem;
+  cursor: pointer;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+  border-radius: var(--radius-action);
+  flex: none;
+  opacity: 0;
+  transition:
+    color var(--dur-fast),
+    opacity var(--dur-fast);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-edit::after) {
+  content: "";
+  position: absolute;
+  inset: -13px -2px -13px -17px;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-item:hover .src-reading-edit) {
+  opacity: 1;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-edit:hover) {
+  color: var(--accent-ink);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-action),
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-status) {
+  min-height: var(--touch-min);
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--fs-caption);
+  cursor: pointer;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-action:hover),
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-status:hover) {
+  color: var(--accent-ink);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-controls) {
+  width: 100%;
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.375rem 0 0.625rem 2.375rem;
+  box-sizing: border-box;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-controls[data-compact="1"]) {
+  width: auto;
+  justify-content: flex-end;
+  padding: 0;
+  pointer-events: auto;
+}
+:where(.page):where(:global([data-source-type="reading_list"]))
+  :global(.src-reading-item:has(.src-reading-controls[data-compact="1"])),
+:where(.page):where(:global([data-source-type="reading_list"]))
+  :global(.src-shelf-book:has(.src-reading-controls[data-compact="1"])) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+:where(.page):where(:global([data-source-type="reading_list"]))
+  :global(.src-shelf-book:has(.src-reading-controls[data-compact="1"]) .src-shelf-book-top),
+:where(.page):where(:global([data-source-type="reading_list"]))
+  :global(.src-reading-item:has(.src-reading-controls[data-compact="1"]) .src-reading-row) {
+  min-width: 0;
+}
+:where(.page):where(:global([data-source-type="reading_list"]))
+  :global(.src-reading-controls[data-compact="1"] .src-reading-status-field) {
+  pointer-events: auto;
+}
+:where(.page):where(:global([data-source-type="reading_list"]))
+  :global(.src-reading-controls[data-compact="1"] .src-reading-status) {
+  min-height: var(--touch-min);
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-muted);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-status-field),
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-progress-field) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  color: var(--text-muted);
+  font-family: var(--font-label);
+  font-size: var(--fs-caption);
+  line-height: 1.4;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-status) {
+  min-height: var(--touch-min);
+  padding: 0 1.75rem 0 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+  background: var(--bg-1);
+  color: var(--text);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-progress) {
+  width: 4.75rem;
+  min-height: var(--touch-min);
+  box-sizing: border-box;
+  padding: 0 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+  background: var(--bg-1);
+  color: var(--text);
+  font: inherit;
+  font-size: max(16px, 0.875rem);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-today),
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-finish),
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-action) {
+  min-height: var(--touch-min);
+  padding: 0 0.75rem;
+  border-radius: var(--radius-action);
+  font: inherit;
+  font-size: var(--fs-caption);
+  cursor: pointer;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-today) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 58%, var(--border));
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  color: var(--text-bright);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-today[data-done="1"]) {
+  border-color: var(--border);
+  background: var(--bg-2);
+  color: var(--text-muted);
+  cursor: default;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-finish),
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-action) {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-finish:hover),
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-action:hover) {
+  border-color: var(--accent);
+  color: var(--text);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-complete) {
+  align-self: center;
+  color: var(--text-muted);
+  font-size: var(--fs-caption);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-loading) {
+  padding: 1.5rem 0;
+  color: var(--text-muted);
+  font-size: var(--fs-caption);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-add) {
+  align-self: flex-start;
+  min-height: var(--touch-min);
+  margin-bottom: 1rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-action);
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-add:hover) {
+  filter: brightness(1.08);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-compose) {
+  margin-top: 0.5rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--bg-1);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-compose-fields) {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(9rem, 0.8fr);
+  gap: 0.75rem;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-compose-fields label) {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.35rem;
+  color: var(--text-muted);
+  font-family: var(--font-label);
+  font-size: var(--fs-caption);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-compose-fields input),
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-compose-fields select) {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--touch-min);
+  box-sizing: border-box;
+  padding: 0 0.75rem;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-input);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: max(16px, var(--fs-body));
+}
+:where(.page):where(:global([data-source-type="reading_list"]))
+  :global(.src-reading-compose-fields :is(input, select):focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-compose-actions) {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+@media (hover: none) {
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-edit) {
+    opacity: 1;
+  }
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-rename) {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--touch-min);
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-input);
+  padding: 0.375rem 0.5rem;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-rename:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-edit) {
+  position: relative;
+  z-index: 2;
+  background: none;
+  border: none;
+  padding: 2px 0.375rem;
+  cursor: pointer;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+  border-radius: var(--radius-action);
+  flex: none;
+  opacity: 0;
+  transition:
+    color var(--dur-fast),
+    opacity var(--dur-fast);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-edit::after) {
+  content: "";
+  position: absolute;
+  inset: -9px -2px -9px -17px;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-book:hover .src-shelf-edit) {
+  opacity: 1;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-edit:hover) {
+  color: var(--accent-ink);
+}
+@media (hover: none) {
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-edit) {
+    opacity: 1;
+  }
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-book .src-item-del) {
+  position: relative;
+  z-index: 2;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-bookedit) {
+  margin: 0.25rem 0;
+}
+
+@media (hover: none) {
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-chip button) {
+    min-width: var(--touch-min);
+    min-height: var(--touch-min);
+  }
+}
+
+@media (max-width: 40rem) {
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-book-top) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) repeat(2, var(--touch-min));
+  }
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-book-text) {
+    grid-column: 1 / -1;
+    overflow-wrap: anywhere;
+    font-size: var(--fs-body);
+  }
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-book-top .src-shelf-edit) {
+    grid-column: 2;
+  }
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-book-top .src-item-del) {
+    grid-column: 3;
+  }
+  :where(.page):where(:global([data-source-type="reading_list"]))
+    :global(.src-shelf-book-top :is(.src-item-del, .src-shelf-edit)::after) {
+    inset: 0;
+  }
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-book-top .src-del-confirm) {
+    grid-column: 1 / -1;
+    padding-block: 0.5rem;
+  }
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-book-top .src-del-confirm-q) {
+    flex-basis: 100%;
+  }
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-compose-actions .src-compose-opt) {
+    flex-basis: 100%;
+    min-height: var(--touch-min);
+  }
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-compose-actions .src-compose-spacer) {
+    display: none;
+  }
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-compose-actions button) {
+    flex: 1 1 9rem;
+    min-width: 0;
+    scroll-margin-block: 5rem;
+  }
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-compose .src-compose-input) {
+    min-width: 0;
+  }
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-compose .src-compose-row > *) {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  :where(.page):where(:global([data-source-type="reading_list"]))
+    :global(.src-shelf :is(.src-shelf-manage-input, .src-mod-topic, .src-mod-section)) {
+    min-height: var(--touch-min);
+  }
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-row) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--touch-min) var(--touch-min);
+  }
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-main) {
+    grid-column: 1 / -1;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-text) {
+    overflow-wrap: anywhere;
+  }
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-state) {
+    margin-top: 0.25rem;
+  }
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-row .src-reading-edit) {
+    grid-column: 2;
+  }
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-row .src-reading-edit::after) {
+    inset: 0;
+  }
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-row .src-item-del) {
+    grid-column: 3;
+  }
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-row .src-item-del::after) {
+    inset: 0;
+  }
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-row .src-del-confirm) {
+    grid-column: 1 / -1;
+  }
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-compose-fields) {
+    grid-template-columns: 1fr;
+  }
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-compose-actions) {
+    justify-content: stretch;
+  }
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-compose-actions button) {
+    scroll-margin-block: 5rem;
+  }
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-compose-actions button) {
+    flex: 1 1 9rem;
+    min-width: 0;
+    min-height: var(--touch-min);
+  }
+
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-controls) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: end;
+    padding-left: 0;
+  }
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-controls[data-compact="1"]) {
+    display: flex;
+    justify-content: flex-start;
+    padding: 0 0 0.45rem 2.375rem;
+  }
+  :where(.page):where(:global([data-source-type="reading_list"]))
+    :global(.src-reading-item:has(.src-reading-controls[data-compact="1"])),
+  :where(.page):where(:global([data-source-type="reading_list"]))
+    :global(.src-shelf-book:has(.src-reading-controls[data-compact="1"])) {
+    display: flex;
+  }
+  :where(.page):where(:global([data-source-type="reading_list"]))
+    :global(.src-reading-controls[data-compact="1"] .src-reading-status) {
+    width: auto;
+    min-height: var(--touch-min);
+    padding-left: 0;
+  }
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-status-field),
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-today),
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-finish),
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-controls--finished) {
+    grid-column: 1 / -1;
+  }
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-status) {
+    font-size: max(16px, var(--fs-body));
+  }
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-status),
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-today),
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-finish) {
+    width: 100%;
+  }
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-progress) {
+    width: 100%;
+  }
+
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-edit),
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-edit) {
+    opacity: 1;
+    width: var(--touch-min);
+    height: var(--touch-min);
+    display: inline-grid;
+    place-items: center;
+    padding: 0;
+  }
+}
+
+@media (max-width: 40rem) {
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-edit::after),
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-edit::after) {
+    inset: 0;
+  }
+}
+
+@media (max-width: 40rem) {
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-pill),
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-organize) {
+    min-height: var(--touch-min);
+  }
+}
+
+@media (max-width: 40rem) {
+  :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-chip button) {
+    min-width: var(--touch-min);
+    min-height: var(--touch-min);
+  }
+}
+
+/* Forms and actions stay legible without hovering, on every input device. */
+:where(.page):where(:global([data-source-type="reading_list"])) :global(:is(.src-reading-compose, .src-shelf-compose)) {
+  min-width: 0;
+  margin-inline: 0;
+}
+:where(.page):where(:global([data-source-type="reading_list"]))
+  :global(:is(.src-reading-compose, .src-shelf-compose) legend) {
+  padding: 0 0.375rem;
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  color: var(--text);
+}
+:where(.page):where(:global([data-source-type="reading_list"]))
+  :global(:is(.src-reading-edit, .src-shelf-edit, .src-item-del)) {
+  opacity: 1;
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+}
+:where(.page):where(:global([data-source-type="reading_list"]))
+  :global(:is(.src-reading-edit, .src-shelf-edit, .src-item-del)::after) {
+  inset: 0;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(:is(.src-compose-add, .src-compose-cancel)) {
+  min-height: var(--touch-min);
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-search:focus-within) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-chip:has(.eut-cd-confirm)) {
+  flex-basis: 100%;
+  flex-wrap: wrap;
+}
+:where(.page):where(:global([data-source-type="reading_list"])) :global(.src-shelf-chip .eut-cd-confirm) {
+  flex-wrap: wrap;
+}

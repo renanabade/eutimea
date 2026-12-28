@@ -1,0 +1,457 @@
+@import "../../theme/publicSurfaces.css";
+
+/* waitlist.css — a página /app (lista de espera do app de celular). Mesmo refino editorial da
+   landing/login: serifa Literata na prosa, versalete Cinzel nos rótulos/botões, ação em tinta,
+   paleta --lp-* (publicSurfaces.css) escalada por [data-mode].
+
+   Casco próprio (não é mais a moldura das legais): /privacy e /terms são documentos de leitura,
+   /app é uma TELA DE AÇÃO — pedido, formulário e o app à vista, sem torre de rolagem.
+
+   NUNCA reusar "eut-app": é o casco do app LOGADO (src/app/shell.css) — CSS aqui é todo global,
+   sem escopo por página, e um nome repetido vaza regra de uma tela pra outra. Foi o que aconteceu:
+   ".eut-app > *:not(.eut-atmo)" (mais específico que uma classe só) vencia o position:sticky da
+   barra inferior e o position:absolute do skip-link no app de verdade, quebrando os dois SEM
+   NENHUMA mudança no código deles — só por essa página compartilhar o nome. */
+.ap-shell {
+  position: relative;
+  min-height: 100dvh;
+  background: var(--lp-bg);
+  color: var(--lp-ink);
+  overflow-x: hidden;
+  /* o atalho "avisar quando sair" desliza até o formulário em vez de teletransportar */
+  scroll-behavior: smooth;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ap-shell {
+    scroll-behavior: auto;
+  }
+}
+.ap-shell .eut-atmo {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(120% 70% at 50% -10%, color-mix(in srgb, var(--lp-ink) 5%, transparent), transparent 60%);
+}
+.ap-shell > *:not(.eut-atmo) {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------- topo: voltar + marca, numa linha só ---------- */
+.ap-top {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-5) 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+/* só o wordmark leva a fonte da marca — "← Início" é navegação. */
+.ap-wordmark {
+  font-family: var(--font-brand);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  font-variation-settings: "opsz" 144; /* wordmark: corte de título da Fraunces (identidade) */
+  font-size: 1.1rem;
+  color: var(--lp-muted);
+  text-decoration: none;
+}
+.ap-back {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: var(--fs-caption); /* piso de 14px — era .7rem/11.2px */
+  color: var(--lp-muted);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: var(--touch-min);
+  transition: color var(--dur-fast) var(--ease-soft);
+}
+.ap-back:hover {
+  color: var(--lp-ink);
+}
+
+/* ---------- primeira tela: produto disponível + app nativo futuro ---------- */
+.ap-hero {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-5) var(--space-6);
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "copy"
+    "phone";
+  align-items: start;
+}
+@media (min-width: 900px) {
+  .ap-hero {
+    grid-template-columns: minmax(0, 1fr) clamp(17rem, 28vw, 21rem);
+    grid-template-areas: "copy phone";
+    gap: var(--space-5) var(--space-7);
+    padding-top: var(--space-4);
+    align-items: center;
+  }
+}
+.ap-copy {
+  grid-area: copy;
+  /* espaçamento PRÓPRIO entre título, lede e botões. Sem isto a lede encostava no botão: as
+     margens das tags davam conta de título→lede, e ninguém dava conta de lede→ação. */
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.ap-copy .ap-lede {
+  margin: 0;
+}
+.ap-phone {
+  grid-area: phone;
+}
+
+.ap-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--fw-heading);
+  font-size: clamp(1.9rem, 4.5vw, 2.7rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--lp-ink);
+}
+.ap-lede {
+  margin: var(--space-2) 0 0;
+  font-family: var(--font-reading);
+  font-size: 1.02rem;
+  line-height: 1.7;
+  color: var(--lp-ink-2);
+  max-width: 34rem;
+}
+
+/* ---------- o produto num telefone ----------
+   A tela prova que a versão web já funciona no celular enquanto os apps nativos estão em
+   desenvolvimento; por isso divide a primeira dobra com o formulário. */
+.ap-phone {
+  margin: 0;
+  align-self: start;
+  justify-self: center;
+  width: min(20rem, 82vw);
+}
+.ap-phone img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: clamp(0.75rem, 2.5vw, 1.5rem);
+  border: 1px solid var(--lp-line);
+  box-shadow: var(--lp-shadow);
+}
+
+/* No desktop o retrato só muda de TAMANHO — nunca de proporção. Antes daqui saía um
+   `position:absolute; height:100%; object-fit:cover` numa célula esticada de 22rem: isso enquadrava
+   o print à força e DECEPAVA a tela do celular no meio (queixa do autor, 2026-08-30). A moldura tem
+   que ser a do aparelho, então a altura continua vindo da imagem (height:auto lá em cima) e aqui
+   só se define quanto ela ocupa da coluna. */
+@media (min-width: 900px) {
+  .ap-phone {
+    align-self: center;
+    justify-self: center;
+    width: min(18rem, 100%);
+  }
+}
+
+/* ---------- formulário ---------- */
+.ap-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 30rem;
+}
+.ap-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.ap-field--channel {
+  margin-top: var(--space-1);
+}
+/* ETAPA 3.1/3.2/2.3: rótulo de campo — sans, caixa-baixa, piso de 14px. */
+.ap-label {
+  font-family: var(--font-body);
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  color: var(--lp-muted);
+  padding: 0; /* <legend> vem com recuo do agente do usuário */
+}
+.ap-input {
+  width: 100%;
+  min-height: var(--touch);
+  padding: 0.65rem 0.875rem;
+  border: 1px solid var(--lp-line);
+  border-radius: var(--lp-radius-input);
+  background: var(--lp-bg);
+  color: var(--lp-ink);
+  font-family: var(--font-body);
+  font-size: 1rem; /* >=1rem: abaixo disso o iOS dá zoom no foco */
+  transition: border-color var(--dur-fast) var(--ease-soft);
+}
+.ap-input:focus-visible {
+  outline: none;
+  border-color: var(--lp-accent);
+}
+.ap-hint {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--fs-caption); /* piso de 14px — era .8rem/12.8px */
+  color: var(--lp-muted);
+}
+.ap-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.ap-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.ap-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+  padding: 0.4rem 1rem;
+  border: 1px solid var(--lp-line);
+  border-radius: 999px;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  color: var(--lp-ink-2);
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--ease-soft),
+    background var(--dur-fast) var(--ease-soft);
+}
+/* a pílula serve <label> com radio dentro (formulário) e <button> (a pergunta da confirmação):
+   o botão chega com fundo e fonte do agente do usuário, e os dois têm que parecer a mesma coisa */
+button.ap-choice {
+  background: transparent;
+  font: inherit;
+  font-size: 0.9rem;
+}
+.ap-choice.is-on {
+  border-color: var(--lp-accent);
+  background: color-mix(in srgb, var(--lp-accent) 12%, transparent);
+  color: var(--lp-ink);
+}
+/* o radio nativo continua no DOM (teclado e leitor de tela dependem dele) */
+.ap-choice input {
+  accent-color: var(--lp-accent);
+  margin: 0;
+}
+.ap-choice:focus-within {
+  outline: 2px solid var(--lp-accent);
+  outline-offset: 2px;
+}
+.ap-error {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  color: var(--lp-urgent);
+}
+
+/* ---------- ETAPA 7 (contornado/fantasma): sans, caixa-baixa, 44px ---------- */
+.ap-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-min);
+  padding: 0.7rem 1.4rem;
+  border-radius: var(--lp-radius-btn);
+  border: 1px solid var(--lp-ink);
+  color: var(--lp-ink);
+  background: none;
+  font-family: var(--font-body);
+  font-size: var(--fs-body, 1rem);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease-soft),
+    color var(--dur-fast) var(--ease-soft),
+    border-color var(--dur-fast) var(--ease-soft);
+}
+.ap-btn--primary {
+  border-color: var(--lp-accent);
+  background: var(--lp-accent);
+  color: var(--lp-accent-in);
+}
+.ap-btn--primary:hover {
+  background: color-mix(in srgb, var(--lp-accent) 80%, var(--lp-muted));
+  border-color: color-mix(in srgb, var(--lp-accent) 80%, var(--lp-muted));
+}
+.ap-btn--ghost {
+  border-color: var(--lp-line);
+  color: var(--lp-ink);
+}
+.ap-btn--ghost:hover {
+  border-color: var(--lp-ink);
+}
+.ap-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.ap-btn:focus-visible {
+  outline: 2px solid var(--lp-accent);
+  outline-offset: 3px;
+}
+.ap-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+@media (max-width: 480px) {
+  /* no polegar, dois botões meia-largura viram dois alvos ruins: cada um ocupa a linha */
+  .ap-ctas {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+.ap-submit {
+  align-self: flex-start;
+}
+@media (max-width: 480px) {
+  /* alvo cheio no polegar: botão de envio meia-largura é jeito de errar o toque */
+  .ap-submit {
+    align-self: stretch;
+    width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .ap-form {
+    gap: var(--space-3);
+  }
+  .ap-hero {
+    gap: var(--space-4);
+    padding-bottom: var(--space-5);
+  }
+  .ap-wait {
+    padding-top: var(--space-5);
+    padding-bottom: var(--space-5);
+    gap: var(--space-3);
+  }
+}
+
+.ap-privacy {
+  margin: var(--space-4) 0 0;
+  font-family: var(--font-body);
+  font-size: var(--fs-caption); /* piso de 14px — era .8rem/12.8px */
+  line-height: 1.6;
+  color: var(--lp-muted);
+  max-width: 34rem;
+}
+.ap-privacy a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.ap-privacy a:hover {
+  color: var(--lp-ink);
+}
+
+/* ---------- depois de enviar ---------- */
+.ap-done {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  border: 1px solid var(--lp-line);
+  border-radius: var(--lp-radius-card);
+  background: var(--lp-card);
+  padding: var(--space-5);
+  max-width: 30rem;
+}
+.ap-done-title {
+  margin: 0;
+  font-family: var(--font-reading);
+  font-weight: 500;
+  font-size: 1.3rem;
+  letter-spacing: -0.01em;
+  color: var(--lp-ink);
+}
+
+.ap-done-text {
+  margin: 0;
+  font-family: var(--font-reading);
+  font-size: 1rem;
+  line-height: 1.65;
+  color: var(--lp-ink-2);
+}
+
+/* ---------- o caminho secundário: quem escolhe esperar pelas lojas ----------
+   Divisor próprio, com uma régua fina em cima: a página muda de assunto aqui, de "use agora" pra
+   "me avise depois", e essa virada precisa ser visível. */
+.ap-wait {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  align-items: start;
+  scroll-margin-top: var(--space-4);
+}
+.ap-wait {
+  border-top: 1px solid var(--lp-hair);
+}
+.ap-wait-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+@media (min-width: 900px) {
+  .ap-wait {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 30rem);
+    grid-template-areas:
+      "texto form"
+      "texto aviso";
+    align-content: start;
+    column-gap: var(--space-7);
+    row-gap: var(--space-3);
+  }
+  .ap-wait-head {
+    grid-area: texto;
+  }
+  .ap-wait > .ap-form,
+  .ap-wait > .ap-done {
+    grid-area: form;
+    max-width: none;
+  }
+  .ap-wait > .ap-privacy {
+    grid-area: aviso;
+    margin-top: 0;
+  }
+}
+.ap-wait-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--fw-heading);
+  font-size: clamp(1.5rem, 2.6vw, 1.9rem);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--lp-ink);
+}
+.ap-wait-text {
+  margin: 0;
+  font-family: var(--font-reading);
+  font-size: 1.02rem;
+  line-height: 1.7;
+  color: var(--lp-ink-2);
+  max-width: 40rem;
+}
