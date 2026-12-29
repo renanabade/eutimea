@@ -66,13 +66,6 @@
   }
 }
 
-/* On mobile the title sits above the date: the badge aligns to the middle of the title line. */
-@media (max-width: 600px) {
-  .badge {
-    margin-top: 0.2rem;
-  }
-}
-
 /* The special line of the day (first week, recovery, friend, milestone): plain text below the title, no box.
    Takes the whole header row. */
 .line {

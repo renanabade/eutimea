@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { sourceColor, type SourceWithItems } from "@/lib/sources";
 import { displaySourceTitle } from "@/lib/sourceTitle";
 import { SourceIcon } from "@/components/SourceIcon";
+import { TodayCardMenu } from "./TodayCardMenu";
 import styles from "./today.module.css";
 
 function Head({ source }: { source: SourceWithItems }) {
@@ -17,6 +18,7 @@ function Head({ source }: { source: SourceWithItems }) {
       <span className="eut-source-title" role="heading" aria-level={3}>
         {displaySourceTitle(source, t)}
       </span>
+      <TodayCardMenu source={source} />
     </div>
   );
 }
@@ -27,8 +29,8 @@ export function NoteTodayCard({ source }: { source: SourceWithItems }) {
   const body = String((note?.payload?.body as string | undefined) ?? note?.title ?? "").trim();
   return (
     <article className="eut-source-card">
+      <Head source={source} />
       <Link to="/source/$sourceId" params={{ sourceId: source.id }} className={styles.extraLink}>
-        <Head source={source} />
         <p className={body ? styles.noteBody : styles.extraText}>{body || t("cards.note.empty")}</p>
       </Link>
     </article>

@@ -29,6 +29,19 @@ interface Entrada {
 
 const ENTRADAS: Entrada[] = [
   {
+    data: "2026-12-29",
+    pt: [
+      "No celular, o Hoje começa logo nos cartões, e as prioridades do dia têm o mesmo visual deles.",
+      "O “⋯” de cada cartão abre, renomeia, fixa, tira do Hoje e apaga, sem sair da tela.",
+      "Listas, notas, compras e rotinas também se apagam por dentro e na tela Cartões.",
+    ],
+    en: [
+      "On the phone, Today goes straight to the cards, and the day's priorities look like the rest of them.",
+      "The “⋯” on each card opens, renames, pins, takes it off Today and deletes it, without leaving the screen.",
+      "Lists, notes, shopping and routines can also be deleted from inside and from Cards.",
+    ],
+  },
+  {
     data: "2026-12-28",
     pt: [
       "Ritmo virou Rotina: os hábitos da semana em cima; Casa, Treino e Faculdade embaixo, com modelos para começar.",

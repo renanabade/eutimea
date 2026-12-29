@@ -540,11 +540,14 @@ export function useSetSourceToday() {
   });
 }
 
-export function useDeleteSource() {
+/** `optimistic: false` keeps the source on screen until the server confirms, for whoever shows the error in place. */
+export function useDeleteSource({ optimistic = true }: { optimistic?: boolean } = {}) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => api.del<{ deleted: boolean }>(`/sources/${id}`),
+    onSuccess: (_result, id) => updateSourcesCache(qc, (sources) => sources.filter((source) => source.id !== id)),
     onMutate: async (id) => {
+      if (!optimistic) return;
       await qc.cancelQueries({ queryKey: ["sources"] });
       const prev = qc.getQueryData<SourcesCache>(["sources"]);
       updateSourcesCache(qc, (sources) => sources.filter((source) => source.id !== id));

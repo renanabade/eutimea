@@ -9,7 +9,8 @@ import { displaySourceTitle } from "@/lib/sourceTitle";
 import { usePersistedChoice } from "@/lib/usePersisted";
 import { SourceIcon } from "@/components/SourceIcon";
 import { ObjectMenu } from "@/components/ObjectMenu";
-import { AreaManagementProvider, AreaFolderRow, AreaSourceRow, useAreaManagement } from "./AreaManagement";
+import { AreaManagementProvider, DeleteArea, AreaFolderRow, AreaSourceRow, useAreaManagement } from "./AreaManagement";
+import { DeleteSource } from "@/features/source/DeleteSource";
 import { indexAreaSources } from "./areasModel";
 import { FolderGlyph } from "./AreaShared";
 import legacy from "./areas.module.css";
@@ -35,6 +36,7 @@ const FIXED: SourceType[] = ["rhythm", "tasks", "calendar"];
 function CardRow({ source }: { source: SourceWithItems }) {
   const { t } = useTranslation();
   const setToday = useSetSourceToday();
+  const { open } = useAreaManagement();
   const name = displaySourceTitle(source, t);
   const type = t(`source.type.${source.type}`);
   const on = !source.hide_today;
@@ -82,6 +84,26 @@ function CardRow({ source }: { source: SourceWithItems }) {
         >
           {t(on ? "cards.on" : "cards.off")}
         </button>
+        {own && (
+          <ObjectMenu ariaLabel={`${t("areas.options")} · ${name}`}>
+            {(close) => (
+              <>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="eut-omenu-item"
+                  onClick={() => {
+                    close();
+                    open({ kind: "source", source });
+                  }}
+                >
+                  {t("areas.manage.edit")}
+                </button>
+                <DeleteSource source={source} onDeleted={close} />
+              </>
+            )}
+          </ObjectMenu>
+        )}
       </div>
     </li>
   );
@@ -151,6 +173,7 @@ function AreaGroup({
                 >
                   + {t("areas.manage.newSource")}
                 </button>
+                <DeleteArea area={area} onDeleted={close} />
               </>
             )}
           </ObjectMenu>

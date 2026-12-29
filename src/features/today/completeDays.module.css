@@ -57,6 +57,12 @@
     margin: 0.1rem 0 0;
   }
 }
+/* On the phone, a generic invitation does not deserve a row between the title and the first card. */
+@media (max-width: 600px) {
+  .line[data-start] {
+    display: none;
+  }
+}
 
 @keyframes pop {
   0% {

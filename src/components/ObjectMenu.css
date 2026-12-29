@@ -74,6 +74,15 @@
   cursor: default;
 }
 
+/* status or error of an action, in the panel itself */
+.eut-omenu-note {
+  margin: 0;
+  padding: 0.5rem 0.625rem;
+  color: var(--text);
+  font-size: var(--fs-caption);
+  line-height: 1.4;
+}
+
 /* composite row: small label + control (move Select, ColorPicker…) */
 .eut-omenu-row {
   display: flex;
@@ -109,6 +118,7 @@
 .eut-omenu-del .eut-cd-text {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   min-height: var(--touch-min);
   padding: 0.3125rem 0.625rem;
   border: 0;

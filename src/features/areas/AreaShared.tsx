@@ -10,26 +10,12 @@ import workspace from "./workspace.module.css";
 import { useTranslation } from "react-i18next";
 import { swatchLabel } from "@/lib/colorName";
 import { Link, useNavigate, type LinkProps } from "@tanstack/react-router";
-import { SHAREABLE_TYPES, type SourceType } from "@shared/types";
+import { type SourceType } from "@shared/types";
 import { GALLERY, type GalleryEntry } from "@shared/templates";
 import { isRetiredSource } from "@shared/retiredTools";
-import {
-  useSources,
-  useCreateSource,
-  useCreateFromTemplate,
-  useUpdateSource,
-  useDeleteSource,
-  useUpdateItem,
-  type SourceWithItems,
-} from "@/lib/sources";
-import { useSourceLinks } from "@/features/source/SourceLinks";
-import { SharePanel } from "@/features/source/SharePanel";
-import { useCategories } from "@/lib/categories";
+import { useSources, useCreateSource, useCreateFromTemplate, type SourceWithItems } from "@/lib/sources";
 import { useActiveScenario, matchScenario } from "@/lib/scenarios";
 import { SourceIcon } from "@/components/SourceIcon";
-import { ObjectMenu } from "@/components/ObjectMenu";
-import { ConfirmDelete } from "@/components/ConfirmDelete";
-import { RoutineMover } from "./ScenarioBar";
 import { useModalA11y } from "@/lib/useModalA11y";
 
 // THE SHELF: pieces of the Areas button screen ("Shelf" direction, 2026-07-13). Areas stopped being "lists inside
@@ -188,137 +174,6 @@ export function AreaCard({
       {card}
       <span className="eut-ax-card-menu">{menu}</span>
     </div>
-  );
-}
-
-/**
- * The "⋯" of a SOURCE: the same menu on the hub (loose source) and on the area page. It closes the two historical
- * holes: RENAMING a source (PATCH always accepted `title`; no screen sent it) and DELETING a loose source (the
- * tools only existed inside a real category).
- */
-export function SourceMenu({ source, currentCatId }: { source: SourceWithItems; currentCatId: string | null }) {
-  const { t } = useTranslation();
-  const categories = useCategories();
-  const updateSource = useUpdateSource();
-  const deleteSource = useDeleteSource();
-  const [shareOpen, setShareOpen] = useState(false);
-  const shareable = (SHAREABLE_TYPES as string[]).includes(source.type);
-  // A source may have a linked TASK SECTION (the "Tasks" pill inside it, 0020): the tasks live in the canonical
-  // board, not in the source. Deleting the source always released the link and kept everything, without asking:
-  // whoever had created the list FROM the source saw the tasks survive and read it as a defect. Now the source asks
-  // the same thing the section asks: same choice, same home, and "together" still means the trash, not the end.
-  const { linkedSectionId, taskSource } = useSourceLinks(source);
-  const updateTask = useUpdateItem(taskSource?.id ?? "");
-  const linkedTasks =
-    linkedSectionId && taskSource
-      ? (taskSource.items ?? []).filter((it) => {
-          const p = (it.payload ?? {}) as Record<string, unknown>;
-          return p.section === linkedSectionId && p.state !== "trashed";
-        })
-      : [];
-  const folders = categories.data ?? [];
-  const folderById = new Map(folders.map((folder) => [folder.id, folder]));
-  const folderLabel = (folder: (typeof folders)[number]) => {
-    const parent = folder.parent_id ? folderById.get(folder.parent_id) : null;
-    return parent ? `${parent.name} · ${folder.name}` : folder.name;
-  };
-  return (
-    <>
-      <ObjectMenu
-        ariaLabel={`${t("areas.options")} · ${source.title}`}
-        renameValue={source.title}
-        onRename={(name) => updateSource.mutate({ id: source.id, title: name })}
-      >
-        {(close) => (
-          <>
-            {shareable && (
-              <button
-                type="button"
-                className="eut-omenu-item"
-                role="menuitem"
-                onClick={() => {
-                  setShareOpen(true);
-                  close();
-                }}
-              >
-                {source.shared_role ? t("share.members") : t("share.share")}
-              </button>
-            )}
-            <div className="eut-omenu-row">
-              <span className="eut-omenu-rowlabel">{t("areas.moveTo")}</span>
-              <Select
-                ariaLabel={t("areas.moveTo")}
-                value={currentCatId ?? ""}
-                options={[
-                  { value: "", label: t("areas.uncategorized") },
-                  ...folders.map((c) => ({ value: c.id, label: folderLabel(c) })),
-                ]}
-                onChange={(v) => {
-                  const next = v === "" ? null : v;
-                  if (next !== currentCatId) {
-                    updateSource.mutate({ id: source.id, category_ids: next ? [next] : [] });
-                    close();
-                  }
-                }}
-              />
-              <span className="eut-omenu-rowlabel">{t("help.noArea")}</span>
-            </div>
-            <RoutineMover source={source} labeled />
-            <button
-              type="button"
-              className="eut-omenu-item"
-              role="menuitem"
-              onClick={() => {
-                updateSource.mutate({ id: source.id, archived: !source.archived_at });
-                close();
-              }}
-            >
-              {t(source.archived_at ? "assistant.run.restore" : "assistant.run.archive")}
-            </button>
-            <button
-              type="button"
-              className="eut-omenu-item"
-              role="menuitem"
-              onClick={() => {
-                updateSource.mutate({ id: source.id, hidden: !source.hidden });
-                close();
-              }}
-            >
-              {source.hidden ? t("areas.unhide") : t("areas.hide")}
-            </button>
-            <ConfirmDelete
-              wrapClassName="eut-omenu-del"
-              label={t("areas.deleteSource")}
-              triggerLabel={t("areas.deleteSource")}
-              question={linkedTasks.length > 0 ? t("areas.confirmDeleteSourceTasks") : t("areas.confirmDeleteSource")}
-              confirmLabel={linkedTasks.length > 0 ? t("tasks.keepTasks") : t("areas.delete")}
-              altLabel={
-                linkedTasks.length > 0 ? t("tasks.deleteSectionWithTasks", { count: linkedTasks.length }) : undefined
-              }
-              onAlt={
-                linkedTasks.length > 0
-                  ? () => {
-                      for (const it of linkedTasks) {
-                        updateTask.mutate({
-                          itemId: it.id,
-                          payload: { ...(it.payload ?? {}), section: "", state: "trashed" },
-                        });
-                      }
-                      deleteSource.mutate(source.id);
-                      close();
-                    }
-                  : undefined
-              }
-              onConfirm={() => {
-                deleteSource.mutate(source.id);
-                close();
-              }}
-            />
-          </>
-        )}
-      </ObjectMenu>
-      {shareOpen && shareable && <SharePanel source={source} onLeave={() => setShareOpen(false)} />}
-    </>
   );
 }
 

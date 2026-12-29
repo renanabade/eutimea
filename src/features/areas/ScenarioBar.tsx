@@ -7,8 +7,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { ObjectMenu } from "@/components/ObjectMenu";
-import { Select } from "@/components/Select";
-import { useSources, useUpdateSource, type SourceWithItems } from "@/lib/sources";
+import { useSources } from "@/lib/sources";
 import { GLOBAL_SCENARIO_TYPES } from "@shared/types";
 import {
   useScenarios,
@@ -17,35 +16,6 @@ import {
   useRenameScenario,
   useDeleteScenario,
 } from "@/lib/scenarios";
-
-/**
- * Moves a source between ROUTINES (in the source's "⋯"): compact select Routine 1 + extras. Only appears when there
- * is an extra routine; global (calendar/note) and shared sources do not move (they are global). `labeled` wraps it
- * in a labeled menu row (the ⋯ panel has two selects; without a label they become two anonymous dropdowns).
- */
-export function RoutineMover({ source, labeled = false }: { source: SourceWithItems; labeled?: boolean }) {
-  const { t } = useTranslation();
-  const { data: scenarios } = useScenarios();
-  const updateSource = useUpdateSource();
-  if (!scenarios || scenarios.length === 0) return null;
-  if ((GLOBAL_SCENARIO_TYPES as string[]).includes(source.type) || source.shared_role === "member") return null;
-  const select = (
-    <Select
-      className={labeled ? undefined : "eut-scen-move"}
-      ariaLabel={t("scenario.label")}
-      value={source.scenario_id ?? ""}
-      options={[{ value: "", label: t("scenario.base") }, ...scenarios.map((s) => ({ value: s.id, label: s.name }))]}
-      onChange={(v) => updateSource.mutate({ id: source.id, scenario_id: v || null })}
-    />
-  );
-  if (!labeled) return select;
-  return (
-    <div className="eut-omenu-row">
-      <span className="eut-omenu-rowlabel">{t("scenario.label")}</span>
-      {select}
-    </div>
-  );
-}
 
 export function ScenarioBar({ learned = false }: { learned?: boolean }) {
   const { t } = useTranslation();

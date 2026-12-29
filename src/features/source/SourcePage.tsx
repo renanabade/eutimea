@@ -22,6 +22,7 @@ import { SourceIcon } from "@/components/SourceIcon";
 import { PeopleGlyph } from "@/components/PeopleGlyph";
 import { ObjectMenu } from "@/components/ObjectMenu";
 import { SourceLinks } from "./SourceLinks";
+import { DeleteSource } from "./DeleteSource";
 import { SourceEditor } from "@/features/areas/AreaManagement";
 import { SharePanel, SourceCopyPanel } from "./SharePanel";
 import { ListSource } from "./ListSource";
@@ -259,9 +260,16 @@ export function SourcePage() {
                       close();
                     }}
                   >
-                    {t("areas.manage.editSource")}
+                    {t("areas.manage.edit")}
                   </button>
                 )}
+                <DeleteSource
+                  source={source}
+                  onDeleted={() => {
+                    close();
+                    void navigate({ to: ROUTINE_TYPES.includes(source.type) ? "/rhythm" : "/", replace: true });
+                  }}
+                />
               </>
             )}
           </ObjectMenu>

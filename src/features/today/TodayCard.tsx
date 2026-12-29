@@ -25,7 +25,7 @@ import { useConcludeSession } from "@/features/workout/useConcludeSession";
 import { timetableForDate } from "@shared/plannerConfig";
 import { sourceKey } from "@shared/keys";
 import type { SourceWithItems } from "@/lib/sources";
-import { useAddItem, useSetSourceToday, useUpdateItem } from "@/lib/sources";
+import { useAddItem, useUpdateItem } from "@/lib/sources";
 import { useToday } from "@/lib/useToday";
 import { isoDay } from "@/lib/dates";
 import { useCalendarAgenda } from "@/lib/agenda";
@@ -37,6 +37,7 @@ import { SwipeRow } from "@/components/SwipeRow";
 import { QuickAdd } from "@/components/QuickAdd";
 import { SourceIcon } from "@/components/SourceIcon";
 import { PeopleGlyph } from "@/components/PeopleGlyph";
+import { TodayCardMenu } from "./TodayCardMenu";
 import "@/features/source/share.css";
 
 interface SharedProps {
@@ -70,7 +71,6 @@ function CardHead({
   const { t } = useTranslation();
   const pins = useTodayPins();
   const pinned = pins.isPinned(source.id);
-  const setToday = useSetSourceToday();
   return (
     <>
       <div className="eut-source-head">
@@ -104,34 +104,21 @@ function CardHead({
                 <circle cx="11" cy="12" r="1" />
               </svg>
             </button>
-            <button
-              type="button"
-              className="eut-card-pin"
-              data-active={pinned ? "1" : "0"}
-              aria-pressed={pinned}
-              aria-label={t(pinned ? "source.pinOnHint" : "source.pinOffHint")}
-              title={t(pinned ? "source.pinOnHint" : "source.pinOffHint")}
-              onClick={() => pins.toggle(source.id)}
-            >
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M5 2.5h6l-1 4 2 2v1H4v-1l2-2zM8 9.5v4" />
-              </svg>
-            </button>
-            {/* Leaves Today (per person) and goes to "Hidden", at the end of Today, from where it comes back. */}
-            <button
-              type="button"
-              className="eut-card-pin eut-card-hide"
-              aria-label={t("today.hideCard", { name: displaySourceTitle(source, t) })}
-              title={t("today.hideCard", { name: displaySourceTitle(source, t) })}
-              disabled={setToday.isPending}
-              onClick={() => setToday.mutate({ id: source.id, show: false })}
-            >
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M2 8s2.2-4 6-4 6 4 6 4-2.2 4-6 4-6-4-6-4z" />
-                <circle cx="8" cy="8" r="1.6" />
-                <path d="M3 13 13 3" />
-              </svg>
-            </button>
+            {/* The mark of a pinned card; tapping releases it. Pinning is in the "⋯". */}
+            {pinned && (
+              <button
+                type="button"
+                className="eut-card-pin"
+                data-active="1"
+                aria-label={t("source.pinOnHint")}
+                title={t("source.pinOnHint")}
+                onClick={() => pins.toggle(source.id)}
+              >
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M5 2.5h6l-1 4 2 2v1H4v-1l2-2zM8 9.5v4" />
+                </svg>
+              </button>
+            )}
           </span>
         )}
         {/* Only appears with the whole card done, and only because the person clicks. Text (not icon-only)
@@ -141,6 +128,7 @@ function CardHead({
             {fold.collapsed ? t("today.unfold") : t("today.fold")}
           </button>
         )}
+        <TodayCardMenu source={source} name={title} fixed={fixed} />
       </div>
       {/* STAGE 4: the rule becomes the panel's top border (today.module.css handles position/height); only the
          real source color goes in here, without the diluted mix that served the old rule. */}
@@ -242,20 +230,25 @@ function FreeRow({ source }: { source: SourceWithItems }) {
       </span>
     </>
   );
-  if (source.type === "reading_list")
-    return (
+  const row =
+    source.type === "reading_list" ? (
       <Link to="/reading" className="eut-free-row">
         {inner}
       </Link>
+    ) : source.type === "calendar" ? (
+      <Link to="/calendar" className="eut-free-row">
+        {inner}
+      </Link>
+    ) : (
+      <Link to="/source/$sourceId" params={{ sourceId: source.id }} className="eut-free-row">
+        {inner}
+      </Link>
     );
-  return source.type === "calendar" ? (
-    <Link to="/calendar" className="eut-free-row">
-      {inner}
-    </Link>
-  ) : (
-    <Link to="/source/$sourceId" params={{ sourceId: source.id }} className="eut-free-row">
-      {inner}
-    </Link>
+  return (
+    <span className={todayStyles.freeLine}>
+      {row}
+      <TodayCardMenu source={source} fixed />
+    </span>
   );
 }
 

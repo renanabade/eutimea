@@ -1434,17 +1434,14 @@
     padding-top: 0;
     gap: 0.95rem;
   }
+  /* One line on mobile: title, date, Friends and streak. The date drops below the title only when it does not fit. */
   :where(.page) :global(.eut-today-content > .eut-hero) {
-    align-items: flex-start;
-    gap: 0.5rem 0.5rem;
-  }
-  :where(.page) :global(.eut-friends-shortcut) {
-    margin-top: 0.2rem;
+    gap: 0 0.5rem;
+    margin-bottom: 0;
   }
   :where(.page) :global(.eut-today-content .eut-hero-titles) {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.2rem;
+    flex: 1 1 0;
+    gap: 0 0.6rem;
   }
   :where(.page) :global(.eut-today-content .eut-hero-headline) {
     font-size: var(--fs-app-title, clamp(2.7rem, 12vw, 3.35rem));
@@ -1617,10 +1614,13 @@
 
 /* Left behind: quiet and collapsed, no alert color. */
 .behind {
-  margin: 0 0 1rem;
-  border: 1px solid var(--material-border);
-  border-radius: var(--radius-card);
-  padding: 0 0.875rem;
+  border: 1px solid color-mix(in srgb, var(--material-border) 72%, transparent);
+  border-radius: var(--today-card-radius);
+  background: var(--material-surface-base);
+  box-shadow: var(--today-card-shadow);
+  backdrop-filter: var(--today-card-filter);
+  -webkit-backdrop-filter: var(--today-card-filter);
+  padding: 0 1rem;
 }
 .behind summary {
   min-height: var(--touch-min);
@@ -1837,12 +1837,45 @@
   }
 }
 
-/* Phone and touch tablet: dragging and pinning cards leave each card header (three 44 px icons per card was
-   noise for a rare gesture and, on tablet, did not fit in the narrow card); hiding from Today stays. Order is
-   changed on the computer. */
+/* Phone and touch tablet: the drag handle leaves the card header (a rare gesture, and it did not fit in the narrow
+   card on tablet). Pinning, renaming, hiding and deleting are in the "⋯". */
 @media (max-width: 600px), (pointer: coarse) {
-  :where(.page) :global(.eut-card-drag),
-  :where(.page) :global(.eut-card-pin:not(.eut-card-hide)) {
+  :where(.page) :global(.eut-card-drag) {
+    display: none;
+  }
+}
+/* The day's two small invitations share one line: something just for today and the priorities. */
+.dayActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.dayActions:empty {
+  display: none;
+}
+/* While typing, the field takes the whole line. */
+.dayActions > :global(.eut-today-scratch:has(form)) {
+  flex: 1 1 100%;
+}
+/* The "⋯" keeps its 44px target without making the card header taller. */
+:where(.page) :global(.eut-source-head .eut-omenu) {
+  margin: -0.55rem -0.7rem -0.55rem 0;
+}
+.freeLine {
+  display: inline-flex;
+  align-items: center;
+}
+@media (max-width: 600px) {
+  .freeLine {
+    width: 100%;
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
+  }
+  .freeLine :global(.eut-free-row) {
+    flex: 1;
+    min-width: 0;
+    border-bottom: 0;
+  }
+  .freeLine :global(.eut-free-go) {
     display: none;
   }
 }

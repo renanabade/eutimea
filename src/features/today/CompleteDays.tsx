@@ -52,6 +52,7 @@ export function CompleteDays({
       className={styles.line}
       data-lit={todayComplete ? "1" : "0"}
       data-bump={bump ? "1" : "0"}
+      data-start={total > 0 && done === 0 && !dayProgress ? "1" : undefined}
       title={t("today.complete.rule")}
     >
       <svg className={styles.mark} viewBox="0 0 16 16" aria-hidden="true">

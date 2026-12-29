@@ -52,7 +52,7 @@ import { Link } from "@tanstack/react-router";
 import { MilestoneOffer } from "./MilestoneOffer";
 import { NoteTodayCard, NowTodayCard } from "./TodayExtras";
 import { usePersistedChoice } from "@/lib/usePersisted";
-import { TodayPriorities, type PriorityCandidate } from "./TodayPriorities";
+import { ChoosePriorities, PrioritiesSheet, TodayPriorities, type PriorityCandidate } from "./TodayPriorities";
 import {
   SourceCard,
   CalendarTodayCard,
@@ -220,6 +220,7 @@ export function TodayPage() {
   const { pinnedIds, isPinned } = useTodayPins();
   const { order: manualOrder, reorder } = useTodayOrder();
 
+  const [picking, setPicking] = useState(false);
   const [freeReported, setFreeReported] = useState<Record<string, boolean>>({});
   const reportFree = useCallback(
     (id: string, free: boolean) => setFreeReported((p) => (p[id] === free ? p : { ...p, [id]: free })),
@@ -331,6 +332,8 @@ export function TodayPage() {
     const source = (sources.data ?? []).find((s) => s.id === line.source_id);
     if (source) addCandidates(source, [line]);
   }
+
+  const priorities = { date: isoDate(today), candidates: priorityCandidates, isDone };
 
   const momentKey = getMomentKey(hourInTimeZone(now, accountZone));
   const activeName = activeScenario ? (scenarioList?.find((s) => s.id === activeScenario)?.name ?? null) : null;
@@ -489,7 +492,8 @@ export function TodayPage() {
             )
           }
         />
-        <TodayPriorities date={isoDate(today)} candidates={priorityCandidates} isDone={isDone} onToggle={onToggle} />
+        <TodayPriorities {...priorities} onToggle={onToggle} onEdit={() => setPicking(true)} />
+        {picking && <PrioritiesSheet {...priorities} onClose={() => setPicking(false)} />}
 
         {rhythm ? (
           <div className="eut-today-rhythm">
@@ -552,13 +556,15 @@ export function TodayPage() {
         {aindaSemNada && <StartPath />}
         {!aindaSemNada && !rhythm && <RhythmDoor />}
 
-        {scratchCard ? (
+        {scratchCard && (
           <div className="eut-today-scratch">
             <SourceCard source={scratchCard.source} lines={scratchCard.lines} isDone={isDone} onToggle={onToggle} />
           </div>
-        ) : (
-          !aindaSemNada && !(sources.data ?? []).some(isScratch) && <ScratchStart />
         )}
+        <div className={styles.dayActions}>
+          {!aindaSemNada && !(sources.data ?? []).some(isScratch) && <ScratchStart />}
+          <ChoosePriorities {...priorities} onOpen={() => setPicking(true)} />
+        </div>
 
         {masonryEntries.length > 0 ? (
           <section className="eut-today-board" aria-label={t("today.title")}>

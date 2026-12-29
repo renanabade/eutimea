@@ -17,6 +17,8 @@ import { useCategories, useCreateCategory, useUpdateCategory, useDeleteCategory 
 import { useDeleteSource, useUpdateSource, useUpdateItem, sourceColor, type SourceWithItems } from "@/lib/sources";
 import { useScenarios } from "@/lib/scenarios";
 import { useSourceLinks } from "@/features/source/SourceLinks";
+import { ConfirmDelete } from "@/components/ConfirmDelete";
+import { DeleteSource } from "@/features/source/DeleteSource";
 import { useModalA11y } from "@/lib/useModalA11y";
 import { SourceIcon } from "@/components/SourceIcon";
 import { ObjectMenu } from "@/components/ObjectMenu";
@@ -625,12 +627,35 @@ export function AreaSourceRow({ source, displayName }: { source: SourceWithItems
                 >
                   {t("areas.moveTo")}
                 </button>
+                <DeleteSource source={source} onDeleted={close} />
               </>
             )}
           </ObjectMenu>
         </div>
       )}
     </li>
+  );
+}
+
+/** "Delete" in the "⋯" of an Area. What is inside is not deleted, and the question says so. */
+export function DeleteArea({ area, onDeleted }: { area: Category; onDeleted: () => void }) {
+  const { t } = useTranslation();
+  const remove = useDeleteCategory();
+  return (
+    <>
+      {remove.isError && (
+        <p className="eut-omenu-note" role="alert">
+          {t("card.deleteError")}
+        </p>
+      )}
+      <ConfirmDelete
+        wrapClassName="eut-omenu-del"
+        label={t("common.delete")}
+        triggerLabel={t("common.delete")}
+        question={t("areas.manage.deleteAreaHelp")}
+        onConfirm={() => void remove.mutateAsync(area.id).then(onDeleted, () => {})}
+      />
+    </>
   );
 }
 
@@ -669,17 +694,20 @@ export function AreaFolderRow({ area, count }: { area: Category; count: number }
       <div className={styles.rowActions}>
         <ObjectMenu ariaLabel={t("areas.options") + " · " + name}>
           {(close) => (
-            <button
-              type="button"
-              role="menuitem"
-              className="eut-omenu-item"
-              onClick={() => {
-                close();
-                open({ kind: "area", area });
-              }}
-            >
-              {t("areas.manage.editArea")}
-            </button>
+            <>
+              <button
+                type="button"
+                role="menuitem"
+                className="eut-omenu-item"
+                onClick={() => {
+                  close();
+                  open({ kind: "area", area });
+                }}
+              >
+                {t("areas.manage.editArea")}
+              </button>
+              <DeleteArea area={area} onDeleted={close} />
+            </>
           )}
         </ObjectMenu>
       </div>
