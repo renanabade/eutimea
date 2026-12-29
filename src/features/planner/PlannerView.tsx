@@ -56,14 +56,17 @@ import "./planner.css";
 import tabs from "@/components/tabs.module.css";
 import styles from "./planner.module.css";
 import { PenGlyph } from "@/components/PenGlyph";
+import { useSubjectNotebook } from "./useSubjectNotebook";
 
 interface Discipline {
   key: string;
   label: string;
   color: string;
   period?: string;
+  notebook?: string;
 }
-type DisciplinePatch = Partial<Omit<Discipline, "period">> & { period?: string | null };
+type SubjectNotebook = ReturnType<typeof useSubjectNotebook>;
+type DisciplinePatch = Partial<Omit<Discipline, "period" | "notebook">> & { period?: string | null };
 const PALETTE = [
   "var(--cat-1)",
   "var(--cat-2)",
@@ -266,6 +269,7 @@ export function PlannerView({ source }: { source: SourceWithItems }) {
   const updateItem = useUpdateItem(source.id);
   const mutateConfig = useMutatePlannerConfig(source.id);
   const canConfigure = source.shared_role !== "member";
+  const notebook = useSubjectNotebook(source);
 
   const allDisciplines: Discipline[] = Array.isArray(source.config.disciplines)
     ? (source.config.disciplines as Discipline[])
@@ -589,6 +593,7 @@ export function PlannerView({ source }: { source: SourceWithItems }) {
             classCountOf={(k) => classes.filter((c) => c.discipline === k).length}
             onOpenClasses={setClassesOf}
             periods={periods}
+            notebook={notebook}
           />
         )}
         <SourceEmpty
@@ -800,6 +805,7 @@ export function PlannerView({ source }: { source: SourceWithItems }) {
         classCountOf={(k) => classes.filter((c) => c.discipline === k).length}
         onOpenClasses={setClassesOf}
         periods={periods}
+        notebook={notebook}
       />
 
       {/* NEW ACTIVITY: opens its own surface (the button stays; the list is not pushed) */}
@@ -1041,6 +1047,7 @@ function MateriaSection({
   classCountOf,
   onOpenClasses,
   periods,
+  notebook,
 }: {
   disciplines: Discipline[];
   unitLabel: string;
@@ -1054,6 +1061,7 @@ function MateriaSection({
   nextColor: string;
   classCountOf: (k: string) => number;
   onOpenClasses: (k: string) => void;
+  notebook: SubjectNotebook;
 }) {
   const [newName, setNewName] = useState("");
   const matTeach = useLearned("planner-materia"); // 2c: the subject explainer retires and comes back on "?"
@@ -1085,6 +1093,7 @@ function MateriaSection({
           </button>
         )}
       </div>
+      {notebook.failed && <p role="alert">{t("first.saveError")}</p>}
       <div className="pl-materias">
         {disciplines.map((d) => (
           <MateriaCard
@@ -1098,6 +1107,7 @@ function MateriaSection({
             canConfigure={canConfigure}
             classCount={classCountOf(d.key)}
             onOpenClasses={() => onOpenClasses(d.key)}
+            notebook={notebook}
           />
         ))}
         {canConfigure ? (
@@ -1134,6 +1144,7 @@ function MateriaCard({
   t,
   classCount,
   onOpenClasses,
+  notebook,
   periods = [],
 }: {
   d: Discipline;
@@ -1145,6 +1156,7 @@ function MateriaCard({
   t: (k: string, o?: Record<string, unknown>) => string;
   classCount: number;
   onOpenClasses: () => void;
+  notebook: SubjectNotebook;
 }) {
   const [editing, setEditing] = useState(false);
   const [label, setLabel] = useState(d.label);
@@ -1194,6 +1206,15 @@ function MateriaCard({
           >
             {t("source.planner.classesLabel")}
             {classCount > 0 && <b> {classCount}</b>}
+          </button>
+          <button
+            type="button"
+            className="pl-materia-classes"
+            disabled={notebook.busy}
+            onClick={() => void notebook.open(d)}
+            aria-label={`${t(notebook.linked(d) ? "source.planner.notebookOpen" : "source.planner.notebookNew")} · ${d.label}`}
+          >
+            {t("writing.title")}
           </button>
           {/* Terms: move the subject between terms; "all" leaves it valid in any of them. */}
           {periods.length > 1 && (

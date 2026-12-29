@@ -4,6 +4,7 @@
 // NEXT one, and missing a day does not mess up the order) and "fixed" (workout tied to weekdays). Checking is by
 // DATE (mirror via source_key) and hits the same key as the Today card (CONTRACTS §1–2).
 
+import { withoutPause } from "@shared/routinePause";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -66,7 +67,7 @@ export function WorkoutView({ source }: { source: SourceWithItems }) {
   const n = rotation.length;
 
   // today's workout(s), already with key + state: the SAME source the Today card uses.
-  const todayLines = workoutForDate(source, source.items, keys, today);
+  const todayLines = workoutForDate(withoutPause(source), source.items, keys, today);
   const nextIndex = n > 0 ? workoutSequenceIndex(source, source.items, keys, today) : 0;
 
   // FLAGSHIP (Phase B): the OPEN session (the one you are doing). Default = the next in the rotation (sequence) or
@@ -506,7 +507,7 @@ export function WorkoutView({ source }: { source: SourceWithItems }) {
               <div className="wkt-retro-list" style={{ "--wkt-color": color } as React.CSSProperties}>
                 {recentDays.map((d) => {
                   const iso = isoDay(d);
-                  const lines = workoutForDate(source, source.items, keys, d);
+                  const lines = workoutForDate(withoutPause(source), source.items, keys, d);
                   if (lines.length === 0) {
                     return (
                       <div key={iso} className="wkt-retro-row wkt-retro-row--rest">
@@ -828,7 +829,7 @@ function WeekGrid({
         {DOWS.map((_, i) => {
           const cell = addDays(baseMon, i);
           const isToday = sameDay(cell, today);
-          const lines = workoutForDate(source, source.items, doneKeys, cell);
+          const lines = workoutForDate(withoutPause(source), source.items, doneKeys, cell);
           return (
             <div
               key={i}

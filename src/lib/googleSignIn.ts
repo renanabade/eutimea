@@ -47,6 +47,11 @@ export async function nativeGoogleCredential(): Promise<string> {
   return result.idToken;
 }
 
+/** Google's own number for the refusal ("[28444]", "[16]"), the only clue to what went wrong on a phone. */
+export function googleErrorCode(error: unknown): string | null {
+  return (error instanceof Error && /\[(\d+)\]/.exec(error.message)?.[1]) || null;
+}
+
 /** True when the person closed the picker: nothing to report. */
 export function googleCanceled(error: unknown): boolean {
   if (!(error instanceof Error)) return false;

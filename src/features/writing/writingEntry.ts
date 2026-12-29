@@ -17,15 +17,18 @@ export function shouldSeedWritingPage({
   loading,
   pageCount,
   selectedId,
+  folder = null,
   pending,
 }: {
   narrow: boolean;
   loading: boolean;
   pageCount: number;
   selectedId: string | null;
+  /** A `?folder=` door: the person came for that folder, which may still be on its way to this device. */
+  folder?: string | null;
   pending: boolean;
 }): boolean {
-  return !narrow && !loading && pageCount === 0 && !selectedId && !pending;
+  return !folder && !narrow && !loading && pageCount === 0 && !selectedId && !pending;
 }
 
 export function notifyWritingHome(): void {

@@ -103,6 +103,8 @@ const plannerDisciplineSchema = z.object({
   color: z.string().min(1).max(32),
   // Term (semester) the subject belongs to; absent = applies to all.
   period: z.string().min(1).max(64).optional(),
+  // Notebook folder of this subject (note_pages.id). Only a pointer: if the folder is gone, the next tap makes one.
+  notebook: z.string().min(1).max(64).optional(),
 });
 const plannerDaySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const plannerPeriodSchema = z.object({
@@ -140,6 +142,12 @@ export const plannerConfigMutationSchema = z.discriminatedUnion("op", [
     label: z.string().min(1).max(80).optional(),
     color: z.string().min(1).max(32).optional(),
     period: z.string().min(1).max(64).nullable().optional(),
+    notebook: z.string().min(1).max(64).nullable().optional(),
+  }),
+  // Pause of the whole Studies source (shared/routinePause.ts); null resumes.
+  z.object({
+    op: z.literal("set_pause"),
+    pause: z.object({ from: plannerDaySchema, until: plannerDaySchema.nullable() }).nullable(),
   }),
   z.object({ op: z.literal("delete_discipline"), key: z.string().min(1).max(64) }),
   // adopt_unassigned: subjects still without a term join this one (the first term of someone who already had

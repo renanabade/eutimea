@@ -23,6 +23,7 @@ import {
 import { QuickAdd } from "@/components/QuickAdd";
 import { useAuth } from "@/lib/auth";
 import { isoDate } from "@shared/occurrence";
+import { pausedOn } from "@shared/routinePause";
 import { stableRequestId } from "@/lib/stableRequest";
 import { useTodayPins } from "@/lib/todayPins";
 import { arrangeTodayEntries, useTodayOrder } from "@/lib/todayOrder";
@@ -58,6 +59,7 @@ import {
   TasksTodayCard,
   taskSectionsToday,
   ShoppingTodayCard,
+  WorkoutTodayCard,
   LivreHoje,
 } from "./TodayCard";
 import { TodayRhythmV2 } from "./TodayRhythmV2";
@@ -242,11 +244,14 @@ export function TodayPage() {
     return <p className={`${styles.page} eut-today-msg`}>{t("common.loading")}</p>;
   }
 
-  // Cycle, Reading and Workout left in the redesign (shared/retiredTools.ts).
-  const ENGINE_SEAT = new Set(["list", "tasks", "rhythm", "timetable", "planner"]);
+  // A paused routine (shared/routinePause.ts) leaves Today, the "free" rows and what was left behind.
+  const resting = (s: SourceWithItems) => pausedOn(s, isoDate(today));
+  const ENGINE_SEAT = new Set(["list", "tasks", "rhythm", "timetable", "planner", "cycle"]);
   const cards = (sources.data ?? [])
     // One-offs belong to the day, not to the routine: they show under any active routine.
-    .filter((s) => !s.hidden && !s.hide_today && ENGINE_SEAT.has(s.type) && (inScenario(s) || isScratch(s)))
+    .filter(
+      (s) => !s.hidden && !s.hide_today && ENGINE_SEAT.has(s.type) && !resting(s) && (inScenario(s) || isScratch(s)),
+    )
     .map((s) => ({ source: s, lines: getItemsForDate(s, s.items, today) }))
     .sort((a, b) => a.source.position - b.source.position);
 
@@ -255,6 +260,9 @@ export function TodayPage() {
   const calendarSources = calendarSourcesForToday(sources.data ?? [], inScenario);
   const shoppingSources = (sources.data ?? [])
     .filter((s) => s.type === "shopping" && !s.hidden && !s.hide_today && inScenario(s))
+    .sort((a, b) => a.position - b.position);
+  const workoutSources = (sources.data ?? [])
+    .filter((s) => s.type === "workout" && !s.hidden && !s.hide_today && !resting(s) && inScenario(s))
     .sort((a, b) => a.position - b.position);
   // Note and NOW also take up the grid, even when they are the only cards turned on in Today.
   const extraSources = (sources.data ?? []).filter(
@@ -267,12 +275,18 @@ export function TodayPage() {
       (s.type === "note" || inScenario(s)),
   );
   // Hidden: what the person removed from Today, collapsed at the end, from where it comes back with one tap.
-  const TODAY_TYPES = new Set([...ENGINE_SEAT, "shopping", "calendar"]);
+  const TODAY_TYPES = new Set([...ENGINE_SEAT, "workout", "shopping", "calendar"]);
   const hiddenFromToday = (sources.data ?? [])
     .filter((s) => s.hide_today && !s.hidden && !s.archived_at && TODAY_TYPES.has(s.type) && inScenario(s))
     .sort((a, b) => a.position - b.position);
   const hiddenSection = hiddenFromToday.length > 0 ? <HiddenFromToday sources={hiddenFromToday} /> : null;
-  if (cards.length === 0 && calendarSources.length === 0 && shoppingSources.length === 0 && extraSources.length === 0) {
+  if (
+    cards.length === 0 &&
+    calendarSources.length === 0 &&
+    shoppingSources.length === 0 &&
+    workoutSources.length === 0 &&
+    extraSources.length === 0
+  ) {
     return <EmptyToday hasSources={(sources.data ?? []).some((s) => s.type !== "picker")}>{hiddenSection}</EmptyToday>;
   }
 
@@ -400,6 +414,20 @@ export function TodayPage() {
           key={source.id}
           source={source}
           lines={lines}
+          isDone={isDone}
+          onToggle={onToggle}
+          onFree={reportFree}
+        />
+      ),
+    })),
+    ...workoutSources.map((source) => ({
+      id: source.id,
+      position: source.position,
+      node: (
+        <WorkoutTodayCard
+          key={source.id}
+          source={source}
+          date={today}
           isDone={isDone}
           onToggle={onToggle}
           onFree={reportFree}
@@ -563,7 +591,7 @@ export function TodayPage() {
         <LivreHoje
           sources={[...others, ...taskCards]
             .map((c) => c.source)
-            .concat(calendarSources.slice(0, 1), shoppingSources)
+            .concat(calendarSources.slice(0, 1), workoutSources, shoppingSources)
             .filter((s) => freeReported[s.id])}
         />
         {hiddenSection}

@@ -58,6 +58,11 @@ Category (Area) ──< source_categories (M:N) >── Source
   offers the first practice in the Rhythm (habit and days chosen by the person, with no ready-made week), a task or an event, in
   dismissible cards (dismissals are stored in `users.hints_seen`). No price appears at entry. Completion is stored in the account
   and never inferred from local content, because a new browser has an empty replica.
+- **Pausing a routine:** `config.pause = { from, until }` in `cycle`, `workout` and `planner` (`shared/routinePause.ts`; `until`
+  is the last paused day, `null` = until resumed). The engines apply it by date; the routine's own page keeps showing the plan.
+  In `planner`, only through the `set_pause` mutation.
+- **Notebook per subject:** `disciplines[].notebook` points to the folder (`note_pages.id`). It is only a pointer: a deleted
+  folder is treated as no link.
 - **Collaboration, copying and ownership are different contracts** (`CONTRACTS.md §13`).
 - **Domains outside `sources`:** Notebook (`note_pages`), Reading (`reading_*`, since `0088`) and Finance (`finance_*`) have their
   own tables but use the same access, encryption and sync rules.

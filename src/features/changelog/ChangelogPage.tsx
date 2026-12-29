@@ -31,6 +31,10 @@ const ENTRADAS: Entrada[] = [
   {
     data: "2026-12-28",
     pt: [
+      "Ritmo virou Rotina: os hábitos da semana em cima; Casa, Treino e Faculdade embaixo, com modelos para começar.",
+      "Treino e Casa voltaram, com o que você tinha guardado.",
+      "Dá para pausar uma rotina até uma data ou até você retomar.",
+      "Cada matéria de Estudos abre a própria pasta no Caderno.",
       "O Caderno voltou, com suas páginas e pastas como estavam.",
       "Estudos voltou: aulas, provas, entregas e revisões, com o que é de hoje no Hoje.",
       "O Hoje mostra os próximos dias, com provas, entregas e tarefas com prazo.",
@@ -38,6 +42,10 @@ const ENTRADAS: Entrada[] = [
       "XP, missões e placar saíram da tela; sua sequência continua.",
     ],
     en: [
+      "Rhythm is now Routine: weekly habits on top; Home, Workout and College below, with templates to start from.",
+      "Workout and Home are back, with everything you had saved.",
+      "You can pause a routine until a date or until you resume it.",
+      "Each subject in Studies opens its own Notebook folder.",
       "Notebook is back, with your pages and folders as you left them.",
       "Studies is back: classes, exams, assignments and reviews, with what's due today in Today.",
       "Today shows the coming days, with exams, assignments and tasks that have a deadline.",

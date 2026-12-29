@@ -1315,6 +1315,7 @@ export function WritingPage() {
         loading: pagesQuery.isLoading,
         pageCount: all.length,
         selectedId,
+        folder: typeof search.folder === "string" ? search.folder : null,
         pending: create.isPending,
       })
     )
@@ -1332,7 +1333,7 @@ export function WritingPage() {
         },
       },
     );
-  }, [narrow, pagesQuery.isLoading, all.length, selectedId, create]);
+  }, [narrow, pagesQuery.isLoading, all.length, selectedId, create, search.folder]);
 
   // A NOTEBOOK WITH PAGES OPENS WHERE YOU STOPPED (see ULTIMA_KEY, at the top of the file). Runs once, when the
   // tree arrives. If a `?folder=` came in the URL (the door the Area uses), it wins.

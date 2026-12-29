@@ -13,6 +13,7 @@
 
 import type { Source, SourceItem } from "./types";
 import { isoDate } from "./occurrence";
+import { pausedOn } from "./routinePause";
 import { sourceKey, parseKey } from "./keys";
 
 export type WorkoutMode = "fixed" | "sequence";
@@ -228,7 +229,7 @@ export interface WorkoutLine {
  *   • fixed → the workouts whose dow matches the day; empty = rest.
  */
 export function workoutForDate(source: Source, items: SourceItem[], doneKeys: Set<string>, date: Date): WorkoutLine[] {
-  if (source.hidden) return [];
+  if (source.hidden || pausedOn(source, isoDate(date))) return [];
   const vis = visibleWorkouts(items);
   if (vis.length === 0) return [];
   const occ = isoDate(date);

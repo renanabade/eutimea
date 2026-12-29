@@ -1,6 +1,6 @@
 // src/features/today/WhatsNewNotice.tsx: what's new in this version, for existing accounts. Who sees it and when:
 // whatsNewGate.ts (old account with a habit; one created after the launch records the milestone silently). A single
-// 3-step window, always after ReformNotice and never on top of another open window. Android back closes the window,
+// 4-step window, always after ReformNotice and never on top of another open window. Android back closes the window,
 // not the screen.
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
@@ -14,7 +14,7 @@ import { whatsNewDecision } from "./whatsNewGate";
 import styles from "./reformNotice.module.css";
 
 const WHATS_NEW_HINT = "whats-new-2027-01";
-const STEPS = ["studies", "coming", "share"] as const;
+const STEPS = ["routine", "studies", "coming", "share"] as const;
 
 export function WhatsNewNotice({ hasRhythmItem }: { hasRhythmItem: boolean }) {
   const { t } = useTranslation();

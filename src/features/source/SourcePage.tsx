@@ -8,10 +8,15 @@ import { useSources, useSetSourceToday } from "@/lib/sources";
 import { useState } from "react";
 import { TasksBoard } from "@/features/tasks/TasksBoard";
 import { CalendarView } from "@/features/calendar/CalendarView";
+import { CycleView } from "@/features/cycle/CycleView";
+import { WorkoutView } from "@/features/workout/WorkoutView";
+import { PausedNotice } from "@/features/routine/PauseRoutine";
+import { RoutineList, RoutineTitle } from "@/features/routine/RoutineList";
 import { PlannerView } from "@/features/planner/PlannerView";
 import { TimetableView } from "@/features/timetable/TimetableView";
 import { SHAREABLE_TYPES } from "@shared/types";
 import { isRetiredSource } from "@shared/retiredTools";
+import { ROUTINE_TYPES } from "@shared/routinePause";
 import { SINGLETON_TYPES as SOURCE_SINGLETON_TYPES } from "@shared/templates";
 import { SourceIcon } from "@/components/SourceIcon";
 import { PeopleGlyph } from "@/components/PeopleGlyph";
@@ -27,6 +32,8 @@ import { SharedItemAssignees } from "./SharedItemAssignees";
 import { useListConnection } from "@/lib/lists";
 import { useShoppingConnection } from "@/lib/shopping";
 import { useRhythmConnection } from "@/lib/rhythm";
+import { useCycleConnection } from "@/lib/cycle";
+import { useWorkoutConnection } from "@/lib/workout";
 import { ReplicaSyncStatus, type RecoverableReplicaRuntime } from "@/features/local/ReplicaRecovery";
 import { AppBackButton } from "@/components/AppBackButton";
 import { sourceBackFallback } from "@/lib/navigationBack";
@@ -42,9 +49,12 @@ export function SourcePage() {
   const [shareOpen, setShareOpen] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [timetableOpen, setTimetableOpen] = useState(false);
   const listConnection = useListConnection();
   const shoppingConnection = useShoppingConnection();
   const rhythmConnection = useRhythmConnection();
+  const cycleConnection = useCycleConnection();
+  const workoutConnection = useWorkoutConnection();
 
   const source = sources.data?.find((s) => s.id === params.sourceId) ?? null;
 
@@ -63,8 +73,10 @@ export function SourcePage() {
       list: listConnection,
       shopping: shoppingConnection,
       rhythm: rhythmConnection,
+      cycle: cycleConnection,
+      workout: workoutConnection,
     } as const
-  )[source.type as "list" | "shopping" | "rhythm"];
+  )[source.type as "list" | "shopping" | "rhythm" | "cycle" | "workout"];
 
   // NOW's pool is managed INSIDE /now (BRIEF 2026-07-07); this generic route became a dead screen with checkboxes
   // with no action: an old bookmark lands in the right place. A tool removed in the redesign
@@ -86,6 +98,10 @@ export function SourcePage() {
         return <ShoppingSource source={source} />;
       case "calendar":
         return <CalendarView sourceId={source.id} />;
+      case "cycle":
+        return timetableOpen ? <TimetableView source={source} /> : <CycleView source={source} />;
+      case "workout":
+        return <WorkoutView source={source} />;
       case "planner":
         return <PlannerView source={source} />;
       case "timetable":
@@ -99,9 +115,22 @@ export function SourcePage() {
 
   const shareable = (SHAREABLE_TYPES as string[]).includes(source.type);
   const isShared = !!source.shared_role; // owner with members ('owner') OR guest ('member')
+  const guest = source.shared_role === "member";
   const canDuplicate = source.shared_role === "member" || !SOURCE_SINGLETON_TYPES.includes(source.type);
   // "in Today" toggle (0013, general test): only for the types Today mirrors (picker/note stay out)
-  const mirrors = ["list", "tasks", "rhythm", "calendar", "shopping", "timetable", "planner"].includes(source.type);
+  const mirrors = [
+    "list",
+    "tasks",
+    "rhythm",
+    "calendar",
+    "shopping",
+    "timetable",
+    "planner",
+    "cycle",
+    "workout",
+  ].includes(source.type);
+  // The person's own Rhythm is the top of the Routine tab; the other routines come right below it.
+  const routineHome = source.type === "rhythm" && !guest;
   const inToday = !source.hide_today;
   // The type only appears above the title when it says something new ("Shopping" over "Mercado", not "Workout" over
   // "Workout").
@@ -110,21 +139,29 @@ export function SourcePage() {
     typeName.trim().toLocaleLowerCase() === displaySourceTitle(source, t).trim().toLocaleLowerCase() ? "" : typeName;
 
   return (
-    <div className={`${styles.page} eut-source-page`} data-source-type={source.type}>
+    <div
+      className={`${styles.page} eut-source-page`}
+      data-source-type={source.type}
+      data-routine-home={routineHome || undefined}
+    >
       {/* The Rhythm is a navigation bar destination: there is nowhere to go back to. */}
       {source.type !== "rhythm" && (
-        <AppBackButton fallbackTo={sourceBackFallback(source.category_ids)} className="src-back">
+        <AppBackButton
+          fallbackTo={ROUTINE_TYPES.includes(source.type) ? "/rhythm" : sourceBackFallback(source.category_ids)}
+          className="src-back"
+        >
           <span className="src-back-arrow">←</span>
           {t("common.back")}
         </AppBackButton>
       )}
 
+      {routineHome && <RoutineTitle />}
       <div className="src-header" style={{ "--c": color } as React.CSSProperties}>
         <span className="src-icon" style={{ color }}>
           <SourceIcon type={source.type} size={23} />
         </span>
         <div className="src-header-body">
-          <div className="src-title" role="heading" aria-level={1}>
+          <div className="src-title" role="heading" aria-level={routineHome ? 2 : 1}>
             {displaySourceTitle(source, t)}
           </div>
           {(typeLabel || isShared) && (
@@ -152,6 +189,16 @@ export function SourcePage() {
              across the 10 types. */}
           {/* 0020: the two PLACES of the source (Notebook / Tasks), as icons next to the ⋯: in their own row they
              pushed the content down. The door to create the link lives only here. */}
+          {source.type === "cycle" && (
+            <button
+              type="button"
+              className={`src-btn${timetableOpen ? " active" : ""}`}
+              aria-pressed={timetableOpen}
+              onClick={() => setTimetableOpen((value) => !value)}
+            >
+              {timetableOpen ? t("timetable.backToSource") : t("timetable.open")}
+            </button>
+          )}
           {!onboardingAction && <SourceLinks source={source} />}
           <ObjectMenu ariaLabel={t("source.options")}>
             {(close) => (
@@ -243,7 +290,9 @@ export function SourcePage() {
       )}
       {optionsOpen && <SourceCopyPanel source={source} allowDuplicate={canDuplicate} />}
 
+      <PausedNotice source={source} />
       {renderBody()}
+      {routineHome && !onboardingAction && <RoutineList />}
       <SharedItemAssignees source={source} />
     </div>
   );

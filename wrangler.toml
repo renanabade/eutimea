@@ -116,6 +116,9 @@ EMAIL_FROM_ADDRESS = "no-reply@example.com"
 # Services ID of Sign in with Apple on the web (not a secret). The key is in the secrets: APPLE_TEAM_ID,
 # APPLE_KEY_ID and APPLE_PRIVATE_KEY (the contents of the .p8).
 APPLE_SERVICES_ID = ""
+# Extra audience accepted by Sign in with Google: the client of the iOS app (not a secret). The same id goes in
+# VITE_GOOGLE_IOS_CLIENT_ID and, reversed, in the URL scheme of ios/App/App/Info.plist.
+GOOGLE_CLIENT_IDS = ""
 # Android App Links for /invite/* and /friend/*: SHA-256 of the Play signing certificate (Play Console › App
 # integrity › Signing), separated by commas. Not a secret. When empty, /.well-known/assetlinks.json answers 404 and
 # the invitation opens in the browser.

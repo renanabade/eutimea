@@ -23,6 +23,8 @@ const CARD_TYPES: SourceType[] = [
   "calendar",
   "timetable",
   "planner",
+  "cycle",
+  "workout",
   "list",
   "shopping",
   "note",

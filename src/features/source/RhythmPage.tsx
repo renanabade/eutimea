@@ -3,6 +3,7 @@ import { Navigate, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { FirstActionGuide } from "@/features/onboarding/FirstActionGuide";
 import { RhythmActivityForm, type ActivityDraft } from "./RhythmActivityForm";
+import { RoutineList, RoutineTitle } from "@/features/routine/RoutineList";
 import { useRhythmHabitSave } from "./useRhythmHabitSave";
 import sourceStyles from "./source.module.css";
 import styles from "./rhythmActivity.module.css";
@@ -22,9 +23,14 @@ export function RhythmPage() {
   if (existing && !creating.current)
     return <Navigate to="/source/$sourceId" params={{ sourceId: existing.id }} replace />;
   return (
-    <section className={`${styles.page} ${sourceStyles.page} eut-source-page`} data-source-type="rhythm">
+    <section
+      className={`${styles.page} ${sourceStyles.page} eut-source-page`}
+      data-source-type="rhythm"
+      data-routine-home
+    >
+      <RoutineTitle />
       <header className="src-header">
-        <h1 className="src-title">{t("source.type.rhythm")}</h1>
+        <h2 className="src-title">{t("source.type.rhythm")}</h2>
       </header>
       <>
         <p className={styles.proposal}>{t("rhythm.proposal")}</p>
@@ -48,6 +54,7 @@ export function RhythmPage() {
             }}
           />
         )}
+        <RoutineList />
       </>
     </section>
   );

@@ -10,6 +10,7 @@ import type { OccurrenceGranularity } from "./occurrence";
 import { occurrenceKey, isoDate } from "./occurrence";
 import { sourceKey } from "./keys";
 import { activePlannerPeriod, disciplineInPeriod, readDisciplinePeriods } from "./plannerConfig";
+import { pausedOn } from "./routinePause";
 import { taskCompletionKey, taskRecurrence, taskRecursOn } from "./taskRecurrence";
 
 /** Rhythm period of the day: loose, with NO clock time (CONTRACTS/ARCHITECTURE §6: anti-schedule). */
@@ -136,7 +137,7 @@ export function hitsDow(d: unknown, dow: number): boolean {
  * `items` must contain only that source's items.
  */
 export function getItemsForDate(source: Source, items: SourceItem[], date: Date): TodayLine[] {
-  if (source.hidden) return [];
+  if (source.hidden || pausedOn(source, isoDate(date))) return [];
 
   switch (source.type) {
     // Day's tasks: each item appears today; key by (date, item) → daily reset.
@@ -359,7 +360,7 @@ export interface BehindLine {
  *  routine that starts over, and piling up what passed would become nagging. The screen filters out what is done.
  */
 export function behindCandidates(source: Source, items: SourceItem[], date: Date, windowDays = 30): BehindLine[] {
-  if (source.hidden) return [];
+  if (source.hidden || pausedOn(source, isoDate(date))) return [];
   const today = isoDate(date);
   const oldest = isoDate(new Date(date.getFullYear(), date.getMonth(), date.getDate() - windowDays));
   const dateOf = (it: SourceItem) => (typeof it.payload.date === "string" ? it.payload.date : "");
@@ -395,7 +396,13 @@ export function behindCandidates(source: Source, items: SourceItem[], date: Date
     return visible(items)
       .filter((it) => {
         const d = dateOf(it);
-        return d !== "" && d < today && d >= oldest && !outside.has(String(it.payload.discipline ?? ""));
+        return (
+          d !== "" &&
+          d < today &&
+          d >= oldest &&
+          !pausedOn(source, d) &&
+          !outside.has(String(it.payload.discipline ?? ""))
+        );
       })
       .map((it) => ({
         source_id: source.id,
@@ -441,7 +448,7 @@ export function comingCandidates(source: Source, items: SourceItem[], date: Date
     const disciplines = readDisciplinePeriods(source.config);
     return visible(items).flatMap((it) => {
       const day = it.payload.date;
-      if (!it.payload.exam || !inWindow(day)) return [];
+      if (!it.payload.exam || !inWindow(day) || pausedOn(source, day)) return [];
       const discipline = disciplines.find((d) => d.key === it.payload.discipline);
       if (discipline && !disciplineInPeriod(discipline, activePlannerPeriod(source.config, day))) return [];
       return [

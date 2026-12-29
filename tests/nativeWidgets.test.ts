@@ -354,7 +354,7 @@ it("only opens the widget destinations and source pages by a plain id, never arb
     expect(widgetDestination(url)).toBeNull();
 });
 
-it("leaves the retired workout out and carries the shopping cart and the Agora pool", () => {
+it("leaves workout out (its widgets are not back) and carries the shopping cart and the Agora pool", () => {
   const workout: S = {
     id: "w",
     user_id: "a",

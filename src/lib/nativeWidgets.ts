@@ -1,5 +1,6 @@
 import { behindCandidates, getItemsForDate, type Moment } from "@shared/engines";
 import { isRetiredSource } from "@shared/retiredTools";
+import { pausedOn } from "@shared/routinePause";
 import { isoDate } from "@shared/occurrence";
 import { taskRecurrence } from "@shared/taskRecurrence";
 import { parseKey, sourceKey } from "@shared/keys";
@@ -445,7 +446,13 @@ export function buildWidgetSnapshot(input: {
                 typeof it.payload.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(it.payload.date)
                   ? it.payload.date
                   : null;
-              if (!day || day < isoDate(date) || doneKeys.has(sourceKey(source.id, day, it.id))) return [];
+              if (
+                !day ||
+                pausedOn(source, day) ||
+                day < isoDate(date) ||
+                doneKeys.has(sourceKey(source.id, day, it.id))
+              )
+                return [];
               const eve = isoDate(addDays(new Date(`${day}T12:00:00`), -1));
               const path = `source/${source.id}`;
               return eve >= isoDate(date)
@@ -543,7 +550,10 @@ export function buildWidgetSnapshot(input: {
     .slice(0, MAX_EVENTS);
 
   const keys = doneKeys instanceof Set ? (doneKeys as Set<string>) : new Set(doneKeys);
-  const workoutSource = active.find((s) => s.type === "workout") ?? null;
+  // Workout is back in the app (2026-12-28), but its widgets are not: Android deleted them and iOS keeps them off.
+  // The snapshot stays without it until they return; remove this constant to turn it on.
+  const WORKOUT_WIDGET = false;
+  const workoutSource = WORKOUT_WIDGET ? (active.find((s) => s.type === "workout") ?? null) : null;
   const workout: WidgetWorkout | null = workoutSource
     ? (() => {
         const occ = first;

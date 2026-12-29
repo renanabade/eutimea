@@ -1,5 +1,6 @@
 import type { PlannerConfigMutation } from "./schemas";
 import { isoDate } from "./occurrence";
+import { configPausedOn } from "./routinePause";
 import {
   MAX_CLASS_SLOTS,
   readClasses,
@@ -83,6 +84,7 @@ export function disciplineInPeriod(discipline: { period?: unknown }, period: Pla
 
 /** Classes and times of a date: the cycle decides the day, and a subject of another term is left out. */
 export function timetableForDate(config: Record<string, unknown>, date: Date): TimetableSlot[] {
+  if (configPausedOn(config, isoDate(date))) return [];
   const period = activePlannerPeriod(config, isoDate(date));
   const outside = new Set(
     readDisciplinePeriods(config)
@@ -167,7 +169,7 @@ export function mutatePlannerConfig(
     }
     case "update_discipline": {
       if (!disciplines.some((entry) => entry.key === mutation.key)) return { ok: false, error: "discipline_not_found" };
-      const { op: _op, key, period, ...patch } = mutation;
+      const { op: _op, key, period, notebook, ...patch } = mutation;
       if (typeof period === "string" && !readPeriods(config).some((entry) => entry.id === period))
         return { ok: false, error: "period_not_found" };
       return {
@@ -179,6 +181,8 @@ export function mutatePlannerConfig(
             const next: Discipline = { ...entry, ...patch };
             if (period === null) delete next.period;
             else if (period !== undefined) next.period = period;
+            if (notebook === null) delete next.notebook;
+            else if (notebook !== undefined) next.notebook = notebook;
             return next;
           }),
         },
@@ -194,6 +198,13 @@ export function mutatePlannerConfig(
           classes: readClasses(config).filter((slot) => slot.discipline !== mutation.key),
         },
       };
+    case "set_pause": {
+      const { pause: _pause, ...rest } = config;
+      if (!mutation.pause) return { ok: true, config: rest };
+      const { from, until } = mutation.pause;
+      if (until !== null && until < from) return { ok: false, error: "invalid_period" };
+      return { ok: true, config: { ...rest, pause: { from, until } } };
+    }
     case "add_period": {
       const periods = readPeriods(config);
       if (mutation.period.end < mutation.period.start) return { ok: false, error: "invalid_period" };

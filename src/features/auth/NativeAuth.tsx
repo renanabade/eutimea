@@ -13,7 +13,7 @@ import {
 } from "@/lib/auth";
 import { api } from "@/lib/api";
 import { NATIVE_AUTH_CANCEL_URL, nativeAuthHasFailed } from "@/lib/native";
-import { googleCanceled, nativeGoogleAvailable, nativeGoogleCredential } from "@/lib/googleSignIn";
+import { googleCanceled, googleErrorCode, nativeGoogleAvailable, nativeGoogleCredential } from "@/lib/googleSignIn";
 import { appleCanceled, nativeAppleAvailable, nativeAppleCredential } from "@/lib/appleSignIn";
 import { APP_LOCALES } from "@/i18n";
 import { detectBrowserRegion, detectBrowserTimeZone } from "@/lib/region";
@@ -298,6 +298,7 @@ function NativeGoogle({ disabled }: { disabled: boolean }) {
   const [credential, setCredential] = useState<string | null>(null);
   const [password, setPassword] = useState("");
   const [pickerFailed, setPickerFailed] = useState(false);
+  const [pickerCode, setPickerCode] = useState<string | null>(null);
   const linking =
     credential !== null &&
     (isAuthError(google.error, "google_link_password_required") || (password !== "" && google.isPending));
@@ -315,7 +316,9 @@ function NativeGoogle({ disabled }: { disabled: boolean }) {
       setCredential(next);
       google.mutate({ credential: next, ...context() });
     } catch (failure) {
-      if (!googleCanceled(failure)) setPickerFailed(true);
+      if (googleCanceled(failure)) return;
+      setPickerCode(googleErrorCode(failure));
+      setPickerFailed(true);
     }
   };
   const link = (e: React.FormEvent) => {
@@ -347,7 +350,12 @@ function NativeGoogle({ disabled }: { disabled: boolean }) {
       {google.error && !isAuthError(google.error, "google_link_password_required") ? (
         <p role="alert">{authErrorText(t, google.error)}</p>
       ) : null}
-      {pickerFailed ? <p role="alert">{t("auth.err.invalid_google_credential")}</p> : null}
+      {pickerFailed ? (
+        <p role="alert">
+          {t("auth.err.invalid_google_credential")}
+          {pickerCode ? ` (${pickerCode})` : null}
+        </p>
+      ) : null}
     </>
   );
 }

@@ -1,7 +1,7 @@
 import { GLOBAL_SCENARIO_TYPES, type SourceType } from "@shared/types";
 
-// Cycle, Studies, Timetable, Workout, Reading, Finance and Notebook were removed in the 2026-11 redesign
-// (shared/retiredTools.ts); discovery shows only what remained.
+// Discovery shows the entry points of the redesign. Home, Workout and Studies start from the templates on the
+// Routine tab (src/features/routine); Reading, Finance and Assistant are retired (shared/retiredTools.ts).
 export const DISCOVERY_GROUPS = [
   { id: "day", tools: ["calendar", "tasks", "today"] },
   { id: "routine", tools: ["rhythm", "daily-list"] },

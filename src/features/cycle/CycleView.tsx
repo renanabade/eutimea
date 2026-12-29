@@ -10,6 +10,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { getItemsForDate, cycleOfDate, cycleWeeksOf, CYCLE_EPOCH } from "@shared/engines";
+import { withoutPause } from "@shared/routinePause";
 import type { SourceItem } from "@shared/types";
 import { useAddItem, useDeleteItem, useUpdateItem, useUpdateSource, type SourceWithItems } from "@/lib/sources";
 import { useDoneKeys, useToggleCompletion } from "@/lib/completion";
@@ -298,7 +299,7 @@ export function CycleView({ source }: { source: SourceWithItems }) {
     () =>
       DOWS.map((_, dd) => {
         const date = addDays(wMon, dd);
-        return { date, dow: date.getDay(), lines: getItemsForDate(source, source.items, date) };
+        return { date, dow: date.getDay(), lines: getItemsForDate(withoutPause(source), source.items, date) };
       }),
     [wMon, source],
   );

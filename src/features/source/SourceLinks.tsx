@@ -15,11 +15,9 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
 import { useSources, useCreateSource, useUpdateSource } from "@/lib/sources";
-import { useNotePages } from "@/lib/writing";
+import { useCreateNotePage, useNotePages } from "@/lib/writing";
 import { useAuth } from "@/lib/auth";
-import { api } from "@/lib/api";
 import { PenGlyph } from "@/components/PenGlyph";
 import { SourceIcon } from "@/components/SourceIcon";
 import type { NotePage } from "@shared/types";
@@ -69,7 +67,7 @@ export function useSourceLinks(source: LinkableSource) {
 export function SourceLinks({ source }: { source: LinkableSource }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const qc = useQueryClient();
+  const createPage = useCreateNotePage();
   const { data: me } = useAuth();
   const createSource = useCreateSource();
   const updateSource = useUpdateSource();
@@ -92,14 +90,13 @@ export function SourceLinks({ source }: { source: LinkableSource }) {
     }
     setBusy(true);
     try {
-      // folder name = source name (user data, never t()). The link travels in the raw body and the worker checks
-      // ownership of the source (§9).
-      const res = await api.post<{ page: NotePage }>("/writing", {
+      // folder name = source name (user data, never t()). The worker checks ownership of the source (§9). It goes
+      // through the local replica, so the Notebook already knows the folder when it opens.
+      const res = await createPage.mutateAsync({
         kind: "folder",
         title: source.title,
         source_id: source.id,
       });
-      await qc.invalidateQueries({ queryKey: ["note_pages"] });
       void navigate({ to: "/writing", search: { folder: res.page.id } });
     } finally {
       setBusy(false);

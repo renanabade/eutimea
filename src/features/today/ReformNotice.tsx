@@ -1,5 +1,5 @@
 // src/features/today/ReformNotice.tsx: 2026-11 redesign notice for those who have data stored in a removed tool
-// (Finance, Reading, Workout…). In Today it is a window over the screen: it says what was removed, until
+// (Assistant, Finance, Reading). In Today it is a window over the screen: it says what was removed, until
 // when the data is kept and downloads the copy right there. The close button only unlocks after a few seconds, so
 // the person reads. Dismissing records on the account (hints_seen) and applies on every device. In Settings
 // (`inline`) the same text stays fixed, next to the export, until the date passes. An account without that data
