@@ -527,7 +527,6 @@
 .assetAmount small[data-status="scheduled"],
 .assetAmount small[data-status="foreign"] {
   color: var(--text-muted);
-  font-style: italic;
 }
 .askValue {
   font-size: var(--fs-caption);

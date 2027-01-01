@@ -83,14 +83,16 @@ export function TasksPage() {
         <div className="tasks-page-meta">
           <div className="tasks-hdr-actions">
             <div id="tasks-hdr-draw" />
-            <button
-              type="button"
-              className={`tasks-foot-btn tasks-header-action${shareOpen ? " active" : ""}`}
-              aria-pressed={shareOpen}
-              onClick={() => setShareOpen((v) => !v)}
-            >
-              {t("share.share")}
-            </button>
+            {(taskSource.items.length > 0 || shareOpen) && (
+              <button
+                type="button"
+                className={`tasks-foot-btn tasks-header-action${shareOpen ? " active" : ""}`}
+                aria-pressed={shareOpen}
+                onClick={() => setShareOpen((v) => !v)}
+              >
+                {t("share.share")}
+              </button>
+            )}
           </div>
         </div>
       </div>

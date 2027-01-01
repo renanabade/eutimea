@@ -234,3 +234,14 @@
     order: 1;
   }
 }
+/* First opening: one sentence and the subject field. */
+.start {
+  margin: 0;
+  max-width: 38rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+.page :global(.pl-materia--new .pl-materia-input) {
+  background: var(--material-elevated-base);
+  border-color: var(--control-border, var(--border));
+}

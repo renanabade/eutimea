@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { randomBytes, randomUUID } from "node:crypto";
 import { applyMigrations, makeHarness, type Harness, type TestUser } from "./helpers/worker";
 import { addDays, localDay, periodBounds } from "../shared/statistics";
@@ -10,6 +10,13 @@ let h: Harness, owner: TestUser, other: TestUser;
 const CONTENT_KEK = randomBytes(32).toString("base64");
 const today = () => localDay(new Date().toISOString(), "America/Sao_Paulo");
 beforeAll(async () => {
+  // The marks are two days old and the report is for this year: in the first days of January they would belong to
+  // the year before.
+  const now = new Date();
+  if (now.getMonth() === 0 && now.getDate() <= 3) {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(now.getTime() + 3 * 86_400_000);
+  }
   h = await makeHarness({ CONTENT_KEK });
   owner = await h.createUser("History owner");
   other = await h.createUser("History other");
@@ -25,6 +32,7 @@ beforeAll(async () => {
       .run();
 });
 afterAll(async () => {
+  vi.useRealTimers();
   await h?.dispose();
 });
 const stats = async (user = owner) =>
@@ -56,6 +64,14 @@ async function fixture() {
   await h.db.prepare("UPDATE completion_log SET completed_at=?1 WHERE source_key=?2").bind(instant, key).run();
   return { sourceId, itemId, key, path: `/api/sources/${sourceId}/items/${itemId}` };
 }
+/** The trigger stamps with the database clock; this puts the latest event on the test clock (see beforeAll). */
+const stampLatest = (itemId: string) =>
+  h.db
+    .prepare(
+      "UPDATE statistics_rhythm_item_events SET recorded_at=?1 WHERE id=(SELECT MAX(id) FROM statistics_rhythm_item_events WHERE item_id=?2)",
+    )
+    .bind(new Date().toISOString(), itemId)
+    .run();
 const habit = (result: any, id: string) => result.habits.find((entry: any) => entry.item_id === id);
 
 describe("private Rhythm names in Statistics", () => {
@@ -86,10 +102,12 @@ describe("private Rhythm names in Statistics", () => {
     const active = habit(await stats(), f.itemId);
     expect(active).toMatchObject({ status: "active", done: 1 });
     expect((await h.request(owner.token, "PATCH", f.path, { hidden: true })).status).toBe(200);
+    await stampLatest(f.itemId);
     const paused = habit(await stats(), f.itemId);
     expect(paused).toMatchObject({ status: "paused", title: "Synthetic walking", done: 1 });
     expect(paused.planned).toBe(active.planned - 1);
     expect((await h.request(owner.token, "PATCH", f.path, { hidden: false })).status).toBe(200);
+    await stampLatest(f.itemId);
     expect(habit(await stats(), f.itemId)).toMatchObject({ status: "active", planned: active.planned, done: 1 });
     expect(
       await h.db.prepare("SELECT source_key,done FROM completion_log WHERE source_key=?1").bind(f.key).first(),

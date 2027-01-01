@@ -237,12 +237,15 @@ export function TodayRhythmV2({
               className="eut-rhythm-v2-period eut-rhythm-v2-period--free"
               style={{ "--period-tone": "var(--tone-livre)" } as CSSProperties}
             >
-              <div className="eut-rhythm-v2-label">
-                <span className="eut-rhythm-v2-glyph" aria-hidden="true">
-                  ·
-                </span>
-                <span>{t("today.period.none")}</span>
-              </div>
+              {/* The label tells this group from morning, afternoon and night: alone, it says nothing. */}
+              {periods.length > 0 && (
+                <div className="eut-rhythm-v2-label">
+                  <span className="eut-rhythm-v2-glyph" aria-hidden="true">
+                    ·
+                  </span>
+                  <span>{t("today.period.none")}</span>
+                </div>
+              )}
               <div className="eut-rhythm-v2-list">
                 {noPeriod.map((line) => {
                   const done = isDone(line.source_key);

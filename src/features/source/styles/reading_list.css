@@ -185,7 +185,6 @@
 :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-author),
 :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-reading-note) {
   font-family: var(--font-body);
-  font-style: italic;
   font-size: var(--fs-caption);
   color: var(--text-muted);
 }
@@ -700,7 +699,6 @@
 }
 :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-mod-section) {
   flex: 3;
-  font-style: italic;
   color: var(--text-muted);
 }
 :where(.page):where(:global([data-source-type="reading_list"])) :global(.src-mod-topic:focus-visible),

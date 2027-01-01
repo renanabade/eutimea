@@ -5,12 +5,12 @@
 // user stop and choose. So the CREATE door lives HERE and only here.
 //
 // Two states, one tap each:
-//   no link → quiet button. Tap: creates (Notebook folder / Tasks section named after the source), links it and
+//   no link → menu item. Tap: creates (Notebook folder / Tasks section named after the source), links it and
 //   TAKES you there. No form, no "link to which?".
-//   linked → the same button becomes the shortcut (active, with ↗). Idempotent: never creates two.
+//   linked → the same item becomes the shortcut. Idempotent: never creates two.
 //
-// It is not a state action like "In Today"/"Pin to top" (which stay in the header): these are PLACES. That is why
-// they live in their own row right below: different grammar, different line.
+// They are items of the source's ⋯ menu, spelled out. As bare pencil and checkbox icons in the header nobody could
+// tell what they did, and the pencil read as "edit".
 
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -18,8 +18,6 @@ import { useNavigate } from "@tanstack/react-router";
 import { useSources, useCreateSource, useUpdateSource } from "@/lib/sources";
 import { useCreateNotePage, useNotePages } from "@/lib/writing";
 import { useAuth } from "@/lib/auth";
-import { PenGlyph } from "@/components/PenGlyph";
-import { SourceIcon } from "@/components/SourceIcon";
 import type { NotePage } from "@shared/types";
 import { newClientSectionId, type TaskSection } from "@/features/tasks/sectionId";
 import { PRINCIPAL_TASK_SECTION_ID } from "@/features/tasks/principalSection";
@@ -61,17 +59,17 @@ export function useSourceLinks(source: LinkableSource) {
   const linkedSectionId =
     Object.keys(links).find((id) => links[id] === source.id && sections.some((s) => s.id === id)) ?? null;
 
-  return { linkedFolder, linkedSectionId, taskSource };
+  return { linkedFolder, linkedSectionId, taskSource, foldersKnown: notePages.data !== undefined };
 }
 
-export function SourceLinks({ source }: { source: LinkableSource }) {
+export function SourceLinks({ source, onPick }: { source: LinkableSource; onPick: () => void }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const createPage = useCreateNotePage();
   const { data: me } = useAuth();
   const createSource = useCreateSource();
   const updateSource = useUpdateSource();
-  const { linkedFolder, linkedSectionId, taskSource } = useSourceLinks(source);
+  const { linkedFolder, linkedSectionId, taskSource, foldersKnown } = useSourceLinks(source);
   const [busy, setBusy] = useState(false);
 
   // a branch from another account is not mine to link (the link would point outside)
@@ -155,32 +153,30 @@ export function SourceLinks({ source }: { source: LinkableSource }) {
     }
   };
 
+  const open = (go: () => Promise<void>) => () => {
+    onPick();
+    void go();
+  };
+
   return (
-    <div className="src-links">
+    <>
       {showCaderno && (
+        // Until the pages arrive, "no folder" is not known yet: a tap would create a second one.
         <button
           type="button"
-          className={`src-link${linkedFolder ? " is-linked" : ""}`}
-          disabled={busy}
-          title={linkedFolder ? t("sourceLink.cadernoOpen") : t("sourceLink.cadernoNew")}
-          aria-label={linkedFolder ? t("sourceLink.cadernoOpen") : t("sourceLink.cadernoNew")}
-          onClick={() => void goCaderno()}
+          className="eut-omenu-item"
+          role="menuitem"
+          disabled={busy || !foldersKnown}
+          onClick={open(goCaderno)}
         >
-          <PenGlyph size={18} />
+          {linkedFolder ? t("sourceLink.cadernoOpen") : t("sourceLink.cadernoNew")}
         </button>
       )}
       {showTarefas && (
-        <button
-          type="button"
-          className={`src-link${linkedSectionId ? " is-linked" : ""}`}
-          disabled={busy}
-          title={linkedSectionId ? t("sourceLink.tarefasOpen") : t("sourceLink.tarefasNew")}
-          aria-label={linkedSectionId ? t("sourceLink.tarefasOpen") : t("sourceLink.tarefasNew")}
-          onClick={() => void goTarefas()}
-        >
-          <SourceIcon type="tasks" size={18} />
+        <button type="button" className="eut-omenu-item" role="menuitem" disabled={busy} onClick={open(goTarefas)}>
+          {linkedSectionId ? t("sourceLink.tarefasOpen") : t("sourceLink.tarefasNew")}
         </button>
       )}
-    </div>
+    </>
   );
 }

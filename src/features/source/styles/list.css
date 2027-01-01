@@ -10,7 +10,6 @@
 :where(.page):where(:global([data-source-type="list"])) :global(.src-list-hint) {
   margin: 0 0 0.5rem;
   font-family: var(--font-reading);
-  font-style: italic;
   font-size: var(--fs-caption);
   color: var(--text-muted);
 }

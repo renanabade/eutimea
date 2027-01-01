@@ -11,6 +11,7 @@ import { addDays, dateFromIso, isoDay } from "@/lib/dates";
 import { formatDayMonth } from "@/lib/temporal";
 import { useAccountTemporal } from "@/lib/useTemporal";
 import { pauseCardMode, useProgressStage, type ProgressStage } from "@/lib/progressStage";
+import { PremiumCard } from "@/features/premium/PremiumCard";
 import { usePremiumModal } from "@/features/premium/PremiumModal";
 import { useToday } from "@/lib/useToday";
 import styles from "./progress.module.css";
@@ -244,6 +245,10 @@ export function ProgressOverview() {
         <summary>{t("progress.how")}</summary>
         <p>{t("today.account.rule")}</p>
       </details>
+      {/* One invitation per screen, and only on a living streak: never at the moment of a loss. */}
+      {data.current > 0 && !data.recovery && pauseCardMode(data.pause, stage, data.current) !== "preview" && (
+        <PremiumCard />
+      )}
     </div>
   );
 }

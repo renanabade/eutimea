@@ -1127,6 +1127,11 @@ export function CalendarView({
     );
   };
 
+  // Also counts a timetable still without times: whoever just created one needs to reach it.
+  const grades = (allSources ?? []).filter(
+    (source) => source.type === "timetable" && !source.hidden && !source.archived_at && source.shared_role !== "member",
+  );
+
   return (
     <div
       className={`${styles.page} eut-cal`}
@@ -1161,24 +1166,17 @@ export function CalendarView({
             <span className="eut-cal-pill-label">{t("calendar.panel.title")}</span>
           </button>
         )}
-        {calendarSources && (
+        {/* Only for whoever has a timetable: creating the first one lives in the calendars panel. */}
+        {calendarSources && grades.length > 0 && (
           <button
             type="button"
             className="eut-cal-pill"
             onClick={() => {
-              // Also counts a timetable still without times: whoever just created one needs to reach it.
-              const grades = (allSources ?? []).filter(
-                (source) =>
-                  source.type === "timetable" &&
-                  !source.hidden &&
-                  !source.archived_at &&
-                  source.shared_role !== "member",
-              );
               if (grades.length === 1) {
                 void navigate({ to: "/source/$sourceId", params: { sourceId: grades[0]!.id } });
                 return;
               }
-              setGradeFormOpen(grades.length === 0);
+              setGradeFormOpen(false);
               setPanelOpen(true);
             }}
           >

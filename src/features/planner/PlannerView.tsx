@@ -493,9 +493,31 @@ export function PlannerView({ source }: { source: SourceWithItems }) {
       </>
     );
 
-  // Newly created source: the TIMETABLE comes first, same as the full page. Building it is the first gesture of
-  // someone arriving at the start of the term: leaving the hero in front pushed the timetable to the bottom of the
-  // scroll and hid the entry path.
+  // Newly created source: one sentence and one action. The timetable, the terms and the activities all hang from a
+  // subject, so an empty grid of "+" cells in front of it only hid where to start.
+  if (canConfigure && disciplines.length === 0 && items.length === 0 && classes.length === 0 && periods.length === 0) {
+    return (
+      <div className={`${styles.page} pl`}>
+        <p className={styles.start}>{t("source.planner.start")}</p>
+        <MateriaSection
+          disciplines={disciplines}
+          unitLabel={unitLabel}
+          now={() => null}
+          canConfigure
+          onAdd={(discipline) => mutateConfig.mutate({ op: "add_discipline", discipline: inShownPeriod(discipline) })}
+          onEdit={(key, patch) => mutateConfig.mutate({ op: "update_discipline", key, ...patch })}
+          onDelete={(key) => mutateConfig.mutate({ op: "delete_discipline", key })}
+          t={t}
+          nextColor={PALETTE[0]!}
+          classCountOf={() => 0}
+          onOpenClasses={setClassesOf}
+          periods={periods}
+          notebook={notebook}
+        />
+      </div>
+    );
+  }
+
   if (disciplines.length === 0 && items.length === 0) {
     return (
       <div className={`${styles.page} pl`}>
@@ -1080,8 +1102,10 @@ function MateriaSection({
           {unitLabel === t("source.planner.unit.discipline") ? t("source.planner.disciplines") : unitLabel}
         </div>
         {/* 2c: the side explainer retires and comes back via "?" (end of the always-visible explainer). */}
-        {matTeach.teaching && <span className="pl-sec-note">{t("source.planner.materiaNote")}</span>}
-        {matTeach.learned && (
+        {matTeach.teaching && disciplines.length > 0 && (
+          <span className="pl-sec-note">{t("source.planner.materiaNote")}</span>
+        )}
+        {matTeach.learned && disciplines.length > 0 && (
           <button
             type="button"
             className="pl-help"
@@ -1116,7 +1140,7 @@ function MateriaSection({
               className="pl-materia-input"
               maxLength={80}
               value={newName}
-              placeholder={t("source.planner.addDivision")}
+              placeholder={t("source.planner.discLabelPh")}
               aria-label={unitLabel}
               onChange={(e) => setNewName(e.target.value)}
             />
@@ -1126,7 +1150,7 @@ function MateriaSection({
               disabled={!newName.trim()}
               aria-label={t("source.planner.addDivision")}
             >
-              +
+              {t("source.planner.addDivision")}
             </button>
           </form>
         ) : null}
@@ -1301,9 +1325,11 @@ function SmartCadastro({
   const creatingDiscipline = discipline === NEW_DISCIPLINE;
 
   const preview = studySeriesDates(date, { mode, weekdays, everyN }, items, creatingDiscipline ? "" : discipline);
+  // An activity without a date shows nowhere but in "manage dates": no Timeline, Calendar or Today.
+  const ready = what.trim() !== "" && date !== "" && !busy && (!creatingDiscipline || newDiscipline.trim() !== "");
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!what.trim() || busy || (creatingDiscipline && !newDiscipline.trim())) return;
+    if (!ready) return;
     setBusy(true);
     try {
       const key = creatingDiscipline && onCreateDiscipline ? await onCreateDiscipline(newDiscipline) : discipline;
@@ -1457,11 +1483,7 @@ function SmartCadastro({
       )}
 
       <div className="pl-cad-actions">
-        <button
-          type="submit"
-          className="pl-cad-create"
-          disabled={!what.trim() || busy || (creatingDiscipline && !newDiscipline.trim())}
-        >
+        <button type="submit" className="pl-cad-create" disabled={!ready}>
           {mode === "spaced"
             ? t("source.planner.createSpaced", { count })
             : count > 1

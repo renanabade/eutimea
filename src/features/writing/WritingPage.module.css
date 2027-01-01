@@ -182,3 +182,33 @@
     font-size: 2.25rem;
   }
 }
+/* Empty notebook: one sentence and the first page as the main action. */
+.proposal {
+  margin: 0 0 var(--space-3);
+  padding-inline: 0.5rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+.page :global(.wr-tree-new[data-empty] .wr-tree-new-page:first-child) {
+  padding-inline: 1rem;
+  border-radius: var(--radius-action);
+  background: var(--accent);
+  color: var(--on-accent);
+  flex: 0 1 auto;
+}
+.page :global(.wr-tree-new[data-empty] .wr-tree-new-page:first-child > span) {
+  color: inherit;
+}
+/* Phone: the page list starts at the same height as the other tabs. */
+@media (max-width: 600px) {
+  .page:global(.eut-writing):has(:global(.wr-tree-root)) {
+    padding-top: 0.5rem;
+  }
+  .page :global(.wr-tree-root) {
+    padding-block: 0;
+    line-height: 1.1;
+  }
+  .proposal {
+    padding-inline: 0;
+  }
+}

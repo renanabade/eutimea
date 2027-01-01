@@ -1,6 +1,7 @@
 // src/app/router.tsx: code-based TanStack Router (no route generation step). Nested layouts match Today / Areas /
 // NOW / Settings (ARCHITECTURE §6).
 
+import { syncDocumentTitle } from "@/i18n";
 import { FounderBanner } from "@/features/founder/FounderBanner";
 import {
   createRootRoute,
@@ -367,6 +368,9 @@ export const router = createRouter({
   defaultNotFoundComponent: NotFoundPage,
   defaultErrorComponent: ErrorFallback,
 });
+
+// Signing in does not reload the page: without this the tab kept the title of the login screen.
+router.subscribe("onResolved", syncDocumentTitle);
 
 declare module "@tanstack/react-router" {
   interface Register {

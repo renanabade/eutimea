@@ -12,11 +12,10 @@
   gap: var(--space-5);
   padding: var(--space-5) var(--layout-gutter) var(--space-7);
 }
-/* narrow, centered reading column (mockup 1b ≈ 660px). Mobile: the max-width does not bind. */
+/* Reading column on the same left edge as every other tab. Mobile: the max-width does not bind. */
 :where(.page):global(.tasks-page > *) {
   width: 100%;
   max-width: 74rem;
-  margin-inline: auto;
 }
 /* `flex-wrap` + `min-width: 0` on the title: at 320px (WCAG reflow floor) the serif title and the Share button
    added up to more than the line and pushed the page 23px sideways. Now the button drops to the next line
@@ -47,7 +46,6 @@
    something someone wrote. */
 :where(.page) :global(.tasks-row-title[data-untitled="1"]) {
   color: var(--text-muted);
-  font-style: italic;
 }
 :where(.page) :global(.tasks-hdr-actions) {
   display: flex;
@@ -109,7 +107,6 @@
   flex-direction: column;
   gap: var(--space-5);
   max-width: 74rem;
-  margin-inline: auto;
   width: 100%;
 }
 :where(.page) :global(.tasks-sync-status) {
@@ -873,7 +870,6 @@
 }
 :where(.page) :global(.tasks-row-note) {
   font-family: var(--font-body);
-  font-style: italic;
   font-size: var(--fs-caption);
   color: var(--text-muted);
   white-space: pre-wrap;
@@ -1357,7 +1353,6 @@
   padding: 0.3125rem 0.25rem;
   min-height: var(--touch-min);
   font-family: var(--font-body);
-  font-style: italic;
   font-size: var(--fs-caption);
   color: var(--text-muted);
   transition: color var(--dur-fast);
@@ -1638,7 +1633,6 @@
      fit with almost 70px less empty space between them. */
   :where(.page):global(.tasks-page) {
     gap: var(--space-3);
-    padding-top: 1rem;
   }
   :where(.page):global(.tasks-page) :global(.tasks-board) {
     gap: var(--space-3);
@@ -1649,7 +1643,7 @@
   :where(.page) :global(.tasks-page-topbar) {
     display: flex;
     flex-wrap: wrap;
-    align-items: end;
+    align-items: center;
     gap: 0 var(--space-3);
     padding-bottom: var(--space-3);
   }
@@ -2036,4 +2030,16 @@
 :where(.page)[data-empty="1"] :global(.tasks-controlbar),
 :where(.page)[data-empty="1"] :global(.tasks-hdr-actions) {
   display: none;
+}
+/* "Enter saves" is a keyboard hint: on a touch screen it says nothing. */
+@media (pointer: coarse) {
+  :where(.page) :global(.tasks-editor-tip) {
+    display: none;
+  }
+}
+/* Phone: every tab starts at the same height. */
+@media (max-width: 600px) {
+  :where(.page):global(.tasks-page) {
+    padding-top: 0.5rem;
+  }
 }

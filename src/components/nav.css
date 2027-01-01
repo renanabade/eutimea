@@ -408,3 +408,11 @@
     animation: none;
   }
 }
+/* Very narrow phone: the centered title ran into the icons on the right; it moves next to Search. */
+@media (max-width: 360px) {
+  .eut-topnav .eut-topnav-title {
+    left: 3.25rem;
+    right: 9.25rem;
+    text-align: start;
+  }
+}

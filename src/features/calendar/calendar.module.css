@@ -324,7 +324,6 @@
 }
 :where(.page) :global(.eut-cal-loading) {
   font-family: var(--font-body);
-  font-style: italic;
   color: var(--text-muted);
 }
 .openError {
@@ -1556,7 +1555,6 @@
 /* quiet hint under an optional field: informs without becoming a warning */
 :where(.page) :global(.eut-field-hint) {
   font-family: var(--font-body);
-  font-style: italic;
   font-size: var(--fs-caption);
   color: var(--text-muted);
 }

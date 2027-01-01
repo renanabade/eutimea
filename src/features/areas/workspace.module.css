@@ -1,7 +1,8 @@
 .page {
-  width: min(100%, var(--layout-wide));
+  width: 100%;
+  max-width: calc(var(--layout-wide) + (2 * var(--layout-gutter)));
   margin-inline: auto;
-  padding: clamp(1rem, 2.1vw, 1.5rem) clamp(1rem, 2vw, 2rem) var(--space-6);
+  padding: 1.5rem var(--layout-gutter) var(--space-6);
   box-sizing: border-box;
 }
 .heading {
@@ -9,7 +10,6 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-4);
-  margin-top: var(--space-5);
 }
 .heading h1 {
   margin: 0;
@@ -887,4 +887,10 @@
 }
 .cardSwitch[aria-checked="false"] {
   color: var(--text-muted);
+}
+/* Phone: every tab starts at the same height. */
+@media (max-width: 600px) {
+  .page {
+    padding-top: 0.5rem;
+  }
 }

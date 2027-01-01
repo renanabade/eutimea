@@ -28,7 +28,6 @@
 }
 :where(.page):where(:global([data-source-type="rhythm"])) :global(.src-rhythm-trigger) {
   font-family: var(--font-body);
-  font-style: italic;
   font-size: var(--fs-caption);
   color: var(--text-muted);
   margin-top: -0.25rem;
@@ -392,7 +391,6 @@
 }
 :where(.page):where(:global([data-source-type="rhythm"])) :global(.src-maint-note) {
   font-family: var(--font-body);
-  font-style: italic;
   font-size: var(--fs-caption);
   color: var(--text-muted);
   line-height: 1.55;
@@ -455,7 +453,6 @@
 :where(.page):where(:global([data-source-type="rhythm"])) :global(.src-wake-hint) {
   margin: 0;
   font-family: var(--font-body);
-  font-style: italic;
   font-size: var(--fs-caption);
   color: var(--text-muted);
   max-width: var(--measure);
@@ -659,7 +656,6 @@
 }
 :where(.page):where(:global([data-source-type="rhythm"])) :global(.src-rhythm-teach-voice) {
   font-family: var(--font-reading);
-  font-style: italic;
   font-size: 1.05rem;
   line-height: 1.55;
   color: var(--text-muted);
@@ -674,7 +670,6 @@
 }
 :where(.page):where(:global([data-source-type="rhythm"])) :global(.src-rhythm-teach-map span) {
   font-family: var(--font-reading);
-  font-style: italic;
   font-size: 0.9rem;
   color: var(--text-muted);
 }
@@ -703,7 +698,6 @@
 }
 :where(.page):where(:global([data-source-type="rhythm"])) :global(.src-convite-q) {
   font-family: var(--font-reading);
-  font-style: italic;
   font-size: 1.4rem;
   color: var(--text-bright);
   margin: 8px 0 12px;
@@ -787,7 +781,6 @@
 }
 :where(.page):where(:global([data-source-type="rhythm"])) :global(.src-convite-preview) {
   font-family: var(--font-reading);
-  font-style: italic;
   font-size: 1.02rem;
   color: var(--text-muted);
   margin-top: 1.2rem;
@@ -798,7 +791,6 @@
 }
 :where(.page):where(:global([data-source-type="rhythm"])) :global(.src-convite-voice) {
   font-family: var(--font-reading);
-  font-style: italic;
   font-size: 0.9rem;
   color: var(--text-muted);
   margin-top: 8px;
@@ -1047,7 +1039,6 @@
 }
 :where(.page):where(:global([data-source-type="rhythm"])) :global(.src-wl-itemedit-hint) {
   font-family: var(--font-body);
-  font-style: italic;
   font-size: var(--fs-caption);
   color: var(--text-muted);
   min-height: 1em;

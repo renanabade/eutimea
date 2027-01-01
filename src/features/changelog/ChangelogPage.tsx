@@ -29,6 +29,29 @@ interface Entrada {
 
 const ENTRADAS: Entrada[] = [
   {
+    data: "2027-01-01",
+    pt: [
+      "Cada tela começa com o essencial: filtros e opções só aparecem quando você já tem o que organizar.",
+      "Faculdade e Caderno mostram por onde começar.",
+      "No “⋯” de cada lista ou rotina, as opções agora têm nome.",
+      "O que você cria numa aba aparece nas outras sem recarregar: cartões, disciplinas, Áreas e Caderno.",
+      "Ao voltar para o app, ele busca o que você mudou em outro aparelho.",
+      "A busca encontra suas disciplinas.",
+      "Estudos pede a data antes de criar uma atividade.",
+      "A primeira página do Caderno não some mais da tela.",
+    ],
+    en: [
+      "Each screen starts with the essentials: filters and options show up once you have something to organize.",
+      "College and Notebook show you where to start.",
+      "In the “⋯” of each list or routine, every option now has a name.",
+      "What you create in one tab shows in the others without reloading: cards, subjects, Areas and Notebook.",
+      "When you come back to the app, it brings what you changed on another device.",
+      "Search finds your subjects.",
+      "Studies asks for a date before creating an activity.",
+      "Your first Notebook page no longer leaves the screen.",
+    ],
+  },
+  {
     data: "2026-12-29",
     pt: [
       "No celular, o Hoje começa logo nos cartões, e as prioridades do dia têm o mesmo visual deles.",

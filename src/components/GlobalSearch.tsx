@@ -146,6 +146,20 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
         open: go(`/areas/${area.id}`),
       });
     }
+    // A subject lives in the Studies config, not among its items.
+    for (const source of visibleSources) {
+      if (source.type !== "planner" || !Array.isArray(source.config.disciplines)) continue;
+      for (const { key, label } of source.config.disciplines as { key?: unknown; label?: unknown }[]) {
+        if (typeof key !== "string" || typeof label !== "string") continue;
+        push(rank(label, folded), {
+          id: `discipline:${source.id}:${key}`,
+          group: "places",
+          title: label,
+          detail: source.title,
+          open: go(`/source/${source.id}`),
+        });
+      }
+    }
     for (const source of visibleSources) {
       if (source.type === "calendar") continue;
       for (const item of source.items) {

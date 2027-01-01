@@ -194,7 +194,8 @@ const PAGE_TITLES: Readonly<Record<string, string>> = {
 };
 export const documentTitleKey = (path: string) =>
   `meta.title.${PAGE_TITLES[path.length > 1 ? path.replace(/\/$/, "") : path] ?? "home"}`;
-const syncDocumentTitle = () => {
+/** Also called by the router: inside the app, navigation fires no `popstate`. */
+export const syncDocumentTitle = () => {
   try {
     if (!i18n.exists(documentTitleKey("/"))) return; // language still loading
     document.title = i18n.t(documentTitleKey(window.location.pathname));

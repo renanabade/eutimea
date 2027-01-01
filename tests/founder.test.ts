@@ -21,6 +21,9 @@ afterEach(async () => {
 });
 beforeEach(() => {
   ipSeq++;
+  // The batch closed on 2027-01-01: the tests of the open offer need a day before that.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(BEFORE);
 });
 
 type Sent = {

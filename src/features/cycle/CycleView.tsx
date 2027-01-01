@@ -519,14 +519,17 @@ export function CycleView({ source }: { source: SourceWithItems }) {
               ))}
             </div>
           </div>
-          <div className="cyc2-legend" aria-label={t("cycle.cadences")}>
-            {FREQ_ORDER.map((f) => (
-              <span key={f} className={`cyc2-leg cyc2-leg-${f}`}>
-                <i aria-hidden="true" />
-                {t(`cycle.freq.${f}`)}
-              </span>
-            ))}
-          </div>
+          {/* The legend explains the colors on screen: with a single cadence there is nothing to tell apart. */}
+          {bands.length > 1 && (
+            <div className="cyc2-legend" aria-label={t("cycle.cadences")}>
+              {bands.map(({ freq }) => (
+                <span key={freq} className={`cyc2-leg cyc2-leg-${freq}`}>
+                  <i aria-hidden="true" />
+                  {t(`cycle.freq.${freq}`)}
+                </span>
+              ))}
+            </div>
+          )}
           <p className="cyc2-foot">{t("cycle.matrixFoot")}</p>
         </section>
       ) : (

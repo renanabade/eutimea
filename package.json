@@ -79,7 +79,7 @@
     "@vitejs/plugin-react": "^5.2.0",
     "fake-indexeddb": "^6.2.5",
     "happy-dom": "^21.0.4",
-    "js-yaml": "4.3.2",
+    "js-yaml": "4.3.3",
     "miniflare": "^5.20261201.0-beta",
     "playwright": "^1.62.1",
     "prettier": "3.10.3",
@@ -101,10 +101,11 @@
       "uuid": "11.1.1"
     },
     "rimraf": {
-      "glob": "14.0.7"
+      "glob": "15.0.21"
     },
     "@modelcontextprotocol/sdk": "1.32.1",
     "sharp": "0.35.5",
-    "tar": "8.1.12"
+    "tar": "8.2.4",
+    "ws": "8.23.4"
   }
 }

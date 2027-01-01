@@ -8,7 +8,6 @@
 }
 .cyc-hint {
   font-family: var(--font-body);
-  font-style: italic;
   font-size: 0.875rem;
   color: var(--text-muted);
   margin: 0;
@@ -40,7 +39,6 @@
   padding: 1rem 0.25rem;
   text-align: center;
   font-family: var(--font-body);
-  font-style: italic;
   font-size: var(--fs-caption);
   color: var(--text-faint, var(--text-muted));
   opacity: 0.8;
@@ -60,8 +58,6 @@
 .cyc-manage-title {
   margin: 0;
   font-family: var(--font-label);
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
   font-size: var(--fs-caption);
   color: var(--text-muted);
 }
@@ -135,7 +131,6 @@
 }
 .cyc-manage-empty {
   font-family: var(--font-body);
-  font-style: italic;
   font-size: 0.9375rem;
   color: var(--text-muted);
   padding: 0.25rem 0;
@@ -241,8 +236,6 @@
   flex: none;
   color: var(--text-muted);
   font-family: var(--font-label);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
   font-size: var(--fs-caption);
 }
 .cyc-mi-meta {
@@ -305,7 +298,6 @@
 .cyc-add-summary {
   margin: 0;
   font-family: var(--font-reading);
-  font-style: italic;
   font-size: var(--fs-caption);
   color: var(--text-muted);
 }
@@ -373,8 +365,6 @@
   cursor: pointer;
   flex: none;
   font-family: var(--font-label);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
   font-size: var(--fs-caption);
 }
 .cyc-add-btn:disabled {
@@ -425,8 +415,6 @@
   padding: 0.25rem 0.375rem;
   color: var(--text-muted);
   font-family: var(--font-label);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   font-size: var(--info-fs);
   cursor: pointer;
   transition:
@@ -566,7 +554,6 @@
 .cyc2-sub {
   margin: 0.5rem 0 0;
   font-family: var(--font-reading);
-  font-style: italic;
   font-size: var(--fs-read);
   color: var(--text-muted);
 }
@@ -687,8 +674,6 @@
 .cyc2-dow {
   font-family: var(--font-label);
   font-size: var(--fs-caption);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--text-muted);
   white-space: nowrap;
 }
@@ -889,7 +874,6 @@
 .cyc2-foot {
   margin: 1rem 0.125rem 0;
   font-family: var(--font-reading);
-  font-style: italic;
   font-size: var(--fs-body);
   color: var(--text-muted);
 }
@@ -914,7 +898,7 @@
     position: sticky;
     left: 0;
     z-index: 1;
-    background: var(--surface-solid);
+    background: var(--bg);
   }
   .cyc2-dh {
     padding: 0.4375rem 0.125rem 0.5rem;
@@ -969,7 +953,6 @@
 }
 .cyc-flavors-lbl {
   font-family: var(--font-reading);
-  font-style: italic;
   font-size: 0.9rem;
   color: var(--text-muted);
   margin-right: 4px;
@@ -983,8 +966,6 @@
 .cyc-flavor-opt {
   font-family: var(--font-label);
   font-size: var(--fs-caption);
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
   color: var(--text-muted);
   background: none;
   border: 1px solid var(--border);

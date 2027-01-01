@@ -1,10 +1,14 @@
 /* Settings uses the app's reading measure and typography, with one continuous hierarchy. */
 .page:global(.eut-settings) {
   width: 100%;
-  max-width: 54rem;
+  max-width: calc(var(--layout-wide) + (2 * var(--layout-gutter)));
   margin-inline: auto;
-  padding: 1.5rem clamp(1rem, 3vw, 3rem) 3rem;
+  padding: 1.5rem var(--layout-gutter) 3rem;
   color: var(--text);
+}
+/* Reading measure, on the same left edge as every other tab. */
+.page:global(.eut-settings) > * {
+  max-width: 48rem;
 }
 .page :global(.eut-settings-header) {
   display: flex;
@@ -489,4 +493,10 @@
 .page :global(#settings-language .eut-dropdown-list) {
   width: max-content;
   max-width: calc(100vw - 2rem);
+}
+/* Phone: every tab starts at the same height. */
+@media (max-width: 600px) {
+  .page:global(.eut-settings) {
+    padding-top: 0.5rem;
+  }
 }

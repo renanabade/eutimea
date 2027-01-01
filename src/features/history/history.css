@@ -31,7 +31,6 @@
   margin: 0.75rem auto 0;
   max-width: 46ch;
   font-family: var(--font-body);
-  font-style: italic;
   font-size: 1.03rem;
   line-height: 1.5;
   color: var(--text-muted);
@@ -121,7 +120,6 @@
 .hist-item-src {
   flex: none;
   font-family: var(--font-body);
-  font-style: italic;
   font-size: var(--fs-caption);
   color: var(--text-muted);
 }

@@ -22,8 +22,10 @@ export function EmptyToday({ hasSources, children }: { hasSources: boolean; chil
   return (
     <section className={`${styles.page} eut-today eut-today--empty`}>
       <header className="eut-hero eut-hero--empty">
-        <h1 className="eut-hero-headline eut-type-page-title">{t("today.title")}</h1>
-        <p className="eut-hero-caption">{dateCaption}</p>
+        <div className="eut-hero-titles">
+          <h1 className="eut-hero-headline eut-type-page-title">{t("today.title")}</h1>
+          <p className="eut-hero-caption">{dateCaption}</p>
+        </div>
         {!showStart && <p className="eut-hero-caption eut-hero-caption--empty">{t("today.empty")}</p>}
       </header>
       <ReformNotice />

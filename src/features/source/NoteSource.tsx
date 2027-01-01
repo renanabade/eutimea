@@ -1,4 +1,5 @@
 // NoteSource: source presentation; operations stay in the shared hooks.
+import { holdNotePull } from "@/lib/freshData";
 import type { SourceWithItems } from "@/lib/sources";
 import { useTranslation } from "react-i18next";
 import { useAddItem, useUpdateItem } from "@/lib/sources";
@@ -198,7 +199,17 @@ export function NoteSource({ source }: { source: SourceWithItems }) {
     });
     return running.current;
   };
+  // From the first keystroke, this editor owns the text until it closes (see holdNotePull).
+  const releasePull = useRef<null | (() => void)>(null);
+  useEffect(
+    () => () => {
+      releasePull.current?.();
+      releasePull.current = null;
+    },
+    [],
+  );
   const onChange = (value: string) => {
+    releasePull.current ??= holdNotePull();
     draft.current = { ...draft.current, text: value, revision: draft.current.revision + 1 };
     setText(value);
     show("unsaved");

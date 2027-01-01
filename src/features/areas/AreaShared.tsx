@@ -348,7 +348,7 @@ function GalleryPicker({
 
   // The house selector, as in the rest of the app: the native <select> brought the orange focus and the Android
   // wheel.
-  const chooseArea = categoryOptions && (
+  const chooseArea = categoryOptions && categoryOptions.length > 0 && (
     <div className={workspace.galleryArea}>
       <span id={categoryLabelId}>{t("areas.title")}</span>
       <Select
@@ -367,9 +367,10 @@ function GalleryPicker({
   // ── step 2: the type became the header; name with placeholder (accepts an example or type your own) ──
   if (picked) {
     const examples = t(`areas.gallery.${picked.id}.examples`).split("|").filter(Boolean);
+    // The suggested name in the field is already valid: creating takes one tap, renaming stays possible later.
+    const resolvedName = name.trim() || examples[0] || t(`areas.gallery.${picked.id}.label`);
     return (
       <div className="eut-tpl-step2">
-        {chooseArea}
         <div className="eut-tpl-step2-head">
           <span className="eut-tpl-icon">
             <SourceIcon type={picked.type} />
@@ -390,7 +391,7 @@ function GalleryPicker({
           onChange={(e) => setName(e.target.value)}
           placeholder={examples[0] ?? ""}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && name.trim()) void finish(picked, name.trim());
+            if (e.key === "Enter") void finish(picked, resolvedName);
           }}
         />
         {examples.length > 0 && (
@@ -409,12 +410,13 @@ function GalleryPicker({
             ))}
           </div>
         )}
+        {chooseArea}
         <div className="eut-tpl-step2-actions">
           <button
             type="button"
             className="eut-hub-new-submit"
-            disabled={!name.trim() || pending}
-            onClick={() => void finish(picked, name.trim())}
+            disabled={pending}
+            onClick={() => void finish(picked, resolvedName)}
           >
             {t("areas.create")}
           </button>
@@ -437,7 +439,6 @@ function GalleryPicker({
 
   return (
     <>
-      {chooseArea}
       <div className="eut-tpl-grid">
         {visible.map((g) => (
           <button key={g.id} type="button" className="eut-tpl-card" disabled={pending} onClick={() => pick(g)}>

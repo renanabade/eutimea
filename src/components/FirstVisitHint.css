@@ -11,8 +11,7 @@
   margin: 0 0 var(--space-4);
   background: var(--material-surface);
   border: 0;
-  border-left: 2px solid color-mix(in srgb, var(--cat-color) 70%, transparent);
-  border-radius: 0 8px 8px 0;
+  border-radius: 8px;
   transition:
     opacity var(--dur-base) var(--ease-soft),
     transform var(--dur-base) var(--ease-soft),
@@ -29,7 +28,6 @@
   max-height: 0;
   margin: 0;
   padding-block: 0;
-  border-left-width: 0;
 }
 
 .eut-hint-text {

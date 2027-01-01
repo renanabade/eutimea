@@ -44,5 +44,13 @@ export function useFriendInvite(onShared?: () => void) {
     }
   }
 
-  return { share: () => void share(), renew: () => void share(true), copied, pending: invite.isPending, link, failed };
+  return {
+    share: () => void share(),
+    created: invite.isSuccess,
+    renew: () => void share(true),
+    copied,
+    pending: invite.isPending,
+    link,
+    failed,
+  };
 }

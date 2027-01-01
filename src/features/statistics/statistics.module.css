@@ -6,7 +6,7 @@
   width: 100%;
   max-width: calc(var(--layout-wide, 90rem) + 2 * var(--layout-gutter, 3rem));
   margin-inline: auto;
-  padding: clamp(1rem, 3vw, 2rem) var(--layout-gutter, 3rem) var(--space-7);
+  padding: 1.5rem var(--layout-gutter, 3rem) var(--space-7);
 }
 .header {
   display: flex;
@@ -709,5 +709,11 @@
   .insightBlur {
     filter: none;
     opacity: 0.35;
+  }
+}
+/* Phone: every tab starts at the same height. */
+@media (max-width: 600px) {
+  .wrap {
+    padding-top: 0.5rem;
   }
 }

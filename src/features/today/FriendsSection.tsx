@@ -153,7 +153,7 @@ export function FriendsSection() {
           {t("friends.inviteError")}
         </p>
       )}
-      <NewInviteLink onConfirm={invite.renew} pending={invite.pending} />
+      {(list.length > 0 || invite.created) && <NewInviteLink onConfirm={invite.renew} pending={invite.pending} />}
       <p className={styles.text}>{t("friends.privacy")}</p>
     </section>
   );

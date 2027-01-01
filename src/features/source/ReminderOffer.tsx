@@ -111,7 +111,7 @@ export function ReminderOffer() {
   };
 
   return (
-    <section className={styles.offer} aria-live="polite">
+    <section className={styles.offer} data-reminder-offer="" aria-live="polite">
       {state === "on" ? (
         <p>{t("reminderOffer.done", { time })}</p>
       ) : state === "saved" ? (

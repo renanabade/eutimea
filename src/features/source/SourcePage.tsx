@@ -188,19 +188,12 @@ export function SourcePage() {
              chrome before any content: none of them is content, they are source state/management. As in the rest
              of the app since the end of Edit mode (2026-07-25), management lives in the single ⋯; same rule
              across the 10 types. */}
-          {/* 0020: the two PLACES of the source (Notebook / Tasks), as icons next to the ⋯: in their own row they
-             pushed the content down. The door to create the link lives only here. */}
-          {source.type === "cycle" && (
-            <button
-              type="button"
-              className={`src-btn${timetableOpen ? " active" : ""}`}
-              aria-pressed={timetableOpen}
-              onClick={() => setTimetableOpen((value) => !value)}
-            >
-              {timetableOpen ? t("timetable.backToSource") : t("timetable.open")}
+          {/* The way back from the timetable stays visible while it is open; opening it is a menu item. */}
+          {source.type === "cycle" && timetableOpen && (
+            <button type="button" className="src-btn" onClick={() => setTimetableOpen(false)}>
+              {t("timetable.backToSource")}
             </button>
           )}
-          {!onboardingAction && <SourceLinks source={source} />}
           <ObjectMenu ariaLabel={t("source.options")}>
             {(close) => (
               <>
@@ -220,6 +213,20 @@ export function SourcePage() {
                     {inToday ? `✓ ${t("source.inToday")}` : t("source.inToday")}
                   </button>
                 )}
+                {source.type === "cycle" && !timetableOpen && (
+                  <button
+                    type="button"
+                    className="eut-omenu-item"
+                    role="menuitem"
+                    onClick={() => {
+                      setTimetableOpen(true);
+                      close();
+                    }}
+                  >
+                    {t("timetable.open")}
+                  </button>
+                )}
+                {!onboardingAction && <SourceLinks source={source} onPick={close} />}
                 {shareable && (
                   <button
                     type="button"

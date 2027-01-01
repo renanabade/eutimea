@@ -34,6 +34,7 @@ import { UserAvatar } from "@/components/UserAvatar";
 import { SettingsPreferences } from "./SettingsPreferences";
 import { SettingsFeedback } from "./SettingsFeedback";
 import { SettingsCalendars } from "./SettingsCalendars";
+import { PremiumCard } from "@/features/premium/PremiumCard";
 import { SettingsPlan, SettingsPlanSummary, SettingsPremiumOffer } from "./SettingsPlan";
 import { ThemePreview } from "./ThemePreview";
 import { readThemeIntent, writeThemeIntent } from "./themeIntent";
@@ -645,6 +646,7 @@ function SettingsContent() {
         </p>
       )}
       <div className="eut-settings-content">
+        <PremiumCard />
         <SettingsPreferences key={user?.id} onPreview={setPreviewing} />
         <SettingsCalendars />
         <AccountSection />

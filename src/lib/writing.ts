@@ -90,7 +90,16 @@ export function useCreateNotePage() {
         const page = (await (await runtime.store()).pages()).find((entry) => entry.id === id)!;
         return { page };
       }
-      return api.post<{ page: NotePage }>("/writing", body);
+      const created = await api.post<{ page: NotePage }>("/writing", body);
+      // The first sync may have read the server just before this page existed, and from then on the tree comes from
+      // the replica: without this pull the new page left the screen until the next sync. A sync in flight does not
+      // count, so a second one follows it.
+      if (runtime) {
+        const inFlight = runtime.snapshot().syncing;
+        await runtime.synchronize();
+        if (inFlight) await runtime.synchronize();
+      }
+      return created;
     },
     onSuccess: ({ page }) => {
       qc.setQueryData<{ pages: NotePage[] }>(["note_pages"], (old) =>

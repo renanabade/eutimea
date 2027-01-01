@@ -125,40 +125,7 @@
   letter-spacing: 0.1em;
   color: color-mix(in srgb, var(--c, var(--accent)) 76%, var(--text));
 }
-:where(.page) :global(.src-links) {
-  display: flex;
-  gap: 0.25rem;
-}
-/* Source's Notebook and Tasks: round icons on the title line, next to ⋯. */
-:where(.page) :global(.src-link) {
-  display: inline-grid;
-  place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  padding: 0;
-  border: 1px solid color-mix(in srgb, var(--material-border) 90%, transparent);
-  border-radius: 999px;
-  background: var(--material-surface-base);
-  color: var(--text-muted);
-  cursor: pointer;
-}
-:where(.page) :global(.src-link.is-linked) {
-  color: var(--text);
-  border-color: color-mix(in srgb, var(--c, var(--accent)) 45%, var(--border));
-}
-:where(.page) :global(.src-link:hover:not(:disabled)) {
-  color: var(--text-bright);
-  border-color: color-mix(in srgb, var(--text) 30%, transparent);
-}
-:where(.page) :global(.src-link:disabled) {
-  opacity: 0.55;
-  cursor: default;
-}
 @media (max-width: 600px) {
-  :where(.page) :global(.src-link) {
-    width: var(--touch-min);
-    height: var(--touch-min);
-  }
   /* On a phone the source type does not get its own line; the shared mark stays. */
   :where(.page) :global(.src-type-name) {
     display: none;
@@ -186,7 +153,6 @@
 :where(.page) :global(.src-assignees > p) {
   margin: 0 0 0.75rem;
   font-size: var(--fs-caption);
-  font-style: italic;
 }
 :where(.page) :global(.src-assignee-list) {
   display: grid;
@@ -497,7 +463,6 @@
 }
 :where(.page) :global(.src-empty) {
   font-family: var(--font-body);
-  font-style: italic;
   font-size: 0.9375rem;
   color: var(--text-muted);
   padding: 0.75rem 0.25rem;
@@ -506,7 +471,6 @@
   padding: clamp(1.75rem, 4vw, 3rem) 0;
   text-align: center;
   font-family: var(--font-body);
-  font-style: italic;
   font-size: 1rem;
   color: var(--text-muted);
 }

@@ -19,9 +19,9 @@
 /* Source pages get a functional reading/work measure instead of inheriting the shell width. */
 .eut-source-page {
   width: 100%;
-  max-width: calc(var(--layout-content) + (2 * var(--layout-gutter)));
+  max-width: calc(var(--layout-wide) + (2 * var(--layout-gutter)));
   margin-inline: auto;
-  padding: 1.75rem var(--layout-gutter) 3rem;
+  padding: 1.5rem var(--layout-gutter) 3rem;
 }
 
 /* Normal structural panels. */
@@ -77,8 +77,9 @@
 /* Dense task pages intentionally remain narrow; only the outer rhythm becomes canonical. */
 .tasks-page {
   width: 100%;
+  max-width: calc(var(--layout-wide) + (2 * var(--layout-gutter)));
   margin-inline: auto;
-  padding: 1.75rem var(--layout-gutter) 3rem;
+  padding: 1.5rem var(--layout-gutter) 3rem;
   gap: 1.5rem;
 }
 
@@ -87,7 +88,7 @@
   .eut-settings,
   .eut-source-page,
   .tasks-page {
-    padding: 1rem var(--layout-gutter) 1.75rem;
+    padding: 0.5rem var(--layout-gutter) 1.75rem;
   }
 }
 

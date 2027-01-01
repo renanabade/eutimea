@@ -7,6 +7,7 @@ import { saveJourney } from "@/features/onboarding/journey";
 import { recordOnboardingJourney } from "@/features/onboarding/journeyMetrics";
 import { isOnboarded, markOnboarded } from "./onboarding-flag";
 import { router } from "./router";
+import { FreshDataBridge } from "./FreshDataBridge";
 import { BootMark } from "@/components/BootMark";
 
 /** Mounts the app. The introduction never blocks: a new account (users.onboarded_at is the
@@ -48,6 +49,7 @@ export function OnboardingGate({ user }: { user: User }) {
   return (
     <>
       <ProductMetricsBridge enabled={!localSession && user.product_metrics_enabled} />
+      <FreshDataBridge user={user} />
       <RouterProvider router={router} />
     </>
   );

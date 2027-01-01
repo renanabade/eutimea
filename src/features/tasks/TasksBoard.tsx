@@ -237,6 +237,8 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
   const sectionTabsWidthRef = useRef(0);
   const [useSectionPicker, setUseSectionPicker] = useState(narrow);
   const [resizeTick, setResizeTick] = useState(0);
+  // The bar may mount later than the board: when it does, it is measured like on the first render.
+  const [controlsShown, setControlsShown] = useState(false);
   const sectionSignature = sections.map((section) => `${section.id}:${section.label}`).join("|");
 
   // When sections change, renders the row once to update its natural width before deciding whether it fits. On
@@ -284,7 +286,7 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
       observer.disconnect();
       window.removeEventListener("resize", recheckAfterViewportResize);
     };
-  }, [narrow, sectionSignature, sectionFilter, addingSection, resizeTick]);
+  }, [narrow, sectionSignature, sectionFilter, addingSection, resizeTick, controlsShown]);
 
   // section deleted WHILE filtered on it: go back to "All". The usePersistedChoice allowlist only validates on the
   // 1st read (mount): this covers removal within the same session.
@@ -452,6 +454,15 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
   // very first arrival (there never was a task): the sentence is different: "nothing here yet" speaks of the board;
   // "no open task" speaks of a slice, and on a zeroed board sounds like a filter.
   const neverUsed = items.length === 0;
+  // Filters, sections and views appear when there is something to filter: with a task or two, the list is enough.
+  const showControls =
+    !isActiveView ||
+    filter !== "open" ||
+    sections.length > 1 ||
+    addingSection ||
+    visible.length > 2 ||
+    items.some((it) => stateOf(it) !== "active" || isDone(it.id));
+  useLayoutEffect(() => setControlsShown(showControls), [showControls]);
   const firstCompose = neverUsed && composing && firstAction?.kind === "task" && !firstAction.createdOn;
 
   // Moving only exists where the order IS the manual one: in the date lens the day rules, and a "move" that changes
@@ -948,184 +959,194 @@ export function TasksBoard({ source }: { source: SourceWithItems }) {
          on an 844px screen. Here it becomes a single header: section (structure, "where I am") on the left,
          state + "···" (view adjustment) on the right: the same left/right axis in both views (active AND
          archive/trash), so there is never anything to compare. */}
-      <div className="tasks-controlbar">
-        <div className="tasks-controlbar-left" ref={sectionControlsRef}>
-          {isActiveView ? (
-            <>
-              {/* Section selector: filters the list (applies BEFORE grouping). The row stays while ALL chips fit.
+      {showControls && (
+        <div className="tasks-controlbar">
+          <div className="tasks-controlbar-left" ref={sectionControlsRef}>
+            {isActiveView ? (
+              <>
+                {/* Section selector: filters the list (applies BEFORE grouping). The row stays while ALL chips fit.
                  So four short names remain direct, but two long names do not become a cut strip. On narrow
                  screens, or when the row really does not fit, it becomes a vertical menu: one tap opens, one tap
                  picks. */}
-              {hasSections &&
-                (useSectionPicker ? (
-                  <SectionPicker
-                    sections={sections}
-                    value={sectionFilter}
-                    onChange={selectSection}
-                    addingSection={addingSection}
-                    sectionName={sectionName}
-                    sectionPending={sectionPending}
-                    sectionError={sectionError}
-                    onSectionNameChange={setSectionName}
-                    onStartAdd={() => {
-                      setSectionError(null);
-                      setAddingSection(true);
-                    }}
-                    onCommitAdd={addSection}
-                    onCancelAdd={cancelAddSection}
-                    t={t}
-                  />
-                ) : (
-                  <span
-                    ref={sectionTabsRef}
-                    className="tasks-toggle tasks-toggle--scroll"
-                    role="tablist"
-                    aria-label={t("tasks.sectionFilterLabel")}
-                  >
-                    <button
-                      type="button"
-                      role="tab"
-                      className="tasks-toggle-btn"
-                      data-active={sectionFilter === "" ? "1" : "0"}
-                      aria-selected={sectionFilter === ""}
-                      onClick={() => selectSection("")}
-                    >
-                      {t("tasks.allSections")}
-                    </button>
-                    {sections.map((s) => (
-                      <button
-                        key={s.id}
-                        type="button"
-                        role="tab"
-                        className="tasks-toggle-btn"
-                        data-active={sectionFilter === s.id ? "1" : "0"}
-                        aria-selected={sectionFilter === s.id}
-                        onClick={() => selectSection(s.id)}
-                      >
-                        {s.label}
-                      </button>
-                    ))}
-                  </span>
-                ))}
-              {/* Standalone create-section button: disappears on a phone when there is ALREADY a section (the
-                 "ALL ▾" becomes the path: "+ new section" lives inside its menu, see SectionPickerPanel). It
-                 stays here on desktop (pills, no space squeeze) and on a phone while there is NO section: then
-                 it is the only thing on the line and must spell out the path. */}
-              <div className="tasks-section-extras" ref={sectionExtrasRef}>
-                {!(useSectionPicker && hasSections) &&
-                  (addingSection ? (
-                    <SectionCreateForm
-                      value={sectionName}
-                      onChange={setSectionName}
-                      onConfirm={addSection}
-                      onCancel={cancelAddSection}
-                      pending={sectionPending}
-                      error={sectionError}
-                      labels={{
-                        name: t("tasks.sectionName"),
-                        create: t("tasks.createSection"),
-                        cancel: t("common.cancel"),
-                      }}
-                      compact
-                    />
-                  ) : (
-                    <button
-                      type="button"
-                      className="tasks-addsec"
-                      onClick={() => {
+                {hasSections &&
+                  (useSectionPicker ? (
+                    <SectionPicker
+                      sections={sections}
+                      value={sectionFilter}
+                      onChange={selectSection}
+                      addingSection={addingSection}
+                      sectionName={sectionName}
+                      sectionPending={sectionPending}
+                      sectionError={sectionError}
+                      onSectionNameChange={setSectionName}
+                      onStartAdd={() => {
                         setSectionError(null);
                         setAddingSection(true);
                       }}
+                      onCommitAdd={addSection}
+                      onCancelAdd={cancelAddSection}
+                      t={t}
+                    />
+                  ) : (
+                    <span
+                      ref={sectionTabsRef}
+                      className="tasks-toggle tasks-toggle--scroll"
+                      role="tablist"
+                      aria-label={t("tasks.sectionFilterLabel")}
                     >
-                      <span aria-hidden="true">+</span>
-                      <span className="tasks-addsec-label">{t("tasks.newSection")}</span>
-                    </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        className="tasks-toggle-btn"
+                        data-active={sectionFilter === "" ? "1" : "0"}
+                        aria-selected={sectionFilter === ""}
+                        onClick={() => selectSection("")}
+                      >
+                        {t("tasks.allSections")}
+                      </button>
+                      {sections.map((s) => (
+                        <button
+                          key={s.id}
+                          type="button"
+                          role="tab"
+                          className="tasks-toggle-btn"
+                          data-active={sectionFilter === s.id ? "1" : "0"}
+                          aria-selected={sectionFilter === s.id}
+                          onClick={() => selectSection(s.id)}
+                        >
+                          {s.label}
+                        </button>
+                      ))}
+                    </span>
                   ))}
-                {selectedSection && selectedSection.id !== PRINCIPAL_TASK_SECTION_ID && (
-                  <span className="tasks-section-actions">
-                    <ObjectMenu ariaLabel={`${t("source.options")} · ${selectedSection.label}`}>
-                      {(close) => (
-                        <>
-                          {/* The second exit only appears when there is something to take along: an empty section
+                {/* Standalone create-section button: disappears on a phone when there is ALREADY a section (the
+                 "ALL ▾" becomes the path: "+ new section" lives inside its menu, see SectionPickerPanel). It
+                 stays here on desktop (pills, no space squeeze) and on a phone while there is NO section: then
+                 it is the only thing on the line and must spell out the path. */}
+                <div className="tasks-section-extras" ref={sectionExtrasRef}>
+                  {!(useSectionPicker && hasSections) &&
+                    (addingSection ? (
+                      <SectionCreateForm
+                        value={sectionName}
+                        onChange={setSectionName}
+                        onConfirm={addSection}
+                        onCancel={cancelAddSection}
+                        pending={sectionPending}
+                        error={sectionError}
+                        labels={{
+                          name: t("tasks.sectionName"),
+                          create: t("tasks.createSection"),
+                          cancel: t("common.cancel"),
+                        }}
+                        compact
+                      />
+                    ) : (
+                      <button
+                        type="button"
+                        className="tasks-addsec"
+                        onClick={() => {
+                          setSectionError(null);
+                          setAddingSection(true);
+                        }}
+                      >
+                        <span aria-hidden="true">+</span>
+                        <span className="tasks-addsec-label">{t("tasks.newSection")}</span>
+                      </button>
+                    ))}
+                  {selectedSection && selectedSection.id !== PRINCIPAL_TASK_SECTION_ID && (
+                    <span className="tasks-section-actions">
+                      <ObjectMenu ariaLabel={`${t("source.options")} · ${selectedSection.label}`}>
+                        {(close) => (
+                          <>
+                            {/* The second exit only appears when there is something to take along: an empty section
                              does not need to ask about any task. */}
-                          <ConfirmDelete
-                            wrapClassName="eut-omenu-del"
-                            label={t("tasks.deleteSection")}
-                            triggerLabel={t("tasks.deleteSection")}
-                            question={t("tasks.confirmDeleteSection")}
-                            confirmLabel={t("tasks.keepTasks")}
-                            altLabel={
-                              sectionCount > 0 ? t("tasks.deleteSectionWithTasks", { count: sectionCount }) : undefined
-                            }
-                            onAlt={
-                              sectionCount > 0
-                                ? () => {
-                                    removeSection(selectedSection.id, true);
-                                    close();
-                                  }
-                                : undefined
-                            }
-                            onConfirm={() => {
-                              removeSection(selectedSection.id);
-                              close();
-                            }}
-                          />
-                        </>
-                      )}
-                    </ObjectMenu>
-                  </span>
-                )}
-              </div>
-            </>
-          ) : (
-            <span className="tasks-mode">
-              <button type="button" className="tasks-mode-back" onClick={() => selectFilter("open")}>
-                ← {t("tasks.filter.open")}
-              </button>
-              <span className="tasks-mode-name">{t(`tasks.filter.${filter}`)}</span>
-            </span>
-          )}
-        </div>
+                            <ConfirmDelete
+                              wrapClassName="eut-omenu-del"
+                              label={t("tasks.deleteSection")}
+                              triggerLabel={t("tasks.deleteSection")}
+                              question={t("tasks.confirmDeleteSection")}
+                              confirmLabel={t("tasks.keepTasks")}
+                              altLabel={
+                                sectionCount > 0
+                                  ? t("tasks.deleteSectionWithTasks", { count: sectionCount })
+                                  : undefined
+                              }
+                              onAlt={
+                                sectionCount > 0
+                                  ? () => {
+                                      removeSection(selectedSection.id, true);
+                                      close();
+                                    }
+                                  : undefined
+                              }
+                              onConfirm={() => {
+                                removeSection(selectedSection.id);
+                                close();
+                              }}
+                            />
+                          </>
+                        )}
+                      </ObjectMenu>
+                    </span>
+                  )}
+                </div>
+              </>
+            ) : (
+              <span className="tasks-mode">
+                <button type="button" className="tasks-mode-back" onClick={() => selectFilter("open")}>
+                  ← {t("tasks.filter.open")}
+                </button>
+                <span className="tasks-mode-name">{t(`tasks.filter.${filter}`)}</span>
+              </span>
+            )}
+          </div>
 
-        <div className="tasks-controlbar-right">
-          {isActiveView && (
-            <>
-              {/* Without a header slot (the case of /source/$id, which already has its own header) the button
+          <div className="tasks-controlbar-right">
+            {isActiveView && (
+              <>
+                {/* Without a header slot (the case of /source/$id, which already has its own header) the button
                  stays here, as always. With a slot (/tasks) it moves to the top, next to Share, and gives the
                  section strip back the width it took. */}
-              {!drawSlot && !neverUsed && drawTrigger}
-              <span className={tabs.tabs} role="tablist" aria-label={t("tasks.viewLabel")}>
-                {(["open", "done"] as Filter[]).map((f) => (
-                  <button key={f} type="button" role="tab" aria-selected={filter === f} onClick={() => selectFilter(f)}>
-                    {t(`tasks.filter.${f}`)}
-                  </button>
-                ))}
-              </span>
-            </>
-          )}
+                {!drawSlot && visible.length > 1 && drawTrigger}
+                <span className={tabs.tabs} role="tablist" aria-label={t("tasks.viewLabel")}>
+                  {(["open", "done"] as Filter[]).map((f) => (
+                    <button
+                      key={f}
+                      type="button"
+                      role="tab"
+                      aria-selected={filter === f}
+                      onClick={() => selectFilter(f)}
+                    >
+                      {t(`tasks.filter.${f}`)}
+                    </button>
+                  ))}
+                </span>
+              </>
+            )}
 
-          <MoreMenu
-            open={moreOpen}
-            setOpen={setMoreOpen}
-            lens={lens}
-            onLens={setLens}
-            filter={filter}
-            onArchived={() => selectFilter("archived")}
-            onTrash={() => selectFilter("trash")}
-            onSelect={
-              filter === "open" && visible.length > 0
-                ? () => {
-                    setSelecting(true);
-                    setSelected(new Set());
-                  }
-                : undefined
-            }
-            t={t}
-          />
+            <MoreMenu
+              open={moreOpen}
+              setOpen={setMoreOpen}
+              lens={lens}
+              onLens={setLens}
+              filter={filter}
+              onArchived={() => selectFilter("archived")}
+              onTrash={() => selectFilter("trash")}
+              onSelect={
+                filter === "open" && visible.length > 0
+                  ? () => {
+                      setSelecting(true);
+                      setSelected(new Set());
+                    }
+                  : undefined
+              }
+              t={t}
+            />
+          </div>
         </div>
-      </div>
+      )}
 
-      {drawSlot && isActiveView && !neverUsed && createPortal(drawTrigger, drawSlot)}
+      {drawSlot && isActiveView && visible.length > 1 && createPortal(drawTrigger, drawSlot)}
 
       {drawOpen && isActiveView && (
         <section id="tasks-draw-panel" className="tasks-draw-panel" aria-label={t("tasks.drawPanelTitle")}>

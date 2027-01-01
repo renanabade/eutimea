@@ -1,3 +1,4 @@
+import { holdNotePull } from "@/lib/freshData";
 import { FirstActionGuide, useFirstAction } from "@/features/onboarding/FirstActionGuide";
 // src/features/writing/WritingPage.tsx: "Caderno": ONE tree on the left, the text on the right.
 //
@@ -498,7 +499,17 @@ function PageEditor({
     setTitle(page.title);
     setBody(page.body);
   }, [page.id, page.title, page.body]);
+  // Until the first keystroke this editor adopts what another device saved; from then on it owns the text.
+  const releasePull = useRef<null | (() => void)>(null);
+  useEffect(
+    () => () => {
+      releasePull.current?.();
+      releasePull.current = null;
+    },
+    [],
+  );
   const schedule = (patch: { title?: string; body?: string }) => {
+    releasePull.current ??= holdNotePull();
     const seq = ++editSeq.current;
     const snapshot = { title: patch.title ?? latest.current.title, body: patch.body ?? latest.current.body };
     Object.assign(latest.current, snapshot);
@@ -802,6 +813,24 @@ function guardarUltimaPagina(userId: string, id: string): void {
     localStorage.setItem(`${ULTIMA_KEY}:${userId}`, id);
   } catch {
     /* private mode: just does not resume */
+  }
+}
+
+/** The page the app itself created in an empty Notebook. Kept on the device: closing or reloading the tab skips the
+ *  discard on leaving, and the next visit still has to know that this empty page is not the person's. */
+const SEEDED_KEY = "eut:writing_seeded_page";
+function readSeededPage(userId: string | null): string | null {
+  try {
+    return userId ? localStorage.getItem(`${SEEDED_KEY}:${userId}`) : null;
+  } catch {
+    return null;
+  }
+}
+function keepSeededPage(userId: string | null, id: string): void {
+  try {
+    if (userId) localStorage.setItem(`${SEEDED_KEY}:${userId}`, id);
+  } catch {
+    /* private mode: the discard works until the tab closes */
   }
 }
 
@@ -1306,7 +1335,7 @@ export function WritingPage() {
   // became 5 in one click). And an empty page kept on purpose (a place to fill later) evaporated just by being
   // opened and closed. A page the PERSON asked for stays, even empty, as in Notion.
   const semeouPrimeira = useRef(false);
-  const semeadaId = useRef<string | null>(null);
+  const semeadaId = useRef<string | null>(readSeededPage(meId));
   useEffect(() => {
     if (semeouPrimeira.current || create.isError) return;
     if (
@@ -1326,6 +1355,7 @@ export function WritingPage() {
       {
         onSuccess: (res) => {
           semeadaId.current = res.page.id;
+          keepSeededPage(meId, res.page.id);
           setSelectedId(res.page.id);
         },
         onError: () => {
@@ -1333,7 +1363,7 @@ export function WritingPage() {
         },
       },
     );
-  }, [narrow, pagesQuery.isLoading, all.length, selectedId, create, search.folder]);
+  }, [narrow, pagesQuery.isLoading, all.length, selectedId, create, search.folder, meId]);
 
   // A NOTEBOOK WITH PAGES OPENS WHERE YOU STOPPED (see ULTIMA_KEY, at the top of the file). Runs once, when the
   // tree arrives. If a `?folder=` came in the URL (the door the Area uses), it wins.
@@ -1751,7 +1781,8 @@ export function WritingPage() {
                     </button>
                   </div>
 
-                  <div className="wr-tree-new">
+                  {all.length === 0 && <p className={styles.proposal}>{t("writing.proposal")}</p>}
+                  <div className="wr-tree-new" data-empty={all.length === 0 ? "1" : undefined}>
                     <button type="button" className="wr-tree-new-page" onClick={() => startPage(null)}>
                       <span aria-hidden>+</span>
                       {t("writing.newPage")}

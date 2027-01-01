@@ -336,7 +336,7 @@ export function RhythmSource({ source }: { source: SourceWithItems }) {
   );
   return (
     <div className={styles.root}>
-      <p className={styles.proposal}>{t("rhythm.proposal")}</p>
+      {orderedItems.length === 0 && <p className={styles.proposal}>{t("rhythm.proposal")}</p>}
       <FirstActionGuide
         kind="rhythm"
         savedContent={

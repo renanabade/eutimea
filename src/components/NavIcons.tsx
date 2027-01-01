@@ -118,3 +118,12 @@ export function FriendsNavIcon({ size = 20, ...props }: NavIconProps) {
     </svg>
   );
 }
+
+export function PremiumNavIcon({ size = 23, ...props }: NavIconProps) {
+  return (
+    <svg {...iconProps(size, props)}>
+      <path d="M6 4h12l3.5 5L12 20.5 2.5 9z" />
+      <path d="M2.5 9h19M9 9l3 11.5L15 9l-3-5z" />
+    </svg>
+  );
+}

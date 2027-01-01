@@ -14,7 +14,7 @@
   min-height: 60vh;
   background: transparent;
   border: none;
-  resize: vertical;
+  resize: none;
   color: var(--text);
   font-family: var(--font-reading);
   font-size: clamp(1.0625rem, 1.5vw, 1.1875rem);
@@ -23,7 +23,6 @@
 }
 :where(.page):where(:global([data-source-type="note"])) :global(.src-write-area::placeholder) {
   color: var(--text-muted);
-  font-style: italic;
 }
 :where(.page):where(:global([data-source-type="note"])) :global(.src-write-area:focus-visible) {
   outline: none;

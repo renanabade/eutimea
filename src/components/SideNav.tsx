@@ -1,7 +1,7 @@
 // Desktop navigation: sidebar that collapses into an icon column. The choice stays on this device (localStorage);
 // below 900px it is always the icon column. Does not appear on mobile.
 
-import { useState, type ReactNode } from "react";
+import { lazy, Suspense, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import {
@@ -9,6 +9,7 @@ import {
   CalendarNavIcon,
   FriendsNavIcon,
   NotebookNavIcon,
+  PremiumNavIcon,
   ProgressNavIcon,
   RhythmNavIcon,
   SettingsNavIcon,
@@ -24,7 +25,10 @@ import { SourceIcon } from "./SourceIcon";
 import { SearchGlyph } from "./GlobalSearch";
 import { useRhythmNavActive } from "./useRhythmNavActive";
 import { notifyWritingHome } from "@/features/writing/writingEntry";
+import { useBillingStatus } from "@/lib/assistant";
 import "./nav.css";
+
+const PremiumModal = lazy(() => import("@/features/premium/PremiumModal").then((m) => ({ default: m.PremiumModal })));
 
 const COLLAPSED_KEY = "eut:sidenav_collapsed";
 
@@ -51,6 +55,8 @@ export function SideNav() {
     (source) =>
       source.type === "shopping" && !source.hidden && !source.archived_at && matchScenario(source, scenario ?? null),
   );
+  const free = useBillingStatus().data?.status === "free";
+  const [premiumOpen, setPremiumOpen] = useState(false);
   const rhythmActive = useRhythmNavActive();
   const location = useRouterState({
     select: (s) => ({ pathname: s.location.pathname, hash: s.location.hash, search: s.location.searchStr }),
@@ -172,11 +178,28 @@ export function SideNav() {
           <FriendsNavIcon size={20} />
           <Label>{t("friends.title")}</Label>
         </Link>
+        {free && (
+          <button
+            type="button"
+            className={item}
+            title="Premium"
+            aria-haspopup="dialog"
+            onClick={() => setPremiumOpen(true)}
+          >
+            <PremiumNavIcon size={20} />
+            <Label>Premium</Label>
+          </button>
+        )}
         <Link to="/settings" className={item} title={t("nav.settings")} activeProps={active}>
           <SettingsNavIcon size={20} />
           <Label>{t("nav.settings")}</Label>
         </Link>
       </div>
+      {premiumOpen && (
+        <Suspense fallback={null}>
+          <PremiumModal onClose={() => setPremiumOpen(false)} />
+        </Suspense>
+      )}
     </nav>
   );
 }
